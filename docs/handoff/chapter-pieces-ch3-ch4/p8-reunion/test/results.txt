@@ -1,0 +1,143 @@
+The Reunion Dance checks, Fri Dec 11 2026 03:11:19 GMT-0800
+134 passed, 0 failed
+
+PASS  a dance has 3 rounds  (3)
+PASS  the leader's move is announced when it is danced
+PASS  a tap dead on the beat is PERFECT and raises the joy bar  (["perfect",9])
+PASS  the wrong move at the right time lowers the joy bar  (["wrong",12])
+PASS  a move you never played is a miss and lowers the joy bar  (["miss",12])
+PASS  a stray tap during YOUR TURN costs a little  (["extra",16])
+PASS  a tap while WATCHing is free (dancing along)  (["free",0])
+PASS  each dance is harder: faster and longer  ([[76,3,3,4,"guide"],[88,4,4,4,"call"],[96,5,4,8,"call"],[104,6,4,8,"none"]])
+PASS  dance 1 has 3 moves and a picture guide, dance 4 has 4 moves and no pictures  ([[76,3,3,4,"guide"],[88,4,4,4,"call"],[96,5,4,8,"call"],[104,6,4,8,"none"]])
+
+== phone 390x844 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  no sound before the first tap
+PASS  the start waits for a tap (2.6 s, still on Mom's line)
+PASS  no stray yellow on the start  ({"bad":0,"where":null})
+PASS  SKIP is 44 px or more, in a bottom corner  ([71,44,10,790])
+PASS  SKIP on the start: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  sound starts after the first tap (GO)
+PASS  GO starts the first dance
+PASS  the move buttons (3 in dance 1) are at least 44 px  ([["mv:left",87,89],["mv:right",87,89],["mv:up",87,89]])
+PASS  the beat runs in real time  (2.13)
+PASS  no text under 14 px  (14)
+PASS  a real touch on a move button counts as a tap on that move  ({"h":1,"tapped":1})
+PASS  SKIP mid-dance: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP in the count-in
+PASS  the first dance ends on a screen that waits (between dances)
+PASS  it waits for NEXT DANCE (3 s later, still there)
+PASS  no stray yellow between dances  ({"bad":0,"where":null})
+PASS  NEXT DANCE is at least 44 px
+PASS  SKIP between dances
+PASS  a sharp kid dances all four dances and wins  (["won",3,1540])
+PASS  the win card is up
+PASS  no stray yellow on the win card  ({"bad":0,"where":null})
+PASS  Space and Enter do not skip the end card
+PASS  the end card waits for a tap (3 s later still there)
+PASS  the end card has PLAY AGAIN and BACK TO THE STORY (and no SKIP)  (["again","back"])
+PASS  PLAY AGAIN after a win starts again at dance 1
+PASS  BACK TO THE STORY after a win: { won:true, passed:true, points>0 }  ([{"won":true,"passed":true,"points":1545}])
+PASS  no console errors  ()
+PASS  not dancing flops dance 1  (["lost",0,0])
+PASS  the flop card is up
+PASS  no stray yellow on the flop card  ({"bad":0,"where":null})
+PASS  PLAY AGAIN after a flop starts the dance again
+PASS  BACK TO THE STORY after a flop: { won:false, passed:true }  ([{"won":false,"passed":true,"points":0}])
+PASS  a good move makes the family pop hearts and the joy bar rise  ({"dm":9,"hearts":2})
+PASS  a wrong move makes them wince (the heart-eyes flatten), a flash, and the joy bar fall  ([0.7666666666666666,12,0.43333333333333335])
+PASS  frames draw
+PASS  every button is on screen, none overlap, all at least 44 px  ({"inside":true,"overlap":false,"n":4,"min":44})
+PASS  no stray yellow during play  ({"bad":0,"where":null})
+
+== iPad 1024x768 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  no sound before the first tap
+PASS  the start waits for a tap (2.6 s, still on Mom's line)
+PASS  no stray yellow on the start  ({"bad":0,"where":null})
+PASS  SKIP is 44 px or more, in a bottom corner  ([71,44,10,714])
+PASS  SKIP on the start: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  sound starts after the first tap (GO)
+PASS  GO starts the first dance
+PASS  the move buttons (3 in dance 1) are at least 44 px  ([["mv:left",91,92],["mv:right",91,92],["mv:up",91,92]])
+PASS  the beat runs in real time  (2.17)
+PASS  no text under 14 px  (14)
+PASS  a real touch on a move button counts as a tap on that move  ({"h":1,"tapped":1})
+PASS  SKIP mid-dance: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP in the count-in
+PASS  the first dance ends on a screen that waits (between dances)
+PASS  it waits for NEXT DANCE (3 s later, still there)
+PASS  no stray yellow between dances  ({"bad":0,"where":null})
+PASS  NEXT DANCE is at least 44 px
+PASS  SKIP between dances
+PASS  a sharp kid dances all four dances and wins  (["won",3,1540])
+PASS  the win card is up
+PASS  no stray yellow on the win card  ({"bad":0,"where":null})
+PASS  Space and Enter do not skip the end card
+PASS  the end card waits for a tap (3 s later still there)
+PASS  the end card has PLAY AGAIN and BACK TO THE STORY (and no SKIP)  (["again","back"])
+PASS  PLAY AGAIN after a win starts again at dance 1
+PASS  BACK TO THE STORY after a win: { won:true, passed:true, points>0 }  ([{"won":true,"passed":true,"points":1545}])
+PASS  no console errors  ()
+PASS  not dancing flops dance 1  (["lost",0,0])
+PASS  the flop card is up
+PASS  no stray yellow on the flop card  ({"bad":0,"where":null})
+PASS  PLAY AGAIN after a flop starts the dance again
+PASS  BACK TO THE STORY after a flop: { won:false, passed:true }  ([{"won":false,"passed":true,"points":0}])
+PASS  a good move makes the family pop hearts and the joy bar rise  ({"dm":9,"hearts":2})
+PASS  a wrong move makes them wince (the heart-eyes flatten), a flash, and the joy bar fall  ([0.7666666666666666,12,0.43333333333333335])
+PASS  frames draw
+PASS  every button is on screen, none overlap, all at least 44 px  ({"inside":true,"overlap":false,"n":4,"min":44})
+PASS  no stray yellow during play  ({"bad":0,"where":null})
+
+== phone sideways 844x390 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  no sound before the first tap
+PASS  the start waits for a tap (2.6 s, still on Mom's line)
+PASS  no stray yellow on the start  ({"bad":0,"where":null})
+PASS  SKIP is 44 px or more, in a bottom corner  ([71,44,10,336])
+PASS  SKIP on the start: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  sound starts after the first tap (GO)
+PASS  GO starts the first dance
+PASS  the move buttons (3 in dance 1) are at least 44 px  ([["mv:left",73,92],["mv:right",73,92],["mv:up",73,92]])
+PASS  the beat runs in real time  (2.15)
+PASS  no text under 14 px  (14)
+PASS  a real touch on a move button counts as a tap on that move  ({"h":1,"tapped":1})
+PASS  SKIP mid-dance: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP in the count-in
+PASS  the first dance ends on a screen that waits (between dances)
+PASS  it waits for NEXT DANCE (3 s later, still there)
+PASS  no stray yellow between dances  ({"bad":0,"where":null})
+PASS  NEXT DANCE is at least 44 px
+PASS  SKIP between dances
+PASS  a sharp kid dances all four dances and wins  (["won",3,1540])
+PASS  the win card is up
+PASS  no stray yellow on the win card  ({"bad":0,"where":null})
+PASS  Space and Enter do not skip the end card
+PASS  the end card waits for a tap (3 s later still there)
+PASS  the end card has PLAY AGAIN and BACK TO THE STORY (and no SKIP)  (["again","back"])
+PASS  PLAY AGAIN after a win starts again at dance 1
+PASS  BACK TO THE STORY after a win: { won:true, passed:true, points>0 }  ([{"won":true,"passed":true,"points":1545}])
+PASS  no console errors  ()
+PASS  not dancing flops dance 1  (["lost",0,0])
+PASS  the flop card is up
+PASS  no stray yellow on the flop card  ({"bad":0,"where":null})
+PASS  PLAY AGAIN after a flop starts the dance again
+PASS  BACK TO THE STORY after a flop: { won:false, passed:true }  ([{"won":false,"passed":true,"points":0}])
+PASS  a good move makes the family pop hearts and the joy bar rise  ({"dm":9,"hearts":2})
+PASS  a wrong move makes them wince (the heart-eyes flatten), a flash, and the joy bar fall  ([0.7666666666666666,12,0.43333333333333335])
+PASS  frames draw
+PASS  every button is on screen, none overlap, all at least 44 px  ({"inside":true,"overlap":false,"n":4,"min":44})
+PASS  no stray yellow during play  ({"bad":0,"where":null})
+PASS  mouse clicks GO and the arrow keys dance (desktop)
+PASS  no console errors (desktop)  ()

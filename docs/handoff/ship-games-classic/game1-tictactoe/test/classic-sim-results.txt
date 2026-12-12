@@ -1,0 +1,13 @@
+Classic tic-tac-toe vs Mops, 20000 games per line, the kid goes first.
+-- typical kid {"seeWin":0.9,"seeBlock":0.6,"smart":0.25}
+   easy   {"seeWin":0.8,"seeBlock":0.5,"smart":0.2}: kid wins 55.9%, Mops 20.4%, ties 23.7%
+   normal {"seeWin":0.9,"seeBlock":0.6,"smart":0.3}: kid wins 46.0%, Mops 24.5%, ties 29.4%
+   hard   {"seeWin":1,"seeBlock":1,"smart":1}: kid wins 0.0%, Mops 36.0%, ties 64.0%
+-- careful kid {"seeWin":1,"seeBlock":0.9,"smart":0.6}
+   easy   {"seeWin":0.8,"seeBlock":0.5,"smart":0.2}: kid wins 70.1%, Mops 5.8%, ties 24.1%
+   normal {"seeWin":0.9,"seeBlock":0.6,"smart":0.3}: kid wins 59.5%, Mops 7.0%, ties 33.4%
+   hard   {"seeWin":1,"seeBlock":1,"smart":1}: kid wins 0.0%, Mops 10.3%, ties 89.7%
+-- beginner kid {"seeWin":0.7,"seeBlock":0.4,"smart":0.1}
+   easy   {"seeWin":0.8,"seeBlock":0.5,"smart":0.2}: kid wins 44.9%, Mops 33.6%, ties 21.5%
+   normal {"seeWin":0.9,"seeBlock":0.6,"smart":0.3}: kid wins 35.7%, Mops 38.7%, ties 25.5%
+   hard   {"seeWin":1,"seeBlock":1,"smart":1}: kid wins 0.0%, Mops 54.0%, ties 46.0%

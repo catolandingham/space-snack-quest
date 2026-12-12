@@ -1,0 +1,219 @@
+===== phone 390x844 =====
+PASS phone: no yellow on the start screen
+PASS phone: start-screen buttons >= 44px []
+PASS phone: start screen has HOW TO PLAY and SKIP
+PASS phone: HOW TO PLAY opens the rules card and pauses
+PASS phone: GOT IT 200x52, card words 17px
+PASS phone: no yellow on the rules card
+PASS phone: SKIP does nothing while the rules card is open
+PASS phone: GOT IT closes the card
+PASS phone: vs Mops: Mops hides a 4-light code, 10 guesses (normal)
+PASS phone: classic: Mops's code is any of the 1296 codes, repeats allowed (1,1,5,5)
+PASS phone: Mops's start line shows ("Crack my code, kiddo. Weeee-eenn-nnttt!")
+PASS phone: the yellow band shows round the lights while a guess needs lights (7557 dots)
+PASS phone: tapping lights fills the guess left to right
+PASS phone: tapping a light in the guess takes it out
+PASS phone: CHECK can't be pressed until 4 lights are in
+PASS phone: with 4 lights in, the band goes and nothing is yellow (CHECK is plain green) (0)
+PASS phone: clue dots are right (2 right spot, 0 wrong spot)
+PASS phone: second guess clues right (0,0)
+PASS phone: every button and light in play >= 44px []
+phone: tap sizes: guess slot 61x54, light buttons 52x52
+PASS phone: (after 3 s waiting, CHECK gets the real game's soft ring: 5047 dots)
+PASS phone: cracked on guess 3: Mops says "You cracked it! Good game, kiddo."
+PASS phone: classic: after you crack it, a round card (the game isn't over: Mops cracks next)
+PASS phone: NEXT: you hide a code for Mops (no look-away screen vs Mops)
+PASS phone: LOCK IT: Mops starts cracking your code ("My turn to crack. Hmm.")
+PASS phone: during Mops's turn you can't tap the lights or CHECK (skip,help)
+PASS phone: Mops made 10 guesses and missed; you cracked it in 3 ({"won":true,"winner":1,"mode":"mops","points":170,"s":3,"m":null,"bestS":4,"bestM":1})
+PASS phone: end card: PLAY AGAIN, switch, BACK TO SHIP, no SKIP (again,switch,back,help)
+PASS phone: no yellow on the end card
+PASS phone: end-card buttons >= 44px
+PASS phone: Space and Enter don't skip the end card; it waits
+PASS phone: YOU WIN, points 170 (100 + 10 for each of 7 spare guesses)
+PASS phone: the end card shows both results
+PASS phone: end-card switch goes to 2 players
+PASS phone: (2 guesses left: Mops says "Two guesses left. Tick tock.")
+PASS phone: 10 wrong guesses: not cracked, Mops says "Weeee-eenn-nnttt! My code stands!"
+PASS phone: hard Mops cracks your code in 5 (5 or fewer): MOPS WINS, 0 points, "Weeee-eenn-nnttt! Goat brain wins!"
+PASS phone: PLAY AGAIN starts a fresh game vs Mops
+PASS phone: SKIP in a game -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: no page errors so far []
+PASS phone: 2 players: first a "look away" screen, Mops makes the code
+PASS phone: no yellow on the look-away screen
+PASS phone: look-away buttons >= 44px
+PASS phone: LOCK IT waits for 4 lights
+PASS phone: setter screen: yellow band round the lights while the code needs lights
+PASS phone: setter picks lights, can take one out, repeats allowed (4,4,0,3)
+PASS phone: LOCK IT hides the code, then "pass to Squatch"
+PASS phone: Squatch cracks
+PASS phone: no yellow on the round card
+PASS phone: round card waits for NEXT
+PASS phone: they swap: Squatch makes the code, Mops looks away
+PASS phone: Mops cracks now ("My turn to crack. Hmm.")
+PASS phone: Squatch 2 guesses, Mops 4: SQUATCH WINS ({"won":true,"winner":1,"mode":"two","points":180,"s":2,"m":4,"bestS":4,"bestM":4})
+PASS phone: PLAY AGAIN keeps 2 players, and Mops (who lost) cracks first
+PASS phone: Mops fails: "Baaa. That code beat me."
+PASS phone: nobody cracks it: TIE ("A tie? Rematch, kiddo!")
+PASS phone: BACK TO SHIP -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: smallest words on any screen 14px (>= 14)
+PASS phone: no page errors []
+PASS phone: SKIP on the start screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP on the look screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP on the set screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP on the pass screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP on the play2 screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP on the round screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP on the checking screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: "?" opens the rules card in the game and the game stands still
+PASS hard Mops cracks 60 different codes, the slowest in 5 guesses (5 or fewer)
+===== ipad 1024x768 =====
+PASS ipad: no yellow on the start screen
+PASS ipad: start-screen buttons >= 44px []
+PASS ipad: start screen has HOW TO PLAY and SKIP
+PASS ipad: HOW TO PLAY opens the rules card and pauses
+PASS ipad: GOT IT 200x52, card words 19px
+PASS ipad: no yellow on the rules card
+PASS ipad: SKIP does nothing while the rules card is open
+PASS ipad: GOT IT closes the card
+PASS ipad: vs Mops: Mops hides a 4-light code, 10 guesses (normal)
+PASS ipad: classic: Mops's code is any of the 1296 codes, repeats allowed (5,5,0,5)
+PASS ipad: Mops's start line shows ("Crack my code, kiddo. Weeee-eenn-nnttt!")
+PASS ipad: the yellow band shows round the lights while a guess needs lights (24386 dots)
+PASS ipad: tapping lights fills the guess left to right
+PASS ipad: tapping a light in the guess takes it out
+PASS ipad: CHECK can't be pressed until 4 lights are in
+PASS ipad: with 4 lights in, the band goes and nothing is yellow (CHECK is plain green) (0)
+PASS ipad: clue dots are right (2 right spot, 0 wrong spot)
+PASS ipad: second guess clues right (0,0)
+PASS ipad: every button and light in play >= 44px []
+ipad: tap sizes: guess slot 103x54, light buttons 62x62
+PASS ipad: (after 3 s waiting, CHECK gets the real game's soft ring: 0 dots)
+PASS ipad: cracked on guess 3: Mops says "You cracked it! Good game, kiddo."
+PASS ipad: classic: after you crack it, a round card (the game isn't over: Mops cracks next)
+PASS ipad: NEXT: you hide a code for Mops (no look-away screen vs Mops)
+PASS ipad: LOCK IT: Mops starts cracking your code ("My turn to crack. Hmm.")
+PASS ipad: during Mops's turn you can't tap the lights or CHECK (skip,help)
+PASS ipad: Mops made 10 guesses and missed; you cracked it in 3 ({"won":true,"winner":1,"mode":"mops","points":170,"s":3,"m":null,"bestS":4,"bestM":1})
+PASS ipad: end card: PLAY AGAIN, switch, BACK TO SHIP, no SKIP (again,switch,back,help)
+PASS ipad: no yellow on the end card
+PASS ipad: end-card buttons >= 44px
+PASS ipad: Space and Enter don't skip the end card; it waits
+PASS ipad: YOU WIN, points 170 (100 + 10 for each of 7 spare guesses)
+PASS ipad: the end card shows both results
+PASS ipad: end-card switch goes to 2 players
+PASS ipad: (2 guesses left: Mops says "Two guesses left. Tick tock.")
+PASS ipad: 10 wrong guesses: not cracked, Mops says "Weeee-eenn-nnttt! My code stands!"
+PASS ipad: hard Mops cracks your code in 5 (5 or fewer): MOPS WINS, 0 points, "Weeee-eenn-nnttt! Goat brain wins!"
+PASS ipad: PLAY AGAIN starts a fresh game vs Mops
+PASS ipad: SKIP in a game -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: no page errors so far []
+PASS ipad: 2 players: first a "look away" screen, Mops makes the code
+PASS ipad: no yellow on the look-away screen
+PASS ipad: look-away buttons >= 44px
+PASS ipad: LOCK IT waits for 4 lights
+PASS ipad: setter screen: yellow band round the lights while the code needs lights
+PASS ipad: setter picks lights, can take one out, repeats allowed (4,4,0,3)
+PASS ipad: LOCK IT hides the code, then "pass to Squatch"
+PASS ipad: Squatch cracks
+PASS ipad: no yellow on the round card
+PASS ipad: round card waits for NEXT
+PASS ipad: they swap: Squatch makes the code, Mops looks away
+PASS ipad: Mops cracks now ("My turn to crack. Hmm.")
+PASS ipad: Squatch 2 guesses, Mops 4: SQUATCH WINS ({"won":true,"winner":1,"mode":"two","points":180,"s":2,"m":4,"bestS":4,"bestM":4})
+PASS ipad: PLAY AGAIN keeps 2 players, and Mops (who lost) cracks first
+PASS ipad: Mops fails: "Baaa. That code beat me."
+PASS ipad: nobody cracks it: TIE ("A tie? Rematch, kiddo!")
+PASS ipad: BACK TO SHIP -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: smallest words on any screen 14px (>= 14)
+PASS ipad: no page errors []
+PASS ipad: SKIP on the start screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP on the look screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP on the set screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP on the pass screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP on the play2 screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP on the round screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP on the checking screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: "?" opens the rules card in the game and the game stands still
+===== land 844x390 =====
+PASS land: no yellow on the start screen
+PASS land: start-screen buttons >= 44px []
+PASS land: start screen has HOW TO PLAY and SKIP
+PASS land: HOW TO PLAY opens the rules card and pauses
+PASS land: GOT IT 200x52, card words 19px
+PASS land: no yellow on the rules card
+PASS land: SKIP does nothing while the rules card is open
+PASS land: GOT IT closes the card
+PASS land: vs Mops: Mops hides a 4-light code, 10 guesses (normal)
+PASS land: classic: Mops's code is any of the 1296 codes, repeats allowed (2,2,4,3)
+PASS land: Mops's start line shows ("Crack my code, kiddo. Weeee-eenn-nnttt!")
+PASS land: the yellow band shows round the lights while a guess needs lights (15355 dots)
+PASS land: tapping lights fills the guess left to right
+PASS land: tapping a light in the guess takes it out
+PASS land: CHECK can't be pressed until 4 lights are in
+PASS land: with 4 lights in, the band goes and nothing is yellow (CHECK is plain green) (0)
+PASS land: clue dots are right (2 right spot, 0 wrong spot)
+PASS land: second guess clues right (0,3)
+PASS land: every button and light in play >= 44px []
+land: tap sizes: guess slot 73x54, light buttons 56x56
+PASS land: (after 3 s waiting, CHECK gets the real game's soft ring: 0 dots)
+PASS land: cracked on guess 3: Mops says "You cracked it! Good game, kiddo."
+PASS land: classic: after you crack it, a round card (the game isn't over: Mops cracks next)
+PASS land: NEXT: you hide a code for Mops (no look-away screen vs Mops)
+PASS land: LOCK IT: Mops starts cracking your code ("My turn to crack. Hmm.")
+PASS land: during Mops's turn you can't tap the lights or CHECK (skip,help)
+PASS land: Mops made 10 guesses and missed; you cracked it in 3 ({"won":true,"winner":1,"mode":"mops","points":170,"s":3,"m":null,"bestS":4,"bestM":1})
+PASS land: end card: PLAY AGAIN, switch, BACK TO SHIP, no SKIP (again,switch,back,help)
+PASS land: no yellow on the end card
+PASS land: end-card buttons >= 44px
+PASS land: Space and Enter don't skip the end card; it waits
+PASS land: YOU WIN, points 170 (100 + 10 for each of 7 spare guesses)
+PASS land: the end card shows both results
+PASS land: end-card switch goes to 2 players
+PASS land: (2 guesses left: Mops says "Crack my code, kiddo. Weeee-eenn-nnttt!")
+PASS land: 10 wrong guesses: not cracked, Mops says "Weeee-eenn-nnttt! My code stands!"
+PASS land: hard Mops cracks your code in 5 (5 or fewer): MOPS WINS, 0 points, "Weeee-eenn-nnttt! Goat brain wins!"
+PASS land: PLAY AGAIN starts a fresh game vs Mops
+PASS land: SKIP in a game -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: no page errors so far []
+PASS land: 2 players: first a "look away" screen, Mops makes the code
+PASS land: no yellow on the look-away screen
+PASS land: look-away buttons >= 44px
+PASS land: LOCK IT waits for 4 lights
+PASS land: setter screen: yellow band round the lights while the code needs lights
+PASS land: setter picks lights, can take one out, repeats allowed (4,4,0,3)
+PASS land: LOCK IT hides the code, then "pass to Squatch"
+PASS land: Squatch cracks
+PASS land: no yellow on the round card
+PASS land: round card waits for NEXT
+PASS land: they swap: Squatch makes the code, Mops looks away
+PASS land: Mops cracks now ("My turn to crack. Hmm.")
+PASS land: Squatch 2 guesses, Mops 4: SQUATCH WINS ({"won":true,"winner":1,"mode":"two","points":180,"s":2,"m":4,"bestS":4,"bestM":4})
+PASS land: PLAY AGAIN keeps 2 players, and Mops (who lost) cracks first
+PASS land: Mops fails: "Baaa. That code beat me."
+PASS land: nobody cracks it: TIE ("A tie? Rematch, kiddo!")
+PASS land: BACK TO SHIP -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: smallest words on any screen 14px (>= 14)
+PASS land: no page errors []
+PASS land: SKIP on the start screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP on the look screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP on the set screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP on the pass screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP on the play2 screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP on the round screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP on the checking screen -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: "?" opens the rules card in the game and the game stands still
+PASS land: nobody cracks it; Mops got 1 in the right spot, you 0: MOPS WINS ({"won":false,"winner":-1,"mode":"mops","points":0,"s":null,"m":null,"bestS":0,"bestM":1})
+PASS land: the end card says how many right spots each got
+PASS land: all three end-card buttons are on screen [[487,94,291,58],[487,164,291,58],[487,234,291,58]]
+PASS Mops has 10 lines (6 to 10)
+PASS every Mops line under 8 words [5,4,4,5,4,6,5,5,4,4]
+PASS Mops calls Squatch "kiddo"
+PASS no em dashes in any on-screen words
+PASS none of the six lights is yellow or gold
+PASS each light has its own shape (colour-blind friendly)
+PASS drawSquatch and drawMops are byte-for-byte the same as in backgammon.html
+PASS gold appears only in the shared approved code (the yellow band and the soft ring), never in the game's own code (4 places, all shared)
+PASS nothing loaded from anywhere
+PASS embedded: startShipGame(canvas, { onEnd }) runs on the host's canvas, no errors
+CODE BREAKER TEST: 212 passed, 0 failed

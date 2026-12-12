@@ -1,0 +1,153 @@
+Rope Rescue checks, Fri Dec 11 2026 03:13:10 GMT-0800 (Pacific Standard Time)
+141 passed, 0 failed
+
+== phone 390x844 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  the start waits for a tap (2.5 s, still on Mops's line)
+PASS  no sound before the first tap
+PASS  no stray yellow on the start  ({"bad":0,"where":null})
+PASS  the start has one yellow "go here" band (the rope end)
+PASS  SKIP on the start: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  GO starts the game, and the sound starts with that first tap
+PASS  LET GO and SKIP are at least 44x44  ([190,58,71,44])
+PASS  SKIP sits in the bottom-left corner
+PASS  a tap by a rope sends Squatch bounding to it
+PASS  he grabs that rope
+PASS  a finger held to his right swings him right  (-0.04 -> 0.19)
+PASS  a finger held above him climbs the rope  (392 -> 335)
+PASS  lifting the finger lets go of the steering
+PASS  LET GO sends him floating
+PASS  SKIP mid-air: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  no console errors  ()
+PASS  SKIP on the ground: onEnd once with 0  ([["play","ground",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP while bounding: onEnd once with 0  ([["play","fly",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP hanging on a rope: onEnd once with 0  ([["play","rope",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP just as Mops is caught: onEnd once with 0  ([["lost","rope",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP after Mops is gone: onEnd once with 0  ([["lost","ground",false],[{"won":false,"passed":true,"points":0}]])
+PASS  a careful pretend player wins  (["won","won",610])
+PASS  the win card is up
+PASS  the end card waits: 3.5 s, Space and Enter do nothing
+PASS  end card has PLAY AGAIN and BACK TO THE STORY, all at least 44x44  ([["again",300,52],["back",300,52]])
+PASS  no stray yellow on the win card (with its pulse ring)  ({"bad":0,"where":null})
+PASS  BACK TO THE STORY after a win: onEnd({ won:true, passed:true, points>0 })  ([{"won":true,"passed":true,"points":610}])
+PASS  no console errors  ()
+PASS  a loss is reachable (Mops floats out of reach) and its card shows
+PASS  the lose card waits 3.5 s
+PASS  no stray yellow on the lose card  ({"bad":0,"where":null})
+PASS  PLAY AGAIN starts over
+PASS  BACK TO THE STORY after a loss: onEnd({ won:false, passed:true, points })  ([{"won":false,"passed":true,"points":0}])
+PASS  no console errors  ()
+PASS  no yellow except the "go here" band, at 14 moments of a run
+PASS  every button at least 44x44 through a whole run  ([])
+PASS  every word at least 14 px through a whole run  (smallest 14 px)
+PASS  no console errors  ()
+
+== iPad 1024x768 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  the start waits for a tap (2.5 s, still on Mops's line)
+PASS  no sound before the first tap
+PASS  no stray yellow on the start  ({"bad":0,"where":null})
+PASS  the start has one yellow "go here" band (the rope end)
+PASS  SKIP on the start: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  GO starts the game, and the sound starts with that first tap
+PASS  LET GO and SKIP are at least 44x44  ([190,64,71,44])
+PASS  SKIP sits in the bottom-left corner
+PASS  a tap by a rope sends Squatch bounding to it
+PASS  he grabs that rope
+PASS  a finger held to his right swings him right  (-0.04 -> 0.19)
+PASS  a finger held above him climbs the rope  (392 -> 335)
+PASS  lifting the finger lets go of the steering
+PASS  LET GO sends him floating
+PASS  SKIP mid-air: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  no console errors  ()
+PASS  SKIP on the ground: onEnd once with 0  ([["play","ground",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP while bounding: onEnd once with 0  ([["play","fly",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP hanging on a rope: onEnd once with 0  ([["play","rope",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP just as Mops is caught: onEnd once with 0  ([["lost","rope",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP after Mops is gone: onEnd once with 0  ([["lost","ground",false],[{"won":false,"passed":true,"points":0}]])
+PASS  a careful pretend player wins  (["won","won",610])
+PASS  the win card is up
+PASS  the end card waits: 3.5 s, Space and Enter do nothing
+PASS  end card has PLAY AGAIN and BACK TO THE STORY, all at least 44x44  ([["again",300,52],["back",300,52]])
+PASS  no stray yellow on the win card (with its pulse ring)  ({"bad":0,"where":null})
+PASS  BACK TO THE STORY after a win: onEnd({ won:true, passed:true, points>0 })  ([{"won":true,"passed":true,"points":610}])
+PASS  no console errors  ()
+PASS  a loss is reachable (Mops floats out of reach) and its card shows
+PASS  the lose card waits 3.5 s
+PASS  no stray yellow on the lose card  ({"bad":0,"where":null})
+PASS  PLAY AGAIN starts over
+PASS  BACK TO THE STORY after a loss: onEnd({ won:false, passed:true, points })  ([{"won":false,"passed":true,"points":0}])
+PASS  no console errors  ()
+PASS  no yellow except the "go here" band, at 14 moments of a run
+PASS  every button at least 44x44 through a whole run  ([])
+PASS  every word at least 14 px through a whole run  (smallest 14 px)
+PASS  no console errors  ()
+
+== phone sideways 844x390 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  the start waits for a tap (2.5 s, still on Mops's line)
+PASS  no sound before the first tap
+PASS  no stray yellow on the start  ({"bad":0,"where":null})
+PASS  the start has one yellow "go here" band (the rope end)
+PASS  SKIP on the start: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  GO starts the game, and the sound starts with that first tap
+PASS  LET GO and SKIP are at least 44x44  ([190,64,71,44])
+PASS  SKIP sits in the bottom-left corner
+PASS  a tap by a rope sends Squatch bounding to it
+PASS  he grabs that rope
+PASS  a finger held to his right swings him right  (-0.04 -> 0.19)
+PASS  a finger held above him climbs the rope  (392 -> 335)
+PASS  lifting the finger lets go of the steering
+PASS  LET GO sends him floating
+PASS  SKIP mid-air: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  no console errors  ()
+PASS  SKIP on the ground: onEnd once with 0  ([["play","ground",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP while bounding: onEnd once with 0  ([["play","fly",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP hanging on a rope: onEnd once with 0  ([["play","rope",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP just as Mops is caught: onEnd once with 0  ([["lost","rope",false],[{"won":false,"passed":true,"points":0}]])
+PASS  SKIP after Mops is gone: onEnd once with 0  ([["lost","ground",false],[{"won":false,"passed":true,"points":0}]])
+PASS  a careful pretend player wins  (["won","won",610])
+PASS  the win card is up
+PASS  the end card waits: 3.5 s, Space and Enter do nothing
+PASS  end card has PLAY AGAIN and BACK TO THE STORY, all at least 44x44  ([["again",300,46],["back",300,46]])
+PASS  no stray yellow on the win card (with its pulse ring)  ({"bad":0,"where":null})
+PASS  BACK TO THE STORY after a win: onEnd({ won:true, passed:true, points>0 })  ([{"won":true,"passed":true,"points":610}])
+PASS  no console errors  ()
+PASS  a loss is reachable (Mops floats out of reach) and its card shows
+PASS  the lose card waits 3.5 s
+PASS  no stray yellow on the lose card  ({"bad":0,"where":null})
+PASS  PLAY AGAIN starts over
+PASS  BACK TO THE STORY after a loss: onEnd({ won:false, passed:true, points })  ([{"won":false,"passed":true,"points":0}])
+PASS  no console errors  ()
+PASS  no yellow except the "go here" band, at 14 moments of a run
+PASS  every button at least 44x44 through a whole run  ([])
+PASS  every word at least 14 px through a whole run  (smallest 14 px)
+PASS  no console errors  ()
+PASS  physics: a leap from the ground ends on the rope
+PASS  physics: hanging on a rope keeps its length when nobody climbs
+PASS  physics: one full swing takes about 2*pi*sqrt(length/gravity)  (8.65 s measured, 8.58 s expected (rope 392))
+PASS  physics: letting go keeps his speed  (137.9 -> 137.9)
+PASS  physics: floating, gravity pulls him down at the TUNING gravity  (69.4 vs 68.8)
+PASS  physics: climbing shortens the rope and speeds the swing up  (5.5 units, swing x1.014)
+PASS  physics: the rail is in the way (hands never above it)  (80.0)
+PASS  physics: the side posts stop a swing  (12.0)
+PASS  physics: a fall in low gravity takes a while and ends on the ground  (1.77 s)
+PASS  Mops floats the same way every time for the same seed
+PASS  doing nothing loses: Mops floats out of reach on the gauge's clock  (18.3 s vs gauge 19.6 s)
+PASS  Mops sees Squatch in his cone and paddles toward him
+PASS  a finger-only player (real touches, steering with where he touches) can win  (7 of 8 tries)
+
+typical  wins 62.9%  (Mops floated off 37.1%)  avg 13.5 s, 285 pts, caught in mid-air 19% of wins, rope hops 0.9, leaps from the ground 1.0, landings 0.0
+careful  wins 74.7%  (Mops floated off 25.3%)  avg 11.1 s, 403 pts, caught in mid-air 45% of wins, rope hops 1.6, leaps from the ground 1.0, landings 0.1
+rushed   wins 41.5%  (Mops floated off 58.5%)  avg 15.3 s, 174 pts, caught in mid-air 9% of wins, rope hops 0.5, leaps from the ground 1.0, landings 0.0
+PASS  a typical first-try player wins about 6 in 10  (62.9%)
+PASS  rope-to-rope hops happen in real play  (0.9 per game)

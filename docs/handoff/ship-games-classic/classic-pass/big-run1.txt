@@ -1,0 +1,80 @@
+PASS phone: the start screen has CLASSIC and BIG · 9 BOARDS; classic is chosen to begin with
+PASS phone: both switch buttons at least 44px (171x48)
+PASS phone: the switch is on screen and covers no other button
+PASS phone: no yellow on the start screen
+PASS phone: tapping BIG picks Big Tic-tac-toe, and HOW TO PLAY now shows its rules
+PASS phone: first move: all 9 boards are where to go, each a big tap target (107px)
+PASS phone: the boards you may play in get the approved yellow band
+PASS phone: tap a board: it comes up close, 9 squares each at least 44px (107px)
+PASS phone: ALL BOARDS button to go back (44px tall)
+PASS phone: ALL BOARDS goes back to every board
+PASS phone: playing the middle square of the middle board sends Mops to the middle board (classic rule)
+PASS phone: Mops played in the middle board (square 0)
+PASS phone: Mops sent you to board 0: it comes up by itself, and only its squares can be tapped
+PASS phone: on ALL BOARDS only that board has the band
+PASS phone: no page errors 
+PASS phone: sent to a finished board: the next player may play in any open board
+PASS phone: Mops took his free choice in an open board (square 17)
+PASS phone: winning the third board in a row wins the game: YOU WIN!
+PASS phone: end card keeps PLAY AGAIN, the switch and BACK TO SHIP (no SKIP)
+PASS phone: the end-card buttons are on screen and big enough
+PASS phone: PLAY AGAIN keeps Big Tic-tac-toe
+PASS phone: 2 players: both play by tapping; Mops's square sends Squatch back to board 0
+PASS phone: smallest words 14px (>= 14)
+PASS phone: sound is off by default (no sound made after taps)
+PASS phone: no page errors 
+PASS ipad: the start screen has CLASSIC and BIG · 9 BOARDS; classic is chosen to begin with
+PASS ipad: both switch buttons at least 44px (230x48)
+PASS ipad: the switch is on screen and covers no other button
+PASS ipad: no yellow on the start screen
+PASS ipad: tapping BIG picks Big Tic-tac-toe, and HOW TO PLAY now shows its rules
+PASS ipad: first move: all 9 boards are where to go, each a big tap target (127px)
+PASS ipad: the boards you may play in get the approved yellow band
+PASS ipad: tap a board: it comes up close, 9 squares each at least 44px (127px)
+PASS ipad: ALL BOARDS button to go back (44px tall)
+PASS ipad: ALL BOARDS goes back to every board
+PASS ipad: playing the middle square of the middle board sends Mops to the middle board (classic rule)
+PASS ipad: Mops played in the middle board (square 6)
+PASS ipad: Mops sent you to board 6: it comes up by itself, and only its squares can be tapped
+PASS ipad: on ALL BOARDS only that board has the band
+PASS ipad: no page errors 
+PASS ipad: sent to a finished board: the next player may play in any open board
+PASS ipad: Mops took his free choice in an open board (square 28)
+PASS ipad: winning the third board in a row wins the game: YOU WIN!
+PASS ipad: end card keeps PLAY AGAIN, the switch and BACK TO SHIP (no SKIP)
+PASS ipad: the end-card buttons are on screen and big enough
+PASS ipad: PLAY AGAIN keeps Big Tic-tac-toe
+PASS ipad: 2 players: both play by tapping; Mops's square sends Squatch back to board 0
+PASS ipad: smallest words 14px (>= 14)
+PASS ipad: sound is off by default (no sound made after taps)
+PASS ipad: no page errors 
+PASS land: the start screen has CLASSIC and BIG · 9 BOARDS; classic is chosen to begin with
+PASS land: both switch buttons at least 44px (230x48)
+PASS land: the switch is on screen and covers no other button
+PASS land: no yellow on the start screen
+PASS land: tapping BIG picks Big Tic-tac-toe, and HOW TO PLAY now shows its rules
+PASS land: first move: all 9 boards are where to go, each a big tap target (97px)
+PASS land: the boards you may play in get the approved yellow band
+PASS land: tap a board: it comes up close, 9 squares each at least 44px (98px)
+PASS land: ALL BOARDS button to go back (44px tall)
+PASS land: ALL BOARDS goes back to every board
+PASS land: playing the middle square of the middle board sends Mops to the middle board (classic rule)
+PASS land: Mops played in the middle board (square 2)
+PASS land: Mops sent you to board 2: it comes up by itself, and only its squares can be tapped
+PASS land: on ALL BOARDS only that board has the band
+PASS land: no page errors 
+PASS land: sent to a finished board: the next player may play in any open board
+PASS land: Mops took his free choice in an open board (square 19)
+PASS land: winning the third board in a row wins the game: YOU WIN!
+PASS land: end card keeps PLAY AGAIN, the switch and BACK TO SHIP (no SKIP)
+PASS land: the end-card buttons are on screen and big enough
+PASS land: PLAY AGAIN keeps Big Tic-tac-toe
+PASS land: 2 players: both play by tapping; Mops's square sends Squatch back to board 0
+PASS land: smallest words 14px (>= 14)
+PASS land: sound is off by default (no sound made after taps)
+PASS land: no page errors 
+PASS hard Mops (Big) takes the square that wins the game (20, 20 ms)
+FAIL hard Mops (Big) blocks the square that would win you the game (24)
+PASS hard Mops (Big) thinks about a free choice in 12 ms and picks a legal square
+PASS hard Mops (classic) blocks your three in a row
+BIG TIC-TAC-TOE TEST: 78 passed, 1 failed

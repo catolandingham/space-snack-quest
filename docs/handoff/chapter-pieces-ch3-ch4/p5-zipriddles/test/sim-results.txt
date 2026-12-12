@@ -1,0 +1,5 @@
+Zip's Riddles win-rate simulation, 3000 runs per player (first tries, no learning)
+typical  wins (never caught, first try: the old win rate) 62.5%  cleared at all 92.9%  cleared with 2 lockups or fewer 92.9%  lockups/game 0.50  avg 104 s, 1730 pts, riddles asked 11.3, right 8.5 (typed 1.5), wrong 2.2, clock ran out 0.56
+sharp    wins (never caught, first try: the old win rate) 96.5%  cleared at all 100.0%  cleared with 2 lockups or fewer 100.0%  lockups/game 0.04  avg 60 s, 1786 pts, riddles asked 7.9, right 7.2 (typed 3.0), wrong 0.6, clock ran out 0.06
+rushed   wins (never caught, first try: the old win rate) 26.6%  cleared at all 63.8%  cleared with 2 lockups or fewer 63.8%  lockups/game 1.23  avg 81 s, 1621 pts, riddles asked 14.2, right 9.0 (typed 0.3), wrong 5.1, clock ran out 0.17
+slow     wins (never caught, first try: the old win rate) 28.7%  cleared at all 64.5%  cleared with 2 lockups or fewer 64.5%  lockups/game 1.30  avg 184 s, 1470 pts, riddles asked 13.6, right 8.2 (typed 1.1), wrong 2.2, clock ran out 3.10

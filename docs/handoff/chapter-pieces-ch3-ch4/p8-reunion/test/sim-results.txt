@@ -1,0 +1,10 @@
+Reunion Dance win-rate simulation, 1000 evenings per player (60 for the masher and the idle player)
+FIRST TRY = all four dances with no flop.  WITH PLAY AGAIN = he may press PLAY AGAIN up to 10 times (it restarts the flopped dance).
+
+typical  first try 57.9%  (flopped on dance 1/2/3/4: 3% / 7% / 9% / 24%)  avg 78 s, 1398 pts  |  with PLAY AGAIN 100.0% finish, avg 0.7 replays
+sharp    first try 99.6%  (flopped on dance 1/2/3/4: 0% / 0% / 0% / 0%)  avg 78 s, 1574 pts  |  with PLAY AGAIN 100.0% finish, avg 0.0 replays
+rough    first try 0.0%  (flopped on dance 1/2/3/4: 48% / 35% / 13% / 4%)  avg - s, - pts  |  with PLAY AGAIN 19.8% finish, avg 6.5 replays
+masher   first try 0.0%  (flopped on dance 1/2/3/4: 100% / 0% / 0% / 0%)  avg - s, - pts  |  with PLAY AGAIN 0.0% finish, avg - replays
+idle     first try 0.0%  (flopped on dance 1/2/3/4: 100% / 0% / 0% / 0%)  avg - s, - pts  |  with PLAY AGAIN 0.0% finish, avg - replays
+
+Target: about 6 in 10 for the typical player on a first try.

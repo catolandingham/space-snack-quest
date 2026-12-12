@@ -1,0 +1,3 @@
+easy normal win 60.2% loss 39.2% tie 0.6%
+easy careful win 76.8% loss 22.2% tie 1.0%
+easy beginner win 40.9% loss 58.8% tie 0.3%

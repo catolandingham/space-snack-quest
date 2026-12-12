@@ -1,0 +1,211 @@
+
+=== phone 390x844 touch ===
+PASS phone: the first bubble waits (still there after 2.5 s)
+PASS phone: Space and Enter do not skip the first bubble
+PASS phone: no sound before the first tap
+PASS phone opening: every button at least 44x44 (next 150 52, hide 84 84, skip 64 44)
+PASS phone: opening: yellow only on the go-here patches (outside 0, on them 6099)
+PASS phone: NEXT shows Mops's second line
+PASS phone: sound starts on the first tap
+PASS phone: after 3 s the only new yellow is the soft ring round GO (outside 0)
+PASS phone: GO starts the crossing
+PASS phone: a tap on the dock walks Squatch there (676 -> 634)
+PASS phone: dragging leads him along
+PASS phone play: every button at least 44x44 (hide 84 84, skip 64 44)
+PASS phone: play: no yellow except the go-here patches (outside 0)
+PASS phone: a tap on a can walks him there and he hops in (hidden)
+PASS phone: a hidden Squatch is not drawn at all (nobody peeks out of the can): 0 draws
+PASS phone: the big HIDE / COME OUT button is there
+PASS phone: COME OUT climbs him out
+PASS phone: HIDE sends him to the nearest can and in
+PASS phone: a hidden Squatch sits under a searchlight for 3.3 s and is never seen
+PASS phone: the light reacts the moment it touches him (warning meter 0.06, the "?" starts)
+PASS phone: standing in a light is a sighting: security comes (Chapter 2: sighting, then security), not yet a lockup
+PASS phone: security reaches him: the LOCKUP card
+PASS phone: the LOCKUP card waits 3.5 s and Space/Enter do not move it on
+PASS phone caught card: every button at least 44x44 (again 220 52, skip 64 44)
+PASS phone: caught card: no yellow but the soft ring round TRY AGAIN (outside 0)
+PASS phone: TRY AGAIN goes back to the start of the stretch
+PASS phone: ...with Squatch back at the start and the lights starting over
+PASS phone: four lockups in a row and he is still playing (no three-chance rule; 4)
+PASS phone: hidden in a can, security walks off ("They lost you.") and no lockup
+PASS phone: stretch 3 has SING next to HIDE (hide, sing, skip)
+PASS phone stretch 3: every button at least 44x44 (hide 84 84, sing 84 84, skip 64 44)
+PASS phone: stretch 3: no yellow except the gate patch (outside 0)
+PASS phone: winning is reachable (careful pretend player: won=true, 30.3s, caught 0)
+PASS phone: reaching the gate shows the win
+PASS phone win bubble: every button at least 44x44 (next 150 52, skip 64 44)
+PASS phone: Mops's bubble waits; Space/Enter do not skip it
+PASS phone: NEXT shows the MADE IT end card
+PASS phone: BACK TO THE STORY ends once with {"won":true,"passed":true,"points":1367}
+PASS phone: nothing calls onEnd a second time
+PASS phone: smallest text on screen 14.0 px ("HIDE")
+PASS phone: no console errors 
+
+=== iPad sideways 1024x768 touch ===
+PASS iPad sideways: the first bubble waits (still there after 2.5 s)
+PASS iPad sideways: Space and Enter do not skip the first bubble
+PASS iPad sideways: no sound before the first tap
+PASS iPad sideways opening: every button at least 44x44 (next 150 52, hide 84 84, skip 64 44)
+PASS iPad sideways: opening: yellow only on the go-here patches (outside 0, on them 7188)
+PASS iPad sideways: NEXT shows Mops's second line
+PASS iPad sideways: sound starts on the first tap
+PASS iPad sideways: after 3 s the only new yellow is the soft ring round GO (outside 0)
+PASS iPad sideways: GO starts the crossing
+PASS iPad sideways: a tap on the dock walks Squatch there (676 -> 634)
+PASS iPad sideways: dragging leads him along
+PASS iPad sideways play: every button at least 44x44 (hide 84 84, skip 64 44)
+PASS iPad sideways: play: no yellow except the go-here patches (outside 0)
+PASS iPad sideways: a tap on a can walks him there and he hops in (hidden)
+PASS iPad sideways: a hidden Squatch is not drawn at all (nobody peeks out of the can): 0 draws
+PASS iPad sideways: the big HIDE / COME OUT button is there
+PASS iPad sideways: COME OUT climbs him out
+PASS iPad sideways: HIDE sends him to the nearest can and in
+PASS iPad sideways: a hidden Squatch sits under a searchlight for 3.3 s and is never seen
+PASS iPad sideways: the light reacts the moment it touches him (warning meter 0.06, the "?" starts)
+PASS iPad sideways: standing in a light is a sighting: security comes (Chapter 2: sighting, then security), not yet a lockup
+PASS iPad sideways: security reaches him: the LOCKUP card
+PASS iPad sideways: the LOCKUP card waits 3.5 s and Space/Enter do not move it on
+PASS iPad sideways caught card: every button at least 44x44 (again 220 52, skip 64 44)
+PASS iPad sideways: caught card: no yellow but the soft ring round TRY AGAIN (outside 0)
+PASS iPad sideways: TRY AGAIN goes back to the start of the stretch
+PASS iPad sideways: ...with Squatch back at the start and the lights starting over
+PASS iPad sideways: four lockups in a row and he is still playing (no three-chance rule; 4)
+PASS iPad sideways: hidden in a can, security walks off ("They lost you.") and no lockup
+PASS iPad sideways: stretch 3 has SING next to HIDE (hide, sing, skip)
+PASS iPad sideways stretch 3: every button at least 44x44 (hide 84 84, sing 84 84, skip 64 44)
+PASS iPad sideways: stretch 3: no yellow except the gate patch (outside 0)
+PASS iPad sideways: winning is reachable (careful pretend player: won=true, 30.3s, caught 0)
+PASS iPad sideways: reaching the gate shows the win
+PASS iPad sideways win bubble: every button at least 44x44 (next 150 52, skip 64 44)
+PASS iPad sideways: Mops's bubble waits; Space/Enter do not skip it
+PASS iPad sideways: NEXT shows the MADE IT end card
+PASS iPad sideways: BACK TO THE STORY ends once with {"won":true,"passed":true,"points":1367}
+PASS iPad sideways: nothing calls onEnd a second time
+PASS iPad sideways: smallest text on screen 14.0 px ("HIDE")
+PASS iPad sideways: no console errors 
+
+=== phone sideways 844x390 touch ===
+PASS phone sideways: the first bubble waits (still there after 2.5 s)
+PASS phone sideways: Space and Enter do not skip the first bubble
+PASS phone sideways: no sound before the first tap
+PASS phone sideways opening: every button at least 44x44 (next 150 52, hide 84 84, skip 64 44)
+PASS phone sideways: opening: yellow only on the go-here patches (outside 0, on them 1395)
+PASS phone sideways: NEXT shows Mops's second line
+PASS phone sideways: sound starts on the first tap
+PASS phone sideways: after 3 s the only new yellow is the soft ring round GO (outside 0)
+PASS phone sideways: GO starts the crossing
+PASS phone sideways: a tap on the dock walks Squatch there (676 -> 634)
+PASS phone sideways: dragging leads him along
+PASS phone sideways play: every button at least 44x44 (hide 84 84, skip 64 44)
+PASS phone sideways: play: no yellow except the go-here patches (outside 0)
+PASS phone sideways: a tap on a can walks him there and he hops in (hidden)
+PASS phone sideways: a hidden Squatch is not drawn at all (nobody peeks out of the can): 0 draws
+PASS phone sideways: the big HIDE / COME OUT button is there
+PASS phone sideways: COME OUT climbs him out
+PASS phone sideways: HIDE sends him to the nearest can and in
+PASS phone sideways: a hidden Squatch sits under a searchlight for 3.3 s and is never seen
+PASS phone sideways: the light reacts the moment it touches him (warning meter 0.06, the "?" starts)
+PASS phone sideways: standing in a light is a sighting: security comes (Chapter 2: sighting, then security), not yet a lockup
+PASS phone sideways: security reaches him: the LOCKUP card
+PASS phone sideways: the LOCKUP card waits 3.5 s and Space/Enter do not move it on
+PASS phone sideways caught card: every button at least 44x44 (again 220 52, skip 64 44)
+PASS phone sideways: caught card: no yellow but the soft ring round TRY AGAIN (outside 0)
+PASS phone sideways: TRY AGAIN goes back to the start of the stretch
+PASS phone sideways: ...with Squatch back at the start and the lights starting over
+PASS phone sideways: four lockups in a row and he is still playing (no three-chance rule; 4)
+PASS phone sideways: hidden in a can, security walks off ("They lost you.") and no lockup
+PASS phone sideways: stretch 3 has SING next to HIDE (hide, sing, skip)
+PASS phone sideways stretch 3: every button at least 44x44 (hide 84 84, sing 84 84, skip 64 44)
+PASS phone sideways: stretch 3: no yellow except the gate patch (outside 0)
+PASS phone sideways: winning is reachable (careful pretend player: won=true, 30.3s, caught 0)
+PASS phone sideways: reaching the gate shows the win
+PASS phone sideways win bubble: every button at least 44x44 (next 150 52, skip 64 44)
+PASS phone sideways: Mops's bubble waits; Space/Enter do not skip it
+PASS phone sideways: NEXT shows the MADE IT end card
+PASS phone sideways: BACK TO THE STORY ends once with {"won":true,"passed":true,"points":1367}
+PASS phone sideways: nothing calls onEnd a second time
+PASS phone sideways: smallest text on screen 14.0 px ("HIDE")
+PASS phone sideways: no console errors 
+
+=== desktop mouse 1280x800 mouse ===
+PASS desktop mouse: the first bubble waits (still there after 2.5 s)
+PASS desktop mouse: Space and Enter do not skip the first bubble
+PASS desktop mouse: no sound before the first tap
+PASS desktop mouse opening: every button at least 44x44 (next 150 52, hide 84 84, skip 64 44)
+PASS desktop mouse: opening: yellow only on the go-here patches (outside 0, on them 7701)
+PASS desktop mouse: NEXT shows Mops's second line
+PASS desktop mouse: sound starts on the first tap
+PASS desktop mouse: after 3 s the only new yellow is the soft ring round GO (outside 0)
+PASS desktop mouse: GO starts the crossing
+PASS desktop mouse: a click on the dock walks Squatch there (676 -> 634)
+PASS desktop mouse play: every button at least 44x44 (hide 84 84, skip 64 44)
+PASS desktop mouse: play: no yellow except the go-here patches (outside 0)
+PASS desktop mouse: a click on a can walks him there and he hops in (hidden)
+PASS desktop mouse: a hidden Squatch is not drawn at all (nobody peeks out of the can): 0 draws
+PASS desktop mouse: the big HIDE / COME OUT button is there
+PASS desktop mouse: COME OUT climbs him out
+PASS desktop mouse: HIDE sends him to the nearest can and in
+PASS desktop mouse: a hidden Squatch sits under a searchlight for 3.3 s and is never seen
+PASS desktop mouse: the light reacts the moment it touches him (warning meter 0.06, the "?" starts)
+PASS desktop mouse: standing in a light is a sighting: security comes (Chapter 2: sighting, then security), not yet a lockup
+PASS desktop mouse: security reaches him: the LOCKUP card
+PASS desktop mouse: the LOCKUP card waits 3.5 s and Space/Enter do not move it on
+PASS desktop mouse caught card: every button at least 44x44 (again 220 52, skip 64 44)
+PASS desktop mouse: caught card: no yellow but the soft ring round TRY AGAIN (outside 0)
+PASS desktop mouse: TRY AGAIN goes back to the start of the stretch
+PASS desktop mouse: ...with Squatch back at the start and the lights starting over
+PASS desktop mouse: four lockups in a row and he is still playing (no three-chance rule; 4)
+PASS desktop mouse: hidden in a can, security walks off ("They lost you.") and no lockup
+PASS desktop mouse: stretch 3 has SING next to HIDE (hide, sing, skip)
+PASS desktop mouse stretch 3: every button at least 44x44 (hide 84 84, sing 84 84, skip 64 44)
+PASS desktop mouse: stretch 3: no yellow except the gate patch (outside 0)
+PASS desktop mouse: winning is reachable (careful pretend player: won=true, 30.3s, caught 0)
+PASS desktop mouse: reaching the gate shows the win
+PASS desktop mouse win bubble: every button at least 44x44 (next 150 52, skip 64 44)
+PASS desktop mouse: Mops's bubble waits; Space/Enter do not skip it
+PASS desktop mouse: NEXT shows the MADE IT end card
+PASS desktop mouse: BACK TO THE STORY ends once with {"won":true,"passed":true,"points":1367}
+PASS desktop mouse: nothing calls onEnd a second time
+PASS desktop mouse: smallest text on screen 14.0 px ("HIDE")
+PASS desktop mouse: no console errors 
+
+=== SKIP at every moment, phone ===
+PASS phone: SKIP during "first bubble" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "second bubble" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "walking, stretch 1" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "hopping into a can" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "hidden in a can" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "being spotted" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "caught, before the card" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "caught card" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "between stretches" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "stretch 3 with the gate bot" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "singing in a can" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "Mops at the gate" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS phone: SKIP during "security on the way" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+
+=== SKIP at every moment, iPad ===
+PASS iPad: SKIP during "first bubble" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "second bubble" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "walking, stretch 1" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "hopping into a can" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "hidden in a can" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "being spotted" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "caught, before the card" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "caught card" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "between stretches" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "stretch 3 with the gate bot" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "singing in a can" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "Mops at the gate" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+PASS iPad: SKIP during "security on the way" ends once with [{"won":false,"passed":true,"points":0}] (bottom corner, 64x44)
+
+=== the sight rules ===
+PASS the drawn cone is where the gate bot sees (agree on 99.91% of 16,000 points; the rest sit on its edge)
+PASS right behind each can and crate (from the bot's eye) it can't see (0 of 7 seen)
+PASS the lit patch: all 60 points just inside its rim are seen, all just outside are not
+PASS SING from a can: the bot goes watch > toCan > listen > return > watch, is blind while it listens, and Squatch is not caught (play)
+PASS a second song straight away is refused (the cool-down)
+PASS SING does nothing when he is not in a can
+
+195 passed, 0 failed

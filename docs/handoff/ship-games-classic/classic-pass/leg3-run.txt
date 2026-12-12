@@ -1,0 +1,155 @@
+ok   phone starts with the take-off from Phobos
+ok   phone no yellow (cues hidden) at takeoff
+ok   phone no yellow (cues hidden) at takeoff lift
+ok   phone card after take-off
+ok   phone no yellow (cues hidden) at card
+ok   phone Space/Enter do not close the card
+ok   phone card closes on OK
+ok   phone no yellow (cues hidden) at cabin
+ok   phone no DONE PLAYING before the talk
+ok   phone tap on the floor walks Squatch there
+ok   phone no yellow (cues hidden) at talk
+ok   phone the talk runs all 6 lines, each waiting for a tap
+ok   phone no beard comes off during the talk (Squatch is plain, no disguise)
+ok   phone DONE PLAYING shows after the talk
+ok   phone the talk's lines are the WORDS lines, in order
+ok   phone the star map gives Mops's line
+ok   phone peeking in the barrel pops a pretzel
+ok   phone then Mops: 'Shh. Barrels don't talk.'
+ok   phone tapping the rover wakes it
+ok   phone the rover sleeps again, Mops: 'Still our song, kiddo.'
+ok   phone tapping Squatch just makes him wave happily (no beard to move any more)
+ok   phone Mops bleats after the talk
+ok   phone a middle star doesn't start the ostrich
+ok   phone a wrong star quietly starts the ostrich over
+ok   phone the ostrich completes and runs
+ok   phone no yellow (cues hidden) at ostrich run
+ok   phone onSecret called once
+ok   phone the ostrich's stars are inside the window
+ok   phone the shelf opens
+ok   phone no yellow (cues hidden) at shelf
+ok   phone the shelf lists twelve games and WALK AWAY, all on screen
+ok   phone shelf rows are at least 48 high, none under SKIP, none overlapping
+ok   phone WALK AWAY closes the shelf
+ok   phone newest games first, all twelve
+ok   phone no yellow (cues hidden) at stub YACHT
+ok   phone game 1 (YACHT) starts and DONE returns with a Mops line
+ok   phone no yellow (cues hidden) at stub NINE MEN'S MORRIS
+ok   phone game 2 (NINE MEN'S MORRIS) starts and DONE returns with a Mops line
+ok   phone no yellow (cues hidden) at stub REVERSI
+ok   phone game 3 (REVERSI) starts and DONE returns with a Mops line
+ok   phone game 4 (CRAZY EIGHTS) starts and DONE returns with a Mops line
+ok   phone game 5 (CODE BREAKER) starts and DONE returns with a Mops line
+ok   phone game 6 (HIDE THE SNACKS) starts and DONE returns with a Mops line
+ok   phone game 7 (TIC-TAC-TOE) starts and DONE returns with a Mops line
+ok   phone game 8 (STACK FOUR) starts and DONE returns with a Mops line
+ok   phone game 9 (MANCALA) starts and DONE returns with a Mops line
+ok   phone game 10 (CHECKERS) starts and DONE returns with a Mops line
+ok   phone game 11 (DOTS AND BOXES) starts and DONE returns with a Mops line
+ok   phone game 12 (BACKGAMMON) starts and DONE returns with a Mops line
+ok   phone twelve games counted (no limit)
+ok   phone DONE PLAYING sits them down
+ok   phone the landing plays
+ok   phone no yellow (cues hidden) at landing
+ok   phone SKIP not up in the first 3 s of the landing
+ok   phone arrived
+ok   phone no yellow (cues hidden) at arrived
+ok   phone the arrival waits for a tap
+ok   phone Enter/Space do not end the arrival
+ok   phone NEXT calls onEnd once
+ok   phone PLAY AGAIN restarts
+ok   phone SKIP not up in the first 3 s of the take-off (skip.js rule)
+ok   phone SKIP up 3 s in, top right, 44 high
+ok   phone SKIP during the take-off ends the leg
+ok   phone SKIP is up in card (not yellow, top right)
+ok   phone SKIP works in card
+ok   phone SKIP is up in cabin (not yellow, top right)
+ok   phone SKIP works in cabin
+ok   phone SKIP is up in shelf (not yellow, top right)
+ok   phone SKIP works in shelf
+ok   phone SKIP is up in stub (not yellow, top right)
+ok   phone SKIP works in stub
+ok   phone before the talk the bench doesn't end the trip
+ok   phone every Mops line is under 8 words
+ok   phone drawSquatch/drawMops present
+ok   phone buttons >= 44px
+ok   phone text >= 14px
+ok   phone no console errors
+ok   ipad starts with the take-off from Phobos
+ok   ipad no yellow (cues hidden) at takeoff
+ok   ipad no yellow (cues hidden) at takeoff lift
+ok   ipad card after take-off
+ok   ipad no yellow (cues hidden) at card
+ok   ipad Space/Enter do not close the card
+ok   ipad card closes on OK
+ok   ipad no yellow (cues hidden) at cabin
+ok   ipad no DONE PLAYING before the talk
+ok   ipad tap on the floor walks Squatch there
+ok   ipad no yellow (cues hidden) at talk
+ok   ipad the talk runs all 6 lines, each waiting for a tap
+ok   ipad no beard comes off during the talk (Squatch is plain, no disguise)
+ok   ipad DONE PLAYING shows after the talk
+ok   ipad the talk's lines are the WORDS lines, in order
+ok   ipad the star map gives Mops's line
+ok   ipad peeking in the barrel pops a pretzel
+ok   ipad then Mops: 'Shh. Barrels don't talk.'
+ok   ipad tapping the rover wakes it
+ok   ipad the rover sleeps again, Mops: 'Still our song, kiddo.'
+ok   ipad tapping Squatch just makes him wave happily (no beard to move any more)
+ok   ipad Mops bleats after the talk
+ok   ipad a middle star doesn't start the ostrich
+ok   ipad a wrong star quietly starts the ostrich over
+ok   ipad the ostrich completes and runs
+ok   ipad no yellow (cues hidden) at ostrich run
+ok   ipad onSecret called once
+ok   ipad the ostrich's stars are inside the window
+ok   ipad the shelf opens
+ok   ipad no yellow (cues hidden) at shelf
+ok   ipad the shelf lists twelve games and WALK AWAY, all on screen
+ok   ipad shelf rows are at least 48 high, none under SKIP, none overlapping
+ok   ipad WALK AWAY closes the shelf
+ok   ipad newest games first, all twelve
+ok   ipad no yellow (cues hidden) at stub YACHT
+ok   ipad game 1 (YACHT) starts and DONE returns with a Mops line
+ok   ipad no yellow (cues hidden) at stub NINE MEN'S MORRIS
+ok   ipad game 2 (NINE MEN'S MORRIS) starts and DONE returns with a Mops line
+ok   ipad no yellow (cues hidden) at stub REVERSI
+ok   ipad game 3 (REVERSI) starts and DONE returns with a Mops line
+ok   ipad game 4 (CRAZY EIGHTS) starts and DONE returns with a Mops line
+ok   ipad game 5 (CODE BREAKER) starts and DONE returns with a Mops line
+ok   ipad game 6 (HIDE THE SNACKS) starts and DONE returns with a Mops line
+ok   ipad game 7 (TIC-TAC-TOE) starts and DONE returns with a Mops line
+ok   ipad game 8 (STACK FOUR) starts and DONE returns with a Mops line
+ok   ipad game 9 (MANCALA) starts and DONE returns with a Mops line
+ok   ipad game 10 (CHECKERS) starts and DONE returns with a Mops line
+ok   ipad game 11 (DOTS AND BOXES) starts and DONE returns with a Mops line
+ok   ipad game 12 (BACKGAMMON) starts and DONE returns with a Mops line
+ok   ipad twelve games counted (no limit)
+ok   ipad DONE PLAYING sits them down
+ok   ipad the landing plays
+ok   ipad no yellow (cues hidden) at landing
+ok   ipad SKIP not up in the first 3 s of the landing
+ok   ipad arrived
+ok   ipad no yellow (cues hidden) at arrived
+ok   ipad the arrival waits for a tap
+ok   ipad Enter/Space do not end the arrival
+ok   ipad NEXT calls onEnd once
+ok   ipad PLAY AGAIN restarts
+ok   ipad SKIP not up in the first 3 s of the take-off (skip.js rule)
+ok   ipad SKIP up 3 s in, top right, 44 high
+ok   ipad SKIP during the take-off ends the leg
+ok   ipad SKIP is up in card (not yellow, top right)
+ok   ipad SKIP works in card
+ok   ipad SKIP is up in cabin (not yellow, top right)
+ok   ipad SKIP works in cabin
+ok   ipad SKIP is up in shelf (not yellow, top right)
+ok   ipad SKIP works in shelf
+ok   ipad SKIP is up in stub (not yellow, top right)
+ok   ipad SKIP works in stub
+ok   ipad before the talk the bench doesn't end the trip
+ok   ipad every Mops line is under 8 words
+ok   ipad drawSquatch/drawMops present
+ok   ipad buttons >= 44px
+ok   ipad text >= 14px
+ok   ipad no console errors
+154 checks, 0 failed

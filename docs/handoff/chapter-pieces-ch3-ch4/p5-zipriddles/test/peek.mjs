@@ -1,0 +1,12 @@
+import { chromium } from '/workspace/ship-trip/leg1/test/node_modules/playwright/index.mjs';
+const FILE = 'file://' + new URL('../zipriddles.html', import.meta.url).pathname;
+const [w, h, name] = [+process.argv[2] || 390, +process.argv[3] || 844, process.argv[4] || '/tmp/peek.png'];
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true });
+const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+await p.addInitScript(() => { window.SSQ_SEED = 5; });
+await p.goto(FILE); await p.waitForTimeout(300);
+await p.evaluate(() => __zr.manual(true));
+const script = process.argv[5] || '';
+if (script) await p.evaluate(script);
+await p.evaluate(() => __zr.step(1/60, 3));
+await p.screenshot({ path: name }); console.log('errors', errs); await b.close();

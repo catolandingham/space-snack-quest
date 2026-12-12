@@ -1,0 +1,217 @@
+PASS  src/ never defines its own Squatch or Mops (only the approved drawSquatch / drawMops are used)
+PASS  Squatch and Mops are drawn through drawSquatch / drawMops
+PASS  no network calls in the code (the licence web address in the credits is only text)
+
+== phone 390x844 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  no sound before the first tap
+PASS  nothing moves on by itself (2.5 s later, still picture 1)
+PASS  no stray yellow on picture 1  ({"bad":0,"where":null})
+PASS  SKIP is 44 px or more, in a bottom corner  ([71,44,10,790])
+PASS  NEXT is 44 px or more  ([240,58])
+PASS  SKIP and NEXT do not overlap
+PASS  Space and Enter do nothing
+PASS  SKIP on picture 1: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  sound starts after the first tap
+PASS  NEXT goes to picture 2
+PASS  still a picture (wordless: no bubbles, no text on the picture)
+PASS  picture 1 (Crater Row sing-along) is showing
+PASS  picture 1 has something to tap  (sq,g0,g1,g2,g3,g4,g5)
+PASS  picture 1: tapping the hot spots reacts  (7)
+PASS  no stray yellow on picture 1  ({"bad":0,"where":null})
+PASS  picture 1 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 2 (Mops mops) is showing
+PASS  picture 2 has something to tap  (mops,bucket)
+PASS  picture 2: tapping the hot spots reacts  (2)
+PASS  no stray yellow on picture 2  ({"bad":0,"where":null})
+PASS  picture 2 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 3 (crayon menu) is showing
+PASS  picture 3 has something to tap  (board,mops)
+PASS  picture 3: tapping the hot spots reacts  (2)
+PASS  no stray yellow on picture 3  ({"bad":0,"where":null})
+PASS  picture 3 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 4 (Zip lands) is showing
+PASS  picture 4 has something to tap  (ship)
+PASS  picture 4: tapping the hot spots reacts  (1)
+PASS  no stray yellow on picture 4  ({"bad":0,"where":null})
+PASS  picture 4 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 5 (night note) is showing
+PASS  picture 5 has something to tap  (sky,box)
+PASS  picture 5: tapping the hot spots reacts  (2)
+PASS  no stray yellow on picture 5  ({"bad":0,"where":null})
+PASS  picture 5 loops and waits (12 s later, nothing moved on)  ()
+PASS  after picture 5, NEXT shows THE END
+PASS  THE END has a CREDITS button
+PASS  THE END waits for a tap (20 s)
+PASS  Space and Enter do not skip THE END
+PASS  no stray yellow on THE END
+PASS  CREDITS starts the roll
+PASS  the credits roll upward by themselves  (210 px in 5 s)
+PASS  PAUSE is 44 px or more, bottom right  ([96,44])
+PASS  SKIP stays in the bottom-left corner during the credits
+PASS  PAUSE holds the credits still
+PASS  PLAY lets them roll again
+PASS  dragging up scrolls the credits forward  (121 px)
+PASS  no stray yellow in the credits
+PASS  the cast list shows the guests and Zip's pretzel ship (Zip himself is never shown)
+PASS  the credits have [BRACKET] placeholders Brian can fill in
+PASS  when the credits finish the final card appears and waits  (final)
+PASS  the final card has PLAY AGAIN and BACK TO THE STORY
+PASS  card buttons are 44 px or more and do not overlap  ([52,52])
+PASS  the final card waits; Space and Enter do not skip it
+PASS  SKIP is replaced by the card buttons on the final card
+PASS  PLAY AGAIN goes back to picture 1
+PASS  no console errors in the whole run  ()
+PASS  BACK TO THE STORY: onEnd once, { won:true, passed:true, points }  ([{"won":true,"passed":true,"points":0}])
+PASS  SKIP during picture 3: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP during THE END: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP during the credits: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  all text is 14 px or bigger  (14)
+PASS  on the real clock the credits roll at a readable speed
+
+== iPad 1024x768 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  no sound before the first tap
+PASS  nothing moves on by itself (2.5 s later, still picture 1)
+PASS  no stray yellow on picture 1  ({"bad":0,"where":null})
+PASS  SKIP is 44 px or more, in a bottom corner  ([71,44,10,714])
+PASS  NEXT is 44 px or more  ([220,58])
+PASS  SKIP and NEXT do not overlap
+PASS  Space and Enter do nothing
+PASS  SKIP on picture 1: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  sound starts after the first tap
+PASS  NEXT goes to picture 2
+PASS  still a picture (wordless: no bubbles, no text on the picture)
+PASS  picture 1 (Crater Row sing-along) is showing
+PASS  picture 1 has something to tap  (sq,g0,g1,g2,g3,g4,g5)
+PASS  picture 1: tapping the hot spots reacts  (7)
+PASS  no stray yellow on picture 1  ({"bad":0,"where":null})
+PASS  picture 1 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 2 (Mops mops) is showing
+PASS  picture 2 has something to tap  (mops,bucket)
+PASS  picture 2: tapping the hot spots reacts  (2)
+PASS  no stray yellow on picture 2  ({"bad":0,"where":null})
+PASS  picture 2 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 3 (crayon menu) is showing
+PASS  picture 3 has something to tap  (board,mops)
+PASS  picture 3: tapping the hot spots reacts  (2)
+PASS  no stray yellow on picture 3  ({"bad":0,"where":null})
+PASS  picture 3 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 4 (Zip lands) is showing
+PASS  picture 4 has something to tap  (ship)
+PASS  picture 4: tapping the hot spots reacts  (1)
+PASS  no stray yellow on picture 4  ({"bad":0,"where":null})
+PASS  picture 4 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 5 (night note) is showing
+PASS  picture 5 has something to tap  (sky,box)
+PASS  picture 5: tapping the hot spots reacts  (2)
+PASS  no stray yellow on picture 5  ({"bad":0,"where":null})
+PASS  picture 5 loops and waits (12 s later, nothing moved on)  ()
+PASS  after picture 5, NEXT shows THE END
+PASS  THE END has a CREDITS button
+PASS  THE END waits for a tap (20 s)
+PASS  Space and Enter do not skip THE END
+PASS  no stray yellow on THE END
+PASS  CREDITS starts the roll
+PASS  the credits roll upward by themselves  (210 px in 5 s)
+PASS  PAUSE is 44 px or more, bottom right  ([96,44])
+PASS  SKIP stays in the bottom-left corner during the credits
+PASS  PAUSE holds the credits still
+PASS  PLAY lets them roll again
+PASS  dragging up scrolls the credits forward  (121 px)
+PASS  no stray yellow in the credits
+PASS  the cast list shows the guests and Zip's pretzel ship (Zip himself is never shown)
+PASS  the credits have [BRACKET] placeholders Brian can fill in
+PASS  when the credits finish the final card appears and waits  (final)
+PASS  the final card has PLAY AGAIN and BACK TO THE STORY
+PASS  card buttons are 44 px or more and do not overlap  ([52,52])
+PASS  the final card waits; Space and Enter do not skip it
+PASS  SKIP is replaced by the card buttons on the final card
+PASS  PLAY AGAIN goes back to picture 1
+PASS  no console errors in the whole run  ()
+PASS  BACK TO THE STORY: onEnd once, { won:true, passed:true, points }  ([{"won":true,"passed":true,"points":0}])
+PASS  SKIP during picture 3: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP during THE END: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP during the credits: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  all text is 14 px or bigger  (14)
+PASS  on the real clock the credits roll at a readable speed
+
+== phone sideways 844x390 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  no sound before the first tap
+PASS  nothing moves on by itself (2.5 s later, still picture 1)
+PASS  no stray yellow on picture 1  ({"bad":0,"where":null})
+PASS  SKIP is 44 px or more, in a bottom corner  ([71,44,10,336])
+PASS  NEXT is 44 px or more  ([220,58])
+PASS  SKIP and NEXT do not overlap
+PASS  Space and Enter do nothing
+PASS  SKIP on picture 1: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  sound starts after the first tap
+PASS  NEXT goes to picture 2
+PASS  still a picture (wordless: no bubbles, no text on the picture)
+PASS  picture 1 (Crater Row sing-along) is showing
+PASS  picture 1 has something to tap  (sq,g0,g1,g2,g3,g4,g5)
+PASS  picture 1: tapping the hot spots reacts  (7)
+PASS  no stray yellow on picture 1  ({"bad":0,"where":null})
+PASS  picture 1 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 2 (Mops mops) is showing
+PASS  picture 2 has something to tap  (mops,bucket)
+PASS  picture 2: tapping the hot spots reacts  (2)
+PASS  no stray yellow on picture 2  ({"bad":0,"where":null})
+PASS  picture 2 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 3 (crayon menu) is showing
+PASS  picture 3 has something to tap  (board,mops)
+PASS  picture 3: tapping the hot spots reacts  (2)
+PASS  no stray yellow on picture 3  ({"bad":0,"where":null})
+PASS  picture 3 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 4 (Zip lands) is showing
+PASS  picture 4 has something to tap  (ship)
+PASS  picture 4: tapping the hot spots reacts  (1)
+PASS  no stray yellow on picture 4  ({"bad":0,"where":null})
+PASS  picture 4 loops and waits (12 s later, nothing moved on)  ()
+PASS  picture 5 (night note) is showing
+PASS  picture 5 has something to tap  (sky,box)
+PASS  picture 5: tapping the hot spots reacts  (2)
+PASS  no stray yellow on picture 5  ({"bad":0,"where":null})
+PASS  picture 5 loops and waits (12 s later, nothing moved on)  ()
+PASS  after picture 5, NEXT shows THE END
+PASS  THE END has a CREDITS button
+PASS  THE END waits for a tap (20 s)
+PASS  Space and Enter do not skip THE END
+PASS  no stray yellow on THE END
+PASS  CREDITS starts the roll
+PASS  the credits roll upward by themselves  (210 px in 5 s)
+PASS  PAUSE is 44 px or more, bottom right  ([96,44])
+PASS  SKIP stays in the bottom-left corner during the credits
+PASS  PAUSE holds the credits still
+PASS  PLAY lets them roll again
+PASS  dragging up scrolls the credits forward  (121 px)
+PASS  no stray yellow in the credits
+PASS  the cast list shows the guests and Zip's pretzel ship (Zip himself is never shown)
+PASS  the credits have [BRACKET] placeholders Brian can fill in
+PASS  when the credits finish the final card appears and waits  (final)
+PASS  the final card has PLAY AGAIN and BACK TO THE STORY
+PASS  card buttons are 44 px or more and do not overlap  ([52,52])
+PASS  the final card waits; Space and Enter do not skip it
+PASS  SKIP is replaced by the card buttons on the final card
+PASS  PLAY AGAIN goes back to picture 1
+PASS  no console errors in the whole run  ()
+PASS  BACK TO THE STORY: onEnd once, { won:true, passed:true, points }  ([{"won":true,"passed":true,"points":0}])
+PASS  SKIP during picture 3: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP during THE END: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP during the credits: onEnd once, { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  all text is 14 px or bigger  (14)
+PASS  on the real clock the credits roll at a readable speed
+PASS  portrait: the picture fills the screen above the controls  ({"x":0,"y":0,"w":390,"h":686})
+PASS  sideways: NEXT sits in the side panel, not on the picture  ([557.04,590.52])
+
+209 passed, 0 failed

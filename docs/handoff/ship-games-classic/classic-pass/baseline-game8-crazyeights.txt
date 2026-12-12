@@ -1,0 +1,116 @@
+---- phone 390x844 ----
+PASS phone: start screen has no yellow
+PASS phone: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP
+PASS phone: HOW TO PLAY opens the rules card
+PASS phone: GOT IT closes it
+PASS phone: dealt 7 cards each and one face up ({"s":7,"m":7})
+PASS phone: either cards that fit get the band, or the deck does (fit 3, deck false)
+PASS phone: your turn shows the yellow band
+PASS phone: your hand face up, Mops's face down
+PASS phone: every button at least 44x44 ()
+PASS phone: Mops's turn has no yellow (true, 0)
+PASS phone: game vs Mops reached the end card after 23 moves (13 plays, 9 draws, 1 snack picks)
+PASS phone: Mops's cards were never face up during the game
+PASS phone: end card has no SKIP, keeps the "?"
+PASS phone: end card has PLAY AGAIN, the mode switch, BACK TO SHIP
+PASS phone: end card has no yellow
+PASS phone: end card waits (2.5 s, Enter, Space)
+PASS phone: PLAY AGAIN starts a new game vs Mops
+PASS phone: only the 8 fits a 5 of cookies (1)
+PASS phone: playing the 8 opens PICK A SNACK
+PASS phone: the snack picker has no yellow (plain buttons)
+PASS phone: four snack buttons, each at least 44 px ([[155,92.84],[155,92.84],[155,92.84],[155,92.84]])
+PASS phone: picking ICE POP sets the snack to match (icepop)
+PASS phone: Mops took his turn after the pick
+PASS phone: nothing fits, so the deck is where to go
+PASS phone: the deck has the yellow band
+PASS phone: tapping a card that doesn't fit does nothing
+PASS phone: drew a pickle 6 that doesn't fit, so the turn passed to Mops
+PASS phone: drew a cookie 9 that fits: only it has the band
+PASS phone: and tapping it plays it
+PASS phone: all 21 cards of a big hand keep 44x44 px uncovered and tappable (least 49x68)
+PASS phone: the whole big hand is on screen
+PASS phone: tapping a card in the middle of the fan plays that card
+PASS phone: with the rules card open Mops doesn't move
+PASS phone: after GOT IT he plays on ({"scr":"play","phase":"turn","busy":false,"anim":0,"turn":"s","mode":"mops","faces":{"s":true,"m":false},"n":{"s":2,"m":2},"pile":2,"suit":"cookie"})
+PASS phone: last card played: YOU WIN!
+PASS phone: BACK TO SHIP -> {"won":true,"passed":true,"points":115} (100 + 5 for each of Mops's 3 cards)
+PASS phone: no console errors ()
+PASS phone 2P: first a pass screen (PASS TO SQUATCH), no card faces drawn
+PASS phone 2P: it says PASS TO SQUATCH
+PASS phone 2P: READY shows Squatch's hand only
+PASS phone 2P: after Squatch's turn, PASS TO MOPS with no card faces
+PASS phone 2P: READY shows Mops's hand only (at the bottom)
+PASS phone 2P: a whole game by taps (19 passes); no hand ever shown on a pass screen or to the other player
+PASS phone 2P: end card names the winner (1)
+PASS phone 2P: PLAY AGAIN keeps 2 players and whoever lost goes first (m)
+PASS phone: SKIP on a pass screen -> {"won":false,"passed":true,"points":0}
+PASS phone: smallest text 14 px
+PASS phone 2P: no console errors ()
+PASS phone: SKIP during deal -> {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during mops -> {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during suit -> {"won":false,"passed":true,"points":0}
+---- ipad 1024x768 ----
+PASS ipad: start screen has no yellow
+PASS ipad: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP
+PASS ipad: HOW TO PLAY opens the rules card
+PASS ipad: GOT IT closes it
+PASS ipad: dealt 7 cards each and one face up ({"s":7,"m":7})
+PASS ipad: either cards that fit get the band, or the deck does (fit 5, deck false)
+PASS ipad: your turn shows the yellow band
+PASS ipad: your hand face up, Mops's face down
+PASS ipad: every button at least 44x44 ()
+PASS ipad: Mops's turn has no yellow (true, 0)
+PASS ipad: game vs Mops reached the end card after 13 moves (9 plays, 3 draws, 1 snack picks)
+PASS ipad: Mops's cards were never face up during the game
+PASS ipad: end card has no SKIP, keeps the "?"
+PASS ipad: end card has PLAY AGAIN, the mode switch, BACK TO SHIP
+PASS ipad: end card has no yellow
+PASS ipad: end card waits (2.5 s, Enter, Space)
+PASS ipad: PLAY AGAIN starts a new game vs Mops
+PASS ipad: only the 8 fits a 5 of cookies (1)
+PASS ipad: playing the 8 opens PICK A SNACK
+PASS ipad: the snack picker has no yellow (plain buttons)
+PASS ipad: four snack buttons, each at least 44 px ([[182,84.48],[182,84.48],[182,84.48],[182,84.48]])
+PASS ipad: picking ICE POP sets the snack to match (icepop)
+PASS ipad: Mops took his turn after the pick
+PASS ipad: nothing fits, so the deck is where to go
+PASS ipad: the deck has the yellow band
+PASS ipad: tapping a card that doesn't fit does nothing
+PASS ipad: drew a pickle 6 that doesn't fit, so the turn passed to Mops
+PASS ipad: drew a cookie 9 that fits: only it has the band
+PASS ipad: and tapping it plays it
+PASS ipad: all 21 cards of a big hand keep 44x44 px uncovered and tappable (least 60x74)
+PASS ipad: the whole big hand is on screen
+PASS ipad: tapping a card in the middle of the fan plays that card
+PASS ipad: with the rules card open Mops doesn't move
+PASS ipad: after GOT IT he plays on ({"scr":"play","phase":"turn","busy":false,"anim":0,"turn":"s","mode":"mops","faces":{"s":true,"m":false},"n":{"s":2,"m":2},"pile":2,"suit":"cookie"})
+PASS ipad: last card played: YOU WIN!
+PASS ipad: BACK TO SHIP -> {"won":true,"passed":true,"points":115} (100 + 5 for each of Mops's 3 cards)
+PASS ipad: no console errors ()
+PASS ipad 2P: first a pass screen (PASS TO SQUATCH), no card faces drawn
+PASS ipad 2P: it says PASS TO SQUATCH
+PASS ipad 2P: READY shows Squatch's hand only
+PASS ipad 2P: after Squatch's turn, PASS TO MOPS with no card faces
+PASS ipad 2P: READY shows Mops's hand only (at the bottom)
+PASS ipad 2P: a whole game by taps (19 passes); no hand ever shown on a pass screen or to the other player
+PASS ipad 2P: end card names the winner (1)
+PASS ipad 2P: PLAY AGAIN keeps 2 players and whoever lost goes first (m)
+PASS ipad: SKIP on a pass screen -> {"won":false,"passed":true,"points":0}
+PASS ipad: smallest text 14 px
+PASS ipad 2P: no console errors ()
+PASS ipad: SKIP during deal -> {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during mops -> {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during suit -> {"won":false,"passed":true,"points":0}
+PASS desktop mouse: a whole game by clicks (11 moves), no errors
+PASS embedded: canvas stays 390x700 (390,700,780,1400), SKIP -> {"won":false,"passed":true,"points":0}, errors []
+PASS file: nothing loaded from anywhere
+PASS file: drawSquatch and drawMops each defined once
+PASS file: the character art is byte for byte the same as backgammon.html
+PASS file: the shared ship UI is the same as shipui/ship-ui.js
+PASS file: the approved yellow block is the same as backgammon.html
+PASS file: 9 Mops lines, each under 8 words
+PASS file: no em dashes in the words
+PASS file: no yellow or gold in the card art
+ALL PASSED (112)
+exit 0

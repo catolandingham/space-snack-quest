@@ -1,0 +1,1458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>THE END - Space Snack Quest</title>
+<style>
+  html,body{margin:0;height:100%;background:#151a2c;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #game{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+/* =====================================================================
+   THE END  (Space Snack Quest, Chapter 4, the closing pictures and the credits)
+   Every number Brian might want to change, then THE CREDITS LIST (fill it in: it is just a list of lines).
+   ===================================================================== */
+const TUNING = {
+  creditsSpeed: 42,           // how fast the credits roll, in screen pixels a second
+  dragScroll: true,           // a finger or mouse can drag the credits up and down
+  endCardAfter: 0.6,          // the last picture's own THE END words come up this long after you tap NEXT (then they wait for a tap)
+  finishCardAfter: 0.8,       // the credits' last line stops, then this long later the PLAY AGAIN card comes up (it waits for a tap)
+  pointsForFinishing: 0,      // points BACK TO THE STORY reports (the game keeps its own stars, so 0)
+  disguiseOn: false,          // false = Squatch has no goat disguise (the repo's Chapter 4 has it off). true = jacket, horns, beard.
+  guestHeights: { teal: 150, camera: 146, backpack: 150, stilt: 190, octopus: 132, robot: 140 }, // the approved guests, in picture units (Squatch is 98)
+  volume: 0.6,                // overall loudness (0 to 1)
+  musicBpm: 66,               // the little music-box tune under the pictures
+  minTextPx: 14,              // no words smaller than this
+  pulseAfterMs: 3000,         // a green button that has waited this long gets the game's soft pulsing ring
+};
+/* ---------- THE CREDITS: edit this list. One line each, top to bottom. ----------
+   t: "title" (big), "head" (a heading), "line" (plain), "gap" (space), "cast" (a drawn character + a name; who: squatch, mops, mom, dad, guests, zipship),
+   "note" (a small grey line; a hint to you, delete it). Anything in [square brackets] is a blank for you to fill in. */
+const CREDITS = [
+  { t: "title", text: "SPACE SNACK QUEST" },
+  { t: "gap" },
+  { t: "head", text: "A game by" },
+  { t: "line", text: "[YOUR NAME]" },
+  { t: "gap" },
+  { t: "head", text: "Story" },
+  { t: "line", text: "[NAMES]" },
+  { t: "head", text: "Art" },
+  { t: "line", text: "[NAMES]" },
+  { t: "head", text: "Building the game" },
+  { t: "line", text: "[NAMES]" },
+  { t: "gap" },
+  { t: "head", text: "Starring" },
+  { t: "cast", who: "squatch", text: "Squatch (Harry)", role: "[WHO GAVE HIM HIS VOICE]" },
+  { t: "cast", who: "mops", text: "Mops", role: "[WHO GAVE HIM HIS VOICE]" },
+  { t: "cast", who: "mom", text: "Mom", role: "[NAME]" },
+  { t: "cast", who: "dad", text: "Dad", role: "[NAME]" },
+  { t: "cast", who: "zipship", text: "Zip and his pretzel ship", role: "[NAME]" },
+  { t: "cast", who: "guests", text: "And the guests of Stormtop Station", role: "" },
+  { t: "gap" },
+  { t: "head", text: "Special thanks" },
+  { t: "line", text: "[NAMES]" },
+  { t: "gap" },
+  // The music and sound credits are the game's own Credits screen (src/modules/credits-lines.js), word for word: the licences ask for them as written.
+  { t: "head", text: "Music" },
+  { t: "line", text: "Main theme: Joe's song, used with permission" },
+  { t: "line", text: "Floating in Space and Stormtop-Sylvania: Brian's songs, made with Suno" },
+  { t: "line", text: "\"Carefree\", \"Der Kleber Sting\", \"Funky Chunk\", \"Lobby Time\", \"Morning\", \"Odyssey\", \"Rainbows\", \"Reawakening\", \"Run Amok\", \"Sneaky Snitch\" Kevin MacLeod (incompetech.com)" },
+  { t: "line", text: "Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/" },
+  { t: "line", text: "Mops's hum: recorded for the game by a family member, used with permission" },
+  { t: "head", text: "Sounds" },
+  { t: "line", text: "\"Impact Sounds\" by Kenney (www.kenney.nl), CC0" },
+  { t: "line", text: "Goat bleat: \"Herd of goats bleating\" by stephan, Wikimedia Commons, public domain" },
+  { t: "line", text: "Party crowd: \"Crowd of 50-60 People #1\" by Joseph SARDIN, BigSoundBank.com, CC0" },
+  { t: "line", text: "Voices: \"Dialog vocal samples\", OpenGameArt.org, CC0" },
+  { t: "gap" },
+  { t: "title", text: "Thanks for playing!" },
+  { t: "gap" },
+];
+
+/* ---------- every word on screen (all PROPOSED unless marked REPO; see WORDS.md). The credits' words are the CREDITS list above. ---------- */
+const WORDS = {
+  next: "NEXT",
+  credits: "CREDITS",
+  theEnd: "THE END",                       // REPO: 40-ch4.js card id "end", text "THE END"
+  pause: "PAUSE", play: "PLAY",
+  signCakes: "CAKES",                      // REPO: the family's stand sign (40-ch4.js)
+  signMenu: ["GOATS", "EAT", "FREE"],      // REPO: the menu says, in crayon, GOATS EAT FREE (40-ch4.js "ever" card)
+  finishTitle: "THANKS FOR PLAYING!",
+  finishMops: "Weeee-eenn-nnttt!",         // REPO: Mops's own word
+  playAgain: "PLAY AGAIN", backToStory: "BACK TO THE STORY", skip: "SKIP",
+  standaloneEnd: "Back to the story here.",
+};
+
+/* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
+   The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
+   src/modules/outline.js (OUTLINE, bandPoints, bandOutline, hull, shrink) as it is really drawn by src/modules/bridge.js
+   drawGoalOutline (DECISIONS.md "The yellow highlight is a rubber band round the thing", Brian 2026-12-05, picked "Band"):
+     - the shape: a RUBBER BAND, the convex hull of the thing's own drawn pixels (read from the drawing, never a typed box),
+       padded 4 px, cut down to at most 12 straight sides, corners slightly rounded (radius 7). Never wavy, never a circle or arrow.
+     - the line: gold #ffcf33, 7.5 px wide on the game's 960-wide picture, dashes 12 on / 8.4 off, ROUND dash ends and
+       round corners (what the game really draws: probed in the running game, lineCap and lineJoin "round"), no glow.
+     - the motion: none but a gentle fade in and out (alpha 0.85 + 0.15 sin 4t). The dashes do not march.
+     - whoever stands in front of the thing covers its line (draw it before the people).
+   Our screens are smaller than 960, so width, dashes and padding scale with the screen (same ratios), never under 3 px wide. */
+const GO_YELLOW = "#ffcf33";
+function goScale(screenW) { return Math.max(0.4, Math.min(1, (screenW || 960) / 960)); }
+function goLine(ctx, tSec, screenW) {
+  const k = goScale(screenW);
+  ctx.globalAlpha = 0.85 + 0.15 * Math.sin((tSec || 0) * 4);
+  ctx.setLineDash([12 * k, 12 * 0.7 * k]); ctx.lineDashOffset = 0;
+  ctx.lineWidth = 7.5 * k; ctx.strokeStyle = GO_YELLOW; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.shadowBlur = 0;
+}
+const goCross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+function goHull(p) { // (outline.js hull)
+  p = [...p].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length > 1 && goCross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of [...p].reverse()) { while (up.length > 1 && goCross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function goShrink(p, n) { // (outline.js shrink: cut a convex polygon down to n corners, only ever growing it)
+  p = [...p];
+  while (p.length > n) {
+    const L = p.length; let best = -1, bq = null, ba = Infinity;
+    for (let i = 0; i < L; i++) {
+      const a = p[(i + L - 1) % L], b = p[i], c = p[(i + 1) % L], d = p[(i + 2) % L];
+      const r = [b[0] - a[0], b[1] - a[1]], t = [c[0] - d[0], c[1] - d[1]], den = r[0] * t[1] - r[1] * t[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const u = ((d[0] - a[0]) * t[1] - (d[1] - a[1]) * t[0]) / den, v = ((d[0] - a[0]) * r[1] - (d[1] - a[1]) * r[0]) / den;
+      if (u < 1 || v < 1) continue;
+      const q = [a[0] + r[0] * u, a[1] + r[1] * u], area = Math.abs(goCross(b, q, c)) / 2;
+      if (area < ba) { ba = area; best = i; bq = q; }
+    }
+    if (best < 0) break;
+    p[best] = bq; p.splice((best + 1) % L, 1);
+  }
+  return p;
+}
+// the band's corners round a set of points (the thing's edge pixels or its corners): hull, padded, at most 12 corners (outline.js bandPoints)
+function goBandPoints(pts, screenW) {
+  if (!pts.length) return [];
+  const pad = Math.max(2, 4 * goScale(screenW)), pp = [];
+  for (const [x, y] of goHull(pts)) for (let k = 0; k < 16; k++) pp.push([x + pad * Math.cos((k * Math.PI) / 8), y + pad * Math.sin((k * Math.PI) / 8)]);
+  return goShrink(goHull(pp), 12);
+}
+// strokes the band round P (outline.js bandOutline: straight dashed sides, corners rounded with radius 7)
+function goBand(ctx, P, tSec, screenW) {
+  const n = P.length; if (n < 3) return;
+  const r = 7 * goScale(screenW);
+  ctx.save(); goLine(ctx, tSec, screenW); ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = P[(i + n - 1) % n], b = P[i], d = P[(i + 1) % n];
+    const q = (o, f) => [b[0] + (o[0] - b[0]) * f, b[1] + (o[1] - b[1]) * f];
+    const la = Math.hypot(a[0] - b[0], a[1] - b[1]), ld = Math.hypot(d[0] - b[0], d[1] - b[1]);
+    const p1 = q(a, Math.min(0.4, r / la)), p2 = q(d, Math.min(0.4, r / ld));
+    i ? ctx.lineTo(p1[0], p1[1]) : ctx.moveTo(p1[0], p1[1]);
+    ctx.quadraticCurveTo(b[0], b[1], p2[0], p2[1]);
+  }
+  ctx.closePath(); ctx.stroke(); ctx.restore();
+}
+// a flat box (a square, a button): the band round its corners (round dash ends, like the game)
+function goBox(ctx, x, y, w, h, tSec, screenW) { goBand(ctx, goBandPoints([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], screenW), tSec, screenW); }
+// a round thing: the band round its circle
+function goRound(ctx, cx, cy, rad, tSec, screenW) { const P = []; for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; P.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]); } goBand(ctx, goBandPoints(P, screenW), tSec, screenW); }
+// a pill-shaped thing (a rounded rect of corner radius rr): the band round its real outline
+function goPill(ctx, x, y, w, h, rr, tSec, screenW) {
+  rr = Math.min(rr, w / 2, h / 2); const P = [];
+  for (const [cx, cy, a0] of [[x + w - rr, y + rr, -Math.PI / 2], [x + w - rr, y + h - rr, 0], [x + rr, y + h - rr, Math.PI / 2], [x + rr, y + rr, Math.PI]])
+    for (let k = 0; k <= 6; k++) { const a = a0 + (k / 6) * (Math.PI / 2); P.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); }
+  goBand(ctx, goBandPoints(P, screenW), tSec, screenW);
+}
+// a line between two points (the dots game): the band round the line as it is drawn (halfWidth thick)
+function goSegment(ctx, ax, ay, bx, by, halfWidth, tSec, screenW) {
+  const P = []; for (const [cx, cy] of [[ax, ay], [bx, by]]) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; P.push([cx + halfWidth * Math.cos(a), cy + halfWidth * Math.sin(a)]); }
+  goBand(ctx, goBandPoints(P, screenW), tSec, screenW);
+}
+// The thing's own pixels -> its band. `draw(c)` draws just the thing (in screen units) on a spare canvas; its set pixels are the thing.
+// `key` says when to read them again (the thing moved or changed).
+const GO_CACHE = new Map();
+function goThingDrawn(ctx, key, box, draw, tSec, screenW) {
+  let P = GO_CACHE.get(key);
+  if (!P) {
+    const dpr = (ctx.getTransform && ctx.getTransform().a) || 1, s = Math.min(dpr, 2);
+    const w = Math.max(1, Math.ceil(box.w * s)), h = Math.max(1, Math.ceil(box.h * s));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const c = cv.getContext("2d", { willReadFrequently: true }); c.setTransform(s, 0, 0, s, -box.x * s, -box.y * s); draw(c);
+    const d = c.getImageData(0, 0, w, h).data, pts = [];
+    const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 24;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y) && !(on(x + 1, y) && on(x - 1, y) && on(x, y + 1) && on(x, y - 1))) pts.push([box.x + x / s, box.y + y / s], [box.x + (x + 1) / s, box.y + (y + 1) / s]);
+    P = goBandPoints(pts, screenW);
+    if (GO_CACHE.size > 60) GO_CACHE.clear();
+    GO_CACHE.set(key, P);
+  }
+  goBand(ctx, P, tSec, screenW);
+}
+// The thing as it is on screen right now (drawn before the people): reads the canvas inside `box` (a little bigger than the thing),
+// takes the colours on the box's edge as the floor and wall, and the rest as the thing (outline.js thingMask, without gap closing).
+function goThingOnScreen(ctx, key, box, tSec, screenW) {
+  let P = GO_CACHE.get(key);
+  if (!P) {
+    const m = ctx.getTransform(), X = Math.round(box.x * m.a + m.e), Y = Math.round(box.y * m.d + m.f), w = Math.max(1, Math.round(box.w * m.a)), h = Math.max(1, Math.round(box.h * m.d));
+    let d; try { d = ctx.getImageData(X, Y, w, h).data; } catch (e) { return goBox(ctx, box.x, box.y, box.w, box.h, tSec, screenW); }
+    const at = (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; }, near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= 38;
+    const bg = []; const addBg = (c) => { if (!bg.some((b) => near(b, c))) bg.push(c); };
+    for (let x = 0; x < w; x++) (addBg(at(x, 0)), addBg(at(x, h - 1))); for (let y = 0; y < h; y++) (addBg(at(0, y)), addBg(at(w - 1, y)));
+    const out = new Uint8Array(w * h), st = [];
+    const push = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const k = y * w + x; if (out[k] || !bg.some((b) => near(b, at(x, y)))) return; out[k] = 1; st.push(k); };
+    for (let x = 0; x < w; x++) (push(x, 0), push(x, h - 1)); for (let y = 0; y < h; y++) (push(0, y), push(w - 1, y));
+    while (st.length) { const k = st.pop(), x = k % w, y = (k - x) / w; push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1); }
+    const pts = [], on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && !out[y * w + x];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y) && !(on(x + 1, y) && on(x - 1, y) && on(x, y + 1) && on(x, y - 1))) pts.push([box.x + x / m.a, box.y + y / m.d], [box.x + (x + 1) / m.a, box.y + (y + 1) / m.d]);
+    P = pts.length ? goBandPoints(pts, screenW) : goBandPoints([[box.x, box.y], [box.x + box.w, box.y + box.h], [box.x, box.y + box.h], [box.x + box.w, box.y]], screenW);
+    if (GO_CACHE.size > 60) GO_CACHE.clear();
+    GO_CACHE.set(key, P);
+  }
+  goBand(ctx, P, tSec, screenW);
+}
+/* ===== APPROVED YELLOW END ===== */
+/* ===== SHIP UI START (Dec 10: approved speech bubble, approved SKIP, rules card, pause; same in all seven ship files) =====
+   Ported from github.com/catolandingham/space-snack-quest:
+   - Speech bubble: src/game/60-frame-draw.js (the bubble: white, dark outline 4 (3 when small), corners 18, width
+     max(110, text + 44), height lines x (size + 6) + 32 with a name tag (18 without), 24 above the speaker's head, never
+     above y 24; the name tag on its top edge at (x + 16, y - 24), 30 high, corners 12, outline 3, 17 px 800, colours from
+     the engine's Ds table (00-core.js): Squatch #b5562a, Mops #2bc48a (dark words), Isfred #e5533d, UPS #2b3a67) and
+     src/modules/bubble-tail.js (the tail: a thin wedge, half width 10, from the bubble's edge facing the speaker to his
+     head box, drawn AFTER the bubble, with a patch over the seam so the tail opens into it; no line across it).
+     No "more" dots (docs/MORNING-LINES-FOR-BRIAN.md line 18: removed; the button is the only cue). No pop/scale.
+   - SKIP: src/modules/skip.js (SKIP_BUTTON_CSS): 44 px high, at least 44 wide, padding 14, white #fff, words #1e2430,
+     2 px #1e2430 border, corners 14, 14 px weight 800, top right 6 px in, words "SKIP · thing", never yellow; on a
+     watch-only stretch it comes up 3 s in (DECISIONS.md "SKIP at 3 seconds"; CLAUDE.md "up 3 s in, white, top right"),
+     a tap jumps to where the stretch would have ended. No tap-anywhere skip.
+   - Rules card: the repo's card look (60-frame-draw.js switch card: #1e2430, white title 800, light-blue #8fdcff lines
+     700); it waits for its button, like every card. The "?" button uses the SKIP button's look. PROPOSED. */
+const SS_INK = "#1e2430";
+const SS_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+const SS_NAMES = { sq: ["Squatch", "#b5562a", "#ffffff"], mops: ["Mops", "#2bc48a", "#1e2430"], official: ["Isfred Bar Neshuman", "#e5533d", "#ffffff"], ups: ["UPS", "#2b3a67", "#ffffff"], pilot: ["Pilot", "#2b3a67", "#ffffff"] };
+const SS_TAIL = { half: 10, inset: 3, edgeKeep: 24, sideKeep: 16 };
+const SS_SKIP = { after: 3, target: 44 };
+function ssClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function ssRR(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function ssPaint(ctx, fill, lw) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } }
+// bubble-tail.js tailPlan + drawBubbleTail (speech), as-is
+function ssTail(ctx, b, t, fill, lw) {
+  const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, below = t.y0 >= b.y + b.h - 4, above = t.y1 <= b.y + 4;
+  const side = below ? "bottom" : above ? "top" : cx > b.x + b.w ? "right" : cx < b.x ? "left" : "bottom";
+  const ek = Math.min(SS_TAIL.edgeKeep, b.w / 2), sk = Math.min(SS_TAIL.sideKeep, b.h / 2);
+  const base = side === "bottom" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y + b.h } : side === "top" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y }
+    : side === "right" ? { x: b.x + b.w, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) } : { x: b.x, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) };
+  const i = SS_TAIL.inset, tip = { x: ssClamp(base.x, Math.min(t.x0 + i, cx), Math.max(t.x1 - i, cx)), y: ssClamp(base.y, Math.min(t.y0 + i, cy), Math.max(t.y1 - i, cy)) };
+  const out = side === "bottom" ? { x: 0, y: 1 } : side === "top" ? { x: 0, y: -1 } : side === "right" ? { x: 1, y: 0 } : { x: -1, y: 0 }, along = { x: Math.abs(out.y), y: Math.abs(out.x) };
+  const h = SS_TAIL.half;
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
+  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
+  ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  return { side, base, tip };
+}
+function ssWrap(ctx, text, maxW) { const words = String(text).split(" "), lines = []; let cur = ""; for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } cur && lines.push(cur); return lines; }
+/* ssBubble(ctx, o): o.text; o.who ("sq", "mops", "official", "ups", "pilot") or o.name/o.color/o.nameInk; o.head = the
+   speaker's head box { x0, y0, x1, y1 } (the tail ends in it); o.W, o.H the screen; o.px the words' size; o.maxW;
+   o.small (outline 3); o.alpha; o.minY (keep its top below this); o.ear (an overheard line: the repo's ear icon, 30 wider); o.at(w, h) -> { x, y } to place it yourself (beside someone, say); o.minX/o.maxX to keep
+   it in part of the screen. Returns { x, y, w, h }. */
+function ssBubble(ctx, o) {
+  const px = o.px || 20, lw = o.small ? 3 : 4, nm = o.who && SS_NAMES[o.who], name = o.name != null ? o.name : nm ? nm[0] : "";
+  const color = o.color || (nm ? nm[1] : "#59657d"), nameInk = o.nameInk || (nm ? nm[2] : "#ffffff");
+  ctx.save(); ctx.globalAlpha *= o.alpha == null ? 1 : Math.max(0, Math.min(1, o.alpha));
+  ctx.font = "800 " + px + "px " + SS_FONT;
+  const maxW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
+  const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
+  const EAR = o.ear ? 30 : 0, w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
+  // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
+  const hd = o.head, cx = (hd.x0 + hd.x1) / 2, lo = o.minX != null ? o.minX : 10, hi = (o.maxX != null ? o.maxX : (o.W || 960) - 10) - w;
+  let x = ssClamp(cx - w / 2, lo, Math.max(lo, hi)), y = Math.max(o.minY != null ? o.minY : name ? 34 : 10, hd.y0 - h - 24);
+  if (o.at) { const p = o.at(w, h, nw); x = p.x; y = p.y; }
+  if (o.W) x = ssClamp(x, 6, Math.max(6, o.W - 6 - w)); // (audit) never past the screen's edge
+  if (o.H) y = Math.min(y, o.H - h - 6);
+  ssRR(ctx, x, y, w, h, 18); ssPaint(ctx, "#ffffff", lw);
+  const bx = { x, y, w, h };
+  const overlaps = hd.x1 > x && hd.x0 < x + w && hd.y1 > y && hd.y0 < y + h;
+  // a tail out of the top must clear the name tag (Brian, Dec 10: "a line ... cuts through red talk box"): aim it at the part of
+  // the head box right of the tag
+  let th = hd; if (name && hd.y1 <= y + 4) { const k = x + 16 + nw + SS_TAIL.half + 8; if (k > (hd.x0 + hd.x1) / 2 - SS_TAIL.half && k <= hd.x1 - SS_TAIL.inset && k <= x + w - SS_TAIL.edgeKeep) th = { x0: k, y0: hd.y0, x1: Math.max(k, Math.min(hd.x1, 2 * k - hd.x0)), y1: hd.y1 }; }
+  if (!overlaps) ssTail(ctx, bx, th, "#ffffff", lw);
+  if (name) {
+    ssRR(ctx, x + 16, y - 24, nw, 30, 12); ssPaint(ctx, color, 3);
+    ctx.font = "800 17px " + SS_FONT; ctx.fillStyle = nameInk; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(name, x + 16 + nw / 2, y - 9);
+  }
+  ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (EAR) { ctx.beginPath(); ctx.arc(x + 22, y + h / 2 - 2, 9, Math.PI * 0.9, Math.PI * 2.3); ctx.strokeStyle = SS_INK; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke(); } // the repo's ear icon (60-frame-draw.js ~1279)
+  lines.forEach((l, i) => ctx.fillText(l, x + EAR + (w - EAR) / 2, y + (name ? 16 : 9) + (px + 6) / 2 + i * (px + 6)));
+  ctx.restore();
+  return bx;
+}
+// SKIP: skip.js's button, drawn in the canvas. label "SKIP · thing".
+function ssSkipRect(ctx, W, label) { ctx.save(); ctx.font = "800 14px " + SS_FONT; const w = Math.max(SS_SKIP.target, Math.ceil(ctx.measureText(label).width) + 32); ctx.restore(); return { x: W - w - 6, y: 6, w, h: SS_SKIP.target }; }
+function ssDrawSkip(ctx, r, label) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// the "?" (rules) button: the same look, left of SKIP
+function ssHelpRect(skipR) { return { x: skipR.x - SS_SKIP.target - 8, y: skipR.y, w: SS_SKIP.target, h: SS_SKIP.target }; }
+function ssDrawHelp(ctx, r) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// a menu button in the same white look (HOW TO PLAY on the start screens)
+function ssDrawWhiteButton(ctx, r, label, px) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 " + (px || 16) + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// ---- buttons, as the real game draws them (repo: 90-input-shell.js big button, scoreboard.js NEXT, continue.js, spacesuit-parkour.js) ----
+// "go": the green go-on button (OK, NEXT, PLAY AGAIN, GOT IT): flat #2bc48a, 3px dark border, white 800 words, a pill; pressed = darker (#1f9a6c), never smaller, no drop shadow.
+// "plain": every other button (a choice, BACK, a mode): flat white, 2px dark border, corner 14, dark 800 words (the SKIP look).
+// A button is never outlined in yellow. The one yellow thing on a button is the soft pulsing ring the real big button gets when
+// it has waited 3 s for a tap ("!NEXT": box-shadow 0 to 14px of rgba(255,207,51,.9) fading, 0.9 s, ease-in-out).
+function ssDrawBtn(ctx, r, label, o) {
+  o = o || {}; const go = o.kind === "go", px = o.px || 18, rad = go ? r.h / 2 : (o.rad || 14), bw = go ? 3 : (o.bw || 2);
+  ctx.save(); if (o.dim) ctx.globalAlpha = 0.4;
+  ssRR(ctx, r.x + bw / 2, r.y + bw / 2, r.w - bw, r.h - bw, rad);
+  ctx.fillStyle = go ? (o.pressed ? "#1f9a6c" : "#2bc48a") : (o.pressed ? "#dfe5ef" : (o.fill || "#ffffff")); ctx.fill();
+  ctx.lineWidth = bw; ctx.strokeStyle = go ? SS_INK : SS_INK; ctx.stroke();
+  if (label) { ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = go ? "#ffffff" : SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); }
+  ctx.restore();
+}
+function ssPulseRing(ctx, r, tSec, rad) {
+  const p = (tSec % 0.9) / 0.9, h = p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5, k = h * h * (3 - 2 * h), sp = 14 * k;
+  if (sp < 0.5) return; rad = rad == null ? r.h / 2 : rad;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - sp, r.y - sp, r.w + 2 * sp, r.h + 2 * sp, rad + sp); ctx.roundRect(r.x, r.y, r.w, r.h, rad);
+  ctx.fillStyle = "rgba(255,207,51," + (0.9 * (1 - k)).toFixed(3) + ")"; ctx.fill("evenodd"); ctx.restore();
+}
+/* The rules card. R = { open, title, lines, button, diagram(ctx, x, y, w, h) }. Draws it over everything; returns the
+   close button's rect (also kept in R.closeRect). Nothing moves on while it is open (the game is paused: ssPauser). */
+function ssDrawRules(ctx, W, H, R) {
+  if (!R.open) return null;
+  ctx.save();
+  ctx.fillStyle = "rgba(10,14,30,0.72)"; ctx.fillRect(0, 0, W, H);
+  const cw = Math.min(W - 24, 560), pad = 22, tp = 26, lp = W < 500 ? 17 : 19, lh = lp * 1.35;
+  ctx.font = "700 " + lp + "px " + SS_FONT;
+  const rows = []; R.lines.forEach((l, i) => ssWrap(ctx, (i + 1) + ". " + l, cw - pad * 2).forEach((r, k) => rows.push({ r, first: k === 0 })));
+  const dh = R.diagram ? Math.min(130, H * 0.16) : 0, bh = 52;
+  const ch = Math.min(H - 24, pad + tp + 18 + rows.length * lh + (dh ? dh + 16 : 0) + 16 + bh + pad);
+  const cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2);
+  ssRR(ctx, cx, cy, cw, ch, 22); ssPaint(ctx, "#1e2430", 0); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "800 " + tp + "px " + SS_FONT;
+  ctx.fillText(R.title, W / 2, cy + pad + tp / 2);
+  let y = cy + pad + tp + 18;
+  if (dh) { R.diagram(ctx, cx + pad, y, cw - pad * 2, dh); y += dh + 16; }
+  ctx.font = "700 " + lp + "px " + SS_FONT; ctx.fillStyle = "#8fdcff"; ctx.textAlign = "left";
+  for (const row of rows) { ctx.fillText(row.r, cx + pad + (row.first ? 0 : 22), y + lh / 2); y += lh; }
+  const bw = Math.min(200, cw - pad * 2), br = { x: W / 2 - bw / 2, y: cy + ch - pad - bh, w: bw, h: bh };
+  ssDrawBtn(ctx, br, R.button || "GOT IT", { kind: "go", px: 20, pressed: R.pressed });
+  ctx.restore();
+  R.closeRect = br; R.cardRect = { x: cx, y: cy, w: cw, h: ch }; R.linePx = lp; return br;
+}
+// a tap while the card is open: only its button does anything. Returns true if the tap belonged to the card.
+function ssRulesTap(R, x, y, onClose) {
+  if (!R.open) return false;
+  const b = R.closeRect; if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { R.open = false; onClose && onClose(); }
+  return true;
+}
+/* A pausable clock for one game: inside startShipGame, `performance`, `setTimeout`, `clearTimeout` and
+   `requestAnimationFrame` are this pauser's, so nothing in the game moves on while the rules card is open. */
+function ssPauser() {
+  let paused = false, off = 0, at = 0, n = 0, frames = 0; const ids = new Map(), held = [];
+  const real = () => window.performance.now();
+  const P = {
+    now: () => (paused ? at : real()) - off,
+    get paused() { return paused; },
+    get frames() { return frames; },
+    pause() { if (!paused) { paused = true; at = real(); } },
+    resume() { if (!paused) return; off += real() - at; paused = false; held.splice(0).forEach(([id, fire]) => { if (ids.has(id)) ids.set(id, window.setTimeout(fire, 250)); }); },
+  };
+  P.perf = { now: P.now };
+  P.setTimeout = (fn, ms, ...a) => { const id = ++n; const fire = () => { if (!ids.has(id)) return; if (paused) { held.push([id, fire]); return; } ids.delete(id); fn(...a); }; ids.set(id, window.setTimeout(fire, ms)); return id; };
+  P.clearTimeout = (id) => { const r = ids.get(id); if (r !== undefined) window.clearTimeout(r); ids.delete(id); };
+  P.raf = (cb) => window.requestAnimationFrame(() => { frames++; cb(P.now()); });
+  return P;
+}
+/* ===== SHIP UI END ===== */
+/* ===== SHARED DRAWING HELPERS (from the ship-trip files) ===== */
+const INK = "#1e2430";
+
+/* ---------------------------------------------- small helpers ---------------------------------------------- */
+function rrPath(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+function fillStroke(ctx, fill, lw) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); }
+}
+function ell(ctx, x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, Math.PI * 2); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+const SC_INK = INK;
+/* ===== APPROVED ART START (same in all ship files; from art-port/characters.js) ===== */
+/* ==================================================================================================================
+   SQUATCH AND MOPS — the approved art from github.com/catolandingham/space-snack-quest, ported as-is.
+   Squatch: the engine's Squatch (function Re, src/game/60-frame-draw.js, look m5), wearing the pickup-day disguise:
+     the spare jacket (src/modules/squatch-jacket.js drawSquatchJacket), Mops's beard worn short
+     (src/modules/pickup-people-art.js drawMopsBeardShape, WORN_BEARD sx 1 sy 0.6, at WORN_BEARD_AT 0,-22.5) and the
+     two toy boomerangs as horns (src/modules/disguise-art.js drawBoomerang, red left, blue right).
+   Mops: the engine's Mops (function Fe, src/game/60-frame-draw.js), blue work shirt with the pocket tag
+     (src/modules/ganitor.js drawGanitorTag, small = two pencil lines), his beard snipped to half length once he gave
+     it to Squatch (src/modules/mops-beard.js SNIPPED_BEARD_LEN 0.5, the engine's beardLen; Brian 2026-12-08).
+   Same shapes, colours, outline widths and proportions. Moods only pose that art (arms, head tilt, bounce, the
+   engine's own eye and mouth options); nothing is redrawn.
+   drawSquatch(ctx, x, y, size, mood): feet at (x, y), size = his height to the top of the boomerangs. Faces us.
+   drawMops(ctx, x, y, size, mood):    hooves at (x, y). Given the same size as Squatch he comes out at the
+     engine's own ratio (1.15 times Squatch's scale). Faces LEFT unless mood has "right".
+   mood: words separated by spaces. Squatch: idle/stand, walk, cheer, happy, facepalm, fidget/lap (beard off, in his
+     paws), scratch (paw at the itchy beard), think, worry, sad, peek, sit, nobeard, nojacket, plain (no disguise).
+     Mops: idle/stand, walk, talk, think, gloat, groan, rear/win, bow/lose, shrug, sit, bleat, headbutt, longbeard,
+     plus left/right.
+   ================================================================================================================== */
+function drawSquatch(ctx, x, y, size, mood) {
+  const INK = "#1e2430";
+  const q = { fur: "#6b4428", dark: "#55351f", mask: "#f4c39a", ear: "#d98c62", head: 15, bodyW: 11.5, bodyH: 14, arm: 12, leg: 7, out: 2, amp: 2.2 };
+  const w = " " + String(mood || "idle").toLowerCase() + " ", has = (s) => w.indexOf(" " + s + " ") >= 0;
+  const t = performance.now() / 1000;
+  const k = size / 53;
+  const o = Math.min(q.out, 6.5 / k), so = o / q.out; // the outline thins a little when he is drawn big (squatch-art.js)
+  const T = q.leg, R = q.bodyH, P = -T - R - q.head * 0.75, sh = -T - R + 3;
+  const walk = has("walk"), cheer = has("cheer"), face = has("facepalm"), lap = has("fidget") || has("lap");
+  const scratch = has("scratch"), think = has("think"), worry = has("worry"), sad = has("sad"), sit = has("sit");
+  const happy = has("happy"), peek = has("peek");
+  const plain = has("plain"); // (no disguise at all: only for checking him against the plain approved drawing)
+  const beardOn = !lap && !has("nobeard") && !plain, jacket = !has("nojacket") && !plain;
+  // engine helpers: a wavy furry outline (XV), fill+stroke (wV), a limb (St), a dot (F)
+  const XV = (cx, cy, rx, ry, n, amp, st) => {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = st + (i / n) * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
+      if (i === 0) { ctx.moveTo(px, py); continue; }
+      const m = st + ((i - 0.5) / n) * Math.PI * 2;
+      ctx.quadraticCurveTo(cx + Math.cos(m) * (rx + amp * 1.6), cy + Math.sin(m) * (ry + amp * 1.6), px, py);
+    }
+    ctx.closePath();
+  };
+  const wV = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke(); } };
+  const St = (x0, y0, x1, y1, lw, col, out) => {
+    ctx.lineCap = "round";
+    if (out) { ctx.strokeStyle = INK; ctx.lineWidth = lw + out * 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  };
+  const F = (cx, cy, r, col) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+  // one arm (as squatch-art.js draws a posed arm: one line through the elbow, then the paw). spec: {a} hangs at
+  // angle a from straight down (the engine's way), or {to:[x,y], bend:+1/-1} reaches for a point (elbow out that way)
+  const armPts = (sx, spec) => {
+    const s0 = { x: sx, y: sh };
+    if (spec.to) {
+      const [tx, ty] = spec.to, dx = tx - sx, dy = ty - sh, d = Math.min(Math.hypot(dx, dy), q.arm - 0.01), half = q.arm / 2;
+      const ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
+      const hand = { x: sx + ux * d, y: sh + uy * d }, h = Math.sqrt(Math.max(0, half * half - (d / 2) * (d / 2)));
+      const elbow = { x: sx + ux * d / 2 - uy * h * (spec.bend || 1), y: sh + uy * d / 2 + ux * h * (spec.bend || 1) };
+      return { s: s0, e: elbow, h: hand };
+    }
+    const hand = { x: sx + Math.sin(spec.a) * q.arm, y: sh + Math.cos(spec.a) * q.arm };
+    return { s: s0, e: hand, h: hand };
+  };
+  const drawArm = (a, col, paw) => {
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const [lw, c] of [[3.6 + o * 2, INK], [3.6, col]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a.s.x, a.s.y); ctx.lineTo(a.e.x, a.e.y); ctx.lineTo(a.h.x, a.h.y); ctx.stroke(); }
+    if (paw !== false) F(a.h.x, a.h.y, 2.2, q.mask);
+  };
+  // Mops's beard shape (pickup-people-art.js drawMopsBeardShape), chin-top at (bx, by)
+  const beard = (bx, by, sx, sy, rot, line) => {
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(sx, 1); ctx.translate(-19, 25);
+    const Y = (v) => (v <= -3 ? -25 + (v + 25) * sy : -25 + 22 * sy + (v + 3));
+    ctx.beginPath();
+    ctx.moveTo(14.5, Y(-25)); ctx.quadraticCurveTo(12.5, Y(-12), 14, Y(-2));
+    ctx.lineTo(15, Y(1)); ctx.lineTo(16.5, Y(-2.5)); ctx.lineTo(18, Y(1.5)); ctx.lineTo(19.5, Y(-2)); ctx.lineTo(21, Y(1)); ctx.lineTo(22.5, Y(-3));
+    ctx.quadraticCurveTo(25, Y(-13), 23.5, Y(-25)); ctx.closePath();
+    ctx.fillStyle = "#f4f5f8"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = line / sx; ctx.lineJoin = "round"; ctx.stroke();
+    ctx.lineCap = "round"; ctx.strokeStyle = "#c9ced8"; ctx.lineWidth = 0.8 / sx;
+    ctx.beginPath(); ctx.moveTo(17, Y(-18)); ctx.lineTo(17.5, Y(-5)); ctx.moveTo(20.5, Y(-16)); ctx.lineTo(20, Y(-5)); ctx.stroke();
+    ctx.restore();
+  };
+  // a toy boomerang worn as a horn (disguise-art.js drawBoomerang)
+  const boomerang = (s, col) => {
+    ctx.save(); ctx.scale(s, 1); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const path = () => { ctx.beginPath(); ctx.moveTo(4, -39.5); ctx.lineTo(8, -50); ctx.lineTo(15.5, -46.5); };
+    path(); ctx.strokeStyle = INK; ctx.lineWidth = 3.2 + 1.8 * so; ctx.stroke();
+    path(); ctx.strokeStyle = col; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.strokeStyle = "#f7f7f2"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(5.6, -43.7); ctx.lineTo(7.9, -44.6); ctx.moveTo(14, -49.2); ctx.lineTo(13.4, -46.8); ctx.stroke();
+    ctx.restore();
+  };
+
+  // ---- the pose ----
+  const d = walk ? t * 11 : 0, A = Math.sin(d) * 0.5;
+  let bob = 0, tilt = 0, sq = 1;
+  let far = { a: -0.35 - A * 0.4 }, near = { a: 0.35 + A * 0.4 }, eyes = "", mouth = "smile", pawOverFace = false;
+  if (cheer) { far = { a: -(Math.PI - 0.6) + Math.sin(t * 9) * 0.12 }; near = { a: Math.PI - 0.5 - Math.sin(t * 9) * 0.12 }; bob = -Math.abs(Math.sin(t * 7)) * 4; eyes = "closed"; mouth = "open"; }
+  if (happy) { eyes = "closed"; bob = -Math.abs(Math.sin(t * 5)) * 1.5; }
+  if (face) { near = { to: [5, P + q.head * 0.12], bend: -1 }; tilt = 0.08; eyes = "flat"; mouth = "frown"; pawOverFace = true; sq = 0.97; }
+  if (scratch) { near = { to: [4 + Math.sin(t * 16) * 1.4, -22], bend: -1 }; eyes = "flat"; mouth = "wobble"; }
+  if (think) { near = { to: [3, -23], bend: -1 }; eyes = "up"; tilt = -0.05; }
+  if (lap) { far = { to: [-8, -12.5], bend: 1 }; near = { to: [7 + Math.sin(t * 10) * 0.5, -12.5], bend: -1 }; eyes = "down"; }
+  if (worry) { far = { to: [-3, -14], bend: 1 }; near = { to: [3, -14], bend: -1 }; eyes = "worry"; mouth = "frown"; }
+  if (sad) { eyes = "worry"; mouth = "frown"; sq = 0.96; tilt = 0.04; }
+  if (peek) eyes = "wide";
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.lineJoin = "round";
+  // shadow, then legs and feet (Re)
+  ctx.beginPath(); ctx.ellipse(0, 1, q.bodyW + 5, 3, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.15)"; ctx.fill();
+  if (sit) ctx.translate(0, T * 0.8);
+  ctx.translate(0, bob);
+  ctx.rotate(tilt);
+  ctx.scale(1, sq);
+  if (sit) { F(-4.5, -T * 0.8 + 1, 2.4, q.mask); F(4.5, -T * 0.8 + 1, 2.4, q.mask); }
+  else {
+    St(-3, -T, -3 + A * 6, 0, 4.2, q.dark, o); St(3, -T, 3 - A * 6, 0, 4.2, q.dark, o);
+    F(-3 + A * 6 + 0.5, 0, 2.4, q.mask); F(3 - A * 6 + 0.5, 0, 2.4, q.mask);
+  }
+  // far arm, body, near arm (Re)
+  const fa = armPts(-q.bodyW + 1, far), na = armPts(q.bodyW - 1, near);
+  drawArm(fa, q.dark);
+  XV(0, -T - R / 2, q.bodyW, R / 2 + 1, 11, q.amp * 0.8, 0.3); wV(q.fur, o);
+  drawArm(na, q.fur, !pawOverFace);
+  // ears, furry head, heart-shaped face mask (Re, G2)
+  for (const ex of [-q.head * 0.95, q.head * 0.95]) { ctx.beginPath(); ctx.arc(ex, P + 1, 3.4, 0, 7); wV(q.ear, o); }
+  XV(0, P, q.head * 0.92, q.head * 0.85, 14, q.amp, -Math.PI / 2); wV(q.fur, o);
+  { const mx = 0, my = P + q.head * 0.18, mw = q.head * 1.25, mh = q.head * 1.05;
+    ctx.beginPath(); ctx.moveTo(mx, my - mh * 0.28);
+    ctx.bezierCurveTo(mx - mw * 0.15, my - mh * 0.62, mx - mw * 0.62, my - mh * 0.55, mx - mw * 0.5, my - mh * 0.05);
+    ctx.bezierCurveTo(mx - mw * 0.45, my + mh * 0.4, mx - mw * 0.2, my + mh * 0.52, mx, my + mh * 0.52);
+    ctx.bezierCurveTo(mx + mw * 0.2, my + mh * 0.52, mx + mw * 0.45, my + mh * 0.4, mx + mw * 0.5, my - mh * 0.05);
+    ctx.bezierCurveTo(mx + mw * 0.62, my - mh * 0.55, mx + mw * 0.15, my - mh * 0.62, mx, my - mh * 0.28);
+    ctx.closePath(); wV(q.mask, 1.5 * so); }
+  // eyes: the engine's dots, "closed" arcs and "wide" eyes; plus small shifts of the dots (looking up/down) and
+  // a flat line, drawn with the same pen
+  const ex = q.head * 0.27, ey = P + q.head * 0.12;
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * so; ctx.lineCap = "round";
+  if (eyes === "closed") for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * ex, P + q.head * 0.1, 1.6, 0.1, Math.PI - 0.1); ctx.stroke(); }
+  else if (eyes === "wide") { F(-q.head * 0.28, P + q.head * 0.1, 3.4, "#ffffff"); F(q.head * 0.28, P + q.head * 0.1, 3.4, "#ffffff"); F(-q.head * 0.28, P + q.head * 0.14, 1.7, INK); F(q.head * 0.28, P + q.head * 0.14, 1.7, INK); }
+  else if (eyes === "flat") for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * ex - 1.6, ey); ctx.lineTo(s * ex + 1.6, ey); ctx.stroke(); }
+  else {
+    const dy = eyes === "up" ? -0.9 : eyes === "down" ? 0.8 : 0, dx = eyes === "up" ? 0.6 : 0;
+    F(-ex + dx, ey + dy, 1.5, INK); F(ex + dx, ey + dy, 1.5, INK);
+    if (eyes === "worry") { ctx.beginPath(); ctx.moveTo(-ex - 1.8, ey - 3); ctx.lineTo(-ex + 1.2, ey - 3.8); ctx.moveTo(ex + 1.8, ey - 3); ctx.lineTo(ex - 1.2, ey - 3.8); ctx.stroke(); }
+  }
+  // mouth: the engine's smile arc or its round singing mouth; a frown is the same arc turned over
+  const my = P + q.head * 0.38;
+  if (mouth === "open") { ctx.beginPath(); ctx.ellipse(0, my + 1.2, 1.8, 2.2 + Math.sin(t * 12) * 0.5, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
+  else if (mouth === "frown") { ctx.beginPath(); ctx.arc(0, my + 2.4, 2.2, Math.PI + 0.35, Math.PI * 2 - 0.35); ctx.stroke(); }
+  else if (mouth === "wobble") { ctx.beginPath(); ctx.moveTo(-2, my + 1); ctx.lineTo(-0.7, my + 1.6); ctx.lineTo(0.7, my + 0.6); ctx.lineTo(2, my + 1.3); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.arc(0, my, 2.2, 0.2, Math.PI - 0.2); ctx.stroke(); }
+  // what he wears (ball-wear.js order): the spare jacket, then Mops's beard, then the boomerangs
+  if (jacket) {
+    const wd = q.bodyW, top = -T - R + 2, hem = -T + 3;
+    const paint = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw * so; ctx.strokeStyle = INK; ctx.stroke(); };
+    ctx.beginPath(); ctx.moveTo(-wd * 0.55, top - 1); ctx.quadraticCurveTo(-wd * 1.04, top, -wd * 1.04, top + 5); ctx.lineTo(-wd * 1.1, hem); ctx.lineTo(wd * 1.1, hem); ctx.lineTo(wd * 1.04, top + 5); ctx.quadraticCurveTo(wd * 1.04, top, wd * 0.55, top - 1); ctx.closePath(); paint("#3478f6", 1.3);
+    ctx.beginPath(); ctx.moveTo(-wd * 0.26, top - 1); ctx.lineTo(-wd * 0.1, hem); ctx.lineTo(wd * 0.1, hem); ctx.lineTo(wd * 0.26, top - 1); ctx.closePath(); paint(q.fur, 1);
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * wd * 0.26, top - 1); ctx.lineTo(s * wd * 0.62, top - 0.5); ctx.lineTo(s * wd * 0.2, top + R * 0.26); ctx.closePath(); paint("#3478f6", 1); }
+    ctx.beginPath(); ctx.rect(wd * 0.36, top + R * 0.3, wd * 0.4, R * 0.2); paint("#2456b0", 0.9);
+    for (const kk of [0.45, 0.72]) F(-wd * 0.2, top + R * kk, 0.9, "#ffffff");
+    // the sleeve over the upper part of his near arm, and over the far arm the same way when it is raised in front
+    const sleeve = (a) => {
+      const bent = a.e !== a.h, ex2 = bent ? a.e.x : a.s.x + (a.h.x - a.s.x) * 0.6, ey2 = bent ? a.e.y : a.s.y + (a.h.y - a.s.y) * 0.6;
+      ctx.lineCap = "round"; ctx.strokeStyle = INK; ctx.lineWidth = 4.2 + 2.2 * so; ctx.beginPath(); ctx.moveTo(a.s.x, a.s.y); ctx.lineTo(ex2, ey2); ctx.stroke();
+      ctx.strokeStyle = "#3478f6"; ctx.lineWidth = 4.2; ctx.stroke();
+    };
+    sleeve(na);
+    if (pawOverFace) F(na.h.x, na.h.y, 2.2, q.mask);
+  } else if (pawOverFace) F(na.h.x, na.h.y, 2.2, q.mask);
+  if (beardOn) {
+    ctx.save();
+    if (scratch) { ctx.translate(0, -22.5); ctx.rotate(Math.sin(t * 16) * 0.08); ctx.translate(0, 22.5); }
+    beard(0, -22.5, 1, 0.6, 0, 2 * so);
+    ctx.restore();
+    if (scratch) F(na.h.x, na.h.y, 2.2, q.mask);
+  } else if (lap) {
+    beard(7, -13, 1, 0.6, Math.PI / 2, 2 * so);
+    F(fa.h.x, fa.h.y, 2.2, q.mask); F(na.h.x, na.h.y, 2.2, q.mask);
+  }
+  if (!plain) { boomerang(-1, "#e23b3b"); boomerang(1, "#3d8cf0"); }
+  ctx.restore();
+}
+
+function drawMops(ctx, x, y, size, mood) {
+  const INK = "#1e2430";
+  const w = " " + String(mood || "idle").toLowerCase() + " ", has = (s) => w.indexOf(" " + s + " ") >= 0;
+  const t = performance.now() / 1000;
+  const k = (size / 53) * 1.15; // the engine draws Mops at 1.15 times Squatch's scale
+  const q = Math.min(2, 6.5 / k), so = q / 2; // outline (2 units), thinner when drawn big
+  const f = has("right") ? 1 : -1;
+  const walk = has("walk"), sit = has("sit"), rear = has("rear") || has("win"), bow = has("bow") || has("lose");
+  const think = has("think"), gloat = has("gloat"), groan = has("groan"), talk = has("talk"), bleat = has("bleat");
+  const shrug = has("shrug"), butt = has("headbutt");
+  const beardLen = has("longbeard") ? 1 : 0.5; // snipped to half once he gave his beard to Squatch (mops-beard.js)
+  const XV = (cx, cy, rx, ry, n, amp, st) => {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = st + (i / n) * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
+      if (i === 0) { ctx.moveTo(px, py); continue; }
+      const m = st + ((i - 0.5) / n) * Math.PI * 2;
+      ctx.quadraticCurveTo(cx + Math.cos(m) * (rx + amp * 1.6), cy + Math.sin(m) * (ry + amp * 1.6), px, py);
+    }
+    ctx.closePath();
+  };
+  const wV = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke(); } };
+  const r = (fill, lw) => { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } };
+  const St = (x0, y0, x1, y1, lw, col, out) => {
+    ctx.lineCap = "round";
+    if (out) { ctx.strokeStyle = INK; ctx.lineWidth = lw + out * 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  };
+  const C = (pts, col, lw) => { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); };
+  const F = (cx, cy, rr, col) => { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+
+  // ---- the pose: head tilt (about his neck), head drop (the engine's headDrop), body lean, bounce ----
+  let A = 0, headRot = 0, bodyRot = 0, bob = 0, pivotX = -12, eyes = "", mouth = "smile", lunge = 0;
+  if (think) { headRot = 0.16 + Math.sin(t * 2) * 0.03; A = 1.5; }
+  if (gloat) { headRot = -0.18; bob = -Math.abs(Math.sin(t * 4)) * 0.8; }
+  if (groan) { A = 5; eyes = "closed"; mouth = "o"; headRot = 0.08; }
+  if (bow) { A = 6; bodyRot = 0.1; pivotX = -12; eyes = "closed"; }
+  if (rear) { bodyRot = -0.42 + Math.sin(t * 6) * 0.04; pivotX = -12; mouth = "o"; headRot = -0.1; }
+  if (talk) mouth = Math.sin(t * 12) > 0 ? "o" : "smile";
+  if (bleat) { headRot = -0.3; mouth = "o"; }
+  if (shrug) { headRot = Math.sin(t * 3) * 0.12; bob = -Math.abs(Math.sin(t * 3)) * 1.2; }
+  if (butt) { headRot = 0.35; lunge = Math.max(0, Math.sin(t * 6)) * 3; }
+  const d = walk ? Math.sin(t * 8) * 2 : 0;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k * f, k);
+  // shadow
+  ctx.beginPath(); ctx.ellipse(0, 1, 22, 3.5, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.15)"; ctx.fill();
+  ctx.translate(lunge + (rear ? 6 : 0), bob + (sit ? 7 : 0)); // (rearing: step forward so his tail stays where it was)
+  if (bodyRot) { ctx.translate(pivotX, 0); ctx.rotate(bodyRot); ctx.translate(-pivotX, 0); }
+  // legs: near legs white, far legs light grey, dark hooves (Fe)
+  [[-12, d], [-6, -d], [6, d], [12, -d]].forEach(([lx, dd], i) => {
+    const front = lx > 0, top = sit ? -4 : -10;
+    let ex = lx + dd, ey = 0;
+    if (rear && front) { ex = lx + 6 + (i === 3 ? 2 : 0); ey = -5; } // front legs lifted off the floor
+    St(lx, top, ex, ey, 3.4, i % 2 ? "#ffffff" : "#dfe3e8", q);
+    St(lx + (ex - lx) * 0.75, ey - 2.5 * (sit ? 0.4 : 1), ex, ey, 3.4, "#4a505c", 0);
+  });
+  // tail, body, blue work shirt, collar, pocket, pocket tag (Fe, ganitor.js)
+  XV(-19, -24, 3, 4.5, 6, 1, 0); wV("#ffffff", q);
+  XV(0, -17, 17, 9, 14, 2, 0); wV("#ffffff", q);
+  ctx.beginPath(); ctx.ellipse(0, -17, 18, 10, 0, Math.PI * 1.09, Math.PI * 1.91); ctx.lineTo(16, -12); ctx.quadraticCurveTo(0, -10, -16, -12); ctx.closePath(); r("#3478f6", 1.2 * so);
+  [[4, -24.6, 8, -18.6, 10.5, -23.8], [9.5, -24.2, 12.5, -18.8, 14.5, -24.6]].forEach(([a, b, c2, d2, f2, g2]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, d2); ctx.lineTo(f2, g2); ctx.closePath(); r("#3478f6", 1 * so); });
+  ctx.beginPath(); ctx.moveTo(4.5, -19); ctx.arcTo(9, -19, 9, -13, 1.5); ctx.arcTo(9, -13, 3, -13, 1.5); ctx.arcTo(3, -13, 3, -19, 1.5); ctx.arcTo(3, -19, 9, -19, 1.5); ctx.closePath(); r("#3478f6", 1 * so);
+  ctx.beginPath(); ctx.moveTo(1.2 + 0.9, -21.9); ctx.arcTo(10.8, -21.9, 10.8, -17.5, 0.9); ctx.arcTo(10.8, -17.5, 1.2, -17.5, 0.9); ctx.arcTo(1.2, -17.5, 1.2, -21.9, 0.9); ctx.arcTo(1.2, -21.9, 10.8, -21.9, 0.9); ctx.closePath();
+  ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 0.8 * so; ctx.strokeStyle = "#1d4fb8"; ctx.stroke();
+  ctx.lineWidth = Math.max(0.35, 0.48 * so); ctx.strokeStyle = "rgba(30,36,48,.6)"; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(2.8, -20.4); ctx.lineTo(9.2, -20.4); ctx.moveTo(2.8, -18.8); ctx.lineTo(7.15, -18.8); ctx.stroke();
+  // head (beard, ears, fluff, horns, eye, cheek, mouth), tilted about his neck
+  ctx.save();
+  ctx.translate(13, -22); ctx.rotate(headRot); ctx.translate(-13, 22);
+  const bs = (beardLen * 26.5 - 4.5) / 22, bY = (v) => (v <= -3 ? -25 + (v + 25) * bs : v - 22 + 22 * bs);
+  ctx.beginPath();
+  ctx.moveTo(14.5, -25 + A); ctx.quadraticCurveTo(12.5, bY(-12), 14, bY(-2));
+  ctx.lineTo(15, bY(1)); ctx.lineTo(16.5, bY(-2.5)); ctx.lineTo(18, bY(1.5)); ctx.lineTo(19.5, bY(-2)); ctx.lineTo(21, bY(1)); ctx.lineTo(22.5, bY(-3));
+  ctx.quadraticCurveTo(25, bY(-13), 23.5, -25 + A); ctx.closePath(); wV("#f4f5f8", q);
+  C([17, bY(-18), 17.5, bY(-5)], "#c9ced8", 0.8); C([20.5, bY(-16), 20, bY(-5)], "#c9ced8", 0.8);
+  [[8.5, -0.35, -1], [25.5, 0.35, 1]].forEach(([x0, rot, kk]) => { ctx.beginPath(); ctx.ellipse(x0, -31 + A, 5, 2.4, rot, 0, 7); wV("#ffffff", 1.6 * so); ctx.beginPath(); ctx.ellipse(x0 + kk * 0.8, -30.8 + A, 3, 1.1, rot, 0, 7); ctx.fillStyle = "#f6b3c2"; ctx.fill(); });
+  XV(17, -29 + A, 7, 7, 10, 1.6, 0); wV("#ffffff", q);
+  ctx.beginPath();
+  ctx.moveTo(13, -34 + A); ctx.quadraticCurveTo(10, -44 + A, 5, -44 + A); ctx.quadraticCurveTo(2, -43 + A, 3, -40 + A);
+  ctx.moveTo(20, -35 + A); ctx.quadraticCurveTo(22, -45 + A, 27, -45 + A); ctx.quadraticCurveTo(30, -44 + A, 29, -41 + A);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.6 + 2 * so; ctx.lineCap = "round"; ctx.stroke();
+  ctx.strokeStyle = "#c9ad84"; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(17.5, -29 + A);
+  eyes === "closed" ? ctx.lineTo(21, -29 + A) : ctx.quadraticCurveTo(19.25, -30.4 + A, 21, -29 + A);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * so; ctx.lineCap = "round"; ctx.stroke();
+  F(23.5, -26.5 + A, 1.1, "#f2a7b6");
+  if (mouth === "o") { ctx.beginPath(); ctx.ellipse(22, -24 + A, 1.4, 1.9, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
+  else { ctx.beginPath(); ctx.moveTo(19.5, -25 + A); ctx.quadraticCurveTo(21.3, -23.4 + A, 23.2, -24.8 + A); ctx.strokeStyle = INK; ctx.lineWidth = 1 * so; ctx.stroke(); }
+  ctx.restore();
+  ctx.restore();
+}
+/* ===== APPROVED ART END ===== */
+/* ===== PIECE COMMON (one shared source for all nine pieces: chapter-pieces/shared/piece-common.js) =====
+   Brian's decisions of 2026-12-10 say the pieces must follow Chapter 1 of the core game exactly for: how a sight cone looks
+   (calm / seen), when it shows (the distance fade), what happens when Squatch is seen (security comes, he can hide, else the
+   LOCKUP card and the section restarts), and stars (a find tally plus "Never caught! +250", never a 1-to-3 rating).
+   Everything here is copied from the repo: src/modules/party-watch.js (drawCones, coneShowFor, coneShow, CONE_FADE, CONE_NEAR),
+   src/game/25-capture.js (capture, qSec, drawSec) and src/game/60-frame-draw.js (the jail card). Sizes scale with Squatch's drawn size
+   (the repo's numbers are for a Squatch about 75 game pixels tall in the party hall). */
+
+/* ---- the disguise: after the pilot rips it off (PROPOSED STORY beat, AUDIT.md) Squatch is plain in every piece. TUNING.disguiseOn = true puts it back. ---- */
+(function () {
+  if (typeof drawSquatch !== "function") return;
+  const orig = drawSquatch;
+  drawSquatch = function (ctx, x, y, size, mood) {
+    const m = String(mood || "idle"), on = typeof TUNING !== "undefined" && TUNING.disguiseOn === true;
+    return orig(ctx, x, y, size, on || /(^| )plain( |$)/.test(m) ? m : "plain " + m);
+  };
+})();
+
+/* ---- the speech-bubble tail, without the gray seam (Brian, Dec 10, 10:52 PM: "get rid of line in speech bubble").
+   ship-ui.js's ssTail paints a small white patch over the bubble's outline where the tail joins it. The patch stopped 1.5 px past
+   the bubble's line, but the line is 4 px wide (2 px each side), so a thin half-covered gray strip stayed across the tail's mouth.
+   This copy is the same function with the patch reaching just past the outline (lw / 2 + 1.2). One change, no other difference. ---- */
+function ssTail(ctx, b, t, fill, lw) {
+  const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, below = t.y0 >= b.y + b.h - 4, above = t.y1 <= b.y + 4;
+  const side = below ? "bottom" : above ? "top" : cx > b.x + b.w ? "right" : cx < b.x ? "left" : "bottom";
+  const ek = Math.min(SS_TAIL.edgeKeep, b.w / 2), sk = Math.min(SS_TAIL.sideKeep, b.h / 2);
+  const base = side === "bottom" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y + b.h } : side === "top" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y }
+    : side === "right" ? { x: b.x + b.w, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) } : { x: b.x, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) };
+  const i = SS_TAIL.inset, tip = { x: ssClamp(base.x, Math.min(t.x0 + i, cx), Math.max(t.x1 - i, cx)), y: ssClamp(base.y, Math.min(t.y0 + i, cy), Math.max(t.y1 - i, cy)) };
+  const out = side === "bottom" ? { x: 0, y: 1 } : side === "top" ? { x: 0, y: -1 } : side === "right" ? { x: 1, y: 0 } : { x: -1, y: 0 }, along = { x: Math.abs(out.y), y: Math.abs(out.x) };
+  const h = SS_TAIL.half;
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
+  const k = h - lw * 0.7, inn = lw + 1.5, o = Math.min(lw / 2 + 1.2, Math.max(1.5, Math.hypot(tip.x - base.x, tip.y - base.y) * 0.35));
+  ctx.beginPath();
+  ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
+  ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  return { side, base, tip };
+}
+
+/* ---- the sight cone, as Chapter 1 draws it ---- */
+const SS_CONE = { full: 40 / 75, gone: 120 / 75, near: 60 / 75 }; // multiples of Squatch's drawn height (repo: CONE_FADE full 40, gone 120, CONE_NEAR 60)
+function ssConeShow(d, S) { const f = SS_CONE.full * S, g = SS_CONE.gone * S; return d <= f ? 1 : d >= g ? 0 : (g - d) / (g - f); }
+function ssDistToCone(px, py, ox, oy, a, half, len) { // the repo's distToCone
+  const dx = px - ox, dy = py - oy; let t = Math.atan2(dy, dx) - a;
+  while (t > Math.PI) t -= 2 * Math.PI; while (t < -Math.PI) t += 2 * Math.PI;
+  if (Math.abs(t) <= half) return Math.max(0, Math.hypot(dx, dy) - len);
+  const toEdge = (ang) => { const ux = Math.cos(ang), uy = Math.sin(ang), s = Math.max(0, Math.min(len, dx * ux + dy * uy)); return Math.hypot(dx - ux * s, dy - uy * s); };
+  return Math.min(toEdge(a - half), toEdge(a + half));
+}
+/* c = { x, y (cone start), a, half, len, kind: "person" | "robot" | "guard" }
+   o = { px, py (the point on Squatch that is seen), S (Squatch's drawn height), inside (he is seen by it), tucked (hidden or rolled up),
+         all (draw whole: a teaching cone), path(ctx) (optional: builds the cone's outline, e.g. cut short by walls), hearts: true (Mops's cone: hearts, same look) }
+   Returns how strongly it was drawn (0 to 1). Calm = a dashed dark outline, the nearer the darker; seen = the repo's yellow fill and solid brown outline
+   (the one yellow the repo keeps on a cone: "yellow means only go here" has this exception, Brian 2026-12-10: copy Chapter 1 exactly). */
+function ssDrawCone(ctx, c, o) {
+  if (typeof TUNING !== "undefined" && TUNING.disguiseOn === true && c.kind !== "guard") return 0; // no cones in a whole disguise (R1)
+  const edge = o.edge != null ? o.edge : ssDistToCone(o.px, o.py, c.x, c.y, c.a, c.half, c.len), S = o.S || 60;
+  let show;
+  if (c.kind === "guard" || o.all) show = 1;
+  else if (o.tucked && c.kind !== "robot") show = 0; // hidden or rolled up: an ordinary person's cone is gone (robots keep the nearness rule)
+  else show = ssConeShow(edge, S);
+  if (o.inside) show = Math.max(show, 1); // a cone that sees him is always fully drawn (rule 8)
+  if (!(show > 0)) return 0;
+  ctx.save(); ctx.globalAlpha *= show;
+  ctx.beginPath();
+  if (o.path) o.path(ctx); else { ctx.moveTo(c.x, c.y); ctx.arc(c.x, c.y, c.len, c.a - c.half, c.a + c.half); ctx.closePath(); }
+  if (o.inside) {
+    ctx.fillStyle = "rgba(255,234,120,.55)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(160,100,10,.95)"; ctx.stroke();
+  } else {
+    const near = Math.max(0, Math.min(1, 1 - edge / (SS_CONE.near * S)));
+    ctx.setLineDash([8 + 4 * near, 7]); ctx.lineWidth = 2 + 2.5 * near;
+    ctx.strokeStyle = "rgba(" + Math.round(90 - 40 * near) + "," + Math.round(96 - 40 * near) + "," + Math.round(110 - 30 * near) + "," + (0.6 + 0.35 * near).toFixed(2) + ")";
+    ctx.fillStyle = "rgba(255,255,255," + (0.08 + 0.17 * near).toFixed(2) + ")"; ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+  return show;
+}
+
+/* ---- security, as Chapter 2 does it (qSec): somebody sees Squatch, security walks in from the side, he has time to hide.
+        hidden or rolled up: security turns round and leaves ("They lost you."); reached: the LOCKUP card ---- */
+function ssSecNew(by, fromX, fromY) { return { x: fromX, y: fromY, mode: "come", hide: 0, by: by || "" }; }
+/* o = { speed (170), speedY (130), reach (48), leaveSpeed (240), midX, minX, maxX } in the piece's own units. Returns "come" | "leave" | "lost" | "caught". */
+function ssSecStep(sec, dt, tx, ty, hidden, o) {
+  if (hidden) {
+    sec.hide += dt; sec.mode = "leave"; sec.x += (sec.x < o.midX ? -1 : 1) * o.leaveSpeed * dt;
+    return sec.hide > 1.6 && (sec.x < o.minX || sec.x > o.maxX) ? "lost" : "leave";
+  }
+  sec.hide = 0; sec.mode = "come";
+  const dx = tx - sec.x, dy = ty - sec.y, d = Math.hypot(dx, dy) || 1;
+  sec.x += (dx / d) * o.speed * dt; sec.y += (dy / d) * (o.speedY || o.speed) * dt;
+  return d < o.reach ? "caught" : "come";
+}
+function ssSecDraw(ctx, sec, k) { // the repo's drawSec: a blue 32 x 54 rounded body with SEC on it (feet at sec.x, sec.y)
+  k = k || 1; ctx.save(); ctx.translate(sec.x, sec.y); ctx.scale(k, k);
+  ssRR(ctx, -16, -70, 32, 54, 8); ctx.fillStyle = "#3478f6"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = SS_INK; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.font = "900 12px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("SEC", 0, -78 + 6); ctx.restore();
+}
+function ssToast(ctx, W, y, text, alpha) { // "They lost you." (the repo's hudNote)
+  ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha == null ? 1 : alpha)); ctx.font = "800 18px " + SS_FONT;
+  const w = ctx.measureText(text).width + 36, x = W / 2 - w / 2;
+  ssRR(ctx, x, y, w, 38, 19); ctx.fillStyle = "#1e2430"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, W / 2, y + 20); ctx.restore();
+}
+
+/* ---- ONE end-card title size for every piece and leg (Brian/Claude, Dec 11): 24 px.
+   The core game's end card (hit-balloon.html, drawCard: 'You win!' / 'Robot wins!', cardLabel size 56 on its 960-wide stage)
+   shows that title at 56 x 390/960 = about 23 px on a 390 px phone; rounded to 24. ---- */
+const SS_ENDTITLE = 24;
+
+/* ---- the LOCKUP card (60-frame-draw.js "jail"): dark card, a cell with bars, LOCKUP, who saw him, the captor's joke ----
+   o = { cause: "Gloop saw Squatch at the sink. Security caught him.", caption: "Seen from the window.", lines: [["Gloop", "text", "#color"], ...], label: "TRY AGAIN", pressed }
+   Draws the card and returns the button rectangle. */
+function ssLockupCard(ctx, W, H, o) {
+  ctx.save();
+  ctx.fillStyle = "#1e2430"; ctx.fillRect(0, 0, W, H);
+  const pad = Math.max(10, W * 0.04), tp = Math.max(26, Math.min(44, W / 11, H / 12));
+  // round 5: the whole card (title, cause, cell, lines, button) is measured first and centred top to bottom, with TRY AGAIN
+  // right under the lines, instead of leaving a big empty gap above a button pinned to the bottom edge on tall screens
+  const cp = Math.max(14, Math.min(22, W / 20)); ctx.font = "800 " + cp + "px " + SS_FONT;
+  const cl = ssWrap(ctx, o.cause, W - pad * 2), btnH = 52, jokeLines = (o.lines || []);
+  const jokeH = jokeLines.length * 34 + (jokeLines.length ? 8 : 0), headH = tp * 1.2 + cl.length * (cp + 4) + 6, btnGap = 22;
+  const y0 = Math.max(8, H * 0.04), botM = Math.max(10, H * 0.025);
+  const cellH = Math.max(90, Math.min(300, H - y0 - headH - btnH - jokeH - pad * 3));
+  const total = headH + cellH + 10 + jokeH + btnGap + btnH;
+  let y = Math.max(y0, Math.min((H - total) / 2, H - botM - total));
+  ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.font = "800 " + tp + "px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText("LOCKUP", W / 2, y); y += tp * 1.2;
+  ctx.font = "800 " + cp + "px " + SS_FONT; ctx.fillStyle = "#8fdcff";
+  cl.forEach((t, i) => ctx.fillText(t, W / 2, y + i * (cp + 4))); y += cl.length * (cp + 4) + 6;
+  const cx = pad + 6, cw = W - cx * 2;
+  ssRR(ctx, cx, y, cw, cellH, 8); ctx.fillStyle = "#2a3348"; ctx.fill();
+  const n = Math.max(4, Math.min(7, Math.round(cw / 64))), gap = cw / n;
+  if (typeof drawSquatch === "function") drawSquatch(ctx, W / 2 + (n % 2 ? gap / 2 : 0), y + cellH - 8, Math.min(cellH * 0.8, 120), "sad closed"); // round 5: stands between two bars (an odd number of bars put one right down his middle), a bit bigger in short cells
+  for (let i = 0; i < n; i++) { ssRR(ctx, cx + gap * (i + 0.5) - 8, y + 6, 16, cellH - 12, 4); ctx.fillStyle = "#d5dbe6"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = SS_INK; ctx.stroke(); }
+  if (o.caption) { ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = "#1e2430"; const w = ctx.measureText(o.caption).width + 20, ccx = cellH < 150 ? cx + cw - w / 2 - 12 : W / 2; /* round 5: on a short (sideways) cell the caption moves to the right so it no longer hides Squatch */ ssRR(ctx, ccx - w / 2, y + cellH - 30, w, 24, 12); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.fillStyle = "#1e2430"; ctx.textBaseline = "middle"; ctx.fillText(o.caption, ccx, y + cellH - 17); }
+  y += cellH + 10;
+  jokeLines.forEach((l, i) => {
+    const px = 15; ctx.font = "800 " + px + "px " + SS_FONT; const name = l[0], tw = ctx.measureText(name).width + 14;
+    ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    const full = W - pad * 2; ssRR(ctx, pad, y + i * 34, full, 30, 10); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke();
+    ssRR(ctx, pad + 4, y + i * 34 + 4, tw, 22, 8); ctx.fillStyle = l[2] || "#59657d"; ctx.fill(); ctx.fillStyle = l[3] || "#ffffff"; ctx.fillText(name, pad + 11, y + i * 34 + 16);
+    ctx.font = "700 " + px + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.fillText(l[1], pad + 4 + tw + 8, y + i * 34 + 16);
+  });
+  const bw = Math.min(220, W - pad * 2), r = { x: W / 2 - bw / 2, y: Math.min(H - btnH - botM, y + jokeH + btnGap - (jokeLines.length ? 8 : 0)), w: bw, h: btnH };
+  ssDrawBtn(ctx, r, o.label || "TRY AGAIN", { kind: "go", px: 20, pressed: o.pressed });
+  ctx.restore();
+  return r;
+}
+const SS_NEVER_CAUGHT = "Never caught! +250"; // the repo's NEVER_CAUGHT line (25-capture.js); only a catch clears it
+
+/* ---- round 5: no lonely last word. The ship UI's word wrap is used as is, then, if the last line is one short word
+   ("Soup's cold. Oh / no."), the word before it moves down too ("Soup's cold. / Oh no."). Same words, same width limit. ---- */
+const ssWrapPlain = ssWrap;
+ssWrap = function (ctx, text, maxW) {
+  const lines = ssWrapPlain(ctx, text, maxW);
+  if (lines.length >= 2) {
+    const last = lines[lines.length - 1], prev = lines[lines.length - 2].split(" ");
+    if (last.indexOf(" ") < 0 && prev.length >= 3) {
+      const moved = prev[prev.length - 1] + " " + last;
+      if (ctx.measureText(moved).width <= maxW) { lines[lines.length - 2] = prev.slice(0, -1).join(" "); lines[lines.length - 1] = moved; }
+    }
+  }
+  return lines;
+};
+
+/* ===== SCENERY FROM THE SHIP TRIP (Leg 3): Jupiter and Stormtop's dome, the pretzel, Zip's ship ===== */
+// Ut() in 00-core.js: a banded planet, outlined. (cx, cy, r) in the current units.
+function drawBandedPlanet(ctx, kind, cx, cy, r, lw) {
+  const bands = kind === "jupiter" ? ["#ffe9c9", "#f2a65a", "#ffd9a8", "#e98a4a", "#ffe9c9", "#f2a65a"] : kind === "mars" ? ["#e56b3d", "#d85a2f", "#ee7f52"] : ["#c9ced8", "#b5bcc8"];
+  const d = (2 * r) / bands.length;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+  bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(cx - r, cy - r + i * d, 2 * r, d + 1); });
+  if (kind === "jupiter") { ctx.beginPath(); ctx.ellipse(cx + r * 0.35, cy + r * 0.25, r * 0.2, r * 0.1, 0, 0, Math.PI * 2); ctx.fillStyle = "#e5533d"; ctx.fill(); }
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.lineWidth = lw; ctx.strokeStyle = SC_INK; ctx.stroke();
+}
+// the dome with its flag, in card units (origin: the card's own coordinates)
+function drawDome(ctx, lw) {
+  ctx.beginPath(); ctx.arc(480, 384, 66, Math.PI, 0); ctx.closePath(); fillStroke(ctx, "#eaf2ff", lw(3.5));
+  rrPath(ctx, 404, 380, 152, 20, 6); fillStroke(ctx, "#ffffff", lw(3));
+  for (const wx of [438, 466, 494, 522]) { rrPath(ctx, wx - 6, 352, 12, 14, 3); fillStroke(ctx, "#8fdcff", lw(2)); } // (the card's windows are gold, #ffcf33)
+  ctx.beginPath(); ctx.moveTo(480, 318); ctx.lineTo(480, 288); ctx.lineWidth = lw(2.5); ctx.strokeStyle = SC_INK; ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(480, 288); ctx.lineTo(514, 295); ctx.lineTo(480, 302); ctx.closePath(); fillStroke(ctx, "#e5533d", lw(2));
+}
+// The opening card's picture. Origin = the middle of the dome's flat base-line (card point 480,384); s = scale (1 = the card's own size).
+function drawStormtopOnJupiter(ctx, x, y, s) {
+  const lw = (w) => Math.max(w, 2.2 / s);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-480, -384);
+  drawBandedPlanet(ctx, "jupiter", 480, 1000, 560, lw(2.5));
+  ctx.fillStyle = "#ffffff";
+  for (const [cx, cy, r] of [[370, 440, 50], [440, 420, 62], [530, 422, 58], [600, 446, 44], [480, 456, 70]]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); }
+  drawDome(ctx, lw);
+  ctx.restore();
+}
+function drawPretzel(ctx, x, y, k, col) { // the repo's xo(): two loops and a V, brown strokes
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.strokeStyle = col || "#a8743a"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.arc(-8, 0, 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(8, 0, 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-14, 12); ctx.lineTo(0, -6); ctx.lineTo(14, 12); ctx.stroke();
+  ctx.restore();
+}
+// Zip's ship, side-on, nose to the right. Origin = the middle of the hull (150 x 100 units, the repo's box). k = scale.
+// o: { flame (0..1, back flame), belly (0..1), legs (0..1), door (0..1 open; leave out for no door), ramp (0..1 down), t }
+function drawZipShip(ctx, x, y, k, o) {
+  o = o || {}; const t = o.t || 0;
+  const lw = (w) => Math.max(w, 1.6 / k);
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  if (o.flame > 0) { // PROPOSED: a flame from the back (left end), orange and cream, never gold
+    const f = o.flame * (80 + Math.sin(t * 40) * 11);
+    ctx.beginPath(); ctx.moveTo(-74, -26); ctx.lineTo(-80 - f, 0); ctx.lineTo(-74, 26); ctx.closePath(); fillStroke(ctx, "#f2a65a", lw(4));
+    ctx.beginPath(); ctx.moveTo(-74, -13); ctx.lineTo(-80 - f * 0.55, 0); ctx.lineTo(-74, 13); ctx.closePath(); ctx.fillStyle = "#ffe9c9"; ctx.fill();
+  }
+  if (o.belly > 0) for (const fx of [-42, 42]) { // PROPOSED: belly flames for lifting off and landing
+    const f = o.belly * (46 + Math.sin(t * 44 + fx) * 8);
+    ctx.beginPath(); ctx.moveTo(fx - 15, 48); ctx.lineTo(fx, 48 + f); ctx.lineTo(fx + 15, 48); ctx.closePath(); fillStroke(ctx, "#f2a65a", lw(4));
+  }
+  if (o.legs > 0) for (const sx of [-1, 1]) { // PROPOSED: two little landing legs
+    const L2 = 30 * o.legs;
+    ctx.beginPath(); ctx.moveTo(sx * 46, 44); ctx.lineTo(sx * (54 + 12 * o.legs), 44 + L2); ctx.lineWidth = lw(7); ctx.strokeStyle = SC_INK; ctx.lineCap = "round"; ctx.stroke();
+    ctx.lineWidth = lw(3.5); ctx.strokeStyle = "#b5bcc8"; ctx.stroke();
+    rrPath(ctx, sx * (54 + 12 * o.legs) - 13, 40 + L2, 26, 9, 4); fillStroke(ctx, "#b5bcc8", lw(3));
+  }
+  if (o.ramp > 0) { // the repo's ramp (m6: a brown trapezoid from the ship down to the pad), folding up as it goes
+    const rl = 125 * o.ramp;
+    ctx.beginPath(); ctx.moveTo(-6, 46); ctx.lineTo(42, 46); ctx.lineTo(52, 46 + rl); ctx.lineTo(-18, 46 + rl); ctx.closePath(); fillStroke(ctx, "#c98a4b", lw(3));
+  }
+  // tail fin (PROPOSED), behind the hull
+  ctx.beginPath(); ctx.moveTo(-70, -30); ctx.lineTo(-86, -74); ctx.lineTo(-48, -74); ctx.lineTo(-30, -40); ctx.closePath(); fillStroke(ctx, "#e5533d", lw(4));
+  // the hull: the repo's box, pretzel orange (the repo's is gold), with a rounder nose
+  ctx.beginPath(); ctx.moveTo(-75 + 20, -50); ctx.lineTo(40, -50); ctx.quadraticCurveTo(84, -48, 84, 0); ctx.quadraticCurveTo(84, 48, 40, 50); ctx.lineTo(-55, 50); ctx.arcTo(-75, 50, -75, 30, 20); ctx.lineTo(-75, -30); ctx.arcTo(-75, -50, -55, -50, 20); ctx.closePath();
+  fillStroke(ctx, "#e39a4b", lw(4));
+  rrPath(ctx, -68, 28, 140, 14, 7); ctx.fillStyle = "#c97f35"; ctx.fill(); // a darker belly stripe
+  // cockpit window (PROPOSED): whoever flies it stays out of sight
+  ctx.beginPath(); ctx.moveTo(40, -42); ctx.quadraticCurveTo(74, -38, 76, -8); ctx.lineTo(40, -8); ctx.closePath(); fillStroke(ctx, "#8fdcff", lw(3));
+  ell(ctx, 52, -28, 5, 4); ctx.fillStyle = "#c8ecff"; ctx.fill();
+  // the repo's pretzel, on a cream plate
+  ell(ctx, -36, -12, 26, 22); fillStroke(ctx, "#fff3d6", lw(3));
+  drawPretzel(ctx, -36, -12, 0.95, "#a8743a");
+  if (o.door != null) { // PROPOSED: the door (it slides open at the Mars dock)
+    rrPath(ctx, 2, -16, 30, 58, 6); fillStroke(ctx, "#c97f35", lw(3));
+    if (o.door > 0) { rrPath(ctx, 2, -16, 30 * o.door, 58, 6); ctx.fillStyle = "#28303a"; ctx.fill(); rrPath(ctx, 2, -16, 30, 58, 6); ctx.lineWidth = lw(3); ctx.strokeStyle = SC_INK; ctx.stroke(); }
+  }
+  ctx.restore();
+}
+/* ===== THE APPROVED GUESTS (docs/approved-art/guests/*.png, as they are) ===== */
+const GUEST_B64 = {"teal":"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","camera":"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","backpack":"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","stilt":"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","octopus":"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hz2ynkkPMUIPMUIPMUIPMUIPMVbvd7RmJXyvR1mteVyUjS77WvNbjytsajLpIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIUboIca597zpCme5s55JDzFCDzHqfdyaRzVxLyY9xAg9xAg9xAg9xAg9xAg9xAg9xAg9xAg9xAg9xAg9xNh7v9Ga/epbbkcdLd2OOnI7Km8x6SFG6CHm9Hq/prJe3dI17lX7Z1N4T6/MpIcYoYeYl9X7pcr359/+7s3v/fRXv9z75Rxuy3VdpfYX3tOl385c+f016SFG6CHmlNX7NdVo6etnroV3va41Ctd+l2s06SFG6CHmlHo/Vp07rfTe9brWKFz7Xa7RpIcYoYeYl9X7pQ0Js1agrdZc19mbNLYqvKdLtyp/+sJbqvdm0kOM0EPMQ/X+iFNilr7+TqfEzFrznjG+L0vX9ej1Lr3X48/bVd7rKzDpIUboIeb0k3OYx1ih13yU45pMeogReogReogReogReogReogReogReogReogReogReogReogReogReohxa+0TjjhBaMmdThBiDiY9xAg9xAg9xAg9xAg9xAg9xAg9xAg9xAg9xAg9xAg9xAg9xAg9xAg9xLi1lqeNt/1uuZV4/N6lW4nH25ndSryNSQ8xQg8x6j0fNFboNScFcR0mPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQIPcQ4GHOlNYdDbjn7fbR09vvI2e/nWnNw6KzPBTDpIUboIUboIUboIUboIUboIUboIUboIcbmHHYx60YUfsykhxihhxj1njet2WfOdZj0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0ECP0EOOxVh+x5hFOW57QOlp6QuvIE1rZg0kPMUIPMeo9uxs/qmz5+DN+79LHn/EjmI8/65j0ECP0EKPe85CxQq/57QbzMekhRughRughRughRughRughRughRughRughRughRughRughRughRugh5v0P33939mvgopxac00mPcQIPcSo9xBj0kOM0EOM0EOM0EOM0EOM0EOM0EPM/wLrsI2Ud2uBQAAAAABJRU5ErkJggg==","robot":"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"};
+/* ---------- the closing pictures' own drawing (PROPOSED ART unless the note says the repo draws it; see WORDS.md) ---------- */
+// The six approved guests (docs/approved-art/guests, cut from Brian's Nov 8 sheet) are embedded by build.mjs as GUEST_B64.
+const GIMG = {};
+function loadGuests() { if (typeof GUEST_B64 === "undefined") return; for (const k in GUEST_B64) { const im = new Image(); im.src = "data:image/png;base64," + GUEST_B64[k]; GIMG[k] = im; } }
+loadGuests();
+// a guest, feet at (x, y), h tall. lean = radians about the feet, hop = pixels up
+function drawGuest(ctx, k, x, y, h, lean, hop, flip) {
+  const im = GIMG[k]; if (!im || !im.complete || !im.naturalWidth) return;
+  const w = h * im.naturalWidth / im.naturalHeight;
+  ctx.save(); ctx.translate(x, y - (hop || 0)); ctx.rotate(lean || 0); if (flip) ctx.scale(-1, 1);
+  ell(ctx, 0, 0, w * 0.4, 5); ctx.fillStyle = "rgba(30,36,48,.18)"; ctx.fill();
+  ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
+}
+function drawHeart(ctx, x, y, r, fill, stroke) {
+  ctx.save(); ctx.translate(x, y); ctx.beginPath();
+  ctx.moveTo(0, r * 0.9); ctx.bezierCurveTo(-r * 1.5, -r * 0.1, -r * 0.8, -r * 1.2, 0, -r * 0.45); ctx.bezierCurveTo(r * 0.8, -r * 1.2, r * 1.5, -r * 0.1, 0, r * 0.9); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.lineWidth = Math.max(1.6, r * 0.2); ctx.strokeStyle = stroke; ctx.lineJoin = "round"; ctx.stroke(); }
+  ctx.restore();
+}
+// Mom and Dad: the repo draws them as the same Sasquatch as Harry, 1.15 and 1.25 times his size (40-ch4.js So), Mom with two pink bows.
+function drawFamily(ctx, x, y, size, who, mood) {
+  drawSquatch(ctx, x, y, size, "plain " + (mood || "idle"));
+  if (who === "mom") { const k = size / 150; for (const dx of [-14, 6]) { ell(ctx, x + dx * k * 1.15, y - size * 0.93, 12 * k * 1.15, 7 * k * 1.15); fillStroke(ctx, "#ff5fa8", Math.max(1.5, 2 * k * 1.15)); } }
+}
+// The "I can see you" eye: a small eye with a heart for a pupil (warm, never a cone: the repo turns every cone off on Mars after the hug). pulse 0..1.
+function drawWarmEye(ctx, x, y, pulse) {
+  ctx.save(); ctx.translate(x, y); const k = 1 + 0.18 * (pulse || 0);
+  ell(ctx, 0, 0, 9 * k, 6.5 * k); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+  drawHeart(ctx, 0, 0.5, 3.8 * k, "#e5533d", null); ctx.restore();
+}
+function drawMusicNote(ctx, x, y, r, col, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0);
+  ell(ctx, 0, 0, r, r * 0.72, -0.4); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = Math.max(1.5, r * 0.22); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(r * 0.85, -r * 0.2); ctx.lineTo(r * 0.85, -r * 2.8); ctx.lineTo(r * 2, -r * 2.0); ctx.lineWidth = Math.max(2, r * 0.3); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.restore();
+}
+function drawStar5(ctx, x, y, r, fill, stroke, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.lineJoin = "round"; ctx.stroke(); } ctx.restore();
+}
+// the Guardian Box: the repo's small blue box with a white G (blue 52,120,246; 3 px dark outline; corner 4; docs/approved-art/closet README)
+function drawGuardianBox(ctx, x, y, k, lid) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  rrPath(ctx, -26, -36, 52, 36, 4); fillStroke(ctx, "#3478f6", 3);
+  ctx.font = "900 24px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("G", 0, -17);
+  if (lid) { ctx.save(); ctx.translate(-26, -36); ctx.rotate(-lid * 1.1); rrPath(ctx, 0, -6, 52, 8, 3); fillStroke(ctx, "#2a62c9", 3); ctx.restore(); }
+  ctx.restore();
+}
+function drawCake(ctx, x, y, k) { // a Stars Cake: a round cake with a red marshmallow middle and a little star on top
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  rrPath(ctx, -16, -16, 32, 16, 6); fillStroke(ctx, "#c98a4b", 2.5); rrPath(ctx, -12, -11, 24, 6, 3); ctx.fillStyle = "#e5533d"; ctx.fill();
+  drawStar5(ctx, 0, -22, 6, "#ffffff", INK); ctx.restore();
+}
+
+// AUDIT 2026-12-10: the game's sound button rules. startPiece(canvas, { onEnd, sound }): sound false (or a function that
+// returns false) keeps the piece silent, as the game's speaker button says; left out (opened on its own) it plays after the first tap.
+function ssSoundAllowed(o) { const v = o && o.sound; try { return typeof v === "function" ? !!v() : v !== false; } catch (e) { return false; } }
+/* ---------- sound: all made here with the Web Audio API, started by the first tap ---------- */
+function teMakeAudio(opts) {
+  let ac = null, out = null, noise = null;
+  const A = {
+    get on() { return !!ac; },
+    init() {
+      if (!ssSoundAllowed(opts)) return;
+      if (ac) { if (ac.state === "suspended") ac.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      try { ac = new AC(); } catch (e) { ac = null; return; }
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ac.destination);
+      out = ac.createGain(); out.gain.value = TUNING.volume; out.connect(comp);
+      noise = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      if (ac.state === "suspended") ac.resume();
+    },
+    now() { return ac ? ac.currentTime : 0; },
+    latency() { return ac && TUNING.useAudioLatency ? (ac.outputLatency || ac.baseLatency || 0) : 0; },
+    close() { if (ac) { try { ac.close(); } catch (e) {} ac = null; } },
+  };
+  function tone(type, f, when, dur, gain, f2, attack) {
+    if (!ac || !ssSoundAllowed(opts)) return; when = Math.max(when, ac.currentTime);
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, when);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, when + dur);
+    g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(gain, when + (attack || 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g); g.connect(out); o.start(when); o.stop(when + dur + 0.05);
+  }
+  function hiss(when, dur, gain, freq, q, f2) {
+    if (!ac || !ssSoundAllowed(opts)) return; when = Math.max(when, ac.currentTime);
+    const s = ac.createBufferSource(); s.buffer = noise; const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(freq, when); bp.Q.value = q || 1;
+    if (f2) bp.frequency.exponentialRampToValueAtTime(f2, when + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(gain, when); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    s.connect(bp); bp.connect(g); g.connect(out); s.start(when); s.stop(when + dur + 0.02);
+  }
+  // a music-box tune (original), a few sound effects for the pictures
+  const TUNE = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 880, 784, 659, 587];
+  A.note = (i, when) => { const f = TUNE[i % TUNE.length]; tone("sine", f, when, 0.9, 0.12); tone("triangle", f * 2, when, 0.3, 0.04); if (i % 4 === 0) tone("sine", f / 4, when, 1.4, 0.1); };
+  A.sing = (n) => { const t = A.now(), f = [523, 587, 659, 784, 880][n % 5]; tone("triangle", f, t, 0.4, 0.14, f * 1.02); tone("sine", f * 2, t, 0.3, 0.05); };
+  A.slip = () => { const t = A.now(); tone("sine", 1400, t, 0.5, 0.1, 200); hiss(t + 0.45, 0.12, 0.2, 300, 1); };
+  A.thud = () => tone("sine", 130, A.now(), 0.2, 0.3, 55);
+  A.baa = () => { const t = A.now(); tone("sawtooth", 360, t, 0.5, 0.07, 300, 0.03); tone("sawtooth", 372, t + 0.01, 0.5, 0.05, 290, 0.03); };
+  A.scribble = () => { const t = A.now(); for (let i = 0; i < 5; i++) hiss(t + i * 0.05, 0.06, 0.12, 2400 + (i % 2) * 900, 2); };
+  A.pop = () => tone("sine", 600, A.now(), 0.12, 0.14, 1200);
+  A.horn = () => { const t = A.now(); tone("square", 392, t, 0.22, 0.07); tone("square", 523, t + 0.2, 0.3, 0.07); };
+  A.chime = () => { const t = A.now(); [1319, 1760, 2093].forEach((f, i) => tone("sine", f, t + i * 0.12, 0.8, 0.09)); };
+  A.star = () => hiss(A.now(), 0.5, 0.1, 5000, 3, 1800);
+  A.heart = () => { const t = A.now(); tone("sine", 880, t, 0.12, 0.1); tone("sine", 1175, t + 0.08, 0.2, 0.1); };
+  A.win = () => { const t = A.now(); [523, 659, 784, 1047, 1319].forEach((f, i) => tone("triangle", f, t + i * 0.1, 0.34, 0.16)); setTimeout(A.baa, 650); };
+  A.tap = () => tone("triangle", 660, A.now(), 0.06, 0.1);
+  return A;
+}
+
+/* =====================================================================
+   THE FIVE CLOSING PICTURES (wordless; each loops quietly in place and waits for a tap on NEXT; tapping things in it makes them react).
+   World is 400 x 520 units. Each scene: draw(c, t, st, e), hot(t, st) -> [{id, x, y, r}], tap(id, st, x, y).
+   st.ev collects sound events for the page. e = { L, R, B } the world's visible edges.
+   ===================================================================== */
+const TE_SIZE = { sq: 98, mom: 112, dad: 122, mops: 98 };
+const teSq = (c, x, y, mood, size) => drawSquatch(c, x, y, size || TE_SIZE.sq, (TUNING.disguiseOn ? "" : "plain ") + mood);
+function teSky(c, e, c0, c1, y1) { const g = c.createLinearGradient(0, e.T, 0, y1); g.addColorStop(0, c0); g.addColorStop(1, c1); c.fillStyle = g; c.fillRect(e.L, e.T, e.R - e.L, y1 - e.T + 1); }
+function teGround(c, e, y, col) { c.fillStyle = col; c.fillRect(e.L, y, e.R - e.L, e.B - y); c.beginPath(); c.moveTo(e.L, y); c.lineTo(e.R, y); c.lineWidth = 4; c.strokeStyle = INK; c.stroke(); }
+const teEase = (u) => u * u * (3 - 2 * u);
+const teEyes = (c, list, t, pulse) => list.forEach(([x, y], i) => drawWarmEye(c, x, y, Math.max(0, Math.sin(t * 3 + i * 1.7)) * 0.5 + (pulse || 0)));
+function teHearts(c, st, t) { st.hearts = (st.hearts || []).filter((h) => t - h.t < 1.2); for (const h of st.hearts) { const k = (t - h.t) / 1.2; c.save(); c.globalAlpha = 1 - k; drawHeart(c, h.x + Math.sin(k * 6) * 6, h.y - 60 * k, 9 + 3 * Math.sin(k * 4), "#ff5fa8", INK); c.restore(); } }
+function teStand(c, x, y, k) { // the family's CAKES stand (the repo's Crater Row stand colours: cream body, red awning, brown counter); base-centre at (x, y)
+  c.save(); c.translate(x, y); c.scale(k, k);
+  rrPath(c, -130, -170, 260, 170, 8); fillStroke(c, "#fff3d6", 5);
+  c.beginPath(); c.moveTo(-148, -166); c.lineTo(148, -166); c.lineTo(122, -212); c.lineTo(-122, -212); c.closePath(); fillStroke(c, "#e5533d", 5);
+  c.font = "900 28px " + SS_FONT; c.fillStyle = "#ffffff"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(WORDS.signCakes, 0, -189);
+  rrPath(c, -100, -150, 60, 40, 5); fillStroke(c, "#8fdcff", 3.5); rrPath(c, 40, -150, 60, 40, 5); fillStroke(c, "#8fdcff", 3.5);
+  c.restore();
+}
+
+/* ---- 1. Crater Row, morning: Harry sings out loud, the guests sway ---- */
+const TE_G1 = [["teal", 34, 462], ["camera", 92, 474], ["octopus", 148, 466], ["backpack", 258, 468], ["stilt", 314, 462], ["robot", 368, 474]];
+const teScene1 = {
+  draw(c, t, st, e) {
+    teSky(c, e, "#e0875a", "#f6c79a", 300);
+    ell(c, 330, 84, 30, 30); c.fillStyle = "#fff3d6"; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+    c.beginPath(); c.moveTo(e.L, 300); c.bezierCurveTo(60, 250, 140, 280, 220, 262); c.bezierCurveTo(300, 244, 360, 280, e.R, 262); c.lineTo(e.R, 310); c.lineTo(e.L, 310); c.closePath(); c.fillStyle = "#c96a43"; c.fill();
+    teGround(c, e, 300, "#b5623e");
+    teStand(c, 200, 300, 1.0);
+    drawFamily(c, 110, 306, TE_SIZE.mom, "mom", "happy"); drawFamily(c, 292, 306, TE_SIZE.dad, "dad", "happy");
+    rrPath(c, 40, 262, 320, 56, 6); fillStroke(c, "#8b4a1c", 4); // the counter in front of them
+    const loud = st.loud || 0, sing = Math.sin(t * 5) > 0;
+    const hops = st.hops || (st.hops = []);
+    TE_G1.forEach(([k, x, y], i) => { const h = TUNING.guestHeights[k]; const hop = Math.max(0, Math.sin(t * 4 + i * 0.9)) * (3 + loud * 6) + (hops[i] || 0) * 12; drawGuest(c, k, x, y, h, Math.sin(t * 2.4 + i) * 0.06, hop, i >= 3); });
+    teSq(c, 200, 450, sing || loud > 0.2 ? "cheer" : "happy");
+    for (let i = 0; i < 6; i++) { const p = (t * (0.7 + loud * 0.7) + i / 6) % 1; c.save(); c.globalAlpha = 1 - p; drawMusicNote(c, 206 + 34 * Math.sin(p * 7 + i * 2), 380 - p * 160, 7, ["#ff5fa8", "#8fdcff", "#2bc48a", "#ff8a3d", "#8b5cf6", "#ffffff"][i], Math.sin(p * 5 + i) * 0.3); c.restore(); }
+    for (let i = 0; i < hops.length; i++) hops[i] = Math.max(0, (hops[i] || 0) - 0.04);
+    st.loud = Math.max(0, loud - 0.004);
+    // everyone who can see him: a warm eye over their heads, popping a heart now and then
+    teEyes(c, [[110, 306 - TE_SIZE.mom * 1.08], [292, 306 - TE_SIZE.dad * 1.08]].concat(TE_G1.map(([k, x, y]) => [x, y - TUNING.guestHeights[k] - 12])), t, loud);
+    teHearts(c, st, t);
+  },
+  hot() { return [{ id: "sq", x: 200, y: 400, r: 62 }].concat(TE_G1.map(([k, x, y], i) => ({ id: "g" + i, x, y: y - TUNING.guestHeights[k] / 2, r: 38 }))); },
+  tap(id, st, x, y, t) { st.hearts = st.hearts || []; if (id === "sq") { st.loud = 1; st.ev.push("sing"); for (let i = 0; i < 3; i++) st.hearts.push({ x: 90 + i * 110, y: 330, t: t + i * 0.1 }); } else { const i = +id.slice(1); st.hops = st.hops || []; st.hops[i] = 1; st.hearts.push({ x: TE_G1[i][1], y: TE_G1[i][2] - TUNING.guestHeights[TE_G1[i][0]], t }); st.ev.push("heart"); } },
+};
+
+/* ---- 2. Mops mops the stand, badly: a puddle, suds, and a guest who finds it ---- */
+const teScene2 = {
+  draw(c, t, st, e) {
+    c.fillStyle = "#fff0dc"; c.fillRect(e.L, e.T, e.R - e.L, 350 - e.T);
+    for (const x of [90, 310]) { rrPath(c, x - 50, 70, 100, 80, 6); fillStroke(c, "#151a2c", 4); for (const [sx, sy] of [[-20, 20], [10, 40], [28, 18]]) { ell(c, x + sx, 70 + sy, 1.8, 1.8); c.fillStyle = "#fff"; c.fill(); } }
+    rrPath(c, 150, 120, 100, 60, 5); fillStroke(c, "#fff3d6", 3.5); c.font = "900 20px " + SS_FONT; c.fillStyle = "#e5533d"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(WORDS.signCakes, 200, 150);
+    teGround(c, e, 300, "#d9a874");
+    // the puddle
+    const pw = 96 + 8 * Math.sin(t * 0.7); ell(c, 300, 450, pw, 18); c.fillStyle = "rgba(143,220,255,.62)"; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+    ell(c, 270, 444, 22, 4); c.fillStyle = "rgba(255,255,255,.7)"; c.fill();
+    // the robot guest, on a nine-second loop
+    const u = t % 9; let rx, rr = 0, rhop = 0, rface = 0;
+    if (u < 2.2) rx = 470 - (u / 2.2) * 140; else if (u < 2.9) { const k = (u - 2.2) / 0.7; rx = 330 - 40 * teEase(k); rr = -1.5 * teEase(k); rhop = Math.sin(k * Math.PI) * 26; }
+    else if (u < 4.4) { rx = 290; rr = -1.5; } else if (u < 5.2) { rx = 290; rr = -1.5 * (1 - teEase((u - 4.4) / 0.8)); rhop = Math.sin((u - 4.4) / 0.8 * Math.PI) * 10; }
+    else if (u < 6.5) { rx = 290; rr = Math.sin((u - 5.2) * 9) * 0.07; } else { rx = 290 + ((u - 6.5) / 2.5) * 200; }
+    if (st.lastU < 2.2 && u >= 2.2) st.ev.push("slip"); if (st.lastU < 2.9 && u >= 2.9) st.ev.push("thud"); st.lastU = u;
+    const lying = u >= 2.9 && u < 4.4;
+    // Mops, swishing his short beard back and forth
+    const mx = 160 + 58 * Math.sin(t * 1.8), dir = Math.cos(t * 1.8) > 0;
+    for (let k = 0; k < 16; k++) { const tt = t - k * 0.16, x = 160 + 58 * Math.sin(tt * 1.8), a = 1 - k / 16; c.save(); c.globalAlpha = a * 0.9; ell(c, x + (k % 3 - 1) * 7, 436 + (k % 4) * 3, 7 + (k % 3) * 2, 6 + (k % 3)); c.fillStyle = "#ffffff"; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); c.restore(); }
+    const bt = st.butt || 0; st.butt = Math.max(0, bt - 0.02);
+    c.save(); c.translate(30, 452); c.rotate(-bt * 0.5 * Math.sin(t * 20)); rrPath(c, -22, -40, 44, 40, 5); fillStroke(c, "#3478f6", 3); rrPath(c, -22, -40, 44, 8, 3); ctxFill(c, "#8fdcff"); c.restore();
+    drawMops(c, mx, 458, TE_SIZE.mops, "walk" + (dir ? " right" : "") + (bt > 0.2 ? " headbutt" : ""));
+    drawGuest(c, "robot", rx, 452, TUNING.guestHeights.robot, rr, rhop, false);
+    // the family, watching from the back
+    drawFamily(c, 322, 332, TE_SIZE.dad, "dad", lying ? "facepalm" : "worry"); drawFamily(c, 78, 332, TE_SIZE.mom, "mom", "cheer");
+    teSq(c, 190, 350, lying ? "cheer" : "happy", 84);
+    teEyes(c, [[322, 332 - TE_SIZE.dad * 1.08], [78, 332 - TE_SIZE.mom * 1.08], [190, 350 - 84 * 1.0], [rx, 452 - TUNING.guestHeights.robot - 14 - rhop]], t, lying ? 0.4 : 0);
+    teHearts(c, st, t);
+  },
+  hot(t) { const mx = 160 + 58 * Math.sin(t * 1.8); return [{ id: "mops", x: mx, y: 410, r: 50 }, { id: "bucket", x: 30, y: 430, r: 34 }]; },
+  tap(id, st, x, y, t) { st.hearts = st.hearts || []; st.butt = 1; st.ev.push("baa"); st.hearts.push({ x: id === "mops" ? 160 : 30, y: 380, t }); },
+  init(st) { st.lastU = 0; },
+};
+function ctxFill(c, col) { c.fillStyle = col; c.fill(); }
+
+/* ---- 3. The crayon menu: GOATS EAT FREE ---- */
+function teCrayon(c, text, x, y, size, col, seed, rot) {
+  c.save(); c.translate(x, y); c.rotate(rot || 0); c.font = "900 " + size + "px " + SS_FONT; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+  for (let p = 0; p < 3; p++) { c.fillStyle = col; c.globalAlpha = p === 2 ? 0.9 : 0.4; const jx = Math.sin(seed * 7 + p * 2.3) * 1.6, jy = Math.cos(seed * 5 + p * 1.7) * 1.6; c.fillText(text, jx, jy); }
+  c.restore();
+}
+const teScene3 = {
+  draw(c, t, st, e) {
+    c.fillStyle = "#fff0dc"; c.fillRect(e.L, e.T, e.R - e.L, 350 - e.T);
+    teGround(c, e, 330, "#d9a874");
+    rrPath(c, 26, 30, 348, 290, 10); fillStroke(c, "#2a2030", 5); rrPath(c, 34, 38, 332, 274, 6); c.lineWidth = 2; c.strokeStyle = "rgba(255,255,255,.55)"; c.stroke();
+    teCrayon(c, WORDS.signMenu[0], 200, 88, 64, "#ffffff", 1, -0.03); teCrayon(c, WORDS.signMenu[1], 150, 158, 54, "#ff5fa8", 2, 0.02); teCrayon(c, WORDS.signMenu[2], 245, 222, 70, "#8fdcff", 3, -0.02);
+    // crayon doodles: a goat's head with horns, hearts, a star
+    c.save(); c.translate(326, 278); c.scale(0.8, 0.8); c.strokeStyle = "#ffffff"; c.lineWidth = 3.5; c.lineCap = "round"; ell(c, 0, 0, 16, 12); c.stroke();
+    c.beginPath(); c.moveTo(-8, -10); c.quadraticCurveTo(-18, -26, -6, -30); c.moveTo(8, -10); c.quadraticCurveTo(18, -26, 6, -30); c.stroke(); c.beginPath(); c.moveTo(-3, 12); c.lineTo(0, 30); c.lineTo(3, 12); c.stroke(); c.restore();
+    drawHeart(c, 70, 270, 12, "#ff5fa8", null); drawHeart(c, 98, 290, 8, "#8fdcff", null); drawStar5(c, 66, 120, 12, "#ffffff", null, 0.2);
+    for (const s of st.stars || []) { const k = Math.min(1, (t - s.t) / 0.25); drawStar5(c, s.x, s.y, 12 * teEase(k), ["#ff5fa8", "#8fdcff", "#2bc48a", "#ff8a3d", "#ffffff"][s.c % 5], null, s.t); }
+    // Mops, eating a cake with his short beard full of crumbs; Harry drawing with a crayon
+    drawMops(c, 130, 470, TE_SIZE.mops, "sit" + (Math.sin(t * 2.4) > 0.7 ? " bleat" : ""));
+    drawCake(c, 58, 484, 1.5);
+    for (let i = 0; i < 5; i++) { const p = (t * 0.8 + i / 5) % 1; c.save(); c.globalAlpha = 1 - p; ell(c, 96 + i * 5 + Math.sin(p * 5) * 5, 425 + p * 45, 2.4, 2.4); c.fillStyle = "#c98a4b"; c.fill(); c.restore(); }
+    const arm = Math.sin(t * 6) * 8;
+    teSq(c, 300, 470, "cheer");
+    c.save(); c.translate(262 + arm * 0.3, 392 + arm); c.rotate(-0.5); rrPath(c, -3, -18, 6, 26, 2); fillStroke(c, "#ff5fa8", 2); c.restore();
+    teEyes(c, [[130, 470 - TE_SIZE.mops * 1.18], [300, 470 - TE_SIZE.sq * 1.04]], t, 0);
+    teHearts(c, st, t);
+  },
+  hot() { return [{ id: "board", x: 200, y: 175, r: 150 }, { id: "mops", x: 130, y: 430, r: 50 }]; },
+  tap(id, st, x, y, t) { st.hearts = st.hearts || []; if (id === "mops") { st.ev.push("baa"); st.hearts.push({ x: 130, y: 380, t }); return; } st.stars = st.stars || []; st.stars.push({ x, y, t, c: st.stars.length }); if (st.stars.length > 14) st.stars.shift(); st.ev.push("scribble"); },
+};
+
+/* ---- 4. Zip's pretzel ship comes down on Crater Row; pretzels for everyone ---- */
+const teScene4 = {
+  draw(c, t, st, e) {
+    teSky(c, e, "#e0875a", "#f6c79a", 300); ell(c, 70, 80, 26, 26); c.fillStyle = "#fff3d6"; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+    c.beginPath(); c.moveTo(e.L, 300); c.bezierCurveTo(80, 270, 180, 290, 260, 270); c.bezierCurveTo(330, 255, 380, 285, e.R, 270); c.lineTo(e.R, 310); c.lineTo(e.L, 310); c.closePath(); c.fillStyle = "#c96a43"; c.fill();
+    teGround(c, e, 300, "#b5623e");
+    const u = t % 11, land = teEase(Math.min(1, u / 4.6)), y = -80 + (225 + 80) * land + (u < 4.6 ? Math.sin(t * 3) * 4 * (1 - land) : 0);
+    drawZipShip(c, 292, y, 0.92, { flame: u < 4.4 ? 0.5 * (1 - land) + 0.1 : 0, belly: u < 4.6 ? 0.9 * (1 - land) : 0, legs: Math.min(1, Math.max(0, (u - 2.2) / 1.6)), door: u > 5.2 ? Math.min(1, (u - 5.2) / 0.8) : 0, ramp: 0, t });
+    if (st.lastU < 4.6 && u >= 4.6) { st.ev.push("horn"); st.ev.push("thud"); } st.lastU = u;
+    // pretzels pop out of the door and hop down to the crowd
+    const drops = [6.2, 7.0, 7.8, 8.6, 9.4].concat(st.extra || []); const extra = st.extraAt || 0;
+    drops.forEach((d0, i) => { const d = (i < 5 ? d0 : d0) , k = (i < 5 ? u - d0 : t - d0); if (k < 0 || k > 1.6) return; const p = k / 1.6, tx = [60, 120, 190, 150, 100, 220, 80][i % 7], x = 280 + (tx - 280) * p, yy = 262 + (420 - 262) * p - Math.sin(p * Math.PI) * 70 + (p > 0.8 ? -Math.abs(Math.sin((p - 0.8) * 15)) * 8 : 0); drawPretzel(c, x, yy, 0.8, "#a8743a"); if (i < 5 && st.popFor !== d0 && k > 0 && k < 0.1) { st.popFor = d0; st.ev.push("pop"); } });
+    // the family on the ground, waving; two guests
+    drawFamily(c, 76, 430, TE_SIZE.mom, "mom", "cheer"); drawFamily(c, 346, 440, TE_SIZE.dad, "dad", "cheer");
+    teSq(c, 146, 466, Math.sin(t * 6) > 0 ? "cheer" : "happy"); drawMops(c, 262, 470, 88, Math.sin(t * 3) > 0 ? "rear" : "idle");
+    drawGuest(c, "octopus", 206, 356, TUNING.guestHeights.octopus * 0.85, Math.sin(t * 3) * 0.05, 0, false);
+    teEyes(c, [[76, 430 - TE_SIZE.mom * 1.08], [346, 440 - TE_SIZE.dad * 1.08], [262, 470 - 88 * 1.2], [206, 356 - TUNING.guestHeights.octopus * 0.85 - 12]], t, 0);
+    teHearts(c, st, t);
+  },
+  hot(t) { const u = t % 11, land = teEase(Math.min(1, u / 4.6)); return [{ id: "ship", x: 292, y: -80 + 305 * land, r: 90 }]; },
+  tap(id, st, x, y, t) { st.extra = st.extra || []; st.extra.push(t); if (st.extra.length > 6) st.extra.shift(); st.ev.push("horn"); st.hearts = st.hearts || []; st.hearts.push({ x: 150, y: 400, t }); },
+  init(st) { st.lastU = 0; },
+};
+
+/* ---- 5. Night on Crater Row: a note goes up to Stormtop ---- */
+const teScene5 = {
+  draw(c, t, st, e) {
+    c.fillStyle = "#0d1020"; c.fillRect(e.L, e.T, e.R - e.L, 400 - e.T);
+    for (let i = 0; i < 60; i++) { const x = e.L + ((i * 79.3) % (e.R - e.L)), y = -20 + ((i * 47.9) % 300); ell(c, x, y, i % 6 === 0 ? 1.9 : 1.2, i % 6 === 0 ? 1.9 : 1.2); c.fillStyle = "rgba(255,255,255," + (0.45 + 0.55 * Math.sin(t * 1.3 + i)).toFixed(2) + ")"; c.fill(); }
+    c.save(); c.translate(318, 106); drawStormtopOnJupiter(c, 0, 0, 0.11); c.restore();
+    const u = t % 12;
+    // shooting stars
+    const sh = (st.shoot || []).concat([[1.5, 90, 40]]);
+    sh.forEach(([t0, x0, y0], i) => { const k = i < sh.length - 1 ? (t - t0) / 0.9 : ((u - t0) / 0.9); if (k < 0 || k > 1) return; c.beginPath(); c.moveTo(x0 + k * 160, y0 + k * 90); c.lineTo(x0 + k * 160 - 46, y0 + k * 90 - 26); c.lineWidth = 3; c.strokeStyle = "rgba(255,255,255," + (1 - k).toFixed(2) + ")"; c.lineCap = "round"; c.stroke(); });
+    if (st.lastU < 1.5 && u >= 1.5) st.ev.push("star"); st.lastU = u;
+    c.beginPath(); c.moveTo(e.L, 330); c.bezierCurveTo(80, 300, 160, 322, 240, 310); c.bezierCurveTo(320, 298, 380, 322, e.R, 308); c.lineTo(e.R, 340); c.lineTo(e.L, 340); c.closePath(); c.fillStyle = "#2a2030"; c.fill();
+    teGround(c, e, 336, "#4a3a3a");
+    // the stand, small, behind them, with its lamp lit (a white window, never gold)
+    teStand(c, 200, 338, 0.62); rrPath(c, 148, 246, 38, 22, 4); fillStroke(c, "#ffffff", 2.5);
+    drawFamily(c, 70, 424, TE_SIZE.mom, "mom", "happy"); drawFamily(c, 356, 420, TE_SIZE.dad, "dad", "happy");
+    teSq(c, 150, 452, "sit"); drawMops(c, 280, 454, TE_SIZE.mops, "sit");
+    // the Guardian Box in his lap: a note goes in, the lid lifts, and the note floats up to Stormtop
+    const lid = u > 2 && u < 8 ? Math.min(1, Math.min((u - 2) / 0.6, (8 - u) / 0.6)) : 0;
+    drawGuardianBox(c, 152, 446, 0.9, lid);
+    if (u > 3 && u < 8.6) { const k = (u - 3) / 5.6, bx = 152, by = 410, tx = 318, ty = 104, x = bx + (tx - bx) * teEase(k) + Math.sin(k * 9) * 10 * (1 - k), y = by + (ty - by) * teEase(k) - Math.sin(k * Math.PI) * 40;
+      for (let j = 0; j < 6; j++) { const kk = Math.max(0, k - j * 0.025), xx = bx + (tx - bx) * teEase(kk), yy = by + (ty - by) * teEase(kk) - Math.sin(kk * Math.PI) * 40; c.save(); c.globalAlpha = 0.5 - j * 0.08; drawStar5(c, xx, yy, 4, "#ffffff", null, j); c.restore(); }
+      c.save(); c.translate(x, y); c.rotate(Math.sin(k * 14) * 0.4); rrPath(c, -8, -6, 16, 12, 2); fillStroke(c, "#ffffff", 2); c.restore(); }
+    if (st.lastB < 8.6 && u >= 8.6) st.ev.push("chime"); st.lastB = u;
+    if (u >= 8.6 && u < 11.2) { const k = (u - 8.6) / 2.6; c.save(); c.globalAlpha = 1 - k; drawStar5(c, 318, 100, 10 + 20 * k, "#ffffff", null, k * 2); c.restore(); }
+    teEyes(c, [[70, 424 - TE_SIZE.mom * 1.08], [356, 420 - TE_SIZE.dad * 1.08], [280, 454 - TE_SIZE.mops * 1.1]], t, u > 8.6 && u < 10 ? 0.6 : 0);
+    teHearts(c, st, t);
+  },
+  hot() { return [{ id: "sky", x: 200, y: 140, r: 140 }, { id: "box", x: 152, y: 430, r: 36 }]; },
+  tap(id, st, x, y, t) { st.shoot = (st.shoot || []).filter((s) => t - s[0] < 1); st.shoot.push([t, Math.max(20, x - 80), Math.max(10, y - 40)]); st.ev.push("star"); },
+  init(st) { st.lastU = 0; st.lastB = 0; },
+};
+const TE_SCENES = [teScene1, teScene2, teScene3, teScene4, teScene5];
+
+/* =====================================================================
+   THE END: the page. startPiece(canvas, { onEnd }) -> onEnd({ won, passed: true, points })
+   Five wordless pictures (tap NEXT for each), THE END, a credits roll, then PLAY AGAIN / BACK TO THE STORY.
+   ===================================================================== */
+function startPiece(canvas, opts) {
+  opts = opts || {};
+  const onEnd = typeof opts.onEnd === "function" ? opts.onEnd : () => {};
+  const ctx = canvas.getContext("2d");
+  const audio = teMakeAudio(opts);
+  let W = 0, H = 0, dpr = 1, L = null, ended = false, rafId = 0, lastReal = performance.now();
+  let manual = !!opts.manualClock;
+  // S.phase: "scene" (pictures 0..4) | "end" (THE END) | "credits" | "final" (the card)
+  const S = { phase: "scene", i: 0, scroll: 0, paused: false, doneAt: 0, endAt: 0, finds: 0 };
+  const U = { buttons: [], t: 0, sceneT: 0, st: [], card: false, press: null, waitSince: performance.now(), textMin: 99, yellow: [], nextMusic: 0, musicI: 0, drag: null, credits: null, taps: 0 };
+  function newStates() { U.st = TE_SCENES.map((sc) => { const st = { ev: [] }; sc.init && sc.init(st); return st; }); }
+  newStates();
+
+  const FW = 400, FH = 520;
+  function layout() {
+    const r = canvas.getBoundingClientRect();
+    W = Math.max(200, r.width || window.innerWidth); H = Math.max(200, r.height || window.innerHeight);
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const land = W > H * 1.05, o = { land };
+    o.skip = { x: 10, y: H - 54, w: 0, h: 44 };
+    ctx.save(); ctx.font = "800 15px " + SS_FONT; o.skip.w = Math.max(64, Math.ceil(ctx.measureText(WORDS.skip).width) + 36); ctx.restore();
+    if (!land) {
+      o.next = { x: (W - Math.min(240, W - 40)) / 2, y: o.skip.y - 10 - 58, w: Math.min(240, W - 40), h: 58 };
+      o.dots = { cx: W / 2, cy: o.next.y - 20 };
+      o.fa = { x: 0, y: 0, w: W, h: o.dots.cy - 16 };
+    } else {
+      const pw = Math.max(260, Math.min(360, W * 0.34)), nw = Math.min(220, pw - 40);
+      o.next = { x: W - pw + (pw - nw) / 2, y: H / 2 - 10, w: nw, h: 58 };
+      o.dots = { cx: W - pw / 2, cy: o.next.y - 34 };
+      o.fa = { x: 0, y: 0, w: W - pw, h: H };
+    }
+    o.pause = { x: W - 10 - 96, y: H - 54, w: 96, h: 44 };
+    o.cred = o.land ? { x: 0, y: 0, w: W, h: H - 62 } : { x: 0, y: 0, w: W, h: H - 62 };
+    o.s = Math.min(o.fa.w / FW, o.fa.h / FH);
+    o.ox = o.fa.x + (o.fa.w - FW * o.s) / 2; o.oy = o.fa.y + (o.fa.h - FH * o.s) / 2;
+    L = o; U.credits = null;
+  }
+  const inR = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  const pulseT = () => { const d = performance.now() - U.waitSince; return d >= TUNING.pulseAfterMs ? (d - TUNING.pulseAfterMs) / 1000 + 0.001 : 0; };
+  function font(px, w) { px = Math.max(TUNING.minTextPx, px); U.textMin = Math.min(U.textMin, px); ctx.font = (w || 800) + " " + px + "px " + SS_FONT; return px; }
+  function btn(id, r, label, o) { U.buttons.push(Object.assign({ id }, r)); ssDrawBtn(ctx, r, label, Object.assign({ pressed: U.press === id }, o || {})); }
+
+  /* ---------------- input ---------------- */
+  const toLocal = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  function down(e) {
+    if (ended) return; e.preventDefault && e.preventDefault(); audio.init();
+    const { x, y } = toLocal(e);
+    const hit = U.buttons.find((b) => inR(b, x, y));
+    if (hit) { U.press = hit.id; click(hit.id); return; }
+    if (S.phase === "scene" && inR(L.fa, x, y)) stageTap((x - L.ox) / L.s, (y - L.oy) / L.s);
+    if (S.phase === "credits" && TUNING.dragScroll) U.drag = { y, scroll: S.scroll, moved: 0 };
+  }
+  function move(e) { if (!U.drag) return; const { y } = toLocal(e); const d = U.drag.y - y; U.drag.moved = Math.max(U.drag.moved, Math.abs(d)); S.scroll = Math.max(-L.cred.h, Math.min(creditsEnd(), U.drag.scroll + d)); }
+  function up() { U.press = null; U.drag = null; }
+  function key(e) { /* no key moves anything on: Space and Enter never skip a card */ }
+  function stageTap(wx, wy) {
+    const sc = TE_SCENES[S.i], st = U.st[S.i]; let best = null, bd = 1e9;
+    for (const h of sc.hot(U.sceneT, st)) { const d = Math.hypot(wx - h.x, wy - h.y); if (d <= h.r && d < bd) { bd = d; best = h; } }
+    if (best) { sc.tap(best.id, st, wx, wy, U.sceneT); U.taps++; }
+  }
+  function click(id) {
+    if (id === "skip") return finish({ won: false, passed: true, points: 0 });
+    if (id === "next" && S.phase === "scene") { audio.tap(); if (S.i < TE_SCENES.length - 1) { S.i++; U.sceneT = 0; U.st[S.i] = freshState(S.i); } else { S.phase = "end"; S.endAt = U.t; U.sceneT = 0; audio.chime(); } U.waitSince = performance.now(); return; }
+    if (id === "credits" && S.phase === "end") { audio.tap(); S.phase = "credits"; S.scroll = -L.cred.h * 0.9; S.paused = false; U.waitSince = performance.now(); return; }
+    if (id === "pause" && S.phase === "credits") { S.paused = !S.paused; audio.tap(); return; }
+    if (id === "again" && U.card) { audio.tap(); restart(); return; }
+    if (id === "back" && U.card) return finish({ won: true, passed: true, points: TUNING.pointsForFinishing });
+  }
+  function freshState(i) { const st = { ev: [] }; TE_SCENES[i].init && TE_SCENES[i].init(st); return st; }
+  function restart() { S.phase = "scene"; S.i = 0; S.scroll = 0; S.paused = false; U.card = false; U.sceneT = 0; newStates(); U.waitSince = performance.now(); }
+  function finish(res) {
+    if (ended) return; ended = true; cancelAnimationFrame(rafId);
+    canvas.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("keydown", key); window.removeEventListener("resize", onResize);
+    setTimeout(() => audio.close(), 400); onEnd(res);
+  }
+  const onResize = () => layout();
+  canvas.addEventListener("pointerdown", down); window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("keydown", key); window.addEventListener("resize", onResize);
+
+  /* ---------------- credits layout ---------------- */
+  function buildCredits() {
+    const w = L.cred.w, items = [], maxW = Math.min(w - 36, 420); let y = 0;
+    ctx.save();
+    for (const c of CREDITS) {
+      if (c.t === "gap") { y += 34; continue; }
+      if (c.t === "title") { font(w < 420 ? 30 : 36, 900); const ls = ssWrap(ctx, c.text, maxW); items.push({ c, y, ls, px: w < 420 ? 30 : 36, h: ls.length * 44 }); y += ls.length * 44 + 10; }
+      else if (c.t === "head") { font(20, 900); items.push({ c, y, ls: [c.text], px: 20, h: 30 }); y += 38; }
+      else if (c.t === "cast") { const big = c.who === "guests" ? 150 : 128; items.push({ c, y, h: big + 56 }); y += big + 70; }
+      else { const px = 16; font(px, 700); const ls = ssWrap(ctx, c.text, maxW); items.push({ c, y, ls, px, h: ls.length * 24 }); y += ls.length * 24 + 8; }
+    }
+    ctx.restore();
+    U.credits = { items, total: y };
+  }
+  function creditsEnd() { if (!U.credits) buildCredits(); return Math.max(0, U.credits.total - L.cred.h * 0.62); }
+
+  /* ---------------- the frame ---------------- */
+  function handleEvents(st) {
+    for (const ev of st.ev.splice(0)) {
+      if (ev === "sing") audio.sing(U.taps); else if (ev === "heart") audio.heart(); else if (ev === "slip") audio.slip(); else if (ev === "thud") audio.thud(); else if (ev === "baa") audio.baa();
+      else if (ev === "scribble") audio.scribble(); else if (ev === "pop") audio.pop(); else if (ev === "horn") audio.horn(); else if (ev === "chime") audio.chime(); else if (ev === "star") audio.star();
+    }
+  }
+  function step(dt) {
+    U.t += dt; U.sceneT += dt;
+    handleEvents(U.st[S.i]);
+    if (S.phase === "credits" && !S.paused && !U.drag) {
+      if (!U.credits) buildCredits();
+      S.scroll += TUNING.creditsSpeed * dt;
+      const end = creditsEnd();
+      if (S.scroll >= end) { S.scroll = end; if (!S.doneAt) S.doneAt = U.t; }
+      if (S.doneAt && U.t - S.doneAt >= TUNING.finishCardAfter && !U.card) { U.card = true; S.phase = "final"; U.waitSince = performance.now(); audio.win(); }
+    }
+  }
+  function scheduleMusic() {
+    if (!audio.on) return;
+    const beat = 60 / TUNING.musicBpm;
+    while (U.nextMusic < U.t + 0.25) { if (U.nextMusic >= U.t - 0.05) audio.note(U.musicI, audio.now() + Math.max(0, U.nextMusic - U.t)); U.musicI++; U.nextMusic += beat; if (U.nextMusic < U.t - 1) U.nextMusic = U.t; }
+  }
+  function frame() {
+    if (ended) return;
+    const nowR = performance.now(); const dt = (nowR - lastReal) / 1000; lastReal = nowR;
+    if (!manual && !document.hidden) step(Math.min(0.05, Math.max(0, dt)));
+    if (!manual) scheduleMusic();
+    draw(); rafId = requestAnimationFrame(frame);
+  }
+
+  /* ---------------- drawing ---------------- */
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); U.buttons = []; U.yellow = [];
+    ctx.fillStyle = "#151a2c"; ctx.fillRect(0, 0, W, H);
+    if (S.phase === "scene" || S.phase === "end") drawStage(S.phase === "end" ? 4 : S.i);
+    else drawCredits();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (L.land && (S.phase === "scene" || S.phase === "end")) { ctx.fillStyle = "#1b2140"; ctx.fillRect(L.fa.w, 0, W - L.fa.w, H); }
+    drawControls();
+    if (U.card) drawCard();
+    else { const r = { x: L.skip.x, y: L.skip.y, w: L.skip.w, h: L.skip.h }; ssDrawSkip(ctx, r, WORDS.skip); U.buttons.push(Object.assign({ id: "skip" }, r)); U.textMin = Math.min(U.textMin, 14); }
+  }
+  function drawStage(i) {
+    ctx.save(); ctx.beginPath(); ctx.rect(L.fa.x, L.fa.y, L.fa.w, L.fa.h); ctx.clip();
+    ctx.setTransform(dpr * L.s, 0, 0, dpr * L.s, dpr * L.ox, dpr * L.oy);
+    const e = { T: (L.fa.y - L.oy) / L.s - 2, L: (L.fa.x - L.ox) / L.s, R: (L.fa.x + L.fa.w - L.ox) / L.s, B: Math.max(FH, (L.fa.y + L.fa.h - L.oy) / L.s) };
+    const sc = TE_SCENES[i]; sc.draw(ctx, S.phase === "end" ? U.t : U.sceneT, U.st[i], e);
+    ctx.restore();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (S.phase === "end") { // THE END, over the last picture
+      ctx.save(); ctx.beginPath(); ctx.rect(L.fa.x, L.fa.y, L.fa.w, L.fa.h); ctx.clip(); ctx.fillStyle = "rgba(10,14,30,.5)"; ctx.fillRect(L.fa.x, L.fa.y, L.fa.w, L.fa.h);
+      const px = Math.max(48, Math.min(96, L.fa.w * 0.2)); U.textMin = Math.min(U.textMin, px); ctx.font = "900 " + px + "px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+      const cx = L.fa.x + L.fa.w / 2, cy = L.fa.y + L.fa.h * 0.2; ctx.lineWidth = px * 0.16; ctx.strokeStyle = INK; ctx.strokeText(WORDS.theEnd, cx, cy); ctx.fillStyle = "#ffffff"; ctx.fillText(WORDS.theEnd, cx, cy); ctx.restore();
+    }
+  }
+  function drawControls() {
+    if (U.card) return;
+    if (S.phase === "scene") {
+      const p = pulseT(); if (p) ssPulseRing(ctx, L.next, p);
+      btn("next", L.next, WORDS.next, { kind: "go", px: 22 }); U.textMin = Math.min(U.textMin, 22);
+      const n = TE_SCENES.length, gap = 22, x0 = L.dots.cx - ((n - 1) * gap) / 2;
+      for (let i = 0; i < n; i++) { ell(ctx, x0 + i * gap, L.dots.cy, i === S.i ? 7 : 5, i === S.i ? 7 : 5); ctx.fillStyle = i === S.i ? "#ffffff" : "#59657d"; ctx.fill(); }
+    } else if (S.phase === "end") {
+      const p = pulseT(); if (p) ssPulseRing(ctx, L.next, p);
+      btn("credits", L.next, WORDS.credits, { kind: "go", px: 22 }); U.textMin = Math.min(U.textMin, 22);
+    } else if (S.phase === "credits") {
+      btn("pause", L.pause, S.paused ? WORDS.play : WORDS.pause, { px: 16 });
+    }
+  }
+  function drawCredits() {
+    if (!U.credits) buildCredits();
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0d1020"); g.addColorStop(1, "#1b2140"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 50; i++) { const x = (i * 83.7) % W, y = (i * 61.3 + U.t * 6 * (1 + i % 3)) % H; ell(ctx, x, y, i % 7 === 0 ? 1.8 : 1.1, i % 7 === 0 ? 1.8 : 1.1); ctx.fillStyle = "rgba(255,255,255," + (0.35 + 0.5 * Math.sin(U.t + i)).toFixed(2) + ")"; ctx.fill(); }
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, L.cred.h + 4); ctx.clip();
+    const cx = W / 2, top = L.cred.h * 0.0;
+    for (const it of U.credits.items) {
+      const y = it.y - S.scroll + top + L.cred.h * 0.0 + L.cred.h * 0.0; const yy = y + L.cred.h * 0.0;
+      const sy = yy; if (sy > L.cred.h + 140 || sy + it.h < -140) continue;
+      const c = it.c;
+      if (c.t === "title") { font(it.px, 900); ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; it.ls.forEach((l, k) => { ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(l, cx, sy + 22 + k * 44); ctx.fillText(l, cx, sy + 22 + k * 44); }); }
+      else if (c.t === "head") { font(20, 900); ctx.fillStyle = "#ff9bc4"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(c.text, cx, sy + 15); }
+      else if (c.t === "cast") drawCastItem(it, cx, sy);
+      else { font(it.px, 700); ctx.fillStyle = c.t === "note" ? "#8a93a3" : "#dfe5ef"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; it.ls.forEach((l, k) => ctx.fillText(l, cx, sy + 12 + k * 24)); }
+    }
+    ctx.restore();
+  }
+  function drawCastItem(it, cx, sy) {
+    const c = it.c, big = c.who === "guests" ? 150 : 128, fy = sy + big - 4;
+    if (c.who === "squatch") teSq(ctx, cx, fy, "happy", 84);
+    else if (c.who === "mops") drawMops(ctx, cx, fy, 84, "idle");
+    else if (c.who === "mom") drawFamily(ctx, cx, fy, 92, "mom", "happy");
+    else if (c.who === "dad") drawFamily(ctx, cx, fy, 100, "dad", "happy");
+    else if (c.who === "zipship") { ctx.save(); ctx.translate(cx, sy + 60); drawZipShip(ctx, 0, 0, 0.62, { legs: 1, t: U.t }); ctx.restore(); }
+    else { const ks = ["teal", "camera", "octopus", "backpack", "stilt", "robot"], gap = Math.min(58, (W - 30) / 6); ks.forEach((k, i) => drawGuest(ctx, k, cx + (i - 2.5) * gap, fy, TUNING.guestHeights[k] * 0.8, Math.sin(U.t * 2.4 + i) * 0.05, Math.max(0, Math.sin(U.t * 4 + i)) * 3, false)); }
+    font(18, 800); ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(c.text, cx, sy + big + 10);
+    if (c.role) { font(15, 700); ctx.fillStyle = "#dfe5ef"; ctx.fillText(c.role, cx, sy + big + 32); }
+  }
+  function drawCard() {
+    ctx.save();
+    ctx.fillStyle = "rgba(10,14,30,0.66)"; ctx.fillRect(0, 0, W, H);
+    const cw = Math.min(W - 24, 440), ch = Math.min(H - 24, 470), cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2), sc = Math.min(1, cw / 440);
+    ssRR(ctx, cx, cy, cw, ch, 22); ctx.fillStyle = "#1e2430"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+    font(SS_ENDTITLE, 900); ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.finishTitle, W / 2, cy + 34);
+    const my = cy + Math.min(ch * 0.6, 290);
+    drawFamily(ctx, W / 2 - 128 * sc, my, 112 * sc, "mom", "happy"); drawFamily(ctx, W / 2 + 128 * sc, my, 122 * sc, "dad", "happy");
+    teSq(ctx, W / 2 - 38 * sc, my, "cheer", 84 * sc); drawMops(ctx, W / 2 + 52 * sc, my, 84 * sc, "rear");
+    for (let i = 0; i < 3; i++) drawHeart(ctx, W / 2 + (i - 1) * 40, cy + 62, 12, "#ff5fa8", "#ffffff");
+    ssBubble(ctx, { text: WORDS.finishMops, who: "mops", head: { x0: W / 2 + 52 * sc - 22, y0: my - 110 * sc, x1: W / 2 + 52 * sc + 6, y1: my - 76 * sc }, W, H, px: 18, maxW: cw - 60, minX: cx + 10, maxX: cx + cw - 10, minY: cy + 108 });
+    U.textMin = Math.min(U.textMin, 18);
+    const bw = Math.min(cw - 40, 300), bh = 52, bx = (W - bw) / 2;
+    const again = { x: bx, y: cy + ch - 2 * bh - 34, w: bw, h: bh }, back = { x: bx, y: cy + ch - bh - 20, w: bw, h: bh };
+    const p = pulseT(); if (p) ssPulseRing(ctx, again, p);
+    btn("again", again, WORDS.playAgain, { kind: "go", px: 20 }); btn("back", back, WORDS.backToStory, { px: 18 });
+    U.textMin = Math.min(U.textMin, 18);
+    ctx.restore();
+  }
+
+  layout(); rafId = requestAnimationFrame(frame);
+  const api = {
+    S, U, get L() { return L; }, get ended() { return ended; },
+    step(dt, n) { for (let i = 0; i < (n || 1); i++) step(dt); draw(); },
+    fast(dt, n) { for (let i = 0; i < (n || 1); i++) step(dt); },
+    manual(on) { manual = !!on; }, click, stageTap, creditsEnd,
+  };
+  canvas.__te = api; window.__te = api;
+  return api;
+}
+
+/* ---------- opened on its own: play the piece; our own onEnd shows a small card ---------- */
+(function standalone() {
+  const canvas = document.getElementById('game');
+  if (!canvas || window.SSQ_EMBEDDED) return;
+  function run() { startPiece(canvas, { onEnd: function (result) { window.__lastResult = result; (window.__results = window.__results || []).push(result); showDone(); } }); }
+  function showDone() {
+    const ctx = canvas.getContext('2d'), r = canvas.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1), W = r.width, H = r.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#1b2140'; ctx.fillRect(0, 0, W, H);
+    ctx.font = '900 24px ' + SS_FONT; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(WORDS.standaloneEnd, W / 2, H / 2 - 70);
+    const bw = Math.min(300, W - 40), bh = 56, bx = (W - bw) / 2, by = H / 2 - 10;
+    ssDrawBtn(ctx, { x: bx, y: by, w: bw, h: bh }, WORDS.playAgain, { kind: 'go', px: 20 });
+    function tap(e) { const p = canvas.getBoundingClientRect(), x = e.clientX - p.left, y = e.clientY - p.top; if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) { canvas.removeEventListener('pointerdown', tap); run(); } }
+    canvas.addEventListener('pointerdown', tap);
+  }
+  run();
+})();
+</script>
+</body>
+</html>

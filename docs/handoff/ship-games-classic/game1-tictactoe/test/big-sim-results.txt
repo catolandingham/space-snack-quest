@@ -1,0 +1,13 @@
+Big Tic-tac-toe vs Mops, 2000 games per line, the kid goes first (TUNING.firstVsMops = 'squatch').
+-- typical kid {"seeWin":0.8,"seeBlock":0.5,"lookSend":0.25}
+   easy   {"seeWin":0.3,"seeBlock":0.1,"lookSend":0}: kid wins 79.0%, Mops 12.4%, ties 8.5%  (2000 games, 45 moves a game, 0 ms a game)
+   normal {"seeWin":0.75,"seeBlock":0.45,"lookSend":0.2}: kid wins 50.0%, Mops 34.4%, ties 15.6%  (2000 games, 45 moves a game, 0 ms a game)
+   hard   {"search":4}: kid wins 1.0%, Mops 97.0%, ties 2.0%  (300 games, 40 moves a game, 105 ms a game)
+-- careful kid {"seeWin":0.95,"seeBlock":0.8,"lookSend":0.6}
+   easy   {"seeWin":0.3,"seeBlock":0.1,"lookSend":0}: kid wins 82.5%, Mops 7.5%, ties 10.0%  (2000 games, 45 moves a game, 0 ms a game)
+   normal {"seeWin":0.75,"seeBlock":0.45,"lookSend":0.2}: kid wins 56.9%, Mops 23.7%, ties 19.4%  (2000 games, 44 moves a game, 0 ms a game)
+   hard   {"search":4}: kid wins 3.0%, Mops 91.7%, ties 5.3%  (300 games, 44 moves a game, 104 ms a game)
+-- younger kid {"seeWin":0.6,"seeBlock":0.3,"lookSend":0.05}
+   easy   {"seeWin":0.3,"seeBlock":0.1,"lookSend":0}: kid wins 67.8%, Mops 20.3%, ties 11.9%  (2000 games, 47 moves a game, 0 ms a game)
+   normal {"seeWin":0.75,"seeBlock":0.45,"lookSend":0.2}: kid wins 39.0%, Mops 51.0%, ties 10.0%  (2000 games, 43 moves a game, 0 ms a game)
+   hard   {"search":4}: kid wins 1.0%, Mops 95.7%, ties 3.3%  (300 games, 40 moves a game, 107 ms a game)

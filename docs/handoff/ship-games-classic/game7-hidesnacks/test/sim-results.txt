@@ -1,0 +1,5 @@
+Kid model: {"followHitChance":0.8,"lineSense":0.6}; kid taps first (TUNING.firstTurn = 'squatch'). 4000 games per level.
+Kid needs 42.8 taps on average to find all 5 crates.
+easy   {"smartChance":0,"followHitChance":0.25}: kid wins 80.9%; Mops needs 51.8 taps; a game lasts about 41.6 taps each.
+normal {"smartChance":0.12,"followHitChance":0.55}: kid wins 50.3%; Mops needs 42.4 taps; a game lasts about 38.1 taps each.
+hard   {"smartChance":1,"followHitChance":1}: kid wins 17.1%; Mops needs 32.8 taps; a game lasts about 32.1 taps each.

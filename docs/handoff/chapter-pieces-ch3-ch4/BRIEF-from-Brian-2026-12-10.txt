@@ -1,0 +1,43 @@
+Brian's brief for chapter pieces (pasted Dec 10, 2026, 7:37 PM). Reference image: /workspace/ship-trip/characters-today.png (the game's style).
+
+You did a great job on the trip between planets. Same game, same rules, next job: the big playable moments inside Chapters 2, 3 and 4, plus Zip's riddles. The main game is built by another AI in a public repo: github.com/catolandingham/space-snack-quest. You may read it, but don't change it. Build each piece as one finished, self-contained HTML file, the way Hit Balloon (hit-balloon.html) and Spacesuit Parkour (side-games/spacesuit-parkour-feel.html) were built as their own pages and then plugged into the story. Read both first: they are the bar for polish and feel.
+
+WHO PLAYS: my son, 11. Sharp, plays real games. Each piece is a real game with skill in it, a way to win, a way to lose, and a reason to try again. No toddler games, no instruction screens: show it, and let the first try teach.
+
+THE STORY, IN SHORT
+Squatch is a small brown furry Sasquatch kid, lost on Stormtop Station, where fur is banned (it clogs the air scrubbers), so he hides. Mops, the station's janitor, is a white goat in a blue shirt. He head-butts, rears up, says "Weeee-eenn-nnttt", and cleans with his beard. He bit most of his beard off to make Squatch a goat disguise, so from Chapter 2 on Mops has a SHORT snipped beard and Squatch wears the disguise (a jacket, little horns, an itchy fake goat beard). They travel to find Squatch's family on Mars: a gas stop (Chapter 2), Phobos (Chapter 3), Mars (Chapter 4).
+
+Before you build a piece, read what the repo says about that moment: docs/DECISIONS.md (search the names and places in the piece), docs/BRIAN-ASKS-OPEN.md, and that chapter's code (src/game/20-ch2.js, 30-ch3.js, 40-ch4.js). Chapter 2's story is settled: Zip's pretzel ship is their ride, the crate goes on to Mars without them, the player writes the soup note as Mops, and a pump bell replaces the old song lure. Chapters 3 and 4 have no settled story yet: build the game, and mark every story choice PROPOSED.
+
+THE PIECES
+1. Dish Rush (Chapter 2, the diner kitchen): Mops washes the diner's dishes to pay their way. A real cleaning game in the spirit of a power-wash game: scrub grime off plates with his snipped beard, a stack that keeps coming, tough stains, things that break, a clean percent and a clock. Squatch is hidden nearby and must not be seen: if the cook looks over, Mops has to cover for him.
+2. Dodge Rusty (Chapter 2, the gas station lot): Squatch gets across the lot to the crate without Rusty seeing him. Rusty has a sight cone; Squatch moves between cover (pumps, crates, cars) and can roll up into a ball to look like junk when Rusty looks. Seen = caught, back to the start of the stretch.
+3. The Soup Note (Chapter 2): as Mops, the player writes the soup note. Build it as a word game: pick and arrange words or tiles to make a note that works, with funny wrong answers Mops reacts to.
+4. The Pump Bell (Chapter 2): the bell that lures the bots away. A timing and rhythm game: ring the right pattern at the right moment to pull the bots off their route while Squatch slips past.
+5. Zip's Riddles (Chapter 3, Phobos, at Zip's pretzel stand): Zip asks a riddle and the player answers by picking or typing. Build a bank of at least 60 original riddles that an 11-year-old finds fair and funny, so the riddle changes every game. Include the echo riddle, and when it comes up, Zip makes fun of himself for asking one so obvious. Zip says "Whoa! A Squatch! ...Pretzel?" when he first sees him. Riddles are in one list at the top of the file so I can edit them.
+6. Rope Rescue (Chapter 3, low gravity): a physics game; swing and climb on a rope in low gravity to reach someone.
+7. Searchlight Sneak (Chapter 4, Mars port): Squatch moves between trash cans while searchlights sweep; hide inside a can when a light comes.
+8. The Reunion Dance (Chapter 4): four dances with Mom and Dad; a follow-the-moves rhythm game that gets harder each dance.
+9. THE END (Chapter 4): the closing cutaway and credits. Wordless pictures, then a credits roll I can fill in.
+
+WHAT TO SEND
+- ONE self-contained HTML file per piece: plain JavaScript and one <canvas>, no libraries, no network. It starts from one function, startPiece(canvas, { onEnd }), which calls onEnd({ won: true/false, passed: true, points: <number> }). Opened on its own, the page plays the piece.
+- At the top: const TUNING = { ... } with every number I might want to change.
+- After the file: every word on screen, one per line, marked PROPOSED; every new picture of a place, listed as PROPOSED ART; every story choice the repo didn't settle, marked PROPOSED STORY. I approve each one.
+
+HARD RULES
+1. Phone held upright first (390x844); also iPad, sideways, and mouse. Touch first. Buttons at least 44x44 px, text at least 14 px.
+2. Yellow means only "go here and act". Nothing else is yellow.
+3. Nothing moves on by itself. Every card waits for a tap; Space and Enter never skip an end card. A SKIP button (bottom corner, 44 px) quits at any time with onEnd({ won: false, passed: true, points: 0 }). End card: PLAY AGAIN and BACK TO THE STORY.
+4. One speech bubble at a time, over the one speaking. No narration in parentheses.
+5. Squatch talks to no stranger (only Mops, and in Chapter 4 his family). He reacts with his face and body instead.
+6. Anyone who can see Squatch reacts every time, with a visible sight cone or eye. Being seen always has a felt consequence.
+7. Squatch and Mops: draw them fully, as they look from Chapter 2 on, and put ALL the drawing of each in one function, drawSquatch(ctx, x, y, size, mood) and drawMops(ctx, x, y, size, mood). The game swaps those two for its own approved drawings, so nothing else may draw them.
+8. Use the game's approved art and don't redesign it: docs/approved-art/, the locked rooms in docs/locked-rooms/ (read its README; never change them), the characters and guests the game already draws, and the ships and station from your trip work. New places are drawn in the same style and listed as PROPOSED ART.
+9. No Squatch eyes peeking out of vents or grilles, ever.
+10. Nothing copied from any existing game, film or show.
+11. Sound with the Web Audio API in code, starting after the first tap.
+12. Don't touch Chapter 1, the secret handshake, or the title screen.
+
+BEFORE YOU SEND IT
+Play it in your head as an 11-year-old on a phone. Is it a real game with skill in it? Can he tell what to do without reading? Any yellow except "go here"? Buttons 44 px, text 14 px? Does SKIP work at any moment? Does every card wait? Fix what fails, then send.

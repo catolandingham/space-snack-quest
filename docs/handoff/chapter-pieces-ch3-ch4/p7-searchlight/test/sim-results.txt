@@ -1,0 +1,5 @@
+runs 200  cleared 100.0%  (no lose state any more: a lockup or the clock restarts the stretch)
+WIN-RATE PROXY: cleared with 2 setbacks (lockups or clock) or fewer (the old three-chance rule) 99.0%   no setback at all 66.0%
+avg setbacks 0.42  avg lockups 0.42  per stretch 0.25 / 0.10 / 0.07
+avg time (cleared) 39.9s  timeouts 0
+sightings by: light 305 bot 137 bump 2 clock 0

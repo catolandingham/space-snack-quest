@@ -1,0 +1,115 @@
+===== phone 390x844 =====
+PASS phone: no yellow on the start screen
+PASS phone: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP, all >= 44px [{"id":"mode-mops","w":358,"h":230},{"id":"mode-two","w":358,"h":230},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+PASS phone: HOW TO PLAY opens the rules card and pauses (words 17px)
+PASS phone: the rules card fits the screen and GOT IT is >= 44px
+PASS phone: no yellow on the rules card
+PASS phone: SKIP under the open rules card does nothing (the card waits for GOT IT)
+PASS phone: GOT IT closes the rules card
+PASS phone: PLAY MOPS starts a game, 9 pieces each, Squatch first
+PASS phone: Mops's opening line
+PASS phone: every dot's tap area is >= 44px (53x53)
+PASS phone: placing: the approved yellow band round every empty dot (17391 px)
+PASS phone: the game waits for Squatch's tap (nothing moves on by itself)
+PASS phone: tapping an empty dot puts a piece there
+PASS phone: tapping a taken dot does nothing (a wiggle)
+PASS phone: "?" during Mops's turn opens the rules card, and Mops waits
+phone: vs Mops: {"taps":13,"picks":6,"mills":7,"yellowMops":0,"mopsTurns":12,"movableSeen":true,"targetsSeen":true,"takeSeen":true,"shotTake":"shots/phone-3-take.png","slideShot":true,"movesPlayed":13} result {"winner":1,"won":true,"mode":"mops","why":"pieces","points":170}
+PASS phone: a whole game against Mops by taps, won by Squatch (pieces)
+PASS phone: a mill shows "MILL! TAKE ONE." and bands only round the pieces you may take
+PASS phone: sliding: the pieces that can move are banded, a touched piece shows where it can go
+PASS phone: no yellow while Mops takes his turn (12 turns)
+PASS phone: no yellow on the end card
+PASS phone: the end card says YOU WIN!
+PASS phone: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS phone: end card still waits after Enter, Space and 3 s
+PASS phone: switch -> two players, Squatch first
+PASS phone: two players: then it's the Mops player's turn, and he taps too
+PASS phone: two players: the Mops player gets the yellow bands on his turn
+phone: two players: {"taps":33,"picks":16,"mills":7,"yellowMops":0,"mopsTurns":0,"movableSeen":true,"targetsSeen":true,"takeSeen":true,"shotTake":"shots/phone-6-two-take.png","slideShot":true,"movesPlayed":33} result {"winner":-1,"won":false,"mode":"two","why":"pieces","points":0}
+PASS phone: two-player game finished by taps, the Mops player won
+PASS phone: two players: Mops still talks ("All placed. Now we slide!")
+PASS phone: two players end card says MOPS WINS!
+PASS phone: PLAY AGAIN keeps two players and the loser (Squatch) goes first
+PASS phone: two players: Squatch can win too (SQUATCH WINS!)
+PASS phone: after Squatch wins, PLAY AGAIN: the Mops player (who lost) goes first
+PASS phone: SKIP in a two-player game ends with { won: false, passed: true, points: 0 }
+PASS phone: smallest text 14px (>= 14)
+PASS phone: no page errors []
+===== ipad 1024x768 =====
+PASS ipad: no yellow on the start screen
+PASS ipad: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP, all >= 44px [{"id":"mode-mops","w":400,"h":360},{"id":"mode-two","w":400,"h":360},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+PASS ipad: HOW TO PLAY opens the rules card and pauses (words 19px)
+PASS ipad: the rules card fits the screen and GOT IT is >= 44px
+PASS ipad: no yellow on the rules card
+PASS ipad: SKIP under the open rules card does nothing (the card waits for GOT IT)
+PASS ipad: GOT IT closes the rules card
+PASS ipad: PLAY MOPS starts a game, 9 pieces each, Squatch first
+PASS ipad: Mops's opening line
+PASS ipad: every dot's tap area is >= 44px (99x99)
+PASS ipad: placing: the approved yellow band round every empty dot (91774 px)
+PASS ipad: the game waits for Squatch's tap (nothing moves on by itself)
+PASS ipad: tapping an empty dot puts a piece there
+PASS ipad: tapping a taken dot does nothing (a wiggle)
+PASS ipad: "?" during Mops's turn opens the rules card, and Mops waits
+ipad: vs Mops: {"taps":17,"picks":10,"mills":7,"yellowMops":0,"mopsTurns":16,"movableSeen":true,"targetsSeen":true,"takeSeen":true,"shotTake":"shots/ipad-3-take.png","slideShot":true,"movesPlayed":17} result {"winner":1,"won":true,"mode":"mops","why":"pieces","points":170}
+PASS ipad: a whole game against Mops by taps, won by Squatch (pieces)
+PASS ipad: a mill shows "MILL! TAKE ONE." and bands only round the pieces you may take
+PASS ipad: sliding: the pieces that can move are banded, a touched piece shows where it can go
+PASS ipad: no yellow while Mops takes his turn (16 turns)
+PASS ipad: no yellow on the end card
+PASS ipad: the end card says YOU WIN!
+PASS ipad: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS ipad: end card still waits after Enter, Space and 3 s
+PASS ipad: switch -> two players, Squatch first
+PASS ipad: two players: then it's the Mops player's turn, and he taps too
+PASS ipad: two players: the Mops player gets the yellow bands on his turn
+ipad: two players: {"taps":27,"picks":10,"mills":6,"yellowMops":0,"mopsTurns":0,"movableSeen":true,"targetsSeen":true,"takeSeen":true,"shotTake":null,"slideShot":false,"movesPlayed":27} result {"winner":-1,"won":false,"mode":"two","why":"stuck","points":10}
+PASS ipad: two-player game finished by taps, the Mops player won
+PASS ipad: two players: Mops still talks ("All placed. Now we slide!")
+PASS ipad: two players end card says MOPS WINS!
+PASS ipad: PLAY AGAIN keeps two players and the loser (Squatch) goes first
+PASS ipad: two players: Squatch can win too (SQUATCH WINS!)
+PASS ipad: after Squatch wins, PLAY AGAIN: the Mops player (who lost) goes first
+PASS ipad: SKIP in a two-player game ends with { won: false, passed: true, points: 0 }
+PASS ipad: smallest text 14px (>= 14)
+PASS ipad: no page errors []
+PASS phone: flying: with 3 pieces, a touched piece can go to any of the 15 empty dots
+PASS phone: flying: the "3 LEFT: FLY!" sign shows
+PASS phone: flying: the piece hops from the edge to the far side
+PASS phone: with TUNING.flying off, the same piece can only slide (2 dots)
+PASS phone: flying: no page errors []
+PASS ipad: flying: with 3 pieces, a touched piece can go to any of the 15 empty dots
+PASS ipad: flying: the "3 LEFT: FLY!" sign shows
+PASS ipad: flying: the piece hops from the edge to the far side
+PASS ipad: with TUNING.flying off, the same piece can only slide (2 dots)
+PASS ipad: flying: no page errors []
+PASS draw rule (TUNING.drawAfterTotalMoves): the game ends in a TIE! card ({"winner":0,"won":false,"mode":"mops","why":"draw","points":0})
+PASS tie game: no page errors
+PASS phone: losing to hard Mops ends with MOPS WINS! ({"winner":-1,"won":false,"mode":"mops","why":"pieces","points":0})
+PASS phone: BACK TO SHIP after a loss -> {"won":false,"passed":true,"points":0}
+PASS loss game: no page errors
+PASS phone: BACK TO SHIP after a win -> {"won":true,"passed":true,"points":170} (100 + 10 for each of the 7 pieces taken)
+PASS ipad: BACK TO SHIP after a win -> {"won":true,"passed":true,"points":170} (100 + 10 for each of the 7 pieces taken)
+PASS phone: SKIP during "start" (start) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "placing" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "piece-dropping" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "mops-thinking" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "taking" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "sliding-picked" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "flying" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "over" (over) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "two-players" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP while the rules card is open does nothing (the card waits)
+PASS ipad: SKIP during "start" (start) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "placing" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "piece-dropping" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "mops-thinking" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "taking" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "sliding-picked" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "flying" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "over" (over) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "two-players" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP while the rules card is open does nothing (the card waits)
+PASS desktop 1280x800 with a mouse: PLAY MOPS, click a dot, the piece goes down, Mops answers
+TOTAL: 108 passed, 0 failed

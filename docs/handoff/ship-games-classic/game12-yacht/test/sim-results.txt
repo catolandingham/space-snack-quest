@@ -1,0 +1,11 @@
+Yacht simulation: 2000 games per line, rows ["ones","twos","threes","fours","fives","sixes","full","four","little","big","choice","yacht"], 12 rounds. Kid models: {"typical":{"smartKeep":0.25,"smartPick":0.3,"slip":0.06},"practised":{"smartKeep":0.8,"smartPick":0.8,"slip":0.02},"younger":{"smartKeep":0,"smartPick":0,"slip":0.25}}
+typical   vs Mops easy   {"smartKeep":0,"smartPick":0,"slip":0.45}: kid wins 79.3%, ties 0.7%  (avg kid 130.4, Mops 91.4)
+typical   vs Mops normal {"smartKeep":0.3,"smartPick":0.3,"slip":0.1}: kid wins 51.9%, ties 0.7%  (avg kid 130.4, Mops 127.2)
+typical   vs Mops hard   {"smartKeep":1,"smartPick":1,"slip":0,"ev":true}: kid wins 27.6%, ties 0.8%  (avg kid 130.2, Mops 161.5)
+practised vs Mops easy   {"smartKeep":0,"smartPick":0,"slip":0.45}: kid wins 90.0%, ties 0.3%  (avg kid 150.7, Mops 91.2)
+practised vs Mops normal {"smartKeep":0.3,"smartPick":0.3,"slip":0.1}: kid wins 67.0%, ties 0.8%  (avg kid 149.6, Mops 127.3)
+practised vs Mops hard   {"smartKeep":1,"smartPick":1,"slip":0,"ev":true}: kid wins 40.9%, ties 0.5%  (avg kid 150.4, Mops 161.2)
+younger   vs Mops easy   {"smartKeep":0,"smartPick":0,"slip":0.45}: kid wins 66.3%, ties 0.7%  (avg kid 107.6, Mops 89.3)
+younger   vs Mops normal {"smartKeep":0.3,"smartPick":0.3,"slip":0.1}: kid wins 33.7%, ties 0.8%  (avg kid 106.5, Mops 127.1)
+younger   vs Mops hard   {"smartKeep":1,"smartPick":1,"slip":0,"ev":true}: kid wins 13.4%, ties 0.5%  (avg kid 107.5, Mops 161.1)
+typical kid vs typical kid (first player wins): 49.4%

@@ -1,0 +1,185 @@
+===== phone 390x844 =====
+PASS phone: no yellow on the start screen
+PASS phone: start-screen buttons >= 44px []
+PASS phone: start screen has PLAY MOPS, 2 PLAYERS, HOW TO PLAY and SKIP
+PASS phone: SKIP is top right, 44 high
+PASS phone: HOW TO PLAY opens the rules card and pauses
+PASS phone: GOT IT 200x52, card words 17px (11 lines)
+PASS phone: the rules card fits on the screen
+PASS phone: no yellow on the rules card
+PASS phone: SKIP does nothing while the rules card is open
+PASS phone: GOT IT closes the card
+PASS phone: vs Mops: Squatch rolls first, 3 rolls, Mops says "Roll 'em, kiddo. Weeee-eenn-nnttt!"
+PASS phone: before rolling nothing is yellow (ROLL is plain green)
+PASS phone: after 3 s waiting the only yellow is ROLL's soft ring (3333 near ROLL, 0 elsewhere)
+PASS phone: ROLL rolls (2 rolls left)
+PASS phone: five dice land (3,2,4,4,1)
+PASS phone: rolls left: no band yet (the kid may roll or score)
+PASS phone: dice, rows and ROLL are all >= 44px []
+PASS phone: two dice kept (on their blue plates)
+PASS phone: tapping a kept die lets it go again
+PASS phone: the kept die stayed 3
+PASS phone: after 3 rolls ROLL and the dice can't be tapped
+PASS phone: rolling done: the yellow band goes round Squatch's open rows, nowhere else (8448 in, 0 out)
+PASS phone: the blue numbers are what each row would score {"fours":4,"fives":0,"sixes":0,"full":0,"four":0,"run":0,"choice":12,"yacht":0}
+PASS phone: tapping choice fills it with 12
+PASS phone: a row can't be filled twice in one turn
+PASS phone: on Mops's turn the kid can't roll, keep or score
+PASS phone: no yellow on Mops's turn
+PASS phone: Mops fills exactly one row ({"choice":19})
+PASS phone: before the first roll, no row or die can be tapped
+PASS phone: ROLL is there before the first roll
+PASS phone: tapping dice keeps them (kept 2)
+PASS phone: kept dice stay put when you roll again
+PASS phone: every open row shows what it would score ({"fours":0,"fives":5,"sixes":18,"full":0,"four":0,"run":0,"yacht":0} for 6,3,6,6,5)
+PASS phone: tapping sixes scores 18 and the total goes up
+PASS phone: a whole game: 8 rounds each, every row filled once
+PASS phone: result adds up: Squatch 140, Mops 67, {"won":true,"winner":1,"mode":"mops","points":140,"s":140,"m":67}
+PASS phone: end card: PLAY AGAIN, switch, BACK TO SHIP, no SKIP (again,switch,back,help)
+PASS phone: on the end card the "?" moves into SKIP's corner
+PASS phone: no yellow on the end card
+PASS phone: end-card buttons >= 44px
+PASS phone: Space and Enter don't skip the end card; it waits
+PASS phone: PLAY AGAIN starts a fresh game vs Mops
+PASS phone: no page errors so far []
+PASS phone: Mops rolls sixes: MOPS WINS, 0 points, "Weeee-eenn-nnttt! Goat dice rule!" (9 to 134)
+PASS phone: Mops scores YACHT! for five the same (50)
+PASS phone: a tap the instant the end card shows does nothing
+PASS phone: Squatch rolls sixes: YOU WIN, points 134 = his total, "You won! Good game, kiddo."
+PASS phone: BACK TO SHIP -> onEnd {"won":true,"passed":true,"points":134}
+PASS phone: no page errors []
+PASS phone: 2 players: Squatch's player starts
+PASS phone 2p Squatch: before the first roll, no row or die can be tapped
+PASS phone 2p Squatch: ROLL is there before the first roll
+PASS phone 2p Squatch: tapping dice keeps them (kept 5)
+PASS phone 2p Squatch: every open row shows what it would score ({"fours":0,"fives":0,"sixes":30,"full":0,"four":24,"run":0,"choice":30,"yacht":50} for 6,6,6,6,6)
+PASS phone 2p Squatch: tapping yacht scores 50 and the total goes up
+PASS phone: 2 players: then Mops's player gets ROLL (turn marker moves to Mops)
+PASS phone: Mops's column is lit now
+PASS phone: Mops's player keeps a die by tapping
+PASS phone: in 2 players Mops still talks about the rolls
+PASS phone: SQUATCH WINS the 2-player game (134 to 9)
+PASS phone: the end card says SQUATCH WINS!
+PASS phone: PLAY AGAIN keeps 2 players, and Mops (who lost) goes first
+PASS phone: same totals: TIE ("A tie? Rematch, kiddo!", 134 to 134)
+PASS phone: after a tie the other player goes first
+PASS phone: SKIP in a 2-player game -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: smallest words on any screen 14px (>= 14)
+PASS phone: no page errors []
+PASS phone: SKIP start (screen start, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: SKIP before-roll (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: SKIP rolling (screen play, turn 1, rolling true) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: SKIP kept (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: SKIP band (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: SKIP after-score (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: SKIP mops-rolling (screen play, turn -1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: SKIP mops-keeping (screen play, turn -1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: SKIP mops-picking (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: SKIP two-mops-player (screen play, turn -1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: SKIP last-row (screen over, turn -1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: SKIP switch-from-end (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS phone: "?" on Mops's turn opens the rules; Mops waits until GOT IT
+PASS phone: after GOT IT Mops finishes his turn
+PASS phone: no page errors []
+===== ipad 1024x768 =====
+PASS ipad: no yellow on the start screen
+PASS ipad: start-screen buttons >= 44px []
+PASS ipad: start screen has PLAY MOPS, 2 PLAYERS, HOW TO PLAY and SKIP
+PASS ipad: SKIP is top right, 44 high
+PASS ipad: HOW TO PLAY opens the rules card and pauses
+PASS ipad: GOT IT 200x52, card words 19px (11 lines)
+PASS ipad: the rules card fits on the screen
+PASS ipad: no yellow on the rules card
+PASS ipad: SKIP does nothing while the rules card is open
+PASS ipad: GOT IT closes the card
+PASS ipad: vs Mops: Squatch rolls first, 3 rolls, Mops says "Roll 'em, kiddo. Weeee-eenn-nnttt!"
+PASS ipad: before rolling nothing is yellow (ROLL is plain green)
+PASS ipad: after 3 s waiting the only yellow is ROLL's soft ring (0 near ROLL, 0 elsewhere)
+PASS ipad: ROLL rolls (2 rolls left)
+PASS ipad: five dice land (3,2,4,4,1)
+PASS ipad: rolls left: no band yet (the kid may roll or score)
+PASS ipad: dice, rows and ROLL are all >= 44px []
+PASS ipad: two dice kept (on their blue plates)
+PASS ipad: tapping a kept die lets it go again
+PASS ipad: the kept die stayed 3
+PASS ipad: after 3 rolls ROLL and the dice can't be tapped
+PASS ipad: rolling done: the yellow band goes round Squatch's open rows, nowhere else (26797 in, 0 out)
+PASS ipad: the blue numbers are what each row would score {"fours":4,"fives":0,"sixes":0,"full":0,"four":0,"run":0,"choice":12,"yacht":0}
+PASS ipad: tapping choice fills it with 12
+PASS ipad: a row can't be filled twice in one turn
+PASS ipad: on Mops's turn the kid can't roll, keep or score
+PASS ipad: no yellow on Mops's turn
+PASS ipad: Mops fills exactly one row ({"choice":19})
+PASS ipad: before the first roll, no row or die can be tapped
+PASS ipad: ROLL is there before the first roll
+PASS ipad: tapping dice keeps them (kept 2)
+PASS ipad: kept dice stay put when you roll again
+PASS ipad: every open row shows what it would score ({"fours":0,"fives":5,"sixes":18,"full":0,"four":0,"run":0,"yacht":0} for 6,3,6,6,5)
+PASS ipad: tapping sixes scores 18 and the total goes up
+PASS ipad: a whole game: 8 rounds each, every row filled once
+PASS ipad: result adds up: Squatch 140, Mops 67, {"won":true,"winner":1,"mode":"mops","points":140,"s":140,"m":67}
+PASS ipad: end card: PLAY AGAIN, switch, BACK TO SHIP, no SKIP (again,switch,back,help)
+PASS ipad: on the end card the "?" moves into SKIP's corner
+PASS ipad: no yellow on the end card
+PASS ipad: end-card buttons >= 44px
+PASS ipad: Space and Enter don't skip the end card; it waits
+PASS ipad: PLAY AGAIN starts a fresh game vs Mops
+PASS ipad: no page errors so far []
+PASS ipad: Mops rolls sixes: MOPS WINS, 0 points, "Weeee-eenn-nnttt! Goat dice rule!" (9 to 134)
+PASS ipad: Mops scores YACHT! for five the same (50)
+PASS ipad: a tap the instant the end card shows does nothing
+PASS ipad: Squatch rolls sixes: YOU WIN, points 134 = his total, "You won! Good game, kiddo."
+PASS ipad: BACK TO SHIP -> onEnd {"won":true,"passed":true,"points":134}
+PASS ipad: no page errors []
+PASS ipad: 2 players: Squatch's player starts
+PASS ipad 2p Squatch: before the first roll, no row or die can be tapped
+PASS ipad 2p Squatch: ROLL is there before the first roll
+PASS ipad 2p Squatch: tapping dice keeps them (kept 5)
+PASS ipad 2p Squatch: every open row shows what it would score ({"fours":0,"fives":0,"sixes":30,"full":0,"four":24,"run":0,"choice":30,"yacht":50} for 6,6,6,6,6)
+PASS ipad 2p Squatch: tapping yacht scores 50 and the total goes up
+PASS ipad: 2 players: then Mops's player gets ROLL (turn marker moves to Mops)
+PASS ipad: Mops's column is lit now
+PASS ipad: Mops's player keeps a die by tapping
+PASS ipad: in 2 players Mops still talks about the rolls
+PASS ipad: SQUATCH WINS the 2-player game (134 to 9)
+PASS ipad: the end card says SQUATCH WINS!
+PASS ipad: PLAY AGAIN keeps 2 players, and Mops (who lost) goes first
+PASS ipad: same totals: TIE ("A tie? Rematch, kiddo!", 134 to 134)
+PASS ipad: after a tie the other player goes first
+PASS ipad: SKIP in a 2-player game -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: smallest words on any screen 14px (>= 14)
+PASS ipad: no page errors []
+PASS ipad: SKIP start (screen start, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: SKIP before-roll (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: SKIP rolling (screen play, turn 1, rolling true) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: SKIP kept (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: SKIP band (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: SKIP after-score (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: SKIP mops-rolling (screen play, turn -1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: SKIP mops-keeping (screen play, turn -1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: SKIP mops-picking (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: SKIP two-mops-player (screen play, turn -1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: SKIP last-row (screen over, turn -1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: SKIP switch-from-end (screen play, turn 1, rolling false) -> onEnd {"won":false,"passed":true,"points":0} 
+PASS ipad: "?" on Mops's turn opens the rules; Mops waits until GOT IT
+PASS ipad: after GOT IT Mops finishes his turn
+PASS ipad: no page errors []
+PASS mouse: clicks roll, keep and score (choice = 14)
+PASS mouse: no page errors []
+PASS seeded random: the same seed rolls the same dice (25451,25451)
+PASS Mops has 10 lines (6 to 10)
+PASS every Mops line under 8 words [4,5,4,3,5,5,6,4,5,4]
+PASS Mops calls Squatch "kiddo"
+PASS Mops says "Weeee-eenn-nnttt"
+PASS no em dashes in any on-screen words
+PASS no trademarked dice-game names anywhere in the file
+PASS the dice and their plates are never yellow or gold
+PASS drawSquatch and drawMops are byte-for-byte the same as in game7-hidesnacks/hidesnacks.html
+PASS drawSquatch and drawMops are byte-for-byte the same as in game8-codebreaker/codebreaker.html
+PASS drawSquatch and drawMops are each defined once
+PASS the shared ship UI block (bubble, SKIP, buttons, ring, rules card) is the current shipui/ship-ui.js
+PASS gold appears only in the shared approved code (the band and the soft ring), never in the game's own code (4 places, all shared)
+PASS speech bubbles come only from the shared ssBubble (in play and on the end card)
+PASS nothing loaded from anywhere; sound is made in code
+PASS embedded: startShipGame(canvas, { onEnd }) runs on the host's canvas, no errors
+YACHT TEST: 182 passed, 0 failed

@@ -1,0 +1,4 @@
+Kid model: {"corner":0.5,"greedy":0.6} (corner = how often he grabs an open corner; greedy = otherwise how often he takes the biggest flip, else any legal square). Kid goes first (TUNING.firstTurn = 'squatch').
+easy   {"giftChance":0.2,"randomChance":1,"depth":1,"noise":30}: kid wins 82.9%, ties 2.5% (3000 games); about 30 moves each; kid ends with 40 cookies on average.
+normal {"giftChance":0.12,"randomChance":0.52,"depth":1,"noise":12}: kid wins 52.5%, ties 3.6% (3000 games); about 30 moves each; kid ends with 33 cookies on average.
+hard   {"giftChance":0,"randomChance":0,"depth":4,"solveAt":9,"noise":0}: kid wins 0.0%, ties 0.0% (400 games); about 30 moves each; kid ends with 10 cookies on average.

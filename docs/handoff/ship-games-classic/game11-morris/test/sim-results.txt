@@ -1,0 +1,4 @@
+Kid model: {"millChance":0.85,"blockChance":0.5,"smartTake":0.5,"twoChance":0.4}; kid goes first; flying true. 1000 games per level.
+easy   {"depth":1,"mistakeChance":0.85,"missMillChance":0.5}: kid wins 78.9%, Mops 20.6%, ties 0.5%; 50.0 moves a game (about 1.6 min); ends {"pieces":995,"draw":5}
+normal {"depth":2,"mistakeChance":0.7,"missMillChance":0.5}: kid wins 52.1%, Mops 47.0%, ties 0.9%; 53.3 moves a game (about 1.7 min); ends {"pieces":976,"draw":9,"stuck":15}
+hard   {"depth":4,"mistakeChance":0,"missMillChance":0}: kid wins 0.0%, Mops 99.8%, ties 0.2%; 33.6 moves a game (about 1.1 min); ends {"pieces":748,"stuck":250,"draw":2}

@@ -1,0 +1,4 @@
+Rope Rescue win-rate simulation, 3000 runs per player (first tries, no learning)
+typical  wins 62.9%  (Mops floated off 37.1%)  avg 13.5 s, 285 pts, caught in mid-air 19% of wins, rope hops 0.9, leaps from the ground 1.0, landings 0.0
+careful  wins 74.7%  (Mops floated off 25.3%)  avg 11.1 s, 403 pts, caught in mid-air 45% of wins, rope hops 1.6, leaps from the ground 1.0, landings 0.1
+rushed   wins 41.5%  (Mops floated off 58.5%)  avg 15.3 s, 174 pts, caught in mid-air 9% of wins, rope hops 0.5, leaps from the ground 1.0, landings 0.0

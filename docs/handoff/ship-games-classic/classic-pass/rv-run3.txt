@@ -1,0 +1,262 @@
+===== phone 390x844 =====
+PASS phone: no yellow on the start screen
+PASS phone: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP, all >= 44px [{"id":"mode-mops","w":358,"h":230},{"id":"mode-two","w":358,"h":230},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+PASS phone: every square you tap is >= 44px (46)
+PASS phone: the start screen waits (3 s, still no yellow)
+PASS phone: HOW TO PLAY opens the rules card and pauses (words 17px)
+PASS phone: no yellow on the rules card
+PASS phone: SKIP, Enter and Space under the open rules card do nothing (the card waits for GOT IT)
+PASS phone: GOT IT is >= 44px (200x52)
+PASS phone: GOT IT closes the rules card
+PASS phone: PLAY MOPS starts the game, Squatch first, 4 squares he may use
+PASS phone: Mops's opening line
+PASS phone: the one short line shows under the tray at the start
+PASS phone: your turn: the approved yellow band round the 4 squares you may use, and no yellow anywhere else (5492 px in the tray, 0 outside)
+PASS phone: tapping a square you can't use does nothing (short red edge)
+PASS phone: tapping a square that already has a cookie does nothing
+PASS phone: a move drops the cookie in and flips the trapped one (drop,flip)
+PASS phone: the yellow band goes away as soon as you've moved
+PASS phone: "?" during the game opens the rules card, and Mops waits while it is open
+PASS phone: after GOT IT, Mops takes his turn
+phone: vs Mops: {"moves":29,"yellowMyTurn":12359,"yellowOutsideTray":0,"yellowMops":0,"passes":0,"flipShot":true,"playShot":true,"passShot":false,"maxFlipAnims":5} result {"winner":1,"mode":"mops","counts":{"1":36,"-1":28},"points":136}
+PASS phone: vs Mops game played to the end by taps; the winner has more cookies (36 to 28)
+PASS phone: no yellow while Mops takes his turn
+PASS phone: on your turns the yellow is only round the squares in the tray
+PASS phone: cookies flip one after another (up to 5 at once)
+PASS phone: no yellow on the end card (no yellow outline on any button)
+PASS phone: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS phone: end card says YOU WIN!
+PASS phone: end card still waits after Enter, Space and 3 s
+PASS phone: no pulsing ring on the end card either
+PASS phone: switch -> two players, Squatch first
+PASS phone: two players: after Squatch's move it is the Mops player's turn (no auto move)
+PASS phone: two players: nobody moves for the Mops player (waits 1.2 s)
+PASS phone: two players: the Mops player gets the yellow band round his squares (4425 px)
+phone: two players: {"moves":59,"yellowMyTurn":16346,"yellowOutsideTray":0,"yellowMops":0,"passes":2,"flipShot":true,"playShot":true,"passShot":true,"maxFlipAnims":5} result {"winner":-1,"mode":"two","counts":{"1":25,"-1":39},"points":25}
+PASS phone: two-player game finished by taps (25 to 39)
+PASS phone: two players end card says MOPS WINS!
+PASS phone: after a 2-player game the switch button says PLAY MOPS
+PASS phone: PLAY AGAIN keeps two players and whoever lost goes first (Squatch)
+PASS phone: SKIP in a 2-player game ends with { won: false, passed: true, points: 0 }
+PASS phone: smallest text 14px (>= 14)
+PASS phone: no page errors []
+===== ipad 1024x768 =====
+PASS ipad: no yellow on the start screen
+PASS ipad: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP, all >= 44px [{"id":"mode-mops","w":400,"h":360},{"id":"mode-two","w":400,"h":360},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+PASS ipad: every square you tap is >= 44px (66)
+PASS ipad: the start screen waits (3 s, still no yellow)
+PASS ipad: HOW TO PLAY opens the rules card and pauses (words 19px)
+PASS ipad: no yellow on the rules card
+PASS ipad: SKIP, Enter and Space under the open rules card do nothing (the card waits for GOT IT)
+PASS ipad: GOT IT is >= 44px (200x52)
+PASS ipad: GOT IT closes the rules card
+PASS ipad: PLAY MOPS starts the game, Squatch first, 4 squares he may use
+PASS ipad: Mops's opening line
+PASS ipad: the one short line shows under the tray at the start
+PASS ipad: your turn: the approved yellow band round the 4 squares you may use, and no yellow anywhere else (23188 px in the tray, 0 outside)
+PASS ipad: tapping a square you can't use does nothing (short red edge)
+PASS ipad: tapping a square that already has a cookie does nothing
+PASS ipad: a move drops the cookie in and flips the trapped one (drop,flip)
+PASS ipad: the yellow band goes away as soon as you've moved
+PASS ipad: "?" during the game opens the rules card, and Mops waits while it is open
+PASS ipad: after GOT IT, Mops takes his turn
+ipad: vs Mops: {"moves":29,"yellowMyTurn":57212,"yellowOutsideTray":0,"yellowMops":0,"passes":0,"flipShot":true,"playShot":true,"passShot":false,"maxFlipAnims":6} result {"winner":1,"mode":"mops","counts":{"1":43,"-1":21},"points":143}
+PASS ipad: vs Mops game played to the end by taps; the winner has more cookies (43 to 21)
+PASS ipad: no yellow while Mops takes his turn
+PASS ipad: on your turns the yellow is only round the squares in the tray
+PASS ipad: cookies flip one after another (up to 6 at once)
+PASS ipad: no yellow on the end card (no yellow outline on any button)
+PASS ipad: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS ipad: end card says YOU WIN!
+PASS ipad: end card still waits after Enter, Space and 3 s
+PASS ipad: no pulsing ring on the end card either
+PASS ipad: switch -> two players, Squatch first
+PASS ipad: two players: after Squatch's move it is the Mops player's turn (no auto move)
+PASS ipad: two players: nobody moves for the Mops player (waits 1.2 s)
+PASS ipad: two players: the Mops player gets the yellow band round his squares (17814 px)
+ipad: two players: {"moves":22,"yellowMyTurn":55756,"yellowOutsideTray":0,"yellowMops":0,"passes":1,"flipShot":false,"playShot":false,"passShot":false,"maxFlipAnims":5} result {"winner":-1,"mode":"two","counts":{"1":0,"-1":27},"points":0}
+PASS ipad: two-player game finished by taps (0 to 27)
+PASS ipad: two players end card says MOPS WINS!
+PASS ipad: after a 2-player game the switch button says PLAY MOPS
+PASS ipad: PLAY AGAIN keeps two players and whoever lost goes first (Squatch)
+PASS ipad: SKIP in a 2-player game ends with { won: false, passed: true, points: 0 }
+PASS ipad: smallest text 14px (>= 14)
+PASS ipad: no page errors []
+===== land 844x390 =====
+PASS land: no yellow on the start screen
+PASS land: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP, all >= 44px [{"id":"mode-mops","w":392,"h":230},{"id":"mode-two","w":392,"h":230},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+PASS land: every square you tap is >= 44px (45)
+PASS land: the start screen waits (3 s, still no yellow)
+PASS land: HOW TO PLAY opens the rules card and pauses (words 19px)
+PASS land: no yellow on the rules card
+PASS land: SKIP, Enter and Space under the open rules card do nothing (the card waits for GOT IT)
+PASS land: GOT IT is >= 44px (200x52)
+PASS land: GOT IT closes the rules card
+PASS land: PLAY MOPS starts the game, Squatch first, 4 squares he may use
+PASS land: Mops's opening line
+PASS land: the one short line shows under the tray at the start
+PASS land: your turn: the approved yellow band round the 4 squares you may use, and no yellow anywhere else (13836 px in the tray, 0 outside)
+PASS land: tapping a square you can't use does nothing (short red edge)
+PASS land: tapping a square that already has a cookie does nothing
+PASS land: a move drops the cookie in and flips the trapped one (drop,flip)
+PASS land: the yellow band goes away as soon as you've moved
+PASS land: "?" during the game opens the rules card, and Mops waits while it is open
+PASS land: after GOT IT, Mops takes his turn
+land: vs Mops: {"moves":29,"yellowMyTurn":47802,"yellowOutsideTray":0,"yellowMops":0,"passes":0,"flipShot":true,"playShot":true,"passShot":false,"maxFlipAnims":8} result {"winner":1,"mode":"mops","counts":{"1":36,"-1":28},"points":136}
+PASS land: vs Mops game played to the end by taps; the winner has more cookies (36 to 28)
+PASS land: no yellow while Mops takes his turn
+PASS land: on your turns the yellow is only round the squares in the tray
+PASS land: cookies flip one after another (up to 8 at once)
+PASS land: no yellow on the end card (no yellow outline on any button)
+PASS land: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS land: end card says YOU WIN!
+PASS land: end card still waits after Enter, Space and 3 s
+PASS land: no pulsing ring on the end card either
+PASS land: switch -> two players, Squatch first
+PASS land: two players: after Squatch's move it is the Mops player's turn (no auto move)
+PASS land: two players: nobody moves for the Mops player (waits 1.2 s)
+PASS land: two players: the Mops player gets the yellow band round his squares (10852 px)
+land: two players: {"moves":22,"yellowMyTurn":32830,"yellowOutsideTray":0,"yellowMops":0,"passes":1,"flipShot":false,"playShot":false,"passShot":false,"maxFlipAnims":5} result {"winner":-1,"mode":"two","counts":{"1":0,"-1":27},"points":0}
+PASS land: two-player game finished by taps (0 to 27)
+PASS land: two players end card says MOPS WINS!
+PASS land: after a 2-player game the switch button says PLAY MOPS
+PASS land: PLAY AGAIN keeps two players and whoever lost goes first (Squatch)
+PASS land: SKIP in a 2-player game ends with { won: false, passed: true, points: 0 }
+PASS land: smallest text 14px (>= 14)
+PASS land: no page errors []
+PASS phone: when Mops has no move he says "No moves? Your turn, kiddo."
+PASS phone: after Mops's pass it is Squatch's turn again, with the yellow band (9530 px)
+PASS phone: no page errors in the Mops pass
+PASS phone: when Squatch has no move, NO MOVES! and a green PASS button show
+PASS phone: Mops: "Ha! You're stuck, kiddo!"
+PASS phone: no yellow on PASS before it has waited 3 s (no yellow outline)
+PASS phone: PASS is >= 44px (240x56)
+PASS phone: PASS waits for a tap (Enter, Space and 3 s do nothing)
+PASS phone: after 3 s PASS gets the soft pulsing ring (4011 px)
+PASS phone: PASS hands the turn to Mops
+PASS phone: no page errors in Squatch's pass
+PASS phone: two players: the Mops player with no move gets PASS
+PASS phone: two players: PASS waits
+PASS phone: two players: after PASS it is Squatch's turn
+PASS phone: no page errors in the 2-player pass
+PASS phone: the last cookie ends the game (kidEndsWin)
+PASS phone: the full tray stays up for a beat before the end card
+PASS phone: YOU WIN! (38 to 26)
+PASS phone: Mops's end line "More cookies than me. Good game, kiddo."
+PASS phone: BACK TO SHIP -> {"won":true,"passed":true,"points":138} (expected 138 points)
+PASS phone: no page errors (kidEndsWin)
+PASS phone: the last cookie ends the game (kidEndsLoss)
+PASS phone: the full tray stays up for a beat before the end card
+PASS phone: MOPS WINS! (30 to 34)
+PASS phone: Mops's end line "Weeee-eenn-nnttt! All frosting, all mine!"
+PASS phone: BACK TO SHIP -> {"won":false,"passed":true,"points":30} (expected 30 points)
+PASS phone: no page errors (kidEndsLoss)
+PASS phone: the last cookie ends the game (kidEndsTie)
+PASS phone: the full tray stays up for a beat before the end card
+PASS phone: IT'S A TIE! (32 to 32)
+PASS phone: Mops's end line "A tie? Let's call it snack time."
+PASS phone: BACK TO SHIP -> {"won":false,"passed":true,"points":82} (expected 82 points)
+PASS phone: no page errors (kidEndsTie)
+PASS ipad: when Mops has no move he says "No moves? Your turn, kiddo."
+PASS ipad: after Mops's pass it is Squatch's turn again, with the yellow band (39264 px)
+PASS ipad: no page errors in the Mops pass
+PASS ipad: when Squatch has no move, NO MOVES! and a green PASS button show
+PASS ipad: Mops: "Ha! You're stuck, kiddo!"
+PASS ipad: no yellow on PASS before it has waited 3 s (no yellow outline)
+PASS ipad: PASS is >= 44px (320x56)
+PASS ipad: PASS waits for a tap (Enter, Space and 3 s do nothing)
+PASS ipad: after 3 s PASS gets the soft pulsing ring (6704 px)
+PASS ipad: PASS hands the turn to Mops
+PASS ipad: no page errors in Squatch's pass
+PASS ipad: two players: the Mops player with no move gets PASS
+PASS ipad: two players: PASS waits
+PASS ipad: two players: after PASS it is Squatch's turn
+PASS ipad: no page errors in the 2-player pass
+PASS ipad: the last cookie ends the game (kidEndsWin)
+PASS ipad: the full tray stays up for a beat before the end card
+PASS ipad: YOU WIN! (38 to 26)
+PASS ipad: Mops's end line "More cookies than me. Good game, kiddo."
+PASS ipad: BACK TO SHIP -> {"won":true,"passed":true,"points":138} (expected 138 points)
+PASS ipad: no page errors (kidEndsWin)
+PASS ipad: the last cookie ends the game (kidEndsLoss)
+PASS ipad: the full tray stays up for a beat before the end card
+PASS ipad: MOPS WINS! (30 to 34)
+PASS ipad: Mops's end line "Weeee-eenn-nnttt! All frosting, all mine!"
+PASS ipad: BACK TO SHIP -> {"won":false,"passed":true,"points":30} (expected 30 points)
+PASS ipad: no page errors (kidEndsLoss)
+PASS ipad: the last cookie ends the game (kidEndsTie)
+PASS ipad: the full tray stays up for a beat before the end card
+PASS ipad: IT'S A TIE! (32 to 32)
+PASS ipad: Mops's end line "A tie? Let's call it snack time."
+PASS ipad: BACK TO SHIP -> {"won":false,"passed":true,"points":82} (expected 82 points)
+PASS ipad: no page errors (kidEndsTie)
+PASS land: when Mops has no move he says "No moves? Your turn, kiddo."
+PASS land: after Mops's pass it is Squatch's turn again, with the yellow band (22714 px)
+PASS land: no page errors in the Mops pass
+PASS land: when Squatch has no move, NO MOVES! and a green PASS button show
+PASS land: Mops: "Ha! You're stuck, kiddo!"
+PASS land: no yellow on PASS before it has waited 3 s (no yellow outline)
+PASS land: PASS is >= 44px (202x56)
+PASS land: PASS waits for a tap (Enter, Space and 3 s do nothing)
+PASS land: after 3 s PASS gets the soft pulsing ring (3634 px)
+PASS land: PASS hands the turn to Mops
+PASS land: no page errors in Squatch's pass
+PASS land: two players: the Mops player with no move gets PASS
+PASS land: two players: PASS waits
+PASS land: two players: after PASS it is Squatch's turn
+PASS land: no page errors in the 2-player pass
+PASS land: the last cookie ends the game (kidEndsWin)
+PASS land: the full tray stays up for a beat before the end card
+PASS land: YOU WIN! (38 to 26)
+PASS land: Mops's end line "More cookies than me. Good game, kiddo."
+PASS land: BACK TO SHIP -> {"won":true,"passed":true,"points":138} (expected 138 points)
+PASS land: no page errors (kidEndsWin)
+PASS land: the last cookie ends the game (kidEndsLoss)
+PASS land: the full tray stays up for a beat before the end card
+PASS land: MOPS WINS! (30 to 34)
+PASS land: Mops's end line "Weeee-eenn-nnttt! All frosting, all mine!"
+PASS land: BACK TO SHIP -> {"won":false,"passed":true,"points":30} (expected 30 points)
+PASS land: no page errors (kidEndsLoss)
+PASS land: the last cookie ends the game (kidEndsTie)
+PASS land: the full tray stays up for a beat before the end card
+PASS land: IT'S A TIE! (32 to 32)
+PASS land: Mops's end line "A tie? Let's call it snack time."
+PASS land: BACK TO SHIP -> {"won":false,"passed":true,"points":82} (expected 82 points)
+PASS land: no page errors (kidEndsTie)
+PASS phone: SKIP during "start" (start) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "my-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "flipping" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "mops-thinking" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "mops-passing" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "squatch-pass" (play, pass) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "over" (over) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "two-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "two-pass" (play, pass) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "fidget" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "start" (start) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "my-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "flipping" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "mops-thinking" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "mops-passing" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "squatch-pass" (play, pass) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "over" (over) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "two-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "two-pass" (play, pass) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "fidget" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "start" (start) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "my-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "flipping" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "mops-thinking" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "mops-passing" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "squatch-pass" (play, pass) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "over" (over) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "two-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "two-pass" (play, pass) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "fidget" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS hard Mops uses real lookahead: alpha-beta 4 moves deep, endgame solved at 9 empty squares, no random moves or slips {"giftChance":0,"randomChance":0,"depth":4,"solveAt":9,"noise":0}
+hard: {"moves":30,"yellowMyTurn":16380,"yellowOutsideTray":0,"yellowMops":0,"passes":1,"flipShot":false,"playShot":false,"passShot":false,"maxFlipAnims":4} result {"winner":-1,"mode":"mops","counts":{"1":12,"-1":52},"points":12}
+PASS phone: hard Mops (real lookahead, no slips) beats a Squatch who always takes the biggest flip, by real taps (12 to 52), smug line said: true
+PASS phone hard game: no page errors
+PASS desktop 1280x800 with a mouse: PLAY MOPS, click a square, Mops answers (2 moves)
+TOTAL: 250 passed, 0 failed
+exit 0

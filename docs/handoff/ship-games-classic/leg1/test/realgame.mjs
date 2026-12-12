@@ -1,0 +1,15 @@
+import { chromium } from "playwright";
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+const errs = []; p.on("pageerror", (e) => errs.push(String(e))); p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
+await p.addInitScript(() => { window.SHIP_GAMES = { tictactoe: (canvas, { onEnd }) => { const c = canvas.getContext("2d"); c.setTransform(1,0,0,1,0,0); c.fillStyle = "#0a0"; c.fillRect(0, 0, canvas.width, canvas.height); window.__realGameRan = true; setTimeout(() => onEnd({ won: true, passed: true, points: 10 }), 600); } }; });
+await p.goto("file:///workspace/ship-trip/leg1/leg1.html");
+const d = () => p.evaluate(() => window.__shipLeg.debug());
+while ((await d()).phase !== "card") await p.waitForTimeout(100);
+let b1 = (await d()).buttons.find((x) => x.id === "ok"); await p.mouse.click(b1.x + 10, b1.y + 10);
+let r = (await d()).rects.shelf; await p.mouse.click(r.x + r.w / 2, r.y + r.h / 2);
+while ((await d()).phase !== "shelf") await p.waitForTimeout(100);
+b1 = (await d()).buttons.find((x) => x.id === "game0"); await p.mouse.click(b1.x + 10, b1.y + 10);
+await p.waitForTimeout(200); const mid = await d();
+await p.waitForTimeout(800); const after = await d();
+console.log(JSON.stringify({ ran: await p.evaluate(() => window.__realGameRan), mid: mid.phase, after: after.phase, bubble: after.bubble, errs }));
+await b.close();

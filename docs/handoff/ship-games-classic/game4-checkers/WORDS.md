@@ -1,0 +1,42 @@
+# Checkers: every word on screen (all PROPOSED)
+
+## Screens and buttons
+CHECKERS — PROPOSED (title on the start screen)
+PLAY MOPS — PROPOSED (start button: play against Mops; also the end-card switch button after a 2-player game)
+2 PLAYERS — PROPOSED (start button: pass and play; also the end-card switch button after a game vs Mops)
+PLAY AGAIN — PROPOSED
+BACK TO SHIP — PROPOSED
+SKIP · game — PROPOSED (top right; see the Rules card section)
+YOU WIN! — PROPOSED (end card, vs Mops)
+SQUATCH WINS! — PROPOSED (end card, 2 players)
+MOPS WINS! — PROPOSED (end card, both modes)
+TIE! — PROPOSED (end card: 60 turns in a row with nobody captured)
+
+## Mops's lines (speech bubble over Mops)
+Your move, kiddo. Weeee-eenn-nnttt! — PROPOSED (start of every game)
+Chomp! Tasty piece. — PROPOSED (Mops captures)
+Baaa-ha! I smell victory! — PROPOSED (Mops captures and is well ahead: smug)
+Crown me! King of the goats! — PROPOSED (Mops gets a king)
+Ow! Right in the horns! — PROPOSED (Squatch captures: groan)
+A fuzzy king? Ugh. — PROPOSED (Squatch gets a king)
+You gotta jump, kiddo! — PROPOSED (player taps a piece that can't move because a jump is required)
+Weeee-eenn-nnttt! Bow to the goat! — PROPOSED (Mops wins: sore winner)
+Well played, kiddo. You earned it. — PROPOSED (Mops loses: gracious loser)
+A tie? I'll chew on that. — PROPOSED (tie)
+
+## Only when the file is opened by itself (not inside the main game)
+BACK ON THE SHIP — PROPOSED (shown after BACK TO SHIP or SKIP)
+PLAY CHECKERS — PROPOSED (button to start again)
+
+## Rules card and SKIP (Dec 10, all PROPOSED)
+- SKIP · game (the SKIP button, top right; the repo's words are "SKIP · thing") (PROPOSED)
+- HOW TO PLAY (button on the start screen) (PROPOSED)
+- ? (button next to SKIP during the game; opens the rules) (PROPOSED)
+- HOW TO PLAY (the card's title) (PROPOSED)
+- 1. Move a piece one step forward, corner to corner. (PROPOSED)
+- 2. Jump over a piece to take it. If you can jump, you must! (PROPOSED)
+- 3. Reach the far side and your piece becomes a king. (PROPOSED)
+- 4. Kings can move backward too. (PROPOSED)
+- 5. Take all their pieces, or leave them stuck, to win. (PROPOSED)
+- GOT IT (closes the card) (PROPOSED)
+- Mops (the name tag over his speech bubble; the repo's tag) (PROPOSED)

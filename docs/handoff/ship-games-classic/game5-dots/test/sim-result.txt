@@ -1,0 +1,5 @@
+easy vs casual {"win":"46.8","tie":"11.0","loss":"42.2","avg":"8.2"}
+easy vs average {"win":"61.1","tie":"10.5","loss":"28.4","avg":"9.4"}
+easy vs sharp {"win":"88.5","tie":"4.7","loss":"6.8","avg":"12.0"}
+hard vs average {"win":"3.3","tie":"2.0","loss":"94.7","avg":"4.0"}
+hard vs sharp {"win":"9.4","tie":"7.7","loss":"82.9","avg":"5.5"}

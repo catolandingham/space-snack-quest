@@ -1,0 +1,13 @@
+Code Breaker vs Mops win-rate simulation, 4000 matches per line. 10 guesses each, 4 lights from 6; the kid cracks first, then Mops.
+-- typical kid {"full":0.25,"mem":1,"fuzzy":0.5,"slip":0.08,"noRepeat":0.7,"codeNoRepeat":0.7}
+   easy   kid wins 72.0%, Mops 13.3%, ties 14.7%  (avg guesses: kid 8.22, Mops 10.31; 10.6-11 = not cracked)
+   normal kid wins 48.5%, Mops 38.5%, ties 13.1%  (avg guesses: kid 8.77, Mops 8.98; 10.6-11 = not cracked)
+   hard   kid wins 4.8%, Mops 88.5%, ties 6.8%  (avg guesses: kid 8.73, Mops 4.49; 10.6-11 = not cracked)
+-- careful kid {"full":0.6,"mem":2,"fuzzy":0.2,"slip":0.04,"noRepeat":0.3,"codeNoRepeat":0.4}
+   easy   kid wins 93.4%, Mops 4.6%, ties 2.0%  (avg guesses: kid 5.54, Mops 10.14; 10.6-11 = not cracked)
+   normal kid wins 82.1%, Mops 10.9%, ties 7.0%  (avg guesses: kid 5.63, Mops 9.03; 10.6-11 = not cracked)
+   hard   kid wins 18.1%, Mops 57.7%, ties 24.3%  (avg guesses: kid 5.43, Mops 4.50; 10.6-11 = not cracked)
+-- younger kid {"full":0.1,"mem":1,"fuzzy":0.7,"slip":0.12,"noRepeat":0.8,"codeNoRepeat":0.9}
+   easy   kid wins 57.0%, Mops 22.7%, ties 20.4%  (avg guesses: kid 9.29, Mops 10.33; 10.6-11 = not cracked)
+   normal kid wins 27.9%, Mops 52.9%, ties 19.2%  (avg guesses: kid 9.99, Mops 8.93; 10.6-11 = not cracked)
+   hard   kid wins 1.8%, Mops 96.9%, ties 1.4%  (avg guesses: kid 10.06, Mops 4.57; 10.6-11 = not cracked)

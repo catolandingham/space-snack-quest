@@ -1,0 +1,1 @@
+[["shot","pick"],["tap","varBig"],["wait",200],["shot","pickbig"],["tap","pickMops"],["wait",500],["shot","big-start"],["tap","board4"],["wait",400],["shot","big-zoom"],["tap","bcell40"],["wait",2500],["shot","big-after"]]

@@ -1,0 +1,197 @@
+===== phone 390x844 =====
+PASS phone: no yellow on the start screen
+PASS phone: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP, all >= 44px [{"id":"mode-mops","w":358,"h":230},{"id":"mode-two","w":358,"h":230},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+phone: big hold square 46px, small map square 22px
+PASS phone: every square you tap is >= 44px (46)
+PASS phone: HOW TO PLAY opens the rules card and pauses (words 17px)
+PASS phone: no yellow on the rules card
+PASS phone: SKIP under the open rules card does nothing (the card waits for GOT IT)
+PASS phone: GOT IT closes the rules card
+PASS phone: PLAY MOPS goes to HIDE YOUR CRATES
+PASS phone: Mops's hiding line
+PASS phone: no yellow while hiding (before READY has waited 3 s)
+PASS phone: tapping a crate picks it
+PASS phone: tapping an empty square moves the picked crate there ({"len":5,"dir":"v","r":0,"c":3})
+PASS phone: tapping the picked crate again turns it (v -> h)
+PASS phone: crates never overlap or leave the hold
+PASS phone: SHUFFLE hides the crates somewhere new
+PASS phone: after 3 s of waiting, READY gets the game's soft pulsing ring (1575 px)
+PASS phone: hiding waits for READY (nothing moves on by itself)
+PASS phone: READY, SHUFFLE, SKIP and ? all >= 44px [["shuffle",176,54],["ready",176,60],["skip",115,44],["help",44,44]]
+PASS phone: READY starts the game and Squatch taps first
+PASS phone: Mops's opening line
+PASS phone: your turn: the approved yellow band round Mops's hold (13228 px)
+PASS phone: tapping a square twice does nothing (wiggle)
+PASS phone: "?" during the game opens the rules card and pauses
+phone: vs Mops: {"taps":17,"yellowMyTurn":14188,"yellowMops":0,"passScreens":0,"woodOnPass":0,"sinkShot":true,"passShot":false,"playShot":true} result {"winner":1,"mode":"mops","shots":{"1":18,"-1":17},"points":150}
+PASS phone: vs Mops game won by Squatch
+PASS phone: no yellow while Mops takes his turn
+PASS phone: "CRATE SUNK!" shows when a crate is sunk
+PASS phone: no yellow on the end card
+PASS phone: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS phone: end card still waits after Enter, Space and 3 s
+PASS phone: switch -> two players, starting with "PASS TO SQUATCH"
+PASS phone: the pass screen hides every crate
+PASS phone: no yellow on the pass screen at first
+PASS phone: pass screen waits for I'M READY (Enter and 3 s do nothing)
+PASS phone: after 3 s I'M READY gets the soft pulsing ring
+PASS phone: I'M READY -> Squatch hides his crates
+PASS phone: then "PASS TO MOPS" to hide Mops's crates
+PASS phone: Squatch's crates are hidden on the pass screen
+PASS phone: the Mops player hides his crates
+PASS phone: then "PASS TO SQUATCH" to start tapping
+PASS phone: two players: after a tap, DONE waits (no auto pass)
+PASS phone: no yellow band once you have tapped
+PASS phone: DONE -> "PASS TO MOPS"
+PASS phone: no crates visible while passing
+PASS phone: the Mops player now sees Squatch's hold to tap
+phone: two players: {"taps":33,"yellowMyTurn":15521,"yellowMops":0,"passScreens":32,"woodOnPass":0,"sinkShot":true,"passShot":true,"playShot":true} result {"winner":-1,"mode":"two","shots":{"1":17,"-1":17},"points":0}
+PASS phone: two-player game finished (Mops player won), a pass screen every turn (32), never a crate on them
+PASS phone: two players end card says MOPS WINS!
+PASS phone: PLAY AGAIN keeps two players and the loser (Squatch) goes first
+PASS phone: SKIP on the pass screen ends the game with { won: false, passed: true, points: 0 }
+PASS phone: smallest text 14px (>= 14)
+PASS phone: no page errors []
+===== ipad 1024x768 =====
+PASS ipad: no yellow on the start screen
+PASS ipad: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP, all >= 44px [{"id":"mode-mops","w":400,"h":360},{"id":"mode-two","w":400,"h":360},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+ipad: big hold square 61px, small map square 21px
+PASS ipad: every square you tap is >= 44px (61)
+PASS ipad: HOW TO PLAY opens the rules card and pauses (words 19px)
+PASS ipad: no yellow on the rules card
+PASS ipad: SKIP under the open rules card does nothing (the card waits for GOT IT)
+PASS ipad: GOT IT closes the rules card
+PASS ipad: PLAY MOPS goes to HIDE YOUR CRATES
+PASS ipad: Mops's hiding line
+PASS ipad: no yellow while hiding (before READY has waited 3 s)
+PASS ipad: tapping a crate picks it
+PASS ipad: tapping an empty square moves the picked crate there ({"len":5,"dir":"v","r":0,"c":0})
+PASS ipad: tapping the picked crate again turns it (v -> h)
+PASS ipad: crates never overlap or leave the hold
+PASS ipad: SHUFFLE hides the crates somewhere new
+PASS ipad: after 3 s of waiting, READY gets the game's soft pulsing ring (21 px)
+PASS ipad: hiding waits for READY (nothing moves on by itself)
+PASS ipad: READY, SHUFFLE, SKIP and ? all >= 44px [["shuffle",168,56],["ready",168,60],["skip",115,44],["help",44,44]]
+PASS ipad: READY starts the game and Squatch taps first
+PASS ipad: Mops's opening line
+PASS ipad: your turn: the approved yellow band round Mops's hold (48775 px)
+PASS ipad: tapping a square twice does nothing (wiggle)
+PASS ipad: "?" during the game opens the rules card and pauses
+ipad: vs Mops: {"taps":17,"yellowMyTurn":48770,"yellowMops":0,"passScreens":0,"woodOnPass":0,"sinkShot":true,"passShot":false,"playShot":true} result {"winner":1,"mode":"mops","shots":{"1":18,"-1":17},"points":150}
+PASS ipad: vs Mops game won by Squatch
+PASS ipad: no yellow while Mops takes his turn
+PASS ipad: "CRATE SUNK!" shows when a crate is sunk
+PASS ipad: no yellow on the end card
+PASS ipad: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS ipad: end card still waits after Enter, Space and 3 s
+PASS ipad: switch -> two players, starting with "PASS TO SQUATCH"
+PASS ipad: the pass screen hides every crate
+PASS ipad: no yellow on the pass screen at first
+PASS ipad: pass screen waits for I'M READY (Enter and 3 s do nothing)
+PASS ipad: after 3 s I'M READY gets the soft pulsing ring
+PASS ipad: I'M READY -> Squatch hides his crates
+PASS ipad: then "PASS TO MOPS" to hide Mops's crates
+PASS ipad: Squatch's crates are hidden on the pass screen
+PASS ipad: the Mops player hides his crates
+PASS ipad: then "PASS TO SQUATCH" to start tapping
+PASS ipad: two players: after a tap, DONE waits (no auto pass)
+PASS ipad: no yellow band once you have tapped
+PASS ipad: DONE -> "PASS TO MOPS"
+PASS ipad: no crates visible while passing
+PASS ipad: the Mops player now sees Squatch's hold to tap
+ipad: two players: {"taps":33,"yellowMyTurn":48072,"yellowMops":0,"passScreens":32,"woodOnPass":0,"sinkShot":false,"passShot":false,"playShot":false} result {"winner":-1,"mode":"two","shots":{"1":17,"-1":17},"points":0}
+PASS ipad: two-player game finished (Mops player won), a pass screen every turn (32), never a crate on them
+PASS ipad: two players end card says MOPS WINS!
+PASS ipad: PLAY AGAIN keeps two players and the loser (Squatch) goes first
+PASS ipad: SKIP on the pass screen ends the game with { won: false, passed: true, points: 0 }
+PASS ipad: smallest text 14px (>= 14)
+PASS ipad: no page errors []
+===== land 844x390 =====
+PASS land: no yellow on the start screen
+PASS land: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP, all >= 44px [{"id":"mode-mops","w":392,"h":230},{"id":"mode-two","w":392,"h":230},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+land: big hold square 44px, small map square 17px
+PASS land: every square you tap is >= 44px (44)
+PASS land: HOW TO PLAY opens the rules card and pauses (words 19px)
+PASS land: no yellow on the rules card
+PASS land: SKIP under the open rules card does nothing (the card waits for GOT IT)
+PASS land: GOT IT closes the rules card
+PASS land: PLAY MOPS goes to HIDE YOUR CRATES
+PASS land: Mops's hiding line
+PASS land: no yellow while hiding (before READY has waited 3 s)
+PASS land: tapping a crate picks it
+PASS land: tapping an empty square moves the picked crate there ({"len":5,"dir":"h","r":0,"c":0})
+PASS land: tapping the picked crate again turns it (h -> h)
+PASS land: crates never overlap or leave the hold
+PASS land: SHUFFLE hides the crates somewhere new
+PASS land: after 3 s of waiting, READY gets the game's soft pulsing ring (2766 px)
+PASS land: hiding waits for READY (nothing moves on by itself)
+PASS land: READY, SHUFFLE, SKIP and ? all >= 44px [["shuffle",136,56],["ready",136,60],["skip",115,44],["help",44,44]]
+PASS land: READY starts the game and Squatch taps first
+PASS land: Mops's opening line
+PASS land: your turn: the approved yellow band round Mops's hold (29324 px)
+PASS land: tapping a square twice does nothing (wiggle)
+PASS land: "?" during the game opens the rules card and pauses
+land: vs Mops: {"taps":17,"yellowMyTurn":29534,"yellowMops":0,"passScreens":0,"woodOnPass":0,"sinkShot":true,"passShot":false,"playShot":true} result {"winner":1,"mode":"mops","shots":{"1":18,"-1":17},"points":150}
+PASS land: vs Mops game won by Squatch
+PASS land: no yellow while Mops takes his turn
+PASS land: "CRATE SUNK!" shows when a crate is sunk
+PASS land: no yellow on the end card
+PASS land: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS land: end card still waits after Enter, Space and 3 s
+PASS land: switch -> two players, starting with "PASS TO SQUATCH"
+PASS land: the pass screen hides every crate
+PASS land: no yellow on the pass screen at first
+PASS land: pass screen waits for I'M READY (Enter and 3 s do nothing)
+PASS land: after 3 s I'M READY gets the soft pulsing ring
+PASS land: I'M READY -> Squatch hides his crates
+PASS land: then "PASS TO MOPS" to hide Mops's crates
+PASS land: Squatch's crates are hidden on the pass screen
+PASS land: the Mops player hides his crates
+PASS land: then "PASS TO SQUATCH" to start tapping
+PASS land: two players: after a tap, DONE waits (no auto pass)
+PASS land: no yellow band once you have tapped
+PASS land: DONE -> "PASS TO MOPS"
+PASS land: no crates visible while passing
+PASS land: the Mops player now sees Squatch's hold to tap
+land: two players: {"taps":33,"yellowMyTurn":29289,"yellowMops":0,"passScreens":32,"woodOnPass":0,"sinkShot":false,"passShot":false,"playShot":false} result {"winner":-1,"mode":"two","shots":{"1":17,"-1":17},"points":0}
+PASS land: two-player game finished (Mops player won), a pass screen every turn (32), never a crate on them
+PASS land: two players end card says MOPS WINS!
+PASS land: PLAY AGAIN keeps two players and the loser (Squatch) goes first
+PASS land: SKIP on the pass screen ends the game with { won: false, passed: true, points: 0 }
+PASS land: smallest text 14px (>= 14)
+PASS land: no page errors []
+PASS phone: SKIP during "start" (start) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "place" (place) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "my-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "shot-in-air" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "mops-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "over" (over) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "two-pass" (pass) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "two-place" (place) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP during "two-done" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: BACK TO SHIP after a win -> {"won":true,"passed":true,"points":150} (100 + 10 a crate)
+PASS ipad: SKIP during "start" (start) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "place" (place) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "my-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "shot-in-air" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "mops-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "over" (over) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "two-pass" (pass) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "two-place" (place) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP during "two-done" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: BACK TO SHIP after a win -> {"won":true,"passed":true,"points":150} (100 + 10 a crate)
+PASS land: SKIP during "start" (start) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "place" (place) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "my-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "shot-in-air" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "mops-turn" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "over" (over) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "two-pass" (pass) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "two-place" (place) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: SKIP during "two-done" (play) -> onEnd {"won":false,"passed":true,"points":0}
+PASS land: BACK TO SHIP after a win -> {"won":true,"passed":true,"points":150} (100 + 10 a crate)
+PASS phone: losing to Mops ends with MOPS WINS! and 0 points ({"winner":-1,"mode":"mops","shots":{"1":26,"-1":26},"points":0})
+PASS phone: Mops's smug line showed when Squatch was down to his last crate
+PASS phone loss game: no page errors
+PASS desktop 1280x800 with a mouse: pick a crate, READY, tap a square (1 shot)
+TOTAL: 184 passed, 0 failed
