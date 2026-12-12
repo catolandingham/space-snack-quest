@@ -2377,7 +2377,7 @@
             m(-260, -230, 520, 460, 16),
             r("#fff3d6", 5),
             g("CHAPTER 2 \xB7 GAS STOP", 0, -190, 28, y, "center", 900),
-            o2().forEach((o, i) => tallyLine(o, 0, -130 + i * 50, 24, 460, o.startsWith("Never caught!") || o === NEVER_CAUGHT_WHY ? "#2bc48a" : y)),
+            o2().forEach((o, i) => tallyLine(o, 0, -145 + i * 50, 24, 460, o.startsWith("Never caught!") || o === NEVER_CAUGHT_WHY ? "#2bc48a" : y)),
             e.restore(),
             !0)
           : !1;
@@ -2542,7 +2542,7 @@
       if (o !== NEVER_CAUGHT_WHY) return g(o, x, y0, size, col, "center", 800);
       let s = Math.round(size * 0.75),
         ls = zt(o, width, s);
-      ls.forEach((t, j) => g(t, x, y0 + (j - (ls.length - 1) / 2) * (s + 2), s, col, "center", 700));
+      ls.forEach((t, j) => g(t, x, y0 + (j - (ls.length - 1) / 2) * (textFloor(s) + 2), s, col, "center", 700));
     }
     // What each +100 sneaky find was for (it used to say only "+100 SNEAKY!"). Amounts and rules unchanged.
     const SNEAKY_LABELS = {
