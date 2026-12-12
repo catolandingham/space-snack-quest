@@ -14,6 +14,7 @@
 <canvas id="game"></canvas>
 <script src="characters.js"></script>
 <script src="seats.js"></script>
+<script src="sounds.js"></script>
 <script>
 /* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
    The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
@@ -363,7 +364,7 @@ const TUNING = {
   labelFont: 16,
 
   // ---- sound ----
-  sound: false,               // off by default (rule: sound starts off). PROPOSED: no sound switch on screen yet; set true to hear it
+  sound: true,                // (not read any more: sounds.js follows the main game's speaker button)
   volume: 0.22,
 };
 
@@ -569,36 +570,8 @@ function startShipGame(canvas, opts) {
   };
   const dimCanvas = {};
 
-  /* ---------- sound (Web Audio, starts after first tap) ---------- */
-  let AC = null;
-  function audioOn() {
-    if (!TUNING.sound) return;
-    try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; }
-  }
-  function blip(freq, dur, type, vol, slideTo, delay) {
-    if (!AC || !TUNING.sound) return;
-    const t = AC.currentTime + (delay || 0);
-    const o = AC.createOscillator(), g = AC.createGain();
-    o.type = type || 'triangle';
-    o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(TUNING.volume * (vol || 1), t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.03);
-  }
-  const SFX = {
-    tap: () => blip(880, 0.05, 'triangle', 0.6),
-    place: () => { blip(200, 0.08, 'sine', 0.9, 120); blip(640, 0.05, 'triangle', 0.5, 0, 0.02); },
-    flip: (i, delay) => blip(520 + 60 * Math.min(i, 10), 0.06, 'triangle', 0.55, 0, delay),
-    corner: () => [523, 784, 1046].forEach((f, i) => blip(f, 0.09, 'triangle', 0.7, 0, 0.1 + i * 0.07)),
-    pass: () => { blip(300, 0.1, 'triangle', 0.6); blip(240, 0.14, 'triangle', 0.6, 0, 0.11); },
-    nope: () => blip(160, 0.12, 'square', 0.35),
-    bleat: () => { blip(420, 0.12, 'sawtooth', 0.3, 380); blip(400, 0.12, 'sawtooth', 0.3, 440, 0.11); blip(430, 0.18, 'sawtooth', 0.3, 300, 0.22); },
-    win: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => blip(f, 0.16, 'triangle', 0.9, 0, i * 0.1)); },
-    lose: () => { blip(392, 0.25, 'triangle', 0.8, 330); blip(330, 0.25, 'triangle', 0.8, 262, 0.25); blip(262, 0.45, 'triangle', 0.8, 196, 0.5); },
-    tie: () => { blip(523, 0.14, 'triangle', 0.8); blip(523, 0.14, 'triangle', 0.8, 0, 0.18); blip(659, 0.22, 'triangle', 0.8, 0, 0.36); },
-  };
+  /* ---------- sound: the one shared ship/sounds.js (window.SFX); it follows the main game's speaker button and starts at the first tap ---------- */
+  const SFX = new Proxy({}, { get: (_, n) => (...a) => { try { const w = window.SFX; return w && w[n] ? w[n](...a) : undefined; } catch (e) {} } }); // the shared sounds (ship/sounds.js); a missing file just means silence
 
   /* ---------- timers driven by the frame loop (stop() kills them all; they wait while the rules card is open) ---------- */
   function after(ms, fn) { S.timers.push({ at: now() + ms, fn }); }
@@ -749,10 +722,10 @@ function startShipGame(canvas, opts) {
     flips.forEach((f, i) => {
       const at = start + (f.d - 1) * TUNING.flipStaggerMs;
       S.anims.push({ kind: 'flip', k: f.k, from: -side, to: side, t0: t0 + at, dur: TUNING.flipMs });
-      SFX.flip(i, (at + TUNING.flipMs * 0.5) / 1000);
+      if (i < 6) SFX.capture(i, (at + TUNING.flipMs * 0.5) / 1000); // quick pops in a rising run, one per cookie, at most 6
       end = Math.max(end, at + TUNING.flipMs);
     });
-    SFX.place(); if (RV.isCorner(N, k)) SFX.corner();
+    SFX.place(); if (RV.isCorner(N, k)) SFX.good();
     react(side, k, flips.length);
     after(end + 60, () => afterMove(side));
     return true;
@@ -773,9 +746,9 @@ function startShipGame(canvas, opts) {
   function afterMove(side) {
     if (S.screen !== 'play') return;
     const next = -side;
-    if (RV.hasMove(S.board, N, next)) { S.turn = next; beginTurn(); return; }
+    if (RV.hasMove(S.board, N, next)) { S.turn = next; if (S.mode === 'two') after(150, () => SFX.turn()); beginTurn(); return; }
     if (RV.hasMove(S.board, N, side)) { // the other side has no move: it must pass
-      S.turn = next; S.busy = false; S.legal = []; SFX.pass();
+      S.turn = next; S.busy = false; S.legal = []; SFX.nope();
       if (isHuman(next)) { // a person passes by tapping PASS (nothing moves on by itself)
         S.passFor = next; S.waitSince = now();
         if (next === 1) { say(WORDS.mStuck, 3); mMood('gloat', TUNING.mopsReactMs); sMood('facepalm', TUNING.squatchReactMs); }
@@ -837,7 +810,6 @@ function startShipGame(canvas, opts) {
   function onDown(e) {
     if (!alive) return;
     e.preventDefault();
-    audioOn();
     const p = pos(e);
     if (ssRulesTap(RULES, p.x, p.y, closeRules)) { SFX.tap(); S.press = null; return; }
     const id = hitButton(p);
@@ -1172,7 +1144,6 @@ function startShipGame(canvas, opts) {
     window.removeEventListener('resize', resize);
     window.removeEventListener('keydown', onKey);
     S.timers = [];
-    if (AC) { const a = AC; AC = null; window.setTimeout(() => { try { a.close(); } catch (e) {} }, 400); } // (audit: let go of this game's sound; phones allow only a few at once)
   }
   canvas.style.touchAction = 'none';
   { // a canvas sized only by its width/height attributes: pin its CSS size so the sharp (retina) backing size doesn't grow it
