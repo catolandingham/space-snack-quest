@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { startGame, sleep } from "./game-page.mjs";
 
-const GAMES = ["tictactoe", "connect4", "mancala", "checkers", "dots", "hidesnacks", "codebreaker", "crazyeights", "reversi", "morris", "yacht"];
+const GAMES = ["tictactoe", "connect4", "mancala", "checkers", "dots", "hidesnacks", "codebreaker", "crazyeights", "reversi", "morris", "yacht", "backgammon"];
 const LEGS = [
   { n: 1, panel: "tally", start: "sceneG0", scene: "G", file: "leg1.html" },
   { n: 2, panel: "tally2", start: "sceneP0", scene: "P", file: "leg2.html" },
@@ -205,8 +205,8 @@ try {
         const lk = heard.look;
         // (Brian 2026-12-11: the rip is in Chapter 1's hold, so Leg 1's games draw him plain too)
         g.check(`${name} leg ${leg.n}'s shelf game draws Squatch plain, never fidget, lap or scratch`, !lk.dressed && lk.jacket === 0 && lk.beard === 0 && lk.fidgetDiff === 0, lk);
-        const want = { 1: 5, 2: 8, 3: 11 }[leg.n];
-        g.check(`${name} leg ${leg.n} shelf shows ${want} games (no backgammon)`, heard.shelfCount === want, heard.shelfCount);
+        const want = { 1: 5, 2: 8, 3: 12 }[leg.n];
+        g.check(`${name} leg ${leg.n} shelf shows ${want} games (backgammon on Leg 3 only)`, heard.shelfCount === want, heard.shelfCount);
         g.check(`${name} leg ${leg.n} stays quiet while the speaker is off`, heard.audio === 0 && heard.audioAfter === 0, heard);
         g.check(`${name} leg ${leg.n} follows the speaker button after the ride has started`, heard.started === true && heard.quietAgain === true, heard);
         const noisy = [...errors, ...logs].filter((t) => !/favicon/i.test(t));
@@ -427,7 +427,7 @@ try {
         if (!end || end.passed !== true || end.points !== 0) bad.push({ id, end, errs });
         else if (errs.length) bad.push({ id, end, errs });
       }
-      g.check(`${name}: all 11 shelf games start and SKIP returns to the ship`, bad.length === 0, bad);
+      g.check(`${name}: all 12 shelf games start and SKIP returns to the ship`, bad.length === 0, bad);
     }
     g.check("every shelf game opened with no leg draws Squatch plain, never fidget, lap or scratch", plainBad.length === 0, plainBad);
     await ctx.close();
