@@ -22,6 +22,7 @@ export const PIECES = Object.freeze({
   zipriddles: "pieces/zipriddles.html",
   roperescue: "pieces/roperescue.html",
   searchlight: "pieces/searchlight.html",
+  "ch4-stand": "pieces/ch4-stand.html",
 });
 
 const LIVE = "squatch.onrender.com";

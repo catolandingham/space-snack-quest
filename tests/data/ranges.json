@@ -6136,202 +6136,6 @@
    "r": 140
   }
  ],
- "ch4 stand m2": [
-  {
-   "id": "sing",
-   "verb": "SING",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "dance",
-   "verb": "DANCE",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "vmop",
-   "verb": "MOP",
-   "who": "mo",
-   "x": 380,
-   "y": 540,
-   "r": 90
-  },
-  {
-   "id": "pine",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 220,
-   "y": 450,
-   "r": 80
-  },
-  {
-   "id": "seat",
-   "verb": "LOOK",
-   "who": "mo",
-   "x": 640,
-   "y": 530,
-   "r": 100
-  },
-  {
-   "id": "roll",
-   "verb": "ROLL",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "photo",
-   "verb": "LOOK",
-   "who": "sq",
-   "x": 260,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "iexit",
-   "verb": "EXIT",
-   "who": "sq",
-   "x": 70,
-   "y": 560,
-   "r": 90
-  },
-  {
-   "id": "seat",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 640,
-   "y": 530,
-   "r": 100
-  }
- ],
- "ch4 stand m2, poster read": [
-  {
-   "id": "sing",
-   "verb": "SING",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "dance",
-   "verb": "DANCE",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "vmop",
-   "verb": "MOP",
-   "who": "mo",
-   "x": 380,
-   "y": 540,
-   "r": 90
-  },
-  {
-   "id": "pine",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 220,
-   "y": 450,
-   "r": 80
-  },
-  {
-   "id": "seat",
-   "verb": "LOOK",
-   "who": "mo",
-   "x": 640,
-   "y": 530,
-   "r": 100
-  },
-  {
-   "id": "roll",
-   "verb": "ROLL",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "photo",
-   "verb": "LOOK",
-   "who": "sq",
-   "x": 260,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "iexit",
-   "verb": "EXIT",
-   "who": "sq",
-   "x": 70,
-   "y": 560,
-   "r": 90
-  },
-  {
-   "id": "seat",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 640,
-   "y": 530,
-   "r": 100
-  }
- ],
  "ch4 van m3": [
   {
    "id": "sing",
@@ -6342,36 +6146,6 @@
   {
    "id": "dance",
    "verb": "DANCE",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
    "who": "sq",
    "anywhere": true
   },
@@ -6444,36 +6218,6 @@
    "anywhere": true
   },
   {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
    "id": "vmop",
    "verb": "MOP",
    "who": "mo",
@@ -6538,36 +6282,6 @@
   {
    "id": "dance",
    "verb": "DANCE",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
    "who": "sq",
    "anywhere": true
   },
@@ -6640,36 +6354,6 @@
    "anywhere": true
   },
   {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
    "id": "vmop",
    "verb": "MOP",
    "who": "mo",
@@ -6734,134 +6418,6 @@
   {
    "id": "dance",
    "verb": "DANCE",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "vmop",
-   "verb": "MOP",
-   "who": "mo",
-   "x": 380,
-   "y": 540,
-   "r": 90
-  },
-  {
-   "id": "pine",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 220,
-   "y": 450,
-   "r": 80
-  },
-  {
-   "id": "seat",
-   "verb": "LOOK",
-   "who": "mo",
-   "x": 640,
-   "y": 530,
-   "r": 100
-  },
-  {
-   "id": "roll",
-   "verb": "ROLL",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "photo",
-   "verb": "LOOK",
-   "who": "sq",
-   "x": 260,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "iexit",
-   "verb": "EXIT",
-   "who": "sq",
-   "x": 70,
-   "y": 560,
-   "r": 90
-  },
-  {
-   "id": "seat",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 640,
-   "y": 530,
-   "r": 100
-  }
- ],
- "ch4 stand m2h": [
-  {
-   "id": "sing",
-   "verb": "SING",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "dance",
-   "verb": "DANCE",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
    "who": "sq",
    "anywhere": true
   },
@@ -6934,36 +6490,6 @@
    "anywhere": true
   },
   {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
    "id": "vmop",
    "verb": "MOP",
    "who": "mo",
@@ -7028,36 +6554,6 @@
   {
    "id": "dance",
    "verb": "DANCE",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
    "who": "sq",
    "anywhere": true
   },
@@ -7130,36 +6626,6 @@
    "anywhere": true
   },
   {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
    "id": "vmop",
    "verb": "MOP",
    "who": "mo",
@@ -7224,36 +6690,6 @@
   {
    "id": "dance",
    "verb": "DANCE",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "poster",
-   "verb": "READ",
-   "who": "mo",
-   "x": 430,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "menu",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 800,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "sdoor",
-   "verb": "KNOCK",
-   "who": "mo",
-   "x": 610,
-   "y": 500,
-   "r": 90
-  },
-  {
-   "id": "hug",
-   "verb": "HUG!",
    "who": "sq",
    "anywhere": true
   },

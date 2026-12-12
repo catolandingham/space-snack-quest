@@ -1351,7 +1351,6 @@
         (n.room === "gas" && (l.push(nt(we.x, we.y, 30, 14, 10)), l.push(nt(ht.x, ht.y, 40, 14, 10))),
         n.room === "kitchen" && l.push(nt(xe.x, xe.y, 40, 14, 10)),
         n.room === "pad" && (l.push(nt(OV.x, OV.y, 30, 14, 10)), l.push(nt(Ne.x, Ne.y, 50, 14, 10))),
-        n.room === "stand" && l.push(nt(Ea.x, Ea.y, 40, 14, 10)),
         n.room === "port")
       )
         for (let i of xf) l.push(nt(i.x, i.y, 26, 14, 10));
