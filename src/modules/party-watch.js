@@ -193,6 +193,31 @@ export function coneSeesPoint(c, sq) {
 }
 
 /**
+ * The Chapter 1 sight-cone look, on a path the caller already built (drawCones uses this, and so does Chapter 2).
+ * Dashed and pale while Squatch is outside; solid yellow once he is seen. `edge` is how far he is from the cone
+ * (0 when he is in it): a calm cone darkens and thickens as he comes within CONE_NEAR, the same as before.
+ */
+export function paintSightCone(ctx, seen, edge) {
+  if (seen) {
+    ctx.fillStyle = "rgba(255,234,120,.55)";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(160,100,10,.95)";
+    ctx.setLineDash([]);
+    ctx.stroke();
+  } else {
+    const near = Math.max(0, Math.min(1, 1 - (edge || 0) / CONE_NEAR));
+    ctx.setLineDash([8 + 4 * near, 7]);
+    ctx.lineWidth = 2 + 2.5 * near;
+    ctx.strokeStyle = `rgba(${Math.round(90 - 40 * near)},${Math.round(96 - 40 * near)},${Math.round(110 - 30 * near)},${(0.6 + 0.35 * near).toFixed(2)})`;
+    ctx.fillStyle = `rgba(255,255,255,${(0.08 + 0.17 * near).toFixed(2)})`;
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+/**
  * Draws the cones whole (walls end them). Each is dashed while Squatch is outside it and yellow while he is in it.
  * `fooled` (he is in a whole disguise, nobody knows him): a cone that holds him stays a dashed outline, and only
  * the "?" over that guest shows; yellow comes back the moment fur shows (Brian 2026-11-24, "No yellow in disguise",
@@ -234,11 +259,7 @@ export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false, tuc
       ctx.strokeStyle = "rgba(190,160,60,.5)";
       ctx.stroke();
     } else if ((inside && !fooled) || c.hot) {
-      ctx.fillStyle = "rgba(255,234,120,.55)";
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "rgba(160,100,10,.95)";
-      ctx.stroke();
+      paintSightCone(ctx, true, edge);
     } else if (inside && c.stare) {
       // the stare's step 2 (party-stare.js; Brian 2026-11-28, "it's also not clear why the fur alarm goes off when he
       // is in the cones too long"): the dashed line turns solid and pulses fast (`pulse`, 0 to 1)
@@ -262,13 +283,7 @@ export function drawCones(ctx, cones, sq, hidden, all, note, fooled = false, tuc
       // a cone close to him stands out (darker, thicker dashes, a lighter inside), so a kid sees on a phone which
       // cone is about to touch him and where its edge is (Brian 2026-11-26, showing 6: "It looks like he's right in
       // the octopus' cone, what am I missing??"); far cones stay faint
-      const near = Math.max(0, Math.min(1, 1 - edge / CONE_NEAR));
-      ctx.setLineDash([8 + 4 * near, 7]);
-      ctx.lineWidth = 2 + 2.5 * near;
-      ctx.strokeStyle = `rgba(${Math.round(90 - 40 * near)},${Math.round(96 - 40 * near)},${Math.round(110 - 30 * near)},${(0.6 + 0.35 * near).toFixed(2)})`;
-      ctx.fillStyle = `rgba(255,255,255,${(0.08 + 0.17 * near).toFixed(2)})`;
-      ctx.fill();
-      ctx.stroke();
+      paintSightCone(ctx, false, edge);
     }
     ctx.restore();
   }

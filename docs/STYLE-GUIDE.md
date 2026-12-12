@@ -26,6 +26,7 @@ Updated Nov 9, 2026, synced through R63. The decisions behind each rule are in `
 - One thick dark outline on everything
 - Soft muted colors (cream, warm gray, pale blue)
 - **Yellow `(244, 196, 48)` is the only accent** — usable / interactive things
+- Yellow means only "go here", except a sight cone that has seen Squatch: that cone turns yellow, as in Chapter 1 (Brian, Dec 10 2026).
 - Objects mostly face-on; back wall + one floor line
 - Windows / screens: dark navy with simple shapes only
   - Stormtop view: 2–3 flat cloud bands, one plain ring arc, dot stars — never busy cartoony art
