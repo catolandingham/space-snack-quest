@@ -17,14 +17,14 @@ export const SHIP_LEGS = Object.freeze({
   3: Object.freeze({ file: "ship/leg3.html", panel: "tally3", chapter: "sceneM0", from: "Phobos", to: "Mars" }),
 });
 
-/** The shelf games, in the order the legs name them. Leg 1 uses the first six, Leg 2 the first nine, Leg 3 all twelve. */
+/** The shelf games, in the order the legs name them. Leg 1 uses the first five, Leg 2 the first eight, Leg 3 all eleven.
+ * Backgammon is off the shelf (Brian did not ask for it, 2026-12-11); ship/backgammon.html stays in the repo, unlinked. */
 export const SHIP_GAMES = Object.freeze({
   tictactoe: "ship/tictactoe.html",
   connect4: "ship/connect4.html",
   mancala: "ship/mancala.html",
   checkers: "ship/checkers.html",
   dots: "ship/dots.html",
-  backgammon: "ship/backgammon.html",
   hidesnacks: "ship/hidesnacks.html",
   codebreaker: "ship/codebreaker.html",
   crazyeights: "ship/crazyeights.html",
@@ -34,6 +34,8 @@ export const SHIP_GAMES = Object.freeze({
 });
 
 const TRIP_KEY = "ssq-ship-leg";
+/** PROPOSED: Brian decides whether finding the ostrich opens Battle Ostriches. Off: the find is only recorded. */
+export const OSTRICH_CARD_ON = false;
 const LIVE = "squatch.onrender.com";
 // PROPOSED. Brian has not approved these words. The address is the one he kept for Battle Ostriches
 // (ostriches.onrender.com, G Bot, 2026-11-05). The sister game is still parked (OPEN-ASKS E16).
@@ -147,6 +149,74 @@ function forgetLeg() {
   } catch (e) {}
 }
 
+/** The ostrich find is a secret. A chapter reset forgets it. A step restart (↺) keeps it. */
+function forgetOstrich() {
+  try {
+    localStorage.removeItem(saveKey("ship-ostrich"));
+  } catch (e) {}
+}
+
+/**
+ * ↺ and the chapter reset do not know the ride: it lives in `trip`, not in a ch1* field.
+ * End it here so the page does not stay over the restarted story, and so a reload does not
+ * open it again. Do not start the next chapter (that is the ride's own ending).
+ */
+function cancelTrip(kind) {
+  forgetLeg();
+  if (kind === "chapter") forgetOstrich();
+  if (!trip) {
+    const stray = document.getElementById("ssq-ship-leg");
+    if (stray) stray.remove();
+    const game = document.getElementById("ssq-ship-game");
+    if (game) game.remove();
+    menuScreen("ship-trip", false);
+    liftSound(false);
+    return;
+  }
+  const frame = trip.frame;
+  trip = null;
+  if (frame) {
+    closePieceAudio(frame.contentWindow);
+    frame.remove();
+  }
+  const game = document.getElementById("ssq-ship-game");
+  if (game) {
+    closePieceAudio(game.contentWindow);
+    game.remove();
+  }
+  menuScreen("ship-trip", false);
+  liftSound(false);
+}
+
+let resetsWrapped = false;
+function watchReset() {
+  wrapResets();
+  const ss = window.__ss;
+  const hold = ss && ss.ch2 && ss.ch2.resetHold;
+  if (hold && hold.fired && !hold._ship) {
+    hold._ship = 1;
+    cancelTrip("step");
+  }
+  const n = story();
+  if (trip && n && trip.scene && n.scene && n.scene !== trip.scene) cancelTrip("chapter");
+}
+function wrapResets() {
+  const ss = window.__ss;
+  if (resetsWrapped || !ss) return;
+  resetsWrapped = true;
+  const wrap = (name, kind) => {
+    const orig = ss[name];
+    if (typeof orig !== "function") return;
+    ss[name] = function shipResetWrap() {
+      cancelTrip(kind);
+      return orig.apply(this, arguments);
+    };
+  };
+  wrap("sectionReset", "step");
+  wrap("reSec", "step");
+  wrap("startOpening", "chapter");
+}
+
 function jumpToChapter(leg) {
   const name = SHIP_LEGS[leg] && SHIP_LEGS[leg].chapter;
   const fn = name && window.__ss && window.__ss[name];
@@ -242,7 +312,7 @@ function beginShipLeg(leg, onEnd) {
   frame.src = spec.file + "?host=1";
   frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#10152b";
   let started = false;
-  trip = { leg, frame, onEnd };
+  trip = { leg, frame, onEnd, scene: (story() && story().scene) || "" };
   const giveUp = () => {
     if (started || !trip || trip.frame !== frame) return;
     endTrip();
@@ -278,7 +348,8 @@ function beginShipLeg(leg, onEnd) {
 
 /**
  * The ostrich secret. The leg calls this once, after the ostrich runs.
- * PROPOSED: a card that waits for a tap, and can open Battle Ostriches. The find is remembered on this device.
+ * The find is remembered on this device. The card that can open Battle Ostriches shows only when
+ * OSTRICH_CARD_ON is true (PROPOSED, off until Brian decides); with it off, nothing shows and the ride goes on.
  * No stars: the scoreboard's secrets are Chapter 1's, and Brian has not said this one pays.
  */
 export function onShipOstrichSecret(leg) {
@@ -291,7 +362,7 @@ export function onShipOstrichSecret(leg) {
       localStorage.setItem(key, got.join(","));
     }
   } catch (e) {}
-  showSecretCard();
+  if (OSTRICH_CARD_ON) showSecretCard();
 }
 
 function showSecretCard() {
@@ -406,6 +477,7 @@ function shipWatch() {
     bootOnce();
     armTally();
     plainFromChapter2();
+    watchReset();
     syncShipSound();
   } catch (e) {
     console.error(e);
