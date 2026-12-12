@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 49–59 | # Space Snack Quest |
-| 60–71 | ## Hit Balloon (side game, not in Chapter 1) |
-| 72–81 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 82–348 | ## Chapter 1 redesign (on main) |
-| 349–363 | ## Music credits |
-| 364–394 | ## Source and build |
-| 395–406 | ## Debug link |
-| 407–416 | ## Automatic checks |
-| 417–420 | ## Screen fit |
-| 421–446 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 447–458 | ## Scene 1 morning |
-| 459–462 | ## SKIP on the sing-along |
-| 463–466 | ## The morning's new order and lines that move on by themselves |
-| 467–470 | ## Chapter 1 kid robot |
-| 471–487 | ## Phase 1: kitchen and diner clarity |
-| 488–500 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 501–514 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 515–524 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 525–542 | ## Progression tests |
-| 543–569 | ## Left as they were |
+| 50–60 | # Space Snack Quest |
+| 61–72 | ## Hit Balloon (side game, not in Chapter 1) |
+| 73–82 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 83–349 | ## Chapter 1 redesign (on main) |
+| 350–364 | ## Music credits |
+| 365–395 | ## Source and build |
+| 396–407 | ## Debug link |
+| 408–417 | ## Automatic checks |
+| 418–421 | ## Screen fit |
+| 422–447 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 448–459 | ## Scene 1 morning |
+| 460–463 | ## SKIP on the sing-along |
+| 464–467 | ## The morning's new order and lines that move on by themselves |
+| 468–471 | ## Chapter 1 kid robot |
+| 472–488 | ## Phase 1: kitchen and diner clarity |
+| 489–501 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 502–515 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 516–525 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 526–543 | ## Progression tests |
+| 544–570 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (`fix/snack-second-catch`, draft, do not merge until Brian says yes): the bartender's second catch always raises the alarm. Brian, 2026-12-11, Snack Quest Chat: "I noticed when we got caught the second time stealing food from the bartender, they said nice gloves twice. I thought that was only supposed to be one time, and then we got caught." Then: "if his whole costume's on and she sees him a second time, she should say, wait a second, fur. Second catch always raises the alarm." Her first catch at the snack bar is "...Nice gloves."; her second is "Wait a second... fur!" and she runs to the alarm, whole costume or not. The 2026-11-30 exception (a whole costume treated every catch as the first again) is gone from `src/modules/party-snacks.js` tickSnacks. The count of catches is kept in `p.snacks` when the close-up closes, so leaving and reopening the bar keeps it, and so does a restart inside the party; a new party starts it at zero. No new words, no new art: both lines already exist. The alarm, hiding and the LOCKUP card need no lost piece (checked in `tests/party-alarm-endings.mjs`). Tests: `tests/party-snacks.mjs`, `tests/party-free.mjs`, `tests/party-alarm-endings.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): riddles, then the temple; rope rescue after Mops floats. Zip does not call security. End note: `docs/later/CH3-END-NOTE.md`. Publish this branch and open `index.html?ch=3`. No separate preview was published from here. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): Zip opens the hold and finds them. On a preview, `?ch=3` opens it. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): the ride after Chapter 2 is Zip's pretzel-ship hold. Warm cabin, orange ship, no goat line. On a preview, `?ship=2` opens it. Test: `tests/leg2-hold.mjs`. Story decisions: `docs/later/story/CH3-CH4-STORY-PASS.md`. Docs match main: yes. Not yet played by a person.
@@ -172,7 +173,7 @@ Office v3 and hall v3 are on for everyone (Brian, 2026-11-29: "Yes to office and
 
 The morning sing-along (2026-11-29, Brian's spec, built on `art/morning-sing`, merged in round 9): `home-music.js` keeps a song clock (`window.SSQ.homeMusic.songTime()`, seconds into Floating in Space; the recording's own time when it is heard, game time when sound is off or blocked). The sung lines' times are one table beside the bleats in `music-picks.js` (`floatingOnce.sung` 22.4, 24.55, 37.05, 39.0, `chorusEnd` 40.8, measured from the recording). After Mops's "Floating in space! It's our favorite song!" Squatch walks beside him and both bop; the sing-along chip and SING ALONG come 2 s before the first lyric; the sung bubble lands on the next lyric (a late tap waits for 37.05); after Mops's answer a 4 s close-up with no words (`cutaway.js` singalong, built from the beard close-up's Mops and the close-up Squatch, swaying, with the morning speaker's notes); back in the room they twirl on their spots (`src/modules/morning-dance.js`) till the chorus ends, Squatch sings again on the last lyric if he took the first, then the goodbye as before. TALK · Mops still skips to the goodbye. Placeholder: no paw-and-hoof hold (no lifted Mops hoof or reaching Squatch arm in the game's drawing code), so they twirl apart. Test: `tests/morning-sing.mjs`. Not yet played by a person.
 
-The goodbye sayings (2026-11-30 approved, built 2026-12-04 on `feat/goodbye-sayings`): each time Mops leaves for work he says the first half of a saying at the door and Squatch answers with the second, a different pair each time, so hiding is something they share, not a rule. Day 1 (after "Stay in here.", before he butts the bucket out): "Stay hidden..." / "...stay well." Day 2 (the home morning, at the door with the bucket out ahead of him; Squatch is still asleep and answers in his sleep): first the catch/Squatch joke, "Be smart, Squatch, don't let him catch." then "Wait, hey, that doesn't rhyme." (both Mops's; NEEDS BRIAN'S YES on the wording and who says it), then "Be a good sir..." / "...hide your fur!". Pickup day (after "In you go." and the climb in, before "Not a sound."): "Out of sight..." / "...till you're home tonight." The pairs are one table, `src/modules/goodbyes.js` (`goodbyeBubbles(day)`); the three places read it. One bubble at a time, each waits for NEXT. Tests: `tests/goodbyes.mjs` (the table, no other module types the words) and each day's own suite (`morning-order.mjs`, `home-morning.mjs`, `pickup.mjs`) checks its pair in order. The secret handshake (not built) may later sit right after the goodbye.
+The goodbye sayings (2026-11-30 approved, built 2026-12-04 on `feat/goodbye-sayings`): each time Mops leaves for work he says the first half of a saying at the door and Squatch answers with the second, a different pair each time, so hiding is something they share, not a rule. Day 1 (after "Stay in here.", before he butts the bucket out): "Stay hidden..." / "...stay well." Day 2 (the home morning, at the door with the bucket out ahead of him; Squatch is still asleep and answers in his sleep): first the catch/Squatch joke, "Be smart, Squatch, don't let him catch." then "Wait, hey, that doesn't rhyme." (both Mops's; NEEDS BRIAN'S YES on the wording and who says it), then "Be a good sir..." / "...hide your fur!". Pickup day (after "In you go." and the climb in, before "Not a sound."): "Out of sight..." / "...till you're home tonight." The pairs are one table, `src/modules/goodbyes.js` (`goodbyeBubbles(day)`); the three places read it. One bubble at a time, each waits for NEXT. Tests: `tests/goodbyes.mjs` (the table, no other module types the words) and each day's own suite (`morning-order.mjs`, `home-morning.mjs`, `pickup.mjs`) checks its pair in order. The secret handshake (2026-12-11, PR #241, draft): during Day 1's and pickup day's goodbye lines, a double tap on Mops opens Grok's handshake game (`side-games/handshake.html?embed=1&move=N`) full screen on that morning's move (random from the ones this device has not found; miss it and it is gone); when the page is done the goodbye goes on, and the move is found if its heart was given. Day 2 has none. Brian, 2026-12-11, Snack Quest Chat: "i thought we agreed to have it be triggered by double clicking ganitor during goodby"; "that it randomly chooses what in each morning"; "if you miss one, you miss it"; "if someone gets all of them then it becomes a mini game that can be played anytime (would require multiple play through on same device)"; after the first version (PR #240, the moves only played back): "Handshake doesn't work!!! You didn't actually make it what grok built". Code: `src/modules/handshake-goodbye.js`; test: `tests/handshake-goodbye.mjs`.
 
 Round 9 combined, second fixer (2026-11-28, same draft PR, not merged): the outside play check's items (a) to (m), each with a test: ↺ on Day 2 keeps Day 2; one bubble rule for every speaker (`bridge.js` bubbleHead); cones by nearness in the lunch and the evening; pickup's costume robots show "?"; one big-button rule (`bridge.js` orderSpots: ROLL · ball only near a cone, the goal before an extra); pickup's chips follow the step; walk spots are their triggers' areas; GRAB · flyer from every side; the evening's floor box in the depth list. New tests: ball-button, bubble-rule-all, cones-nearness, counter-solid, evening-floor-box, flyer-sides, walk-areas. Docs match main: yes. Not yet played by a person.
 

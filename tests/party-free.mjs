@@ -589,8 +589,7 @@ const warningDiscs = (page, ms) =>
   g.check("his paw out while she faces him: \"...Nice gloves.\"", !!s && s.text === "...Nice gloves.", s && s.text);
   await next(page);
   await until(page, (q) => q.cur !== "bub", 3000);
-  // (a piece is gone, so fur shows: in his whole costume her second catch is no alarm, tests/party-snacks.mjs)
-  await set(page, (p) => (p.lostPieces = ["head"]));
+  // (whole costume or not, the second catch is the alarm: Brian 2026-12-11; tests/party-snacks.mjs checks it whole)
   s = await holdUntilCaught();
   g.check("the second time: \"Wait a second... fur!\"", !!s && s.text === "Wait a second... fur!", s && s.text);
   await sleep(200);
