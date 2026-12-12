@@ -28,7 +28,7 @@
  *   50   Squatch walks to the office door ("CLOSED. Back at 9."); TYPE · code: the keypad and the folded slip (tap it
  *        bigger); a wrong code buzzes, "Shh! Try again."; the office code (office-code.js) opens it.
  *   51   the office (escape-office-art.js): LOOK · screens, LOOK · poster, SPIN · chair, LOOK · mug, LOOK · cabinet,
- *        LOOK · frame (+50), each optional; the first try at the computer, a robot at the door, "Robot! Duck!", HIDE ·
+ *        LOOK · frame (a secret, 2 stars), each optional; the first try at the computer, a robot at the door, "Robot! Duck!", HIDE ·
  *        desk, it comes in, dusts and goes; USE · computer: "You do it. I'll watch the door.", the Universal Postal Service
  *        page (SCHEDULE A PICKUP, How big?, What's inside?; ONE SASQUATCH: "Not that one!"), "Pickup booked." /
  *        "Tomorrow's ship.", TAKE · label, the plan's tick, "We're really going." (round 7, q 124)
@@ -187,7 +187,7 @@ export function createEscape(bridge) {
     record = { steps: [], sounds: [] },
     lastMops = null,
     moMoving = false,
-    framePaid = false, // the frame's +50 is paid once an escape (a ↺ does not take stars back, so it must not pay again)
+    framePaid = false, // the poster secret's 2 stars are paid once an escape (a ↺ does not take stars back, so it must not pay again)
     driving = ""; // "mops" while the stick drives Mops (the escape switched him in; a chapter reset switches back)
   const guests = createGuestArt();
   // the night robot, for the room model's check of everyone (room-model.js addRobots)
@@ -1110,7 +1110,7 @@ export function createEscape(bridge) {
     go("framed");
     e.queue([
       ...cutawaySteps("esframe"),
-      // a gulp and one sweat drop; he looks at Mops's back in the doorway (a secret: +50)
+      // a gulp and one sweat drop; he looks at Mops's back in the doorway (a secret: 2 stars)
       e.run(() => ((L().gulpAt = e.time()), e.face("sq", -1), framePaid || ((framePaid = true), bridge.markEggFound && bridge.markEggFound("poster")), sfx("pickup"))),
       e.until(() => e.time() - L().gulpAt >= ES_PACE.gulp),
       e.run(() => (go("computer"), control("chip-computer"))),
