@@ -173,7 +173,8 @@ function tallyProblems(b) {
     leg = s.leg; tally = tally || s.panel === "tally3";
     if (s.panel === "tally3" && !tallyChecked) {
       tallyChecked = true;
-      await sleep(400);
+      for (let t = 0; t < 8000 && !(await tallyBoxes(page)); t += 50) await sleep(50); // wait for the board itself, not a fixed delay
+      await sleep(150);
       const phoneBoard = await tallyBoxes(page);
       g.check("the tally at 390x844: every row, title and NEXT sits inside the screen and the board, none overlap, nothing scrolls", tallyProblems(phoneBoard).length === 0 && !phoneBoard.scrolls, tallyProblems(phoneBoard));
       g.check("the tally shows the reason, Times caught, the chapter score and Total as rows (not cut off)", phoneBoard && ["without being caught", "Times caught", "Chapter score", "Total"].every((w) => phoneBoard.items.some((i) => i.t.includes(w)) || phoneBoard.spans.some((i) => i.t.includes(w))), phoneBoard && phoneBoard.items.map((i) => i.t));
@@ -184,7 +185,13 @@ function tallyProblems(b) {
       await page.setViewport({ ...PHONE, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
       await sleep(300);
     }
-    if (!s.piece && !leg) { await page.evaluate(() => { for (let k = 0; k < 4; k++) window.__ss.tick(0.05); }); await page.keyboard.press("Enter"); }
+    if (!s.piece && !leg) {
+      // The ticks can open the tally themselves. A tap within 0.3 s of a panel opening is kept and applied at 0.3 s
+      // (00-core.js nf, 60-frame-draw.js tapLate), so an Enter sent right after the tally opens would close it before the
+      // check below reads it (the 2026-12-12 flake under load). Send no Enter while the unchecked tally is up.
+      const opened = await page.evaluate(() => { for (let k = 0; k < 4; k++) window.__ss.tick(0.05); const n = window.__ss.op; return !!(n.cur && n.cur.k === "panel" && n.cur.id === "tally3"); });
+      if (!(opened && !tallyChecked)) await page.keyboard.press("Enter");
+    }
     await sleep(60);
   }
   const end = await page.evaluate(() => { const n = window.__ss.op; return { stars: n.stars, ghost3: n.found.has("ghost3"), sneak: n.found.has("sneak-p4"), caught: window.__ss.ch3.caught }; });
