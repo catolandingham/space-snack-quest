@@ -267,6 +267,38 @@ try {
     await ctx.close();
   }
 
+  // 2026-12-11: Mops is in the bathroom for Isfred's three lines. After the last one he walks back out to his seat beside
+  // Squatch, with no words and no tap, and the landing starts when he gets there.
+  {
+    const name = "Leg 1: when the landing starts, Mops is back at his seat beside Squatch (not in the bathroom)";
+    const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
+    try {
+      const origin = page.url().split("/").slice(0, 3).join("/");
+      await page.goto(origin + "/ship/leg1.html?host=1", { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => {
+        window.SHIP_DEBUG = true;
+        window.__shipLeg = startLeg(document.querySelector("canvas"), { leg: 1, onEnd() {}, onSecret() {} });
+      });
+      const last = await page.evaluate(() => { let n = 0; for (let i = 0; i < 40; i++) { window.__shipLeg.jumpCut(i); const d = window.__shipLeg.debug(); if (d.cut.i !== i) break; n = i; } return n; });
+      await page.evaluate((i) => window.__shipLeg.jumpCut(i), last);
+      await sleep(600);
+      const W = await page.evaluate(() => window.__shipLeg.debug().W);
+      await page.mouse.click(W - 20, 20); // the last line's tap (not the SKIP button)
+      let sawBack = false, atLanding = null;
+      for (let i = 0; i < 200 && !atLanding; i++) {
+        await sleep(50);
+        const d = await page.evaluate(() => { const x = window.__shipLeg.debug(); return { phase: x.phase, mo: x.mo, sq: x.sq, returning: x.returning }; });
+        if (d.returning && !d.mo.hidden && d.mo.moving) sawBack = true;
+        if (d.phase === "landing") atLanding = d;
+      }
+      const m = atLanding && atLanding.mo, q = atLanding && atLanding.sq;
+      g.check(name, !!atLanding && sawBack && !m.hidden && !m.moving && m.ny === 0 && Math.abs(m.nx - q.nx) > 0.04 && Math.abs(m.nx - q.nx) < 0.5, { sawBack, mo: m, sq: q && { nx: q.nx, ny: q.ny } });
+    } catch (e) {
+      g.check(name, false, String(e && e.message ? e.message : e));
+    }
+    await ctx.close();
+  }
+
   // Chapter 2 draws him plain: the rip in Chapter 1's hold turns the disguise off, and so does arriving in Chapter 2 (an old save
   // that reaches the ride still dressed, or a skipped ride).
   async function dressedDraw(page) {

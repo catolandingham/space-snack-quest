@@ -173,7 +173,8 @@ export const PK_HOLD = Object.freeze({
   crewFoot: Object.freeze({ x: 190, y: 566 }),
   crewStop: Object.freeze({ x: 250, y: 578 }), // where Mops stops him
   mopsBlock: Object.freeze({ x: 360, y: 578 }), // Mops steps between him and the crate
-  crewLid: Object.freeze({ x: 380, y: 578 }), // at the crate, lifting the lid
+  crewLid: Object.freeze({ x: 330, y: 578 }), // at the crate, lifting the lid
+  crewRip: Object.freeze({ x: 520, y: 578 }), // beside Squatch (590) for the rip and the lines after it, facing him (2026-12-11)
 });
 
 // The office on photo day (59) and that evening (60): the frame on the desk, the camera on its tripod, a stool, Isfred,
