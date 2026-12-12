@@ -55,7 +55,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "button-go", half: 1, who: "button", text: "GO · party", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   // P6, the party in disguise
   { id: "button-dance", half: 2, who: "button", text: "DANCE", status: "approved", source: "Brian 2026-11-24: Yes to all; 2026-12-05: just DANCE, no \"circle\". Removed 2026-12-06: the game starts when Squatch talks to someone (feat/party-talk-start)", removed: true },
-  { id: "guest-cheese", half: 2, who: "guest", text: "Say cheese!", status: "approved", source: "Brian 2026-11-24: Yes to all. Removed 2026-12-06: the game starts when Squatch talks to someone (feat/party-talk-start)", removed: true },
+  { id: "guest-cheese", half: 2, who: "guest", text: "Say cheese!", status: "approved", source: "Brian 2026-11-24: Yes to all; removed 2026-12-06 with the photo's old trigger (feat/party-talk-start); back 2026-12-11: the group photo is a party game again, started by TALK · camera tourist (Brian, Snack Quest Chat: \"Yes, photo back - trigger idea is perfect\")" },
   { id: "bartender-gloves", half: 2, who: "bartender", text: "...Nice gloves.", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "bartender-fur", half: 2, who: "bartender", text: "Wait a second... fur!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
   { id: "octopus-hic", half: 2, who: "octopus", text: "*hic* Fellow tourist!", status: "approved", source: "Brian 2026-11-24: Yes to all" },
@@ -73,7 +73,7 @@ export const PARTY_LINES = Object.freeze([
   // Party round four (Brian's answers of 2026-11-24, asks/video-notes-2026-11-24/ANSWERS.md)
   { id: "sq-arms", half: 2, who: "sq", text: "Those arms will pull off my disguise!", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   { id: "button-grab-snacks", half: 2, who: "button", text: "GRAB · snacks", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat; removed 2026-12-06: TALK · bartender starts the snack game (feat/party-talk-start)", removed: true },
-  { id: "button-join", half: 2, who: "button", text: "JOIN · photo", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat. Removed 2026-12-06: the game starts when Squatch talks to someone (feat/party-talk-start)", removed: true },
+  { id: "button-join", half: 2, who: "button", text: "JOIN · photo", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat; removed 2026-12-06 with the photo's old trigger (feat/party-talk-start); back 2026-12-11: the group photo is a party game again, started by TALK · camera tourist (Brian, Snack Quest Chat: \"Yes, photo back - trigger idea is perfect\")" },
   { id: "card-more", half: 2, who: "card", text: "There's more to find at the party!", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   { id: "card-all", half: 2, who: "card", text: "You found everything at the party!", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat" },
   { id: "button-back", half: 2, who: "button", text: "Back to the party", status: "approved", source: "Brian 2026-11-24, Snack Quest Chat; the dance's second button only since 2026-12-06 (the caught card says \"Party on\", line 136)" },
@@ -109,7 +109,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "button-dance-again", half: 2, who: "button", text: "Dance again", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; replaced 2026-11-26 by the speed words (lines 84 to 87)", removed: true },
   { id: "sq-robots-job", half: 1, who: "sq", text: "Robots for janitor work? That's Mops's job!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; 'janitor work' Brian 2026-12-06 (was \"Robots for the heavy work?\")" },
   { id: "sq-show-mops", half: 1, who: "sq", text: "I have to show Mops.", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; removed 2026-12-06 (Brian: the new last thought in P3 says it)", removed: true },
-  { id: "band-group-photo", half: 2, who: "band", text: "Group photo!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat. Removed 2026-12-06: the game starts when Squatch talks to someone (feat/party-talk-start)", removed: true },
+  { id: "band-group-photo", half: 2, who: "band", text: "Group photo!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; removed 2026-12-06 with the photo's old trigger (feat/party-talk-start); back 2026-12-11: the group photo is a party game again, started by TALK · camera tourist (Brian, Snack Quest Chat: \"Yes, photo back - trigger idea is perfect\")" },
   { id: "sq-robots-coming", half: 2, who: "sq", text: "But look. Robots are coming to do your job.", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat", quiet: true },
   { id: "mops-need-me", half: 2, who: "mops", text: "Nobody is replacing me. They need me here.", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat", quiet: true },
   // The showing-5 notes (Brian 2026-11-25, his notes on the video notes page, each decided in Snack Quest Chat).
@@ -119,7 +119,7 @@ export const PARTY_LINES = Object.freeze([
   { id: "sq-party-fun", half: 1, who: "sq", text: "That party looked so fun.", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; cut to its first sentence by Brian 2026-11-26 (#29)" },
   { id: "sq-sneak-back", half: 1, who: "sq", text: "I'll sneak back in a costume and dance!", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat" },
   { id: "chip-octopus", half: 2, who: "chip", text: "Squatch: get away from the octopus!", status: "approved", source: "Removed 2026-11-28: replaced by line 123 (it had Brian's yes of 2026-11-25)", removed: true },
-  { id: "chip-join-photo", half: 2, who: "chip", text: "Squatch: join the group photo", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat. Removed 2026-12-06: the game starts when Squatch talks to someone (feat/party-talk-start)", removed: true },
+  { id: "chip-join-photo", half: 2, who: "chip", text: "Squatch: join the group photo", status: "approved", source: "Brian 2026-11-25, Snack Quest Chat; removed 2026-12-06 with the photo's old trigger (feat/party-talk-start); back 2026-12-11: the group photo is a party game again, started by TALK · camera tourist (Brian, Snack Quest Chat: \"Yes, photo back - trigger idea is perfect\")" },
   { id: "speed-0", half: 2, who: "button", text: "Dance!", status: "approved", source: "Brian 2026-11-26 (#45): the speed words Dance! / Faster! / Super fast! / Top speed! and a gold Super dancer! badge" },
   { id: "speed-1", half: 2, who: "button", text: "Faster!", status: "approved", source: "Brian 2026-11-26 (#45): the speed words Dance! / Faster! / Super fast! / Top speed! and a gold Super dancer! badge" },
   { id: "speed-2", half: 2, who: "button", text: "Super fast!", status: "approved", source: "Brian 2026-11-26 (#45): the speed words Dance! / Faster! / Super fast! / Top speed! and a gold Super dancer! badge" },
@@ -190,6 +190,8 @@ export const PARTY_LINES = Object.freeze([
   { id: "button-party-on", half: 2, who: "button", text: "Party on", status: "approved", source: "Brian 2026-12-06, Snack Quest Chat: 'Party on or Done partying' (was \"Back to the party\", line 49, which the dance keeps)" },
   // P9, the knowing line at the fur (Brian 2026-12-04 "A": if the guard came to the room that night, Mops's line at the fur is a knowing one)
   { id: "mops-fur-knowing", half: 2, who: "mops", text: "Busy night, huh?", status: "approved", source: "Brian 2026-12-08, Snack Quest Chat: picked \"Busy night, huh?\" for the knowing line at the fur (his 2026-12-04 \"A\")" },
+  // The group photo is back as a party game (Brian 2026-12-11, Snack Quest Chat).
+  { id: "button-talk-camera", half: 2, who: "button", text: "TALK · camera tourist", status: "approved", source: "Brian 2026-12-11, Snack Quest Chat: \"Yes, photo back - trigger idea is perfect\" (the idea: \"TALK · camera tourist. Squatch walks up to the tourist with the tripod and presses TALK, and the photo plays: the band steps down, everyone lines up, and he joins the gap before the click.\")" },
 ]);
 
 /** Whether this bubble is one of Mops's gentle lines, which never get his "meh" (morning-sound.js, through the bridge). */

@@ -525,26 +525,68 @@ const ROBOT_DANCE = {
   seconds: 28.2,        // the song's length: the dance lasts this long if the song cannot play (sound blocked)
   level: 0.8,           // as loud as the game's music (src/modules/sound-mix.js MIX.music) times its match (1)
   tapGap: 0.6,          // the most seconds between the two taps
-  // The beat the robot moves on: about 140 a minute, first beat 0.21 s in (the loudness rises' repeat time over the
-  // whole file, 2026-12-07; not checked by ear). It takes a new pose every 2 beats and ticks on every beat.
-  bpm: 140, beatAt: 0.21,
+  // The beat the robot moves on: measured 2026-12-11 from the mp3 itself (onset-strength comb over 136-144 bpm, 22 kHz
+  // mono): 140.0 bpm, first beat 0.20 s in (2026-12-07's 0.21 was within 10 ms). A new step (DANCE_PLAN) on every beat.
+  bpm: 140, beatAt: 0.20,
   snap: 0.07,           // seconds to snap from one pose to the next (robot-jerky, not smooth)
   // The stomach: the picture's body box (docs/approved-art/guests/robot.png, x 50-220 of 270, y 175-390 of 645), as
   // fractions of the drawn picture: half-width from its centre, and heights above its feet.
   stomach: { half: 0.31, top: 0.73, bottom: 0.39 },
 };
-// The dance's poses, one every 2 beats, round and round: dx (px sideways from its spot), lift (px off the floor, never
-// into it), rot (radians, about its feet), face (1 or -1: the picture mirrored, same size).
-const DANCE_MOVES = [
-  { dx: 0, lift: 0, rot: 0, face: 1 },
-  { dx: -22, lift: 0, rot: -0.1, face: -1 },
-  { dx: -22, lift: 10, rot: 0, face: -1 },
-  { dx: 0, lift: 0, rot: 0.14, face: 1 },
-  { dx: 22, lift: 0, rot: 0.1, face: 1 },
-  { dx: 22, lift: 10, rot: 0, face: 1 },
-  { dx: 0, lift: 0, rot: -0.14, face: -1 },
-  { dx: 0, lift: 14, rot: 0, face: 1 },
-];
+// The dance (Brian 2026-12-11: "could we actually animate the robot when he gets double tapped during the balloon
+// fight to really dance?"). The robot is the approved picture, cut into parts with canvas clipping (no new art): head,
+// body, two arms, two legs. Seams are in the picture's own pixels (271 x 622); each part turns about its joint, and
+// each part's cut overlaps its neighbour by a few pixels (the neighbour is drawn over it) so nothing opens at a seam.
+const ROBOT_PARTS = {
+  w: 271, h: 622,
+  head: { clip: [0, 0, 271, 174], pivot: [135, 175] },            // the antenna and head; the picture leaves a gap at the neck
+  body: { clip: [50, 174, 171, 221], hip: [135.5, 395] },         // chest, belly and the bar the legs hang from (y 174-395)
+  armL: { clip: [0, 198, 52, 182], pivot: [42, 212] },            // the picture's left arm (x 14-50), drawn behind the body
+  armR: { clip: [219, 198, 52, 182], pivot: [229, 212] },
+  legL: { clip: [76, 386, 55, 236], pivot: [104, 396] },          // from y 386: a strip of the body's bar, so a leg never leaves a gap under it
+  legR: { clip: [140, 386, 55, 236], pivot: [167, 396] },
+  screen: [89, 221, 93, 96],                                      // the chest's green panel (glow is drawn over it)
+};
+// The choreography: one table, a step per beat, each section repeating its steps over its beats. A step names only what
+// it changes; everything else is 0 (face 1). dx px sideways, lift px up, rot/lean radians (whole robot / body), hr head
+// tilt, hd head nod down in px, ht head turn (squeeze 0..1), hx head slide px, aL/aR arm raise (0 down, 1.57 straight
+// out, 2.6 nearly overhead), lL/lR leg swing, face 1 or -1 (a turn-round: the picture squeezes through its edge),
+// acc how hard the body drops on the beat, glow the chest's soft white (held).
+const UP = 2.6, OUT = 1.45;
+const DANCE_PLAN = [
+  { name: 'warm-up bob and shuffle', from: 0, to: 8, steps: [
+    { dx: -10, hr: 0.07, hd: 3, lean: -0.05, aL: 0.25, acc: 1 }, { dx: -10, hr: -0.07, lean: 0.03, aR: 0.25, acc: 0.6 },
+    { dx: 10, hr: -0.07, hd: 3, lean: 0.05, aR: 0.25, acc: 1 }, { dx: 10, hr: 0.07, lean: -0.03, aL: 0.25, acc: 0.6 } ] },
+  { name: 'arm wave, one then the other', from: 8, to: 16, steps: [
+    { aR: UP, hr: -0.08, hd: 2, acc: 1, glow: 0.35 }, { aL: UP, hr: 0.08, acc: 1, glow: 0.35 } ] },
+  { name: 'head turns and nods', from: 16, to: 24, steps: [
+    { aL: OUT * 0.6, aR: OUT * 0.6, ht: 0.22, hx: 4, hr: 0.1, acc: 1 }, { aL: OUT, aR: OUT, ht: 0.22, hx: -4, hr: -0.1, acc: 0.7 },
+    { aL: OUT * 0.6, aR: OUT * 0.6, hd: 6, acc: 1.2 }, { aL: OUT, aR: OUT, hd: 0, hr: 0, acc: 0.7 } ] },
+  { name: 'side-step shuffle with foot lifts', from: 24, to: 31, steps: [
+    { dx: -26, lR: -0.32, aL: 0.5, aR: OUT, lean: -0.06, acc: 1 }, { dx: -26, aL: OUT, aR: 0.5, hr: 0.08, acc: 0.6 },
+    { dx: 26, lL: 0.32, aL: OUT, aR: 0.5, lean: 0.06, acc: 1 }, { dx: 26, aL: 0.5, aR: OUT, hr: -0.08, acc: 0.6 } ] },
+  { name: 'turn-round', from: 31, to: 32, steps: [ { face: -1, hd: 3, acc: 1.5, glow: 0.4 } ] },
+  { name: 'robot freeze and snap', from: 32, to: 40, steps: [
+    { face: -1, aR: OUT, hr: 0.12, ht: 0.1, glow: 0.5 }, { face: -1, aR: OUT, aL: OUT, hr: 0.12, ht: 0.1, glow: 0.5 },
+    { face: -1, aR: OUT, aL: OUT, hr: 0.12, ht: 0.1, glow: 0.5 }, { face: -1, aL: UP, hr: -0.1, glow: 0.5 },
+    { face: -1, aL: UP, hr: -0.1, glow: 0.5 }, { face: -1, aL: UP, aR: UP, hd: 5, glow: 0.5 },
+    { face: -1, aL: UP, aR: UP, hd: 5, glow: 0.5 }, { face: 1, aL: OUT * 0.7, aR: OUT * 0.7, hd: 0, acc: 1.5, glow: 0.5 } ] },
+  { name: 'dip and pop', from: 40, to: 47, steps: [
+    { lift: 12, aL: UP, aR: UP, acc: 1.6 }, { aL: 0.35, aR: 0.35, hd: 6, acc: 2.4 },
+    { lift: 12, aL: UP, aR: UP, acc: 1.6 }, { aL: 0.35, aR: 0.35, hd: 6, acc: 2.4 } ] },
+  { name: 'turn-round', from: 47, to: 48, steps: [ { face: -1, lift: 10, aL: UP, aR: UP, acc: 1.5, glow: 0.4 } ] },
+  { name: 'sprinkler', from: 48, to: 55, steps: [
+    { face: -1, aR: OUT * 0.8, dx: -14, hr: -0.1, acc: 1 }, { face: -1, aR: OUT * 1.25, dx: -14, hr: -0.1, acc: 0.7 },
+    { face: -1, aL: OUT * 0.8, dx: 14, hr: 0.1, acc: 1 }, { face: -1, aL: OUT * 1.25, dx: 14, hr: 0.1, acc: 0.7 } ] },
+  { name: 'turn-round back', from: 55, to: 56, steps: [ { face: 1, aL: OUT, aR: OUT, acc: 1.5 } ] },
+  { name: 'big finish: hops and turns', from: 56, to: 62, steps: [
+    { lift: 18, aL: UP, aR: UP, acc: 2, glow: 0.45 }, { face: -1, aL: OUT, aR: OUT, hd: 6, acc: 2.4 },
+    { lift: 18, aL: UP, aR: UP, lL: 0.2, lR: -0.2, acc: 2, glow: 0.45 }, { face: 1, aL: OUT, aR: OUT, hd: 6, acc: 2.4 },
+    { lift: 20, aL: UP, aR: UP, face: -1, acc: 2, glow: 0.5 }, { face: 1, aL: UP, aR: UP, hd: 6, acc: 2.6, glow: 0.5 } ] },
+  { name: 'last pose, held', from: 62, to: 64, steps: [ { aL: UP, aR: UP, glow: 0.6, acc: 1 }, { aL: UP, aR: UP, glow: 0.6, acc: 0 } ] },
+];                                                                // from beat 64 (27.6 s) he stands in his own picture to the end
+const DANCE_REST = { dx: 0, lift: 0, rot: 0, lean: 0, hr: 0, hd: 0, ht: 0, hx: 0, aL: 0, aR: 0, lL: 0, lR: 0, face: 1, acc: 0, glow: 0 };
+const DANCE_TURN = 0.3;                                          // seconds a turn-round takes
 
 // The approved robot party-guest picture, from docs/approved-art/guests/robot.png
 // on main 329196b9ecb7dcf2a3da9fbb467eade8c6b4fdf7, embedded so this file stays self-contained.
@@ -1429,17 +1471,30 @@ function startHitBalloon(canvas, options) {
     // The song's end ends it (its own clock, so a slow start never cuts it short); with no sound, the song's length.
     if ((danceSong && danceSong.ended) || danceClock() >= d.len || d.t >= d.len + 10) endDance();
   }
-  // The robot's pose now: snapped to a new move every 2 beats, with a small tick up on every beat.
+  // The step the choreography names for a beat (DANCE_PLAN), over the rest pose; the rest pose before beat 0 and after the last.
+  function danceStep(bi) {
+    for (const sec of DANCE_PLAN) if (bi >= sec.from && bi < sec.to) return Object.assign({}, DANCE_REST, sec.steps[(bi - sec.from) % sec.steps.length]);
+    return Object.assign({}, DANCE_REST);
+  }
+  // The robot's pose now: snapped to each beat's step (fast in, then held), a drop of the body on the beat, and the chest
+  // glow. null when nothing is dancing; `rest: true` when every part is where the plain picture has it.
   function dancePose() {
     if (!S.dance) return null;
-    const t = danceClock();
-    const beat = (t - ROBOT_DANCE.beatAt) * ROBOT_DANCE.bpm / 60;
-    if (beat < 0) return DANCE_MOVES[0];
-    const n = Math.floor(beat / 2), into = (beat - 2 * n) * 60 / ROBOT_DANCE.bpm;
-    const to = DANCE_MOVES[(n + 1) % DANCE_MOVES.length], from = DANCE_MOVES[n % DANCE_MOVES.length];   // moves on the first beat
-    const k = Math.min(1, into / ROBOT_DANCE.snap);
-    const tick = (beat % 1) < 0.18 ? 5 : 0;
-    return { dx: from.dx + (to.dx - from.dx) * k, lift: from.lift + (to.lift - from.lift) * k + tick, rot: from.rot + (to.rot - from.rot) * k, face: k < 0.5 ? from.face : to.face };
+    const beat = (danceClock() - ROBOT_DANCE.beatAt) * ROBOT_DANCE.bpm / 60;
+    const bi = Math.floor(beat), into = (beat - bi) * 60 / ROBOT_DANCE.bpm;
+    const cur = bi < 0 ? DANCE_REST : danceStep(bi), prev = bi < 1 ? DANCE_REST : danceStep(bi - 1);
+    const k = Math.min(1, into / ROBOT_DANCE.snap), kt = Math.min(1, into / DANCE_TURN);
+    const mix = (key) => prev[key] + (cur[key] - prev[key]) * k;
+    const hit = bi < 0 || cur.acc === 0 ? 0 : Math.max(0, 1 - into / 0.16);
+    const dp = {
+      dx: mix('dx'), lift: mix('lift'), rot: mix('rot'), lean: mix('lean'), hr: mix('hr'), hd: mix('hd'), ht: mix('ht'), hx: mix('hx'),
+      aL: mix('aL'), aR: mix('aR'), lL: mix('lL'), lR: mix('lR'), glow: mix('glow'),
+      face: prev.face + (cur.face - prev.face) * kt,           // a turn-round takes longer and passes through the picture's edge
+      sq: 0.045 * cur.acc * hit, bob: 6 * cur.acc * hit,
+    };
+    dp.glow = Math.min(0.6, dp.glow + 0.3 * hit);
+    dp.rest = Object.keys(DANCE_REST).every((key) => key === 'acc' || Math.abs(dp[key] - DANCE_REST[key]) < 1e-6) && dp.sq === 0 && dp.bob === 0;
+    return dp;
   }
   if (typeof window !== 'undefined') window.addEventListener('pagehide', stopDanceSong);
 
@@ -2325,19 +2380,63 @@ function startHitBalloon(canvas, options) {
     ctx.restore();
   }
 
+  // The picture cut into parts (ROBOT_PARTS) and drawn with the pose's own turns about each joint. `x0, y0` = his feet.
+  function drawRobotParts(c, img, x0, y0, h, dp, face) {
+    const P = ROBOT_PARTS, s = h / img.naturalHeight, w = img.naturalWidth * s, ox = -w / 2, oy = -h;
+    const part = (clip, fn) => {
+      c.save();
+      if (fn) fn();
+      c.beginPath(); c.rect(ox + clip[0] * s, oy + clip[1] * s, clip[2] * s, clip[3] * s); c.clip();
+      c.drawImage(img, ox, oy, w, h);
+      c.restore();
+    };
+    const about = (pv, ang) => () => { c.translate(ox + pv[0] * s, oy + pv[1] * s); c.rotate(ang); c.translate(-(ox + pv[0] * s), -(oy + pv[1] * s)); };
+    c.save();
+    c.translate(x0 + dp.dx, y0 - dp.lift);
+    c.rotate(dp.rot);
+    c.scale(Math.abs(face) < 0.1 ? (face < 0 ? -0.1 : 0.1) : face, 1);   // edge-on (a thin sliver) in the middle of a turn-round, never gone
+    part(P.legL.clip, about(P.legL.pivot, dp.lL));
+    part(P.legR.clip, about(P.legR.pivot, dp.lR));
+    // the upper body drops on the beat and squeezes about the hips; the arms, body and head go together
+    c.translate(ox + P.body.hip[0] * s, oy + P.body.hip[1] * s);
+    c.rotate(dp.lean);
+    c.translate(0, dp.bob);
+    c.scale(1 + dp.sq * 0.6, 1 - dp.sq);
+    c.translate(-(ox + P.body.hip[0] * s), -(oy + P.body.hip[1] * s));
+    part(P.armL.clip, about(P.armL.pivot, dp.aL));
+    part(P.armR.clip, about(P.armR.pivot, -dp.aR));
+    part(P.body.clip);
+    if (dp.glow > 0.01) {                                           // a soft white flash over the chest's own panel
+      const g = P.screen;
+      c.fillStyle = `rgba(255,255,255,${dp.glow.toFixed(3)})`;
+      c.fillRect(ox + g[0] * s, oy + g[1] * s, g[2] * s, g[3] * s);
+    }
+    part(P.head.clip, () => {
+      const pv = P.head.pivot;
+      c.translate(ox + pv[0] * s + dp.hx * s, oy + pv[1] * s + dp.hd * s);
+      c.rotate(dp.hr);
+      c.scale(1 - dp.ht, 1);
+      c.translate(-(ox + pv[0] * s), -(oy + pv[1] * s));
+    });
+    c.restore();
+  }
+
   function drawRobot(p) {
     const hop = (p.step > 0 ? Math.abs(Math.sin(p.step * 10)) * 3 : 0) + (p.swing > 0 ? Math.sin(p.swing * 20) * 5 : 0);
     const lean = (p.swing > 0 ? (p.tilt >= 0 ? 0.18 : -0.18) : (p.charging ? 0.06 * Math.sign(p.tilt || 1) : 0));
-    let face = (ball.x < p.x - 8) ? -1 : 1;
-    // The robot dance moves the same picture: a step aside, a lift, a tilt about its feet, a turn. Same size.
+    const face = (ball.x < p.x - 8) ? -1 : 1;
+    // The robot dance: the same picture in parts (drawRobotParts). At rest in the dance it is the plain picture.
     const dp = dancePose();
     if (robotReady && robotImg) {
       const h = ROBOT_H, w = h * (robotImg.naturalWidth / robotImg.naturalHeight);
+      if (dp && !dp.rest) {
+        drawRobotParts(ctx, robotImg, p.x, T.floorY - hop, h, dp, dp.face);
+        return;
+      }
       ctx.save();
       ctx.translate(p.x, T.floorY - hop);
       ctx.rotate(lean);
-      if (dp) { ctx.translate(dp.dx, -dp.lift); ctx.rotate(dp.rot); face = dp.face; }
-      ctx.scale(face, 1);
+      ctx.scale(dp ? 1 : face, 1);
       ctx.drawImage(robotImg, -w / 2, -h, w, h);
       ctx.restore();
     } else {
@@ -3459,7 +3558,7 @@ function startHitBalloon(canvas, options) {
       sweetFraction, dangerFraction, hitPower, gravityNow, powerMul, lineYNow,
       sweetApexY, dangerApexY, hazardBandY, hazardCircles, ceilingGaps, hitHazard, popReach,
       predict, timeUntil, reachOf, update,
-      stomachBox, startDance, endDance, dancePose, danceClock, ROBOT_DANCE, robotDance: () => S.dance,
+      stomachBox, startDance, endDance, dancePose, danceClock, ROBOT_DANCE, ROBOT_PARTS, DANCE_PLAN, drawRobotParts, draw, robotImage: () => robotImg, robotDance: () => S.dance,
       pause() { stopped = true; cancelAnimationFrame(raf); },
       PAW_Y, BUTTON, pagePoint, viewOf, portrait, scorePlace,
       WALK_TOP_Y, WALK_BOTTOM_Y, DECK,

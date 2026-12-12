@@ -42,7 +42,6 @@ import { drawPokerTable, POKER_AUTO } from "./card-night-cutaway.js";
 import { EGG_CRATE_PANELS, EGG_CRATE_AUTOS } from "./egg-crate-art.js";
 import { EGG_POTATO_PANELS } from "./egg-potato-art.js";
 import { EGG_KICK_PANELS, EGG_KICK_AUTOS } from "./egg-kick-art.js";
-import { drawHandshakePlay } from "./handshake-play.js";
 import { EGG_PIP_PANELS, EGG_PIP_AUTOS } from "./egg-pip-art.js";
 
 const INK = "#1e2430";
@@ -102,6 +101,17 @@ export function cutawaySteps(id) {
     const auto = (AUTO[id] || [])[panel] || 0;
     return auto ? { k: "cutaway", id, panel, auto } : { k: "cutaway", id, panel };
   });
+}
+
+/**
+ * The party clean-up's first WRING · beard (Brian 2026-11-30 playtest, approved 2026-12-08 as small win 1): one picture
+ * of the morning's two, the squeeze (panel 1 of "beard"), for about 2 s by itself, then the room is back. It is a repeat
+ * of a picture already seen that morning with no words, so it is timed (rule 3). The morning's own beard cutaway
+ * (AUTO.beard, 3.6 s then 5.6 s) is unchanged.
+ */
+export const FIRST_WRING_SECONDS = 2;
+export function firstWringStep() {
+  return { k: "cutaway", id: "beard", panel: 1, auto: FIRST_WRING_SECONDS };
 }
 
 /** The sounds whose time comes after `from` and up to `to` seconds into picture `panel` of cutaway `id`. */
@@ -833,8 +843,6 @@ const PANELS = {
   eggpotato: EGG_POTATO_PANELS,
   // the sleepy head-butt (egg-kick-art.js): one picture, Mops stirs, butts Squatch and settles
   eggkick: EGG_KICK_PANELS,
-  // the secret handshake at a goodbye (handshake-goodbye.js): the prototype's moves, played by handshake-play.js; its length is set on the step
-  handshake: [(ctx) => (drawHandshakePlay(ctx), {})],
   // Ranger Pip (egg-pip-art.js): one picture, Pip rises out of the toy box and waves, then Squatch's line over it
   eggpip: EGG_PIP_PANELS,
   // card night at the bar (evening backhall, Brian 2026-11-29, v7b): first-person poker; a poke on Bob's peek is the egg

@@ -45,7 +45,6 @@ const WANT = {
   "temple p3 (Mops)": "p3:m1",
   "temple p3, first mirror turned": "p3:m2",
   "pad p4a, singing": "p4a:sing",
-  "pad p4b, rope held": "p4b:rope",
   "stand m2, poster read": "m2:knock",
   "van m3, floor mopped": "m3:seat",
   "port m1, singing": "m1:sing",

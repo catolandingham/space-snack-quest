@@ -46,6 +46,7 @@ import { drawSquatchJacket } from "./squatch-jacket.js";
 import { drawDisguisedSquatch } from "./disguise-art.js";
 import { buttonFont } from "./button-text.js";
 import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js";
+import { handshakeChapterReset } from "./handshake-goodbye.js";
 import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
 import { drawGanitorTag, drawHallwayCrayon, ganitorTagsDrawn, hallwayCrayonDrawn, GANITOR_TAG, CRAYON_ON_WALL } from "./ganitor.js";
 import { singingNow } from "./music-rules.js";
@@ -263,7 +264,8 @@ export function createBridge() {
     boardLines,
     /** Skill points (scoreboard.js): the Mop-Off's best percent, one unseen night walk, . */
     awardMopOff,
-    chapterScoreStart,
+    // (the chapter reset, ch1ResetState, calls this: the scoreboard's start, and the secret handshake forgets this playthrough's picks)
+    chapterScoreStart: (n) => (handshakeChapterReset(), chapterScoreStart(n)),
     keepScore,
     putScore,
     clearScore,

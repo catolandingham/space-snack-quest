@@ -99,8 +99,6 @@ The code in backticks is the chip key the game uses (for the tests).
 | 18.46 | Chapter 3, `p4a:sing`: P4: Squatch is singing (goal only, same line as 18.45) | Squatch: get the rover off the ramp | Squatch: clear the rover off the ramp |
 | 18.47 | Chapter 3, `p4a:run`: P4: the rover is looking at the barrel | Squatch: run to the ship | Squatch: run for the ship! |
 | 18.144 | Chapter 3, `p4a:board`: P4: Squatch is at the ramp and BOARD · ship is up | Squatch: get on board | Squatch: board the ship |
-| 18.48 | Chapter 3, `p4b`: P4: Mops is floating away | Squatch: grab the rope from the cart | Squatch: get the rope |
-| 18.49 | Chapter 3, `p4b:rope`: P4: Squatch has the rope | Squatch: throw the rope to Mops | Squatch: throw Mops the rope |
 | 18.50 | Chapter 4, `m1`: M1: the Mars dock (was "Sneak to the gate") | Squatch: sneak to the gate | Squatch: get to the gate |
 | 18.51 | Chapter 4, `m1:sing`: M1: Squatch is singing in the middle trash can (goal only, same line as 18.50) | Squatch: sneak to the gate | Squatch: get to the gate |
 | 18.52 | Chapter 4, `m1:run`: M1: the bot is looking at the trash can | Squatch: run to the gate | Squatch: run for the gate! |
@@ -167,8 +165,6 @@ Every action in Chapters 1, 3 and 4 now has a thing, like Chapter 2. The big tou
 | 18.114 | Chapter 3, P3 and P4: hidden, at the barrel or the echo spot | SING · song | SING · tune |
 | 18.115 | Chapter 3, P3 and P4: singing | STOP · singing | STOP · song |
 | 18.116 | Chapter 3, P4: the ramp | BOARD · ship | BOARD · ramp |
-| 18.117 | Chapter 3, P4: the cart | GRAB · rope | GRAB · rope from cart |
-| 18.118 | Chapter 3, P4: the pad's edge | THROW · rope | THROW · rope to Mops |
 | 18.119 | Chapter 3, P2: the mug | LIFT · mug | LIFT · cup |
 | 18.120 | Chapter 3, P2: the delivery log | FLIP · delivery log | FLIP · log |
 | 18.121 | Chapter 3, P2: Zip at his stand | ASK · Zip | ASK · for a ride |

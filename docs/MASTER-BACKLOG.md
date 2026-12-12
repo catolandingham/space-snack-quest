@@ -3,20 +3,57 @@
 
 | Lines | Heading |
 | --- | --- |
-| 112–118 | # Master backlog |
-| 119–403 | ## Where main is (Chapter 1 redesign) |
-| 404–418 | ## Register |
-| 419–440 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 441–461 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 462–474 | ## Phase 2 (plan section 4, T13 to T18) |
-| 475–497 | ## Phase 1 (plan section 3, T5 to T12) |
-| 498–511 | ## SS40–SS44 |
-| 512–529 | ## Story rows |
-| 530–548 | ## Reset section |
-| 549–562 | ## Still open |
-| 563–566 | ## Chapter 1 replot, recorded and not built |
-| 567–815 | ## Changelog |
+| 149–155 | # Master backlog |
+| 156–440 | ## Where main is (Chapter 1 redesign) |
+| 441–455 | ## Register |
+| 456–477 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 478–498 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 499–511 | ## Phase 2 (plan section 4, T13 to T18) |
+| 512–534 | ## Phase 1 (plan section 3, T5 to T12) |
+| 535–548 | ## SS40–SS44 |
+| 549–566 | ## Story rows |
+| 567–585 | ## Reset section |
+| 586–601 | ## Still open |
+| 602–605 | ## Chapter 1 replot, recorded and not built |
+| 606–856 | ## Changelog |
 <!-- /section-index -->
+2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
+| 133–139 | # Master backlog |
+| 140–424 | ## Where main is (Chapter 1 redesign) |
+| 425–439 | ## Register |
+| 440–461 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 462–482 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 483–495 | ## Phase 2 (plan section 4, T13 to T18) |
+| 496–518 | ## Phase 1 (plan section 3, T5 to T12) |
+| 519–532 | ## SS40–SS44 |
+| 533–550 | ## Story rows |
+| 551–569 | ## Reset section |
+| 570–585 | ## Still open |
+| 586–589 | ## Chapter 1 replot, recorded and not built |
+| 590–838 | ## Changelog |
+<!-- /section-index -->
+2026-12-11 (`fix/ch3-doubles`, draft, do not merge until Brian says yes): three Chapter 3 doubles fixed: rope rescue once, Zip's first line once, a lost riddle round asks again. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
+
+| 117–123 | # Master backlog |
+| 124–408 | ## Where main is (Chapter 1 redesign) |
+| 409–423 | ## Register |
+| 424–445 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 446–466 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 467–479 | ## Phase 2 (plan section 4, T13 to T18) |
+| 480–502 | ## Phase 1 (plan section 3, T5 to T12) |
+| 503–516 | ## SS40–SS44 |
+| 517–534 | ## Story rows |
+| 535–553 | ## Reset section |
+| 554–569 | ## Still open |
+| 570–573 | ## Chapter 1 replot, recorded and not built |
+| 574–822 | ## Changelog |
+<!-- /section-index -->
+2026-12-11 (`fix/snack-second-catch`, draft, do not merge until Brian says yes): the bartender's second catch always raises the alarm. Brian, 2026-12-11, Snack Quest Chat: "I noticed when we got caught the second time stealing food from the bartender, they said nice gloves twice. I thought that was only supposed to be one time, and then we got caught." Then: "if his whole costume's on and she sees him a second time, she should say, wait a second, fur. Second catch always raises the alarm." Her first catch at the snack bar is "...Nice gloves."; her second is "Wait a second... fur!" and she runs to the alarm, whole costume or not. The 2026-11-30 exception (a whole costume treated every catch as the first again) is gone from `src/modules/party-snacks.js` tickSnacks. The count of catches is kept in `p.snacks` when the close-up closes, so leaving and reopening the bar keeps it, and so does a restart inside the party; a new party starts it at zero. No new words, no new art: both lines already exist. The alarm, hiding and the LOCKUP card need no lost piece (checked in `tests/party-alarm-endings.mjs`). Tests: `tests/party-snacks.mjs`, `tests/party-free.mjs`, `tests/party-alarm-endings.mjs`. Docs match main: yes. Not yet played by a person.
+| 549–564 | ## Still open |
+| 565–568 | ## Chapter 1 replot, recorded and not built |
+| 569–817 | ## Changelog |
+<!-- /section-index -->
+2026-12-11 (the secret handshake, PR #240 merged, then branch `feat/handshake-grok`, PR #241, draft, do not merge until Brian says yes): a double tap on Mops during Day 1's or pickup day's goodbye opens Grok's handshake game full screen on the morning's random not-yet-found move; when it is done the goodbye goes on. #240 had only played the moves back ("You didn't actually make it what grok built"). Also: ↺ during the Day 1 goodbye now replays its lines. Test: `tests/handshake-goodbye.mjs`. Docs match main: yes.
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): `src/modules/ch3-found.js` opens `pieces/ch3-found.html`. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): `ship/leg2.html` is Zip's hold. Test: `tests/leg2-hold.mjs`. Docs match main: yes. Not yet played by a person.
@@ -550,6 +587,8 @@ The pass drove wash 5, wash 1, `g1`, and unknown `g5`. The other checkpoint rows
 
 Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The leftovers from this older page:
 
+- The secret handshake, version 2 (open, not built): when every one of the 12 handshakes is found on a device, Grok's Forever mode (Simon Says, `playForever()` in `side-games/handshake.html`) becomes a mini-game that can be played anytime. Brian, 2026-12-11: "if someone gets all of them then it becomes a mini game that can be played anytime (would require multiple play through on same device)". The seam is `allHandshakesFound()` in `src/modules/handshake-goodbye.js`.
+- The secret handshake, asks for Brian (2026-12-11): Day 2 has no handshake (Squatch answers asleep in bed); on pickup day Squatch is in the crate during the goodbye while Grok's page shows him standing; the 16 px tap margin round Mops and the ✕ that closes the page early are Claude's additions, for his yes.
 - The lobby's fur tuft (`lobbyTuft` in `src/game/10-ch1.js`, scene O4) still has the old brown look; every other tuft is the dark soft dust bunny Brian picked 2026-12-06 (C3). Redrawing it needs a module that takes over that scene's tuft, since `src/game/` may only shrink.
 
 - Boarding caption. A g3 shot in the story capture is the dock line, not an explicit boarding caption.
@@ -565,6 +604,8 @@ Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The
 `docs/DECISIONS.md` rows R29 through R63 are the Nov 8–9 cartoon decisions. R29–R57 cover the home wardrobe, no home vent, the pickup-day crate, the spare blue jacket disguise, Isfred Bar Neshuman, ball-hide timing, the office computer, the connecting hallway, the party with no Mops and no robots, the office cutscene, and the Employee of the Month gallery (5 photos, crooked photo #4, keepsake points still open). R58–R63 are not in the game. R58: returning the balloon gets a wordless smile, a finger to the lips, and a thumbs-up; keeping it makes the kid yell "Scary Wookiee!" (NEEDS BRIAN), pulls the FUR alarm, and brings security; never jumping sends the balloon to the ceiling, the kid is sad, and nothing else happens. R59, delegated by Brian: the kid gasps with "!" and points, then a 6-second wobbly glowing rise while grabbable, one jump grabs it, and it reads with no words. R60: the pair hunt is dropped; a "Find someone who…" picture card is proposed and pending Brian; the octopus is an over-snacked, huggy tourist ("*hic* Fellow tourist!", NEEDS BRIAN) whose two hugs knock the disguise off; a photo corner lets Squatch enter the shot, then a cut to a printing Polaroid, with bonus points if he is in it (amount open); tapes proof is dropped; the third snack-table grab starts a chain reaction that pushes things off the far end and gives a hide window (4-second placeholder, needs Brian). R61: the balloon stays in the party hall later (on the ceiling if missed, tied near the kid's spot if returned) and pops quietly with a comic "POP!" (NEEDS BRIAN) on the last Chapter 1 hall visit. R62: funnier gags are things worn as horns, something in his mouth, and random things on his head, about 16, the Squatch ball-roll photobomb stays, and the crooked photo stays #4; the crayon drawing reads as Squatch and Mops with "Always tied together" (NEEDS BRIAN) underneath; controls are left and right arrows under the photo plus an X that is always visible; swiping past photo 5 always triggers "BEEP BEEP" (NEEDS BRIAN) and the gallery cuts out. R63: kid-handwritten "MOPS" and "ME" (NEEDS BRIAN), and a dotted sight line from Mops to Squatch with hearts rising from it, contrasting with the "!" other characters get. They are not in the game. New on-screen words are marked NEEDS BRIAN in `docs/CH1-CARTOON-LINES.md`. Ball-hide numbers (R43, about 70px for 2 seconds), the 6-second rise (R59), and the 4-second snack-table placeholder (R60) are written down only. This page does not change a timer, a price, or a range in the build.
 
 ## Changelog
+
+2026-12-12 (`fix/short-first-wring`, draft, do not merge until Brian says yes): the first WRING · beard at the party clean-up shows ONE picture, the morning's squeeze (picture 2 of the beard close-up, `cutaway.js` panel 1), for 2 s by itself, then the room is back; it was both pictures, 3.6 s then 5.6 s (9.2 s). Later wrings stay the 0.7 s quick squeeze. The morning's own beard close-up (3.6 s and 5.6 s) is unchanged. No new art, no new words. Brian, 2026-11-30 playtest: "it just takes a little too long to do so. Maybe we can shorten that."; approved 2026-12-08 as small win 1 ("Yes"); 2026-12-12: "did you ever shorten the second beard cleaning like I asked?" Code: `firstWringStep()` in `src/modules/cutaway.js`, used by `wring()` in `src/modules/party-cleanup.js`. Test: `tests/party-cleanup.mjs`.
 
 2026-12-11 (shorter GitHub checks, branch `cursor/cut-actions-minutes-9c88`, draft, do not merge until Brian says yes): a draft pull request and a commit with `[skip ci]` no longer start the checks. A ready pull request runs the suites that the change touches. Shared files still run every suite. Each part stops after 20 minutes. If the plan step fails, the final check still runs and fails, so a skip does not look like a pass; a draft is the one case that may skip. A changed module also runs the tests that name anything which imports it. A test with no saved time gets its own piece and the full 20 minutes. The Chapter 1 robot play is four checks (day 1 about 5 minutes, day 2 about 7, the escape about 4, pickup about 4), the same play as before. The full run is the Actions button, once, before Brian says yes. Pull request 224 was a draft and still ran the whole list; it was cut off at 90 minutes while suites were still passing, inside the spacesuit feel suite, with 27 suites not started. No per-suite limit existed, so a stuck browser would have run until that same cap. A suite that runs too long is now stopped, and so is the browser it opened. The game is unchanged. Docs match main: yes. Not yet played by a person.
 

@@ -91,7 +91,7 @@ g.check("TALK · bartender is Brian's word", word("button-talk-bartender") === "
 g.check("TALK · Isfred is Brian's word", word("button-talk-isfred") === "TALK · Isfred");
 g.check("TALK · robot is Brian's word", word("button-talk-robot") === "TALK · robot");
 g.check("the robot's invite line is the approved one, word for word", word("robot-invite") === "Hey, you look like you'd be good at fight balloon! Get on that stage");
-g.check("the five games are the dancer, the octopus, the bartender, Isfred and the robot, and the pinned clock is still 180", starts.GAMES.map((q) => q.who).join() === "teal,octopus-guest,bartender,isfred,robot" && free.COOL_HAT_SECONDS === 180);
+g.check("the six games are the dancer, the octopus, the bartender, Isfred, the robot and the camera tourist, and the pinned clock is still 180", starts.GAMES.map((q) => q.who).join() === "teal,octopus-guest,bartender,isfred,robot,camera" && free.COOL_HAT_SECONDS === 180);
 
 // ---------- nothing starts by itself, no glow ----------
 {
@@ -431,14 +431,14 @@ g.check("the five games are the dancer, the octopus, the bartender, Isfred and t
 
 // ---------- the night ends at the right times ----------
 {
-  // all four games in the build done: the night ends
+  // every game in the build done (five without Hit Balloon, the photo included): the night ends
   const { page } = await open();
   await holdStill(page);
   await page.evaluate(() => window.SSQ.registerHitBalloon(null));
-  await set(page, (p) => (p.done = { dance: true, octopus: true, snacks: true }));
+  await set(page, (p) => (p.done = { dance: true, octopus: true, snacks: true, photo: true }));
   await sleep(1200);
   let s = await st(page);
-  g.check("three of four done: the party goes on", s.now.scene === "P6", s.now.scene);
+  g.check("four of five done: the party goes on", s.now.scene === "P6", s.now.scene);
   await set(page, (p) => (p.done.official = true));
   s = await until(page, (q) => q.now.scene === "P8b", 4000);
   g.check("all the games in the game done: closing time starts (the ending the game already has)", !!s, s && s.now.scene);
@@ -448,13 +448,13 @@ g.check("the five games are the dancer, the octopus, the bartender, Isfred and t
   const { page } = await open();
   await holdStill(page);
   await page.evaluate(() => window.SSQ.registerHitBalloon({ start: () => {} }));
-  await set(page, (p) => (p.done = { dance: true, octopus: true, snacks: true, official: true }));
+  await set(page, (p) => (p.done = { dance: true, octopus: true, snacks: true, official: true, photo: true }));
   await sleep(1500);
   let s = await st(page);
-  g.check("with Hit Balloon in the game, four of five done: the party goes on", s.now.scene === "P6", s.now.scene);
+  g.check("with Hit Balloon in the game, five of six done: the party goes on", s.now.scene === "P6", s.now.scene);
   await set(page, (p) => (p.done.balloon = true));
   s = await until(page, (q) => q.now.scene === "P8b", 4000);
-  g.check("all five done: closing time starts", !!s, s && s.now.scene);
+  g.check("all six done: closing time starts", !!s, s && s.now.scene);
   await page.close();
 }
 {
