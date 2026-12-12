@@ -65,7 +65,7 @@ function writeState(ids) {
 }
 
 function merged() {
-  // The drawing behind the crooked photo is found when the keepsake is taken (pickup.js sets ch1Keepsake and pays its 25 itself).
+  // The drawing behind the crooked photo is found when the keepsake is taken (pickup.js now records it with markEggFound at the take; an older save with ch1Keepsake true and no saved "drawing" still counts once here).
   return unique([...playFound, ...asList(engineGet ? engineGet("ch1Eggs") : null), ...(engineGet && engineGet("ch1Keepsake") ? ["drawing"] : [])]);
 }
 
