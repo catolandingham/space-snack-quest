@@ -122,7 +122,8 @@ const run = async (join_) => {
   const before = await st(page);
   const clock = (q) => q.now.song * free.SONG_SECONDS + q.now.songT;
   await press(page);
-  const phases = [],
+  const cheese = { n: 0, overlap: 0, box: null },
+    phases = [],
     texts = new Set(),
     seen = { claps: false, countAct: "", countChip: "", gatherAct: "", clock: [], flash: false };
   let joined = false,
@@ -138,6 +139,15 @@ const run = async (join_) => {
     ph === "count" && s.act === "JOIN · photo" && (seen.countAct = s.act);
     ph === "count" && s.chip && (seen.countChip = s.chip);
     s.now.flash > 0 && (seen.flash = true);
+    if (ph === "count") {
+      const b = await page.evaluate(() => (window.__ss.lastBubble && window.__ss.lastBubble.text === "Say cheese!" && performance.now() - window.__ss.lastBubble.at < 150 ? { x: window.__ss.lastBubble.x, y: window.__ss.lastBubble.y, w: window.__ss.lastBubble.w, h: window.__ss.lastBubble.h } : null));
+      if (b) {
+        cheese.n++;
+        const ring = { x0: photo.PHOTO_ROW.squatch.x - 36, x1: photo.PHOTO_ROW.squatch.x + 36, y0: photo.PHOTO_ROW.squatch.y - 14, y1: photo.PHOTO_ROW.squatch.y + 14 };
+        b.x < ring.x1 && b.x + b.w > ring.x0 && b.y < ring.y1 && b.y + b.h > ring.y0 && cheese.overlap++;
+        cheese.box = b;
+      }
+    }
     if (ph === "count" && s.act === "JOIN · photo" && join_ && !joined) {
       joined = true;
       await press(page);
@@ -146,12 +156,14 @@ const run = async (join_) => {
     if (ph === "back" && !join_) break;
     await sleep(50);
   }
-  return { page, errors, before, phases, texts, seen, s, clock };
+  return { page, errors, before, phases, texts, seen, s, clock, cheese };
 };
 
 {
   const r = await run(true);
   const { page } = r;
+  // the "Say cheese!" bubble must not cover the gap's ring (the one thing to see in the count): sampled over the count
+  g.check('"Say cheese!" is up in the count and its box does not overlap the gap ring\'s box', r.cheese && r.cheese.n > 0 && r.cheese.overlap === 0, r.cheese);
   const lived = await page.evaluate(() => (window.__ss.op.log || []).filter((l) => l.k === "live").map((l) => l.text));
   r.texts.clear();
   lived.forEach((t) => r.texts.add(t));

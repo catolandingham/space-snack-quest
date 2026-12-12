@@ -1207,8 +1207,8 @@ export function createParty(bridge) {
       if (who === "band") return { x0: CAST.band[0].x - 20, x1: CAST.band[2].x + 20, y0: CAST.band[0].y - adult, y1: CAST.band[0].y, side: "right" };
       // the wall speaker's closing line: to its left, below the banner (never over its words)
       if (who === "pa") return { ...HALL_SPEAKER, y0: BANNER.y1 + 40, side: "left" };
-      // the camera tourist's "Say cheese!" sits to his left, clear of the row
-      if (who === "tourist" && p.talker === "camera") return { x0: p.people.camera.x - 16, x1: p.people.camera.x + 16, y0: p.people.camera.y - adult, y1: p.people.camera.y, side: "left" };
+      // the camera tourist's "Say cheese!" sits to his left and low, beside his body, so it never covers the gap's ring or the row
+      if (who === "tourist" && p.talker === "camera") return { x0: p.people.camera.x - 16, x1: p.people.camera.x + 16, y0: p.people.camera.y - adult * 0.3, y1: p.people.camera.y, side: "left" };
       return null;
     },
     /** Tests: the dress-up's pieces (with how wide each is drawn), body spots and Squatch, in page pixels, while it is open. */
