@@ -3,20 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 113–119 | # Master backlog |
-| 120–404 | ## Where main is (Chapter 1 redesign) |
-| 405–419 | ## Register |
-| 420–441 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 442–462 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 463–475 | ## Phase 2 (plan section 4, T13 to T18) |
-| 476–498 | ## Phase 1 (plan section 3, T5 to T12) |
-| 499–512 | ## SS40–SS44 |
-| 513–530 | ## Story rows |
-| 531–549 | ## Reset section |
-| 550–563 | ## Still open |
-| 564–567 | ## Chapter 1 replot, recorded and not built |
-| 568–816 | ## Changelog |
+| 115–121 | # Master backlog |
+| 122–406 | ## Where main is (Chapter 1 redesign) |
+| 407–421 | ## Register |
+| 422–443 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 444–464 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 465–477 | ## Phase 2 (plan section 4, T13 to T18) |
+| 478–500 | ## Phase 1 (plan section 3, T5 to T12) |
+| 501–514 | ## SS40–SS44 |
+| 515–532 | ## Story rows |
+| 533–551 | ## Reset section |
+| 552–565 | ## Still open |
+| 566–569 | ## Chapter 1 replot, recorded and not built |
+| 570–818 | ## Changelog |
 <!-- /section-index -->
+2026-12-11 (Chapter 3 temple, branch `feat/ch3-temple`, draft, do not merge until Brian says yes; stacked on `fix/ch3-doubles`): `src/modules/ch3-temple.js` opens `pieces/temple.html`; the old temple room is out of `src/game` (305 lines net). Next: the ramp, float and rescue (survey Step 3). Test: `tests/ch3-temple.mjs`. Docs match main: yes. Not yet played by a person.
+
 2026-12-11 (`fix/ch3-doubles`, draft, do not merge until Brian says yes): three Chapter 3 doubles fixed: rope rescue once, Zip's first line once, a lost riddle round asks again. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.

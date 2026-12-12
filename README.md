@@ -3,27 +3,29 @@
 
 | Lines | Heading |
 | --- | --- |
-| 49–59 | # Space Snack Quest |
-| 60–71 | ## Hit Balloon (side game, not in Chapter 1) |
-| 72–81 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 82–348 | ## Chapter 1 redesign (on main) |
-| 349–363 | ## Music credits |
-| 364–394 | ## Source and build |
-| 395–406 | ## Debug link |
-| 407–416 | ## Automatic checks |
-| 417–420 | ## Screen fit |
-| 421–446 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 447–458 | ## Scene 1 morning |
-| 459–462 | ## SKIP on the sing-along |
-| 463–466 | ## The morning's new order and lines that move on by themselves |
-| 467–470 | ## Chapter 1 kid robot |
-| 471–487 | ## Phase 1: kitchen and diner clarity |
-| 488–500 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 501–514 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 515–524 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 525–542 | ## Progression tests |
-| 543–569 | ## Left as they were |
+| 53–63 | # Space Snack Quest |
+| 64–75 | ## Hit Balloon (side game, not in Chapter 1) |
+| 76–85 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 86–352 | ## Chapter 1 redesign (on main) |
+| 353–367 | ## Music credits |
+| 368–398 | ## Source and build |
+| 399–410 | ## Debug link |
+| 411–420 | ## Automatic checks |
+| 421–424 | ## Screen fit |
+| 425–450 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 451–462 | ## Scene 1 morning |
+| 463–466 | ## SKIP on the sing-along |
+| 467–470 | ## The morning's new order and lines that move on by themselves |
+| 471–474 | ## Chapter 1 kid robot |
+| 475–491 | ## Phase 1: kitchen and diner clarity |
+| 492–504 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 505–518 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 519–528 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 529–546 | ## Progression tests |
+| 547–573 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (Chapter 3 temple, branch `feat/ch3-temple`, draft, do not merge until Brian says yes; stacked on `fix/ch3-doubles`): the temple is one piece, `pieces/temple.html`. Squatch hides in the echo spot and sings, the rovers roll over to listen, Mops turns the two mirrors, the sunlight opens the door, Zip shows his star map and the song talk plays, then they walk out. Only the old temple's lines are on screen. Test: `tests/ch3-temple.mjs`. Docs match main: yes. Not yet played by a person.
+
 2026-12-11 (`fix/ch3-doubles`, draft, do not merge until Brian says yes): Chapter 3's rope rescue plays once (the old GRAB and THROW after the piece are gone), Zip's "Whoa! A Squatch! ...Pretzel?" shows once (in the hold, not again in the riddles), and a lost riddle round asks again instead of moving the story on. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): riddles, then the temple; rope rescue after Mops floats. Zip does not call security. End note: `docs/later/CH3-END-NOTE.md`. Publish this branch and open `index.html?ch=3`. No separate preview was published from here. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.

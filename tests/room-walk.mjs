@@ -53,24 +53,7 @@ const ROWS = [
     n.moPose = "stand"; n.mo.x = 400; n.mo.y = 520; n.ctrl = true;
     return go("ENTER");
   }],
-  ["30-ch3.js pad to temple", "pad", "temple", "mo", () => {
-    const ss = window.__ss, n = ss.op;
-    quiet();
-    n.scene = "P2"; n.room = "pad"; ss.ch3.phase = "p2";
-    ss.swapTo(true);
-    n.moPose = "stand"; n.mo.x = 400; n.mo.y = 520; n.sqPose = "hidden"; n.ctrl = true;
-    ss.sceneP3();
-    return "";
-  }],
-  ["30-ch3.js temple to pad", "temple", "pad", "mo", () => {
-    const ss = window.__ss, n = ss.op;
-    quiet();
-    n.scene = "P3"; n.room = "temple"; ss.ch3.phase = "p3x";
-    ss.swapTo(true);
-    n.moPose = "stand"; n.mo.x = 240; n.mo.y = 540; n.ctrl = true;
-    ss.sceneP4();
-    return "";
-  }],
+  // (pad to temple and back: the temple is a piece since 2026-12-11, opened with no room walk; tests/ch3-temple.mjs)
   ["40-ch4.js port to stand", "port", "stand", "sq", () => {
     const ss = window.__ss, n = ss.op;
     quiet();

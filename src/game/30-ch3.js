@@ -41,31 +41,18 @@
       Pe = { x: 620, y: 470 },
       La = { x: 150, y: 450 },
       G0 = { x: 310, y: 450 },
-      ae = { x: 110, y: 545 },
-      Yn = { x: 900, y: 440 },
-      Ht = { x: 260, y: 480 },
-      Pa = { x: 700, y: 480 },
-      Lt = { x: 480, y: 420 },
-      Gl = { x: 95, y: 440 },
-      H0 = { x: 40, y: 560 },
       Q = {
         phase: "",
         caught: 0,
         start: 0,
         rov: [],
-        m1: !1,
-        m2: !1,
-        open: !1,
         mug: !1,
         log: !1,
-        sign: !1,
         zip: !1,
         zipX: 230,
         rope: "",
         floatT: 0,
         miss: 0,
-        sings: 0,
-        waltz: !1,
       };
     function t6() {
       Object.assign(Q, {
@@ -73,12 +60,8 @@
         caught: 0,
         start: n.stars,
         rov: [],
-        m1: !1,
-        m2: !1,
-        open: !1,
         mug: !1,
         log: !1,
-        sign: !1,
         zip: !0,
         zipX: 230,
         rope: "",
@@ -109,52 +92,6 @@
         ballOrStand("rover1", Math.hypot(s.x - i.ox, s.y - i.oy), l, vt(s.x, s.y - 40, i.ox, i.oy, i.a, 0.55, 200)) &&
         (bf(o.x, o.y, "rover"), (o.alert = 0.5), sSec("rover1"));
     }
-    function n6(l) {
-      if (Q.phase !== "p3") return;
-      let o = x.sing && n.sqPose === "hidden" && x.spot === 71;
-      if (
-        (o &&
-          Q.rov.length === 2 &&
-          Q.rov.every((s) => s.x >= Yn.x - 60 - (s.hx > 500 ? 0 : 60) - 2) &&
-          Q.sings >= 2 &&
-          !Q.waltz &&
-          ((Q.waltz = !0),
-          ee("funny", "waltz", Yn.x - 150, 400),
-          TV([v("sq", "They're... WALTZING?!", "whisper"), v("mops", "One-two-three, one-two-three.")])),
-        !o && Q.waltz)
-      )
-        for (let s of Q.rov) s.y += (500 - s.y) * Math.min(1, l * 6);
-      if (
-        (Q.rov.forEach((s, q) => {
-          if (o && Q.waltz) {
-            s.look = 4;
-            let d = n.T * 2.4 + q * Math.PI;
-            ((s.x = Yn.x - 150 + Math.cos(d) * 55), (s.y = 500 + Math.sin(d) * 18), (s.f = Math.sin(d) > 0 ? -1 : 1));
-            return;
-          }
-          o
-            ? ((s.look = 4), (s.f = 1), (s.x = Math.min(Yn.x - 60 - (s.hx > 500 ? 0 : 60), s.x + 70 * l)))
-            : s.look > 0
-              ? (s.look -= l)
-              : Math.abs(s.x - s.hx) > 1
-                ? ((s.f = s.x < s.hx ? 1 : -1), (s.x += s.f * Math.min(Math.abs(s.x - s.hx), 50 * l)))
-                : (s.f = s.hf);
-        }),
-        !!n.ctrl)
-      )
-        for (let s of Q.rov) {
-          if (s.look > 0) continue;
-          let q = go(s);
-          if (n.sqPose !== "hidden" && !ch2.sec && ballOrStand("roverS" + s.hx, Math.hypot(n.sq.x - q.ox, n.sq.y - q.oy), l, vt(n.sq.x, n.sq.y - 40, q.ox, q.oy, q.a, 0.55, 240))) {
-            (bf(s.x, s.y, "rover"), sSec("rover-s"));
-            return;
-          }
-          if (n.moPose !== "hidden" && n.mo.x > -100 && vt(n.mo.x, n.mo.y - 40, q.ox, q.oy, q.a, 0.55, 240)) {
-            shoo(CH3_CHECKPOINTS.p3, [v("rover", "HANDS OFF THE MIRRORS, GOAT."), v("mops", "Just... dusting."), v("rover", "Back. Out.")]);
-            return;
-          }
-        }
-    }
     function l6(l) {
       if (Q.phase !== "p4a") return;
       let o = Q.rov[0];
@@ -173,7 +110,7 @@
       }
     }
     function o6(l) {
-      (de() || (n.room === "pad" && Q.phase === "p1" && a6(l), n6(l), l6(l), qSec(l)),
+      (de() || (n.room === "pad" && Q.phase === "p1" && a6(l), l6(l), qSec(l)),
         Q.phase === "p4b" &&
           Q.floatT >= 0 &&
           ((Q.floatT += l), (n.mo.y = Math.max(170, n.mo.y - 22 * l)), (n.mo.x = Math.max(70, n.mo.x - 4 * l))),
@@ -186,12 +123,6 @@
     const CH3_CHIPS = {
       p1: "Squatch: hide in a barrel",
       p2: "Mops: ask Zip for a ride to Mars",
-      p3: "Squatch: hide in the echo spot",
-      "p3:hid": "Squatch: sing the rovers away from the mirrors",
-      "p3:sing": "Squatch: let Mops turn the mirrors",
-      "p3:m1": "Mops: turn the first mirror",
-      "p3:m2": "Mops: turn the second mirror",
-      p3x: "Mops: go out the temple door",
       p4a: "Squatch: get the rover off the ramp",
       "p4a:sing": "Squatch: get the rover off the ramp",
       "p4a:run": "Squatch: run to the ship",
@@ -200,17 +131,7 @@
     function ch3ChipKey() {
       let l = Q.phase || "",
         o = Q.rov && Q.rov[0];
-      return l === "p3"
-        ? x.mops
-          ? Q.m1
-            ? "p3:m2"
-            : "p3:m1"
-          : n.sqPose !== "hidden"
-            ? "p3"
-            : x.sing
-              ? "p3:sing"
-              : "p3:hid"
-        : l === "p4a"
+      return l === "p4a"
           ? x.sing
             ? "p4a:sing"
             : n.act && n.act.verb === "BOARD"
@@ -227,7 +148,6 @@
       let i = Q.phase,
         padSq = n.room === "pad" && !x.mops,
         padMo = n.room === "pad" && x.mops && i === "p2",
-        temple = n.room === "temple" && i === "p3",
         sing = (l, o, i) =>
           spot({
             id: "sing",
@@ -242,7 +162,7 @@
                   x.sing = !1;
                 }
               : () => {
-                  ((x.sing = !0), l === ae && Q.sings++, D.snore());
+                  ((x.sing = !0), D.snore());
                 },
           });
       return [
@@ -307,70 +227,6 @@
           },
         }),
         spot({ id: "zip", verb: "ASK", cap: "Zip", who: "mo", x: Af.x, y: Af.y + 40, r: 120, at: [Af.x, 280], when: padMo, hot: !0, f: s6 }),
-        spot({
-          id: "sign",
-          verb: "WIPE",
-          cap: "sign",
-          who: "ctl",
-          x: Gl.x,
-          y: Gl.y,
-          r: 70,
-          at: [Gl.x, 300],
-          when: temple && !Q.sign,
-          f: () => {
-            ((Q.sign = !0),
-              D.splash(),
-              ee("funny", "sign", Gl.x, 290),
-              TV([v(x.mops ? "mops" : "sq", x.mops ? '"Singing welcome." Huh.' : "SINGING WELCOME?!", x.mops ? "say" : "whisper")]));
-          },
-        }),
-        spot({
-          id: "alcove",
-          verb: "HIDE",
-          cap: "echo spot",
-          who: "sq",
-          x: ae.x,
-          y: ae.y,
-          r: 80,
-          at: [ae.x, ae.y - 110],
-          when: temple && !x.mops && n.sqPose !== "hidden",
-          hot: !0,
-          f: () => {
-            (dn(ae.x, ae.y, 71), n.pulse.delete("alcove"));
-          },
-        }),
-        sing(ae, 120, temple && !x.mops && n.sqPose === "hidden" && x.spot === 71),
-        spot({
-          id: "m1",
-          verb: "TURN",
-          cap: "mirror",
-          who: "mo",
-          x: Ht.x,
-          y: Ht.y,
-          r: 70,
-          at: [Ht.x, Ht.y - 120],
-          when: temple && x.mops && !Q.m1,
-          hot: !0,
-          f: () => {
-            ((Q.m1 = !0), D.key(), n.pulse.delete("m1"), n.pulse.add("m2"));
-          },
-        }),
-        spot({ id: "m2", verb: "TURN", cap: "mirror", who: "mo", x: Pa.x, y: Pa.y, r: 70, at: [Pa.x, Pa.y - 120], when: temple && x.mops && Q.m1 && !Q.m2, hot: !0, f: q6 }),
-        spot({
-          id: "mural",
-          verb: "LOOK",
-          cap: "mural",
-          who: "mo",
-          x: Lt.x,
-          y: Lt.y + 40,
-          r: 110,
-          at: [Lt.x, 200],
-          when: n.room === "temple" && i === "p3x" && x.mops && !n.found.has("mural"),
-          f: () => {
-            (ee("secret", "mural", Lt.x, 200), TV([{ k: "panel", id: "mural" }, v("mops", "...Huh. Look at that.")]));
-          },
-        }),
-        spot({ id: "texit", verb: "EXIT", cap: "temple", who: "mo", x: H0.x, y: H0.y, r: 90, at: [H0.x + 20, 420], when: n.room === "temple" && i === "p3x" && x.mops, hot: !0, f: q2 }),
       ];
     }
     function i6() {
@@ -442,94 +298,36 @@
         ]);
       if (!(window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-riddles") && window.SSQ.beat("ch3-riddles").open(go))) go();
     }
+    // The temple is a piece (src/modules/ch3-temple.js, pieces/temple.html): hide, sing the rovers over, turn the two
+    // mirrors, the door, Zip's star map and the song talk. It reports what happened; the finds, the sneaky star and any
+    // shoo count here with the old rules. After SKIP, or if the piece cannot open, the temple's lines play here instead.
     function s2() {
-      let live = n.room === "pad" && n.scene === "P2",
-        arrive = () => {
-          ((n.scene = "P3"),
-            (n.room = "temple"),
-            (Q.phase = "p3"),
-            (Q.zip = !1),
-            (Q.miss = 0),
-            (Q.sings = 0),
-            (Q.waltz = !1),
-            switchTo("squatch"),
-            (x.spot = -1),
-            (x.sing = !1),
-            (n.sqPose = "stand"),
-            (n.moPose = "stand"),
-            (n.sq.x = 60),
-            (n.sq.y = 480),
-            (n.sq.f = 1),
-            (n.sq.walk = 0),
-            (n.sq.moving = !1),
-            (n.mo.x = 70),
-            (n.mo.y = 600),
-            (n.mo.f = 1),
-            (n.mo.walk = 0),
-            (n.mo.moving = !1),
-            (Q.rov = [
-              { x: 380, y: 500, hx: 380, hf: -1, f: -1, look: 0, pause: 0, alert: 0 },
-              { x: 590, y: 500, hx: 590, hf: 1, f: 1, look: 0, pause: 0, alert: 0 },
-            ]));
-        };
-      live
-        ? beginRoomWalk({ outWho: "mo", exitX: 1010, exitY: 520, fromLeft: !0, entryX: 70, entryY: 600, ctrlAfter: !1, arrive })
-        : arrive();
-      J([
-        cV(() => !n.roomWalk),
-        v("mops", "You sing, I turn. Echo spot's over there."),
-        N(() => {
-          (n.pulse.add("alcove"), n.pulse.add("m1"), (n.ctrl = !0));
-        }),
-      ]);
-    }
-    function q6() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        (Q.m2 = !0),
-        n.pulse.clear(),
-        D.zap(),
-        (x.sing = !1),
-        Q.miss === 0 && Ta("sneak-p3"),
-        J([
-          uV(0.4),
-          N(() => {
-            ((Q.open = !0), D.open());
-          }),
-          uV(0.8),
-          v("mops", "Squatch, stay hid. Someone's coming.", "whisper"),
-          cV((l) => mV(n.mo, 200, 580, 200, l)),
-          N(() => {
-            ((n.sqPose = "hidden"), (x.spot = 71), (n.sq.x = ae.x), (n.sq.y = ae.y), (Q.zip = !0), (Q.zipX = -40));
-          }),
-          cV((l) => ((Q.zipX = Math.min(420, Q.zipX + 160 * l)), Q.zipX >= 420)),
-          v("zip", "My map! You two are something."),
-          { k: "panel", id: "starmap" },
-          v("zip", "Sasquatches on Mars? Sure, they buy all my pretzels."),
-          N(() => {
-            Q.phase = "p3b";
-          }),
-          v("sq", "A whole family. Like ME. Singing out loud!", "whisper"),
-          v("mops", "Will you still sing our song there?", "whisper"),
-          v("sq", "Maybe. They'll have their own songs.", "whisper"),
-          v("mops", "..."),
-          v("zip", "Ship leaves at sunset. Rovers, load up!"),
-          cV((l) => {
-            let o = !0;
-            ((Q.zipX -= 160 * l), Q.zipX > -60 && (o = !1));
-            for (let i of Q.rov) ((i.f = -1), (i.x -= 160 * l), i.x > -60 && (o = !1));
-            return o;
-          }),
-          N(() => {
-            ((Q.zip = !1), (Q.rov = []), (Q.phase = "p3x"), switchTo("mops"), n.pulse.add("texit"), (n.ctrl = !0));
-          }),
-        ]));
+      ((n.ctrl = !1), (n.act = null), n.pulse.clear(), (n.scene = "P3"), (Q.phase = "p3"), (Q.zip = !1), (Q.rov = []), (x.sing = !1), switchTo("squatch"));
+      let lines = () =>
+          J([
+            N(() => ((Q.zip = !0), (Q.zipX = 230))),
+            v("zip", "My map! You two are something."),
+            { k: "panel", id: "starmap" },
+            v("zip", "Sasquatches on Mars? Sure, they buy all my pretzels."),
+            v("sq", "A whole family. Like ME. Singing out loud!", "whisper"),
+            v("mops", "Will you still sing our song there?", "whisper"),
+            v("sq", "Maybe. They'll have their own songs.", "whisper"),
+            v("mops", "..."),
+            v("zip", "Ship leaves at sunset. Rovers, load up!"),
+            N(q2),
+          ]),
+        done = (res) => {
+          for (let i = 0; i < ((res && res.catches) || 0); i++) countCatch();
+          if (!(res && res.played)) return lines();
+          for (let f of res.found || []) ee(f === "mural" ? "secret" : "funny", f, 480, 200);
+          (res.catches || Ta("sneak-p3"), q2());
+        },
+        b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-temple");
+      if (!(b && b.open(done))) lines();
     }
     function q2() {
-      // Out the temple's left door, back onto the pad from that same side. A scene jump just arrives.
-      let live = n.room === "temple",
-        arrive = () => {
-          ((n.ctrl = !1),
+      // Back onto the pad from the temple (the piece ends with them walking out).
+      ((n.ctrl = !1),
             (n.act = null),
             n.pulse.clear(),
             (n.scene = "P4"),
@@ -550,12 +348,7 @@
             (n.sq.x = OV.x),
             (n.sq.y = OV.y),
             (Q.rov = [{ x: 640, y: 500, hx: 640, hf: -1, f: -1, look: 0, pause: 0, alert: 0 }]));
-        };
-      live
-        ? beginRoomWalk({ outWho: "mo", exitX: -40, exitY: 560, fromLeft: !0, entryX: 300, entryY: 540, ctrlAfter: !1, arrive })
-        : arrive();
       J([
-        cV(() => !n.roomWalk),
         v("mops", "Rover's on the ramp. Go on. Sing it."),
         v("mops", "...It's still our song. For now."),
         N(() => {
@@ -647,7 +440,7 @@
     function h6(l) {
       if (!n.scene.startsWith("P")) return null;
       if (l === "zip" && n.room === "pad" && !Q.zip) return { x: gf.x, y: 220 };
-      if (l === "zip") return n.room === "temple" ? { x: Q.zipX, y: 380 } : { x: Q.zipX, y: 300 };
+      if (l === "zip") return { x: Q.zipX, y: 300 };
       if (l === "rover" || l === "rover2") {
         let o = Q.rov[l === "rover" ? 0 : 1];
         return o ? { x: o.x, y: o.y - 90 } : { x: c / 2, y: 200 };
@@ -858,78 +651,6 @@
           }),
         i.sort((s, q) => s.y - q.y).forEach((s) => s.d()));
     }
-    function b6() {
-      ((e.fillStyle = "#4a3d52"), e.fillRect(0, 0, c, 380));
-      for (let s = 0; s < c; s += 60) for (let q = 0; q < 380; q += 40) (m(s + ((q / 40) % 2) * 30, q, 58, 38, 2), r(null, 1.5));
-      ((e.fillStyle = "#6b5a62"), e.fillRect(0, 380, c, b - 380), C([0, 380, c, 380], y, 4), m(80, 30, 80, 60, 6), r("#ffe9a8", 4));
-      let l = (s, q) => {
-        (e.beginPath(),
-          e.moveTo(s[0] - 10, s[1]),
-          e.lineTo(s[0] + 10, s[1]),
-          e.lineTo(q[0] + 10, q[1]),
-          e.lineTo(q[0] - 10, q[1]),
-          e.closePath(),
-          (e.fillStyle = "rgba(255,233,140,.55)"),
-          e.fill());
-      };
-      if (
-        (l([120, 90], [Ht.x, Ht.y - 70]),
-        Q.m1 ? l([Ht.x, Ht.y - 70], [Pa.x, Pa.y - 70]) : l([Ht.x, Ht.y - 70], [Ht.x - 80, 600]),
-        Q.m2 && l([Pa.x, Pa.y - 70], [Lt.x, 260]),
-        Q.open)
-      ) {
-        (m(Lt.x - 90, 160, 180, 220, 8), r("#2a2030", 4));
-        for (let s = 0; s < 8; s++) F(Lt.x - 70 + s * 20, 180 + ((s * 37) % 60), 2, "#ffe9a8");
-        (XV(Lt.x - 30, 330, 22, 30, 10, 3, 0), wV("#8b4a1c", 2), L(Lt.x + 30, 330, 16), r("#dfe4ea", 2), Pt(Lt.x, 240));
-      } else
-        (m(Lt.x - 90, 160, 180, 220, 8),
-          r("#8a7a6a", 4),
-          L(Lt.x, 260, 30),
-          r(Q.m2 ? "#ffe9a8" : "#5e5248", 3),
-          g("\u263C", Lt.x, 262, 30, y, "center", 900));
-      if (
-        (m(Gl.x - 60, 280, 120, 50, 4),
-        r(Q.sign ? "#fff3d6" : "#9c8f80", 3),
-        g(Q.sign ? "SINGING" : "NO SINGING", Gl.x, 298, 13, Q.sign ? "#2bc48a" : "#59657d", "center", 900),
-        g(Q.sign ? "WELCOME" : "(dusty)", Gl.x, 316, 11, Q.sign ? "#2bc48a" : "#59657d", "center", 800),
-        e.beginPath(),
-        e.moveTo(Yn.x + 50, 320),
-        e.lineTo(Yn.x - 20, 290),
-        e.lineTo(Yn.x - 20, 360),
-        e.closePath(),
-        r("#c9a227", 3),
-        x.sing && x.spot === 71)
-      )
-        for (let s = 0; s < 2; s++) Pt(Yn.x - 40 - ((n.T * 40 + s * 40) % 80), 320 - s * 20);
-      let o = [],
-        i = (s, q, d) => {
-          (ringOf(d),
-            C([s.x, s.y, s.x, s.y - 50], y, 4),
-            e.save(),
-            e.translate(s.x, s.y - 70),
-            e.rotate(q ? 0.7 : -0.5),
-            m(-26, -8, 52, 16, 4),
-            r("#dff6ff", 3),
-            e.restore());
-        };
-      (o.push({ y: Ht.y, d: () => i(Ht, Q.m1, "m1") }),
-        o.push({ y: Pa.y, d: () => i(Pa, Q.m2, "m2") }),
-        o.push({
-          y: ae.y,
-          d: () => {
-            (ringOf("alcove"),
-              m(ae.x - 50, ae.y - 130, 100, 130, 30),
-              r("#3a2f40", 4),
-              n.sqPose === "hidden" &&
-                x.spot === 71 &&
-                (ga(ae.x, ae.y - 70), Q.phase === "p3b" && (F(ae.x - 20, ae.y - 92, 3, "#ffcf33"), F(ae.x + 22, ae.y - 88, 3, "#ffcf33"))),
-              x.sing && x.spot === 71 && Pt(ae.x + 40, ae.y - 140));
-          },
-        }),
-        ringOf("texit"));
-      for (let s of Q.rov) o.push({ y: s.y, d: () => h2(s, !de() && s.look <= 0) });
-      (Q.zip && o.push({ y: 470, d: () => c2(Q.zipX, 470, 1) }), yn(o), o.sort((s, q) => s.y - q.y).forEach((s) => s.d()));
-    }
     function p6(l) {
       if (l === "route")
         return (
@@ -979,19 +700,7 @@
         for (let o = 0; o < 3; o++) (X(170, 10 - o * 10, 26, 7), r("#e8a548", 2));
         return (XV(170, -14, 10, 5, 8, 3, 0), wV("#8b4a1c", 1.5), e.restore(), !0);
       }
-      return l === "mural"
-        ? (e.save(),
-          e.translate(480, 320),
-          m(-280, -190, 560, 380, 12),
-          r("#c9a98a", 5),
-          Re(-60, 120, 1.2, { f: 1, singing: !0 }),
-          Fe(80, 120, 1.4, { f: -1, mouth: "o" }),
-          Pt(-10, -120),
-          Pt(40, -150),
-          Pt(100, -110),
-          e.restore(),
-          !0)
-        : l === "tally3"
+      return l === "tally3"
           ? (e.save(),
             e.translate(480, 320),
             m(-260, -230, 520, 460, 16),

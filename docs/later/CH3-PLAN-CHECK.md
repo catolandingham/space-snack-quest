@@ -1,3 +1,11 @@
+<!-- section-index -->
+**Section index.** Read this index, then only the section you need. Do not read this file whole.
+
+| Lines | Heading |
+| --- | --- |
+| 9–22 | # Chapter 3 plan, checked against what Chapter 1 got wrong |
+| 23–36 | ## The temple (2026-12-11, `pieces/temple.html`) |
+<!-- /section-index -->
 # Chapter 3 plan, checked against what Chapter 1 got wrong
 
 The decisions are in `docs/later/story/CH3-CH4-STORY-PASS.md`. This first scene is Zip finding them (146).
@@ -11,3 +19,17 @@ The decisions are in `docs/later/story/CH3-CH4-STORY-PASS.md`. This first scene 
 | The goal is unclear | After the picture, the chip is "Mops: ask Zip for a ride to Mars". |
 | Yellow used for anything else | No yellow on this picture. |
 | Text too small, buttons too small | The line is 16 px. NEXT is 48 px. SKIP is bottom left. |
+
+## The temple (2026-12-11, `pieces/temple.html`)
+
+The decisions are 147 (the temple job wins the ride), 150 and 151 (Squatch sings to the rovers, Mops turns), and 152 (keep the song talk). It is one piece opened from the old scene, not a rebuilt walk-around room.
+
+| What Chapter 1 got wrong | What the temple does |
+| --- | --- |
+| Too much watching | Four things to do: hide, sing, turn the first mirror, turn the second. The talk after the door is nine lines, each on NEXT, and SKIP is always there. |
+| An outcome with no cause | The rovers leave the mirrors because they roll over to hear the song, and roll back when the notes run out. The door opens because the sunlight reaches it from the second mirror. A shoo happens because a rover's cone, drawn, covers Mops, and the cone turns red. |
+| A move used before it is taught | Hiding and singing are Chapter 1 moves. The mirror is new, and the light from the window shows what turning it does before the second one is needed. |
+| A line names something not on screen | "Echo spot" is said with the dark arch on screen. The star map is shown as a card on the line after "My map!". Squatch speaks only from the echo spot, where his eyes are. |
+| The goal is unclear | The one thing to tap next has the yellow band and its "VERB · thing" label. The old goal chips come back only after 20 seconds with no progress. |
+| Yellow used for anything else | Only the band and the label are yellow. The sunlight is warm white, the sun on the door is cream, the star map's route is white, and the rovers' eyes are white. |
+| Text too small, buttons too small | Lines are 18 px on a phone. Labels 16, the chip 15, map labels 16. NEXT is 140 by 52, SKIP 72 by 46, every tap target at least 44 px. |

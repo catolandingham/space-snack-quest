@@ -2422,10 +2422,6 @@
         cause: "A rover saw Squatch on the pad. Security caught him.",
         joke: () => [v("rover", "A rug with legs? Rugs get ROLLED UP!"), v("sq", "Mmmf! (Rolled all the way back!)", "whisper"), v("rover", "...Resuming patrol.")],
       },
-      "rover-s": {
-        cause: "A rover saw Squatch in the temple. Security caught him.",
-        joke: () => [v("rover", "WOOKIE?!"), v("mops", "Just a fuzzy mop! Very fuzzy."), v("rover2", "...Back to the mirrors.")],
-      },
       lure3: {
         cause: "The rover saw Squatch in the barrel. Security caught him.",
         joke: () => [v("rover", "WOOKIE?!"), v("mops", "Just a fuzzy mop! In a barrel. Very fuzzy."), v("rover", "...Back to the ramp.")],
@@ -2611,11 +2607,7 @@
         let o = Q.rov[0];
         ((n.sq.x = 880), (n.sq.y = 560), (n.sqPose = "stand"), (x.spot = -1), o && ((o.x = 600), (o.f = -1), (o.pause = 0), (o.alert = 0)));
       },
-      p3: () => {
-        x.sing = !1;
-        for (let i of Q.rov) ((i.x = i.hx), (i.f = i.hf), (i.look = 0));
-        ((n.mo.x = 70), (n.mo.y = 600), (n.sq.x = 60), (n.sq.y = 480), (n.sqPose = "stand"), (x.spot = -1), switchTo("squatch"), n.pulse.add("alcove"));
-      },
+      p3: () => window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : s2(), // (a restart in the temple opens its piece again)
       p4a: () => {
         let o = Q.rov[0];
         ((x.sing = !1), (n.sqPose = "hidden"), (x.spot = 70), (n.sq.x = OV.x), (n.sq.y = OV.y), o && ((o.x = o.hx), (o.look = 0), (o.f = -1)));
