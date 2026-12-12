@@ -33,36 +33,37 @@ try {
   const { page, ctx, errors } = await g.open("?debug=1", { width: 390, height: 844 });
   await page.goto(`http://127.0.0.1:${port}/ship/tictactoe.html`, { waitUntil: "domcontentloaded" });
   await sleep(300);
-  const sit = await page.evaluate(() => {
+  const pose = (mood) => page.evaluate((mood) => {
     const c = document.createElement("canvas");
     c.width = 360;
     c.height = 420;
     const ctx = c.getContext("2d", { willReadFrequently: true });
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, 360, 420);
-    drawMops(ctx, 180, 360, 200, "sit");
+    // the floor shadow is the first ellipse drawn: note where its top edge lands on the canvas
+    let shadowTop = null;
+    const realEllipse = ctx.ellipse.bind(ctx);
+    ctx.ellipse = (cx, cy, rx, ry, ...rest) => {
+      if (shadowTop === null) { const t = ctx.getTransform(); shadowTop = t.f + (cy - ry) * t.d + t.b * cx; }
+      return realEllipse(cx, cy, rx, ry, ...rest);
+    };
+    drawMops(ctx, 180, 360, 200, mood);
     const d = ctx.getImageData(0, 0, 360, 420).data;
-    const ink = [];
-    for (let y = 0; y < 420; y++) {
-      let n = 0;
-      for (let x = 120; x < 250; x++) {
-        const i = (y * 360 + x) * 4;
-        if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) n++;
-      }
-      ink.push(n > 6);
-    }
-    const foot = 360;
     let lowest = -1;
     for (let y = 0; y < 420; y++) {
       for (let x = 80; x < 280; x++) {
         const i = (y * 360 + x) * 4;
-        if (d[i] < 180 && d[i + 1] < 180 && d[i + 2] < 180) lowest = y;
+        if (d[i] < 120 && d[i + 1] < 120 && d[i + 2] < 120) lowest = y;
       }
     }
-    return { gap: foot - lowest, lowest, url: c.toDataURL("image/png") };
-  });
+    return { gap: shadowTop - lowest, shadowTop, lowest, url: c.toDataURL("image/png") };
+  }, mood);
+  const sit = await pose("sit");
+  const stand = await pose("stand");
   writeFileSync(join(shots, "mops-sit-fixed.png"), Buffer.from(sit.url.split(",")[1], "base64"));
-  check("Mops sitting rests on the floor (lowest ink to the foot line)", sit.gap >= -8 && sit.gap <= 14, sit);
+  const rest = (p) => ({ gap: p.gap, shadowTop: p.shadowTop, lowest: p.lowest });
+  check("Mops sitting rests on the floor shadow (its lowest dark outline is no higher than 1 px above the shadow's top, size 200)", sit.gap <= 1, rest(sit));
+  check("Mops standing rests on the floor shadow (same check)", stand.gap <= 1, rest(stand));
 
   await page.goto(`http://127.0.0.1:${port}/ship/leg1.html?host=1`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.SSQShipRip && window.SSQShipRip.drawSquatchJacket, { timeout: 8000 });
