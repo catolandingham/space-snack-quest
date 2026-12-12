@@ -333,12 +333,12 @@
     function Fe(l, o, i, s) {
       // C14: Mops's warm cone pops a heart instead of a "!". It is a lookout cone for later chapters.
       // Chapter 1 home, the party, and dress-up are not that beat, so it does not draw there (no pink cone, no stray heart).
-      // Only in play: the title screen draws him too, and the cone and the chef hat are not part of it.
+      // Only in play: the title screen draws him too, and the cone and the chef hat are not part of it. A piece's Mops: noCone.
       p.state === "op" &&
         n.room !== "closet" &&
         (n.scene || "")[0] !== "Q" &&
         i >= he * 0.9 &&
-        s.eyes !== "closed" &&
+        s.eyes !== "closed" && !s.noCone &&
         n.moPose !== "sleep" &&
         !x.mops &&
         _A(l, o, s.f ?? 1);

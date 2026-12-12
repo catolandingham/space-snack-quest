@@ -6136,46 +6136,7 @@
    "r": 140
   }
  ],
- "ch4 port m5": [
-  {
-   "id": "sing",
-   "verb": "SING",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "dance",
-   "verb": "DANCE",
-   "who": "sq",
-   "anywhere": true
-  }
- ],
- "ch4 port m5, singing": [
-  {
-   "id": "sing",
-   "verb": "STOP",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "dance",
-   "verb": "DANCE",
-   "who": "sq",
-   "anywhere": true
-  }
- ],
- "ch4 port m5d": [
-  {
-   "id": "sing",
-   "verb": "SING",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "dance",
-   "verb": "DANCE",
-   "who": "sq",
-   "anywhere": true
-  }
- ]
+ "ch4 port m5": [],
+ "ch4 port m5, singing": [],
+ "ch4 port m5d": []
 }

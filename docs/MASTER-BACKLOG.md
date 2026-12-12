@@ -3,19 +3,19 @@
 
 | Lines | Heading |
 | --- | --- |
-| 152–158 | # Master backlog |
-| 159–443 | ## Where main is (Chapter 1 redesign) |
-| 444–458 | ## Register |
-| 459–480 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 481–501 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 502–514 | ## Phase 2 (plan section 4, T13 to T18) |
-| 515–537 | ## Phase 1 (plan section 3, T5 to T12) |
-| 538–551 | ## SS40–SS44 |
-| 552–569 | ## Story rows |
-| 570–588 | ## Reset section |
-| 589–604 | ## Still open |
-| 605–608 | ## Chapter 1 replot, recorded and not built |
-| 609–857 | ## Changelog |
+| 154–160 | # Master backlog |
+| 161–445 | ## Where main is (Chapter 1 redesign) |
+| 446–460 | ## Register |
+| 461–482 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 483–503 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 504–516 | ## Phase 2 (plan section 4, T13 to T18) |
+| 517–539 | ## Phase 1 (plan section 3, T5 to T12) |
+| 540–553 | ## SS40–SS44 |
+| 554–571 | ## Story rows |
+| 572–590 | ## Reset section |
+| 591–606 | ## Still open |
+| 607–610 | ## Chapter 1 replot, recorded and not built |
+| 611–859 | ## Changelog |
 <!-- /section-index -->
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 | 133–139 | # Master backlog |
@@ -53,6 +53,8 @@
 | 565–568 | ## Chapter 1 replot, recorded and not built |
 | 569–817 | ## Changelog |
 <!-- /section-index -->
+2026-12-12 (Chapter 4 port, branch `feat/ch4-reunion` on top of `feat/ch4-house`, draft, do not merge until Brian says yes): the port is a piece, `pieces/reunion.html` (`src/modules/ch4-reunion.js`): "No more hiding.", a tap on Mops and Squatch walks over, the apology in the old words, Mom and Dad, then the Reunion Dance (four dances played like Chapter 1's party dance: tap the glowing spot; a miss is the same spot again, so it is never lost) and the old song. Story pass 168's new apology line and the night port art are PROPOSED. The old port walk, bot exchange, apology steps and four-press DANCE are gone from `src/game` (net about 100 lines fewer).
+
 2026-12-12 (Chapter 4 van and house, branch `feat/ch4-house` on top of `feat/ch4-stand`, draft, do not merge until Brian says yes): the van and the house are two pieces, `pieces/ch4-slip.html` (`src/modules/ch4-slip.js`: Mops mops the van floor, finds the slip in the Guardian Box, says his two lines, and walks out with no words) and `pieces/ch4-house.html` (`src/modules/ch4-house.js`: Mom and Dad, the searchlight Squatch rolls away from, the empty HARRY frame, back to the van, the Guardian Box drawing, "Mops."). Old lines and pictures word for word; story-pass 164 to 167 (the ship, the real pink slip, the walk back to Zip's ship) and the van and house art are PROPOSED. The old van and house rooms and code are gone from `src/game` (net about 250 lines fewer).
 
 2026-12-12 (Chapter 4 stand, branch `feat/ch4-stand` on top of `feat/ch4-dock`, draft, do not merge until Brian says yes): the reunion at the stand is one piece, `pieces/ch4-stand.html` (`src/modules/ch4-stand.js`): the MISSING poster, the knock, five hugs each a tap, Dad's welcome and "Go wait in the van, Mops." Old lines word for word; story-pass lines 159, 160, 163, 164 and family art are PROPOSED for Brian. Tests: `tests/ch4-stand.mjs`.

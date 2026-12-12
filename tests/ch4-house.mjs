@@ -231,7 +231,7 @@ async function openAt(scene, beforeGoto) {
   g.check("he walks to the seat; the slip picture comes up", await waitFor(page, "a.S.panel === 'slip4'", 6000));
   for (let i = 0; i < 5; i++) hgot.push(await readOne(page, 700, ["van-slip-again", "van-he-found-it", "van-guardian-box-picture", "van-big-furry-and-a-goat", "van-mops"][i]));
   g.check("the house's and van's lines and pictures are the old ones, in order, each waiting for NEXT", JSON.stringify(hgot) === JSON.stringify(house), hgot);
-  g.check("after the last line the piece closes", await waitGone(page));
+  g.check("after the last line the house piece closes (and the reunion piece opens)", await (async () => { for (let t = 0; t < 8000; t += 100) { const id = await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; }); if (id !== "ch4-house") return true; await sleep(100); } return false; })());
   const drawn = await page.evaluate(() => window.top.__vhText || []);
   const allowed = van.concat(house).map((l) => l[1]).concat([PINE[1], PHOTO[1]], LABELS, CHIPS, SIGNS, PICTURE, CHROME);
   const ok = (t) => allowed.some((x) => x === t || (" " + x + " ").includes(" " + t + " ")); // a bubble wraps a line at its spaces
@@ -240,9 +240,9 @@ async function openAt(scene, beforeGoto) {
   const after = await page.evaluate(() => { const n = window.__ss.op; return { found: [...n.found].filter((f) => /pine|photo|sneak-m1/.test(f)), starsUp: n.stars - window.__starsBefore, slip: window.__ss.ch4.slip, box: window.__ss.ch4.box, gone: window.__ss.ch4.gone }; });
   g.check("the air freshener and the photo are counted, the dock's sneaky star is kept, and the story knows Mops found the slip and left", after.found.length === 3 && after.starsUp > 0 && after.slip && after.box, after);
   let port = "";
-  for (let i = 0; i < 60 && !port; i++) { const t = await storyNow(page); if (t === "No more hiding.") port = t; else await sleep(100); }
-  await shot(page, "port-no-more-hiding");
-  g.check("the story goes on to the port and the apology beat (Step 9): \"No more hiding.\"", port === "No more hiding." && (await page.evaluate(() => window.__ss.op.scene)) === "M5", { port, scene: await page.evaluate(() => window.__ss.op.scene) });
+  for (let i = 0; i < 80 && !port; i++) { const id = await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; }); if (id === "ch4-reunion") port = id; else await sleep(100); }
+  await shot(page, "port-reunion-piece");
+  g.check("the story goes on to the port (Step 9): the reunion piece opens", port === "ch4-reunion" && (await page.evaluate(() => window.__ss.op.scene)) === "M5", { port, scene: await page.evaluate(() => window.__ss.op.scene) });
   g.check("no page errors from the stand's end to the port", errors.length === 0, errors);
   await ctx.close();
 }
@@ -284,8 +284,8 @@ async function openAt(scene, beforeGoto) {
   }
   g.check("after a SKIP the story shows the eleven steps not yet seen, in order", JSON.stringify(said) === JSON.stringify(house.slice(1).map((l) => (l[0] === "panel" ? "panel:" + l[1] : l[1]))), said);
   let port = "";
-  for (let i = 0; i < 40 && !port; i++) { const t = await storyNow(page); if (t === "No more hiding.") port = t; else { await tapBig(page); await sleep(300); } }
-  g.check("then the story goes on to the port", port === "No more hiding.", port);
+  for (let i = 0; i < 40 && !port; i++) { const id = await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; }); if (id === "ch4-reunion") port = id; else { await tapBig(page); await sleep(300); } }
+  g.check("then the story goes on to the port (the reunion piece opens)", port === "ch4-reunion", port);
   g.check("no page errors after a SKIP in the house", errors.length === 0, errors);
   await ctx.close();
 }
@@ -312,7 +312,7 @@ async function openAt(scene, beforeGoto) {
   const src = readFileSync(join(root, "src", "game", "40-ch4.js"), "utf8");
   const gone = ["function O6", "function w6", "function N6", "function R6", "function Y6", "function I6", 'id: "vmop"', 'id: "pine"', 'id: "roll"', 'id: "photo"', 'id: "iexit"', 'cap: "Guardian Box"', "m4a:", '"m3:seat"', "H.scrub", "H.beam", "Old habits.\")])"];
   g.check("the old van's and house's spots, steps, chips and rooms are gone from src/game", gone.every((t) => !src.includes(t)), gone.filter((t) => src.includes(t)));
-  g.check("the van and house beats open their pieces with the fallback pattern", /window\.SSQ\.beat\("ch4-slip"\)/.test(src) && /window\.SSQ\.beat\("ch4-house"\)/.test(src) && (src.match(/\(b && b\.open\(done\)\) \|\| done\(null\)/g) || []).length === 2);
+  g.check("the van and house beats open their pieces with the fallback pattern", /window\.SSQ\.beat\("ch4-slip"\)/.test(src) && /window\.SSQ\.beat\("ch4-house"\)/.test(src) && (src.match(/\(b && b\.open\(done\)\) \|\| done\(null\)/g) || []).length >= 2);
   const all = ["00-core.js", "60-frame-draw.js"].map((f) => readFileSync(join(root, "src", "game", f), "utf8")).join("");
   g.check("no room called van or inside is left in the old program", !/n\.room === "van"|n\.room === "inside"/.test(all + src));
 }

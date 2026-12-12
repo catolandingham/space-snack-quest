@@ -1,0 +1,26 @@
+# Chapter 4 end note
+
+Decisions made without waiting for Brian. One line each, with the reason.
+
+- The port's lines are the old ones, word for word, in the old order. Reason: story pass 168's new apology line is not approved, so it stays off screen.
+- The port bot's "WOOKIE?!" exchange and the SING spot at the port are not used. Reason: the cones are off for good after the hugs (Decision 162), so a challenge at the port has no cause on screen.
+- A tap on Mops starts the walk. Reason: the walk is the one watch, and the kid should start it.
+- The Reunion Dance plays like Chapter 1's party dance, not the handoff draft's rhythm game. Reason: a kid already learned it there, a miss can retry the same move, and it needs no new words.
+- A miss is a stumble and the same spot again; the dance can never be lost. Reason: a young kid must never be stuck at the end of the game.
+- Four dances, led by Mom, Dad, both, then everyone with Mops. Reason: the handoff draft's four-dance shape, and story pass 170 has Mops join.
+- The dance pays no stars. Reason: the old four-press dance paid none, and the score is Brian's to change.
+- Mops's "Baaa!" spark closes each dance. Reason: it is the old dance's own spark.
+- The song comes after the dance, each line on NEXT. Reason: story pass 170, "dance then song".
+- A piece's Mops no longer draws the engine's lookout cone. Reason: it drew a pink wedge over the family that meant nothing.
+
+## PROPOSED words
+
+- "So I got you replaced. So you'd come with me." (story pass 168), not on screen.
+- Dance 4's pass line: PLACEHOLDER, not on screen.
+
+## PROPOSED ART
+
+- The night port: the sky, the light towers, the gate to Crater Row, Zip's orange ship standing on the port with its ramp down.
+- Mom and Dad in the dance, drawn with the party dance's poses at their stand sizes.
+
+Not yet played by a person.
