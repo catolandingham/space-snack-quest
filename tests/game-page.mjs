@@ -78,6 +78,20 @@ export async function startGame({ port: asked, name }) {
       res.end(readFileSync(file));
       return;
     }
+    // The ship pages' shared scripts (characters.js) and the game modules they import.
+    if ((pathname.startsWith("/ship/") || pathname.startsWith("/src/modules/")) && pathname.endsWith(".js")) {
+      const rel = decodeURIComponent(pathname.slice(1));
+      const file = join(root, rel);
+      const home = pathname.startsWith("/ship/") ? join(root, "ship") : join(root, "src/modules");
+      if (!file.startsWith(home) || !existsSync(file)) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" });
+      res.end(readFileSync(file));
+      return;
+    }
     // The ship between chapters, and the games on its shelf (ship/*.html).
     if (pathname.startsWith("/ship/") && pathname.endsWith(".html")) {
       const rel = decodeURIComponent(pathname.slice(1));

@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Words on this page are PROPOSED, except NORMAL, HARD, HIDE A CODE FOR MOPS, NOT CRACKED · n RIGHT SPOT(S), and the first three rules lines, which are APPROVED (Dec 11, 2026). Classic rules, Dec 12, 2026. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -11,45 +12,8 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<script src="characters.js"></script>
 <script>
-;(() => {
-  // Hosted inside Space Snack Quest (?host=1): the game starts this page itself.
-  if (/[?&]host=1(?:&|$)/.test(location.search)) {
-    window.SHIP_LEG_HOSTED = true;
-    window.SHIP_GAME_NO_AUTOSTART = true;
-    window.SSQ_EMBEDDED = true;
-    window.DOTS_NO_AUTOSTART = true;
-    window.__SSQ_NO_AUTOSTART = true;
-    window.__noAutoStart = true;
-  }
-  // Sound follows the main game's one speaker button. SHIP_SOUND_ALLOWED is set by the host.
-  // Standalone (no host) still starts sound on the first tap. Every context is listed so the host can close it.
-  const Real = window.AudioContext || window.webkitAudioContext;
-  if (!Real || window.__shipAudioGate) return;
-  window.__shipAudioGate = true;
-  window.__shipOpenAudio = [];
-  function shipMuted() {
-    return typeof window.SHIP_SOUND_ALLOWED === "function" && !window.SHIP_SOUND_ALLOWED();
-  }
-  function Gate() {
-    if (shipMuted()) throw new DOMException("sound off", "NotAllowedError");
-    const ac = new Real();
-    window.__shipOpenAudio.push(ac);
-    const close = ac.close.bind(ac);
-    ac.close = function () {
-      const i = window.__shipOpenAudio.indexOf(ac);
-      if (i >= 0) window.__shipOpenAudio.splice(i, 1);
-      return close();
-    };
-    // A tap inside a game must not turn sound back on after the speaker button is off.
-    const resume = ac.resume.bind(ac), suspend = ac.suspend.bind(ac);
-    ac.resume = function () { return shipMuted() ? suspend() : resume(); };
-    return ac;
-  }
-  window.AudioContext = Gate;
-  window.webkitAudioContext = Gate;
-})();
-
 /* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
    The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
    src/modules/outline.js (OUTLINE, bandPoints, bandOutline, hull, shrink) as it is really drawn by src/modules/bridge.js
@@ -335,24 +299,26 @@ function ssPauser() {
 
 /* =====================================================================
    SHIP GAME 8: CODE BREAKER  (Space Snack Quest)
-   Mops hides a code of 4 snack lights. Crack it in 10 guesses.
+   Classic: hide a code of 4 snack lights; crack the other's code in 10 guesses. Fewer guesses wins.
    Every number you might want to change is in TUNING.
    ===================================================================== */
 const TUNING = {
   // ---- rules ----
   slots: 4,                   // lights in a code
   colors: 6,                  // how many kinds of snack light there are (up to 6)
-  guesses: 10,                // guesses to crack it (Brian's brief: 10). Each level below can add or take away a few.
-  repeatsAllowed: true,       // in 2 players, the code maker may use the same light twice
+  guesses: 10,                // guesses to crack a code (classic: 10), the same for everyone at every level
+  repeatsAllowed: true,       // a code may use the same light twice (classic)
 
-  // ---- how hard Mops is (he only picks the code) ----
-  // noRepeatChance = how often his code has no light twice (kids find repeats hardest);
-  // otherwise his code has between minRepeats and maxRepeats doubled-up lights; extraGuesses = guesses added (or taken away)
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about 6 in 10)
+  // ---- how hard Mops is (classic game, Brian Dec 11 2026: you crack Mops's code, then Mops cracks yours; fewer guesses wins) ----
+  // His code: noRepeatChance = how often it has no light twice (easier); otherwise any code with minRepeats..maxRepeats doubled-up lights.
+  // His guessing: smart = the real thing (only guesses that fit every clue, picked by Knuth's minimax: he always cracks it in 5 or fewer);
+  //   otherwise he guesses like a kid: full = how often he checks EVERY clue (else only the last `mem` rows), fuzzy = how often
+  //   "off by one dot" is close enough, slip = how often he ignores the clues, noRepeat = how often he won't use a light twice.
+  mopsLevel: 'normal',
   mops: {
-    easy:   { noRepeatChance: 1.0, minRepeats: 0, maxRepeats: 0, extraGuesses: 2 },   // kid wins about 8 in 10
-    normal: { noRepeatChance: 0.35, minRepeats: 0, maxRepeats: 1, extraGuesses: 0 },   // kid wins about 6 in 10
-    hard:   { noRepeatChance: 0.0, minRepeats: 2, maxRepeats: 3, extraGuesses: -3 },  // kid wins about 1 in 3
+    easy:   { noRepeatChance: 1.0, minRepeats: 0, maxRepeats: 0, smart: false, full: 0.05, mem: 1, fuzzy: 0.8, slip: 0.2, noRepeat: 0.8 },
+    normal: { noRepeatChance: 0.0, minRepeats: 0, maxRepeats: 3, smart: false, full: 0.20, mem: 1, fuzzy: 0.6, slip: 0.10, noRepeat: 0.7 },
+    hard:   { noRepeatChance: 0.0, minRepeats: 0, maxRepeats: 3, smart: true },
   },
 
   // ---- speed (milliseconds) ----
@@ -365,6 +331,8 @@ const TUNING = {
   mopsReactMs: 1600,          // how long Mops gloats / groans
   fidgetAfterMs: 6000,        // Squatch fidgets with his beard if the player waits this long
   pulseAfterMs: 3000,         // the CHECK button gets the real game's soft ring after waiting this long with a full row
+  mopsThinkMs: 700,           // Mops cracking: the beat before each guess
+  mopsTapMs: 260,             // Mops cracking: between his lights going in
   smugWhenLeft: 2,            // Mops's smug line when this many guesses are left and nobody is close
 
   // ---- points reported to the main game ----
@@ -384,7 +352,7 @@ const TUNING = {
   titleFont: 34,
 
   // ---- sound ----
-  sound: true,
+  sound: false,               // off by default (rule: sound starts off). PROPOSED: no sound switch on screen yet; set true to hear it
   volume: 0.22,
 };
 
@@ -426,6 +394,8 @@ const WORDS = {
   cracked: 'CRACKED IT!',
   inGuesses: (n) => n === 1 ? 'IN 1 GUESS' : 'IN ' + n + ' GUESSES',
   notCracked: 'NOT CRACKED',
+  notCrackedBest: (n) => 'NOT CRACKED · ' + n + (n === 1 ? ' RIGHT SPOT' : ' RIGHT SPOTS'), // APPROVED (Dec 11, 2026): the tie-break when nobody cracks it
+  hideForMops: 'HIDE A CODE FOR MOPS',  // APPROVED (Dec 11, 2026): vs Mops, round 2
   squatchName: 'SQUATCH',
   mopsName: 'MOPS',
   // Mops's lines (all under 8 words)
@@ -446,289 +416,19 @@ const WORDS = {
    CHARACTERS: all drawing of Squatch is in drawSquatch, all drawing of
    Mops is in drawMops. (x, y) = point between the feet, size = height.
    ===================================================================== */
-/* ===== APPROVED ART START (same in all the ship files; from art-port/characters.js) ===== */
-/* ==================================================================================================================
-   SQUATCH AND MOPS — the approved art from github.com/catolandingham/space-snack-quest, ported as-is.
-   Squatch: the engine's Squatch (function Re, src/game/60-frame-draw.js, look m5), wearing the pickup-day disguise:
-     the spare jacket (src/modules/squatch-jacket.js drawSquatchJacket), Mops's beard worn short
-     (src/modules/pickup-people-art.js drawMopsBeardShape, WORN_BEARD sx 1 sy 0.6, at WORN_BEARD_AT 0,-22.5) and the
-     two toy boomerangs as horns (src/modules/disguise-art.js drawBoomerang, red left, blue right).
-   Mops: the engine's Mops (function Fe, src/game/60-frame-draw.js), blue work shirt with the pocket tag
-     (src/modules/ganitor.js drawGanitorTag, small = two pencil lines), his beard snipped to half length once he gave
-     it to Squatch (src/modules/mops-beard.js SNIPPED_BEARD_LEN 0.5, the engine's beardLen; Brian 2026-12-08).
-   Same shapes, colours, outline widths and proportions. Moods only pose that art (arms, head tilt, bounce, the
-   engine's own eye and mouth options); nothing is redrawn.
-   drawSquatch(ctx, x, y, size, mood): feet at (x, y), size = his height to the top of the boomerangs. Faces us.
-   drawMops(ctx, x, y, size, mood):    hooves at (x, y). Given the same size as Squatch he comes out at the
-     engine's own ratio (1.15 times Squatch's scale). Faces LEFT unless mood has "right".
-   mood: words separated by spaces. Squatch: idle/stand, walk, cheer, happy, facepalm, fidget/lap (beard off, in his
-     paws), scratch (paw at the itchy beard), think, worry, sad, peek, sit, nobeard, nojacket, plain (no disguise).
-     Mops: idle/stand, walk, talk, think, gloat, groan, rear/win, bow/lose, shrug, sit, bleat, headbutt, longbeard,
-     plus left/right.
-   ================================================================================================================== */
-function drawSquatch(ctx, x, y, size, mood) {
-  const INK = "#1e2430";
-  const q = { fur: "#6b4428", dark: "#55351f", mask: "#f4c39a", ear: "#d98c62", head: 15, bodyW: 11.5, bodyH: 14, arm: 12, leg: 7, out: 2, amp: 2.2 };
-  const w = " " + String(mood || "idle").toLowerCase() + " ", has = (s) => w.indexOf(" " + s + " ") >= 0;
-  const t = performance.now() / 1000;
-  const k = size / 53;
-  const o = Math.min(q.out, 6.5 / k), so = o / q.out; // the outline thins a little when he is drawn big (squatch-art.js)
-  const T = q.leg, R = q.bodyH, P = -T - R - q.head * 0.75, sh = -T - R + 3;
-  const walk = has("walk"), cheer = has("cheer"), face = has("facepalm"), lap = has("fidget") || has("lap");
-  const scratch = has("scratch"), think = has("think"), worry = has("worry"), sad = has("sad"), sit = has("sit");
-  const happy = has("happy"), peek = has("peek");
-  const plain = has("plain"); // (no disguise at all: only for checking him against the plain approved drawing)
-  const beardOn = !lap && !has("nobeard") && !plain, jacket = !has("nojacket") && !plain;
-  // engine helpers: a wavy furry outline (XV), fill+stroke (wV), a limb (St), a dot (F)
-  const XV = (cx, cy, rx, ry, n, amp, st) => {
-    ctx.beginPath();
-    for (let i = 0; i <= n; i++) {
-      const a = st + (i / n) * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
-      if (i === 0) { ctx.moveTo(px, py); continue; }
-      const m = st + ((i - 0.5) / n) * Math.PI * 2;
-      ctx.quadraticCurveTo(cx + Math.cos(m) * (rx + amp * 1.6), cy + Math.sin(m) * (ry + amp * 1.6), px, py);
-    }
-    ctx.closePath();
-  };
-  const wV = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke(); } };
-  const St = (x0, y0, x1, y1, lw, col, out) => {
-    ctx.lineCap = "round";
-    if (out) { ctx.strokeStyle = INK; ctx.lineWidth = lw + out * 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
-    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-  };
-  const F = (cx, cy, r, col) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = col; ctx.fill(); };
-  // one arm (as squatch-art.js draws a posed arm: one line through the elbow, then the paw). spec: {a} hangs at
-  // angle a from straight down (the engine's way), or {to:[x,y], bend:+1/-1} reaches for a point (elbow out that way)
-  const armPts = (sx, spec) => {
-    const s0 = { x: sx, y: sh };
-    if (spec.to) {
-      const [tx, ty] = spec.to, dx = tx - sx, dy = ty - sh, d = Math.min(Math.hypot(dx, dy), q.arm - 0.01), half = q.arm / 2;
-      const ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
-      const hand = { x: sx + ux * d, y: sh + uy * d }, h = Math.sqrt(Math.max(0, half * half - (d / 2) * (d / 2)));
-      const elbow = { x: sx + ux * d / 2 - uy * h * (spec.bend || 1), y: sh + uy * d / 2 + ux * h * (spec.bend || 1) };
-      return { s: s0, e: elbow, h: hand };
-    }
-    const hand = { x: sx + Math.sin(spec.a) * q.arm, y: sh + Math.cos(spec.a) * q.arm };
-    return { s: s0, e: hand, h: hand };
-  };
-  const drawArm = (a, col, paw) => {
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-    for (const [lw, c] of [[3.6 + o * 2, INK], [3.6, col]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a.s.x, a.s.y); ctx.lineTo(a.e.x, a.e.y); ctx.lineTo(a.h.x, a.h.y); ctx.stroke(); }
-    if (paw !== false) F(a.h.x, a.h.y, 2.2, q.mask);
-  };
-  // Mops's beard shape (pickup-people-art.js drawMopsBeardShape), chin-top at (bx, by)
-  const beard = (bx, by, sx, sy, rot, line) => {
-    ctx.save(); ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(sx, 1); ctx.translate(-19, 25);
-    const Y = (v) => (v <= -3 ? -25 + (v + 25) * sy : -25 + 22 * sy + (v + 3));
-    ctx.beginPath();
-    ctx.moveTo(14.5, Y(-25)); ctx.quadraticCurveTo(12.5, Y(-12), 14, Y(-2));
-    ctx.lineTo(15, Y(1)); ctx.lineTo(16.5, Y(-2.5)); ctx.lineTo(18, Y(1.5)); ctx.lineTo(19.5, Y(-2)); ctx.lineTo(21, Y(1)); ctx.lineTo(22.5, Y(-3));
-    ctx.quadraticCurveTo(25, Y(-13), 23.5, Y(-25)); ctx.closePath();
-    ctx.fillStyle = "#f4f5f8"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = line / sx; ctx.lineJoin = "round"; ctx.stroke();
-    ctx.lineCap = "round"; ctx.strokeStyle = "#c9ced8"; ctx.lineWidth = 0.8 / sx;
-    ctx.beginPath(); ctx.moveTo(17, Y(-18)); ctx.lineTo(17.5, Y(-5)); ctx.moveTo(20.5, Y(-16)); ctx.lineTo(20, Y(-5)); ctx.stroke();
-    ctx.restore();
-  };
-  // a toy boomerang worn as a horn (disguise-art.js drawBoomerang)
-  const boomerang = (s, col) => {
-    ctx.save(); ctx.scale(s, 1); ctx.lineCap = "round"; ctx.lineJoin = "round";
-    const path = () => { ctx.beginPath(); ctx.moveTo(4, -39.5); ctx.lineTo(8, -50); ctx.lineTo(15.5, -46.5); };
-    path(); ctx.strokeStyle = INK; ctx.lineWidth = 3.2 + 1.8 * so; ctx.stroke();
-    path(); ctx.strokeStyle = col; ctx.lineWidth = 3.2; ctx.stroke();
-    ctx.strokeStyle = "#f7f7f2"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(5.6, -43.7); ctx.lineTo(7.9, -44.6); ctx.moveTo(14, -49.2); ctx.lineTo(13.4, -46.8); ctx.stroke();
-    ctx.restore();
-  };
+/* drawSquatch and drawMops: ship/characters.js */
 
-  // ---- the pose ----
-  const d = walk ? t * 11 : 0, A = Math.sin(d) * 0.5;
-  let bob = 0, tilt = 0, sq = 1;
-  let far = { a: -0.35 - A * 0.4 }, near = { a: 0.35 + A * 0.4 }, eyes = "", mouth = "smile", pawOverFace = false;
-  if (cheer) { far = { a: -(Math.PI - 0.6) + Math.sin(t * 9) * 0.12 }; near = { a: Math.PI - 0.5 - Math.sin(t * 9) * 0.12 }; bob = -Math.abs(Math.sin(t * 7)) * 4; eyes = "closed"; mouth = "open"; }
-  if (happy) { eyes = "closed"; bob = -Math.abs(Math.sin(t * 5)) * 1.5; }
-  if (face) { near = { to: [5, P + q.head * 0.12], bend: -1 }; tilt = 0.08; eyes = "flat"; mouth = "frown"; pawOverFace = true; sq = 0.97; }
-  if (scratch) { near = { to: [4 + Math.sin(t * 16) * 1.4, -22], bend: -1 }; eyes = "flat"; mouth = "wobble"; }
-  if (think) { near = { to: [3, -23], bend: -1 }; eyes = "up"; tilt = -0.05; }
-  if (lap) { far = { to: [-8, -12.5], bend: 1 }; near = { to: [7 + Math.sin(t * 10) * 0.5, -12.5], bend: -1 }; eyes = "down"; }
-  if (worry) { far = { to: [-3, -14], bend: 1 }; near = { to: [3, -14], bend: -1 }; eyes = "worry"; mouth = "frown"; }
-  if (sad) { eyes = "worry"; mouth = "frown"; sq = 0.96; tilt = 0.04; }
-  if (peek) eyes = "wide";
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(k, k);
-  ctx.lineJoin = "round";
-  // shadow, then legs and feet (Re)
-  ctx.beginPath(); ctx.ellipse(0, 1, q.bodyW + 5, 3, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.15)"; ctx.fill();
-  if (sit) ctx.translate(0, T * 0.8);
-  ctx.translate(0, bob);
-  ctx.rotate(tilt);
-  ctx.scale(1, sq);
-  if (sit) { F(-4.5, -T * 0.8 + 1, 2.4, q.mask); F(4.5, -T * 0.8 + 1, 2.4, q.mask); }
-  else {
-    St(-3, -T, -3 + A * 6, 0, 4.2, q.dark, o); St(3, -T, 3 - A * 6, 0, 4.2, q.dark, o);
-    F(-3 + A * 6 + 0.5, 0, 2.4, q.mask); F(3 - A * 6 + 0.5, 0, 2.4, q.mask);
-  }
-  // far arm, body, near arm (Re)
-  const fa = armPts(-q.bodyW + 1, far), na = armPts(q.bodyW - 1, near);
-  drawArm(fa, q.dark);
-  XV(0, -T - R / 2, q.bodyW, R / 2 + 1, 11, q.amp * 0.8, 0.3); wV(q.fur, o);
-  drawArm(na, q.fur, !pawOverFace);
-  // ears, furry head, heart-shaped face mask (Re, G2)
-  for (const ex of [-q.head * 0.95, q.head * 0.95]) { ctx.beginPath(); ctx.arc(ex, P + 1, 3.4, 0, 7); wV(q.ear, o); }
-  XV(0, P, q.head * 0.92, q.head * 0.85, 14, q.amp, -Math.PI / 2); wV(q.fur, o);
-  { const mx = 0, my = P + q.head * 0.18, mw = q.head * 1.25, mh = q.head * 1.05;
-    ctx.beginPath(); ctx.moveTo(mx, my - mh * 0.28);
-    ctx.bezierCurveTo(mx - mw * 0.15, my - mh * 0.62, mx - mw * 0.62, my - mh * 0.55, mx - mw * 0.5, my - mh * 0.05);
-    ctx.bezierCurveTo(mx - mw * 0.45, my + mh * 0.4, mx - mw * 0.2, my + mh * 0.52, mx, my + mh * 0.52);
-    ctx.bezierCurveTo(mx + mw * 0.2, my + mh * 0.52, mx + mw * 0.45, my + mh * 0.4, mx + mw * 0.5, my - mh * 0.05);
-    ctx.bezierCurveTo(mx + mw * 0.62, my - mh * 0.55, mx + mw * 0.15, my - mh * 0.62, mx, my - mh * 0.28);
-    ctx.closePath(); wV(q.mask, 1.5 * so); }
-  // eyes: the engine's dots, "closed" arcs and "wide" eyes; plus small shifts of the dots (looking up/down) and
-  // a flat line, drawn with the same pen
-  const ex = q.head * 0.27, ey = P + q.head * 0.12;
-  ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * so; ctx.lineCap = "round";
-  if (eyes === "closed") for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * ex, P + q.head * 0.1, 1.6, 0.1, Math.PI - 0.1); ctx.stroke(); }
-  else if (eyes === "wide") { F(-q.head * 0.28, P + q.head * 0.1, 3.4, "#ffffff"); F(q.head * 0.28, P + q.head * 0.1, 3.4, "#ffffff"); F(-q.head * 0.28, P + q.head * 0.14, 1.7, INK); F(q.head * 0.28, P + q.head * 0.14, 1.7, INK); }
-  else if (eyes === "flat") for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * ex - 1.6, ey); ctx.lineTo(s * ex + 1.6, ey); ctx.stroke(); }
-  else {
-    const dy = eyes === "up" ? -0.9 : eyes === "down" ? 0.8 : 0, dx = eyes === "up" ? 0.6 : 0;
-    F(-ex + dx, ey + dy, 1.5, INK); F(ex + dx, ey + dy, 1.5, INK);
-    if (eyes === "worry") { ctx.beginPath(); ctx.moveTo(-ex - 1.8, ey - 3); ctx.lineTo(-ex + 1.2, ey - 3.8); ctx.moveTo(ex + 1.8, ey - 3); ctx.lineTo(ex - 1.2, ey - 3.8); ctx.stroke(); }
-  }
-  // mouth: the engine's smile arc or its round singing mouth; a frown is the same arc turned over
-  const my = P + q.head * 0.38;
-  if (mouth === "open") { ctx.beginPath(); ctx.ellipse(0, my + 1.2, 1.8, 2.2 + Math.sin(t * 12) * 0.5, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
-  else if (mouth === "frown") { ctx.beginPath(); ctx.arc(0, my + 2.4, 2.2, Math.PI + 0.35, Math.PI * 2 - 0.35); ctx.stroke(); }
-  else if (mouth === "wobble") { ctx.beginPath(); ctx.moveTo(-2, my + 1); ctx.lineTo(-0.7, my + 1.6); ctx.lineTo(0.7, my + 0.6); ctx.lineTo(2, my + 1.3); ctx.stroke(); }
-  else { ctx.beginPath(); ctx.arc(0, my, 2.2, 0.2, Math.PI - 0.2); ctx.stroke(); }
-  // what he wears (ball-wear.js order): the spare jacket, then Mops's beard, then the boomerangs
-  if (jacket) {
-    const wd = q.bodyW, top = -T - R + 2, hem = -T + 3;
-    const paint = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw * so; ctx.strokeStyle = INK; ctx.stroke(); };
-    ctx.beginPath(); ctx.moveTo(-wd * 0.55, top - 1); ctx.quadraticCurveTo(-wd * 1.04, top, -wd * 1.04, top + 5); ctx.lineTo(-wd * 1.1, hem); ctx.lineTo(wd * 1.1, hem); ctx.lineTo(wd * 1.04, top + 5); ctx.quadraticCurveTo(wd * 1.04, top, wd * 0.55, top - 1); ctx.closePath(); paint("#3478f6", 1.3);
-    ctx.beginPath(); ctx.moveTo(-wd * 0.26, top - 1); ctx.lineTo(-wd * 0.1, hem); ctx.lineTo(wd * 0.1, hem); ctx.lineTo(wd * 0.26, top - 1); ctx.closePath(); paint(q.fur, 1);
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * wd * 0.26, top - 1); ctx.lineTo(s * wd * 0.62, top - 0.5); ctx.lineTo(s * wd * 0.2, top + R * 0.26); ctx.closePath(); paint("#3478f6", 1); }
-    ctx.beginPath(); ctx.rect(wd * 0.36, top + R * 0.3, wd * 0.4, R * 0.2); paint("#2456b0", 0.9);
-    for (const kk of [0.45, 0.72]) F(-wd * 0.2, top + R * kk, 0.9, "#ffffff");
-    // the sleeve over the upper part of his near arm, and over the far arm the same way when it is raised in front
-    const sleeve = (a) => {
-      const bent = a.e !== a.h, ex2 = bent ? a.e.x : a.s.x + (a.h.x - a.s.x) * 0.6, ey2 = bent ? a.e.y : a.s.y + (a.h.y - a.s.y) * 0.6;
-      ctx.lineCap = "round"; ctx.strokeStyle = INK; ctx.lineWidth = 4.2 + 2.2 * so; ctx.beginPath(); ctx.moveTo(a.s.x, a.s.y); ctx.lineTo(ex2, ey2); ctx.stroke();
-      ctx.strokeStyle = "#3478f6"; ctx.lineWidth = 4.2; ctx.stroke();
-    };
-    sleeve(na);
-    if (pawOverFace) F(na.h.x, na.h.y, 2.2, q.mask);
-  } else if (pawOverFace) F(na.h.x, na.h.y, 2.2, q.mask);
-  if (beardOn) {
-    ctx.save();
-    if (scratch) { ctx.translate(0, -22.5); ctx.rotate(Math.sin(t * 16) * 0.08); ctx.translate(0, 22.5); }
-    beard(0, -22.5, 1, 0.6, 0, 2 * so);
-    ctx.restore();
-    if (scratch) F(na.h.x, na.h.y, 2.2, q.mask);
-  } else if (lap) {
-    beard(7, -13, 1, 0.6, Math.PI / 2, 2 * so);
-    F(fa.h.x, fa.h.y, 2.2, q.mask); F(na.h.x, na.h.y, 2.2, q.mask);
-  }
-  if (!plain) { boomerang(-1, "#e23b3b"); boomerang(1, "#3d8cf0"); }
-  ctx.restore();
-}
-
-function drawMops(ctx, x, y, size, mood) {
-  const INK = "#1e2430";
-  const w = " " + String(mood || "idle").toLowerCase() + " ", has = (s) => w.indexOf(" " + s + " ") >= 0;
-  const t = performance.now() / 1000;
-  const k = (size / 53) * 1.15; // the engine draws Mops at 1.15 times Squatch's scale
-  const q = Math.min(2, 6.5 / k), so = q / 2; // outline (2 units), thinner when drawn big
-  const f = has("right") ? 1 : -1;
-  const walk = has("walk"), sit = has("sit"), rear = has("rear") || has("win"), bow = has("bow") || has("lose");
-  const think = has("think"), gloat = has("gloat"), groan = has("groan"), talk = has("talk"), bleat = has("bleat");
-  const shrug = has("shrug"), butt = has("headbutt");
-  const beardLen = has("longbeard") ? 1 : 0.5; // snipped to half once he gave his beard to Squatch (mops-beard.js)
-  const XV = (cx, cy, rx, ry, n, amp, st) => {
-    ctx.beginPath();
-    for (let i = 0; i <= n; i++) {
-      const a = st + (i / n) * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
-      if (i === 0) { ctx.moveTo(px, py); continue; }
-      const m = st + ((i - 0.5) / n) * Math.PI * 2;
-      ctx.quadraticCurveTo(cx + Math.cos(m) * (rx + amp * 1.6), cy + Math.sin(m) * (ry + amp * 1.6), px, py);
-    }
-    ctx.closePath();
+/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip is in Chapter 1's hold, before every leg, so the host never
+   sets window.SHIP_SQUATCH_DRESSED any more. On every leg (and this page opened on its own) he is drawn plain, and never in
+   fidget, lap or scratch: those poses show the beard that is gone. */
+drawSquatch = (function (dressedDraw) {
+  return function (ctx, x, y, size, mood) {
+    if (window.SHIP_SQUATCH_DRESSED) return dressedDraw(ctx, x, y, size, mood);
+    const words = String(mood || "idle").split(/\s+/).filter((w) => w && w !== "fidget" && w !== "lap" && w !== "scratch");
+    if (words.indexOf("plain") < 0) words.push("plain");
+    return dressedDraw(ctx, x, y, size, words.join(" "));
   };
-  const wV = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke(); } };
-  const r = (fill, lw) => { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } };
-  const St = (x0, y0, x1, y1, lw, col, out) => {
-    ctx.lineCap = "round";
-    if (out) { ctx.strokeStyle = INK; ctx.lineWidth = lw + out * 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
-    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-  };
-  const C = (pts, col, lw) => { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); };
-  const F = (cx, cy, rr, col) => { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fillStyle = col; ctx.fill(); };
-
-  // ---- the pose: head tilt (about his neck), head drop (the engine's headDrop), body lean, bounce ----
-  let A = 0, headRot = 0, bodyRot = 0, bob = 0, pivotX = -12, eyes = "", mouth = "smile", lunge = 0;
-  if (think) { headRot = 0.16 + Math.sin(t * 2) * 0.03; A = 1.5; }
-  if (gloat) { headRot = -0.18; bob = -Math.abs(Math.sin(t * 4)) * 0.8; }
-  if (groan) { A = 5; eyes = "closed"; mouth = "o"; headRot = 0.08; }
-  if (bow) { A = 6; bodyRot = 0.1; pivotX = -12; eyes = "closed"; }
-  if (rear) { bodyRot = -0.42 + Math.sin(t * 6) * 0.04; pivotX = -12; mouth = "o"; headRot = -0.1; }
-  if (talk) mouth = Math.sin(t * 12) > 0 ? "o" : "smile";
-  if (bleat) { headRot = -0.3; mouth = "o"; }
-  if (shrug) { headRot = Math.sin(t * 3) * 0.12; bob = -Math.abs(Math.sin(t * 3)) * 1.2; }
-  if (butt) { headRot = 0.35; lunge = Math.max(0, Math.sin(t * 6)) * 3; }
-  const d = walk ? Math.sin(t * 8) * 2 : 0;
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(k * f, k);
-  // shadow
-  ctx.beginPath(); ctx.ellipse(0, 1, 22, 3.5, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.15)"; ctx.fill();
-  ctx.translate(lunge + (rear ? 6 : 0), bob + (sit ? 7 : 0)); // (rearing: step forward so his tail stays where it was)
-  if (bodyRot) { ctx.translate(pivotX, 0); ctx.rotate(bodyRot); ctx.translate(-pivotX, 0); }
-  // legs: near legs white, far legs light grey, dark hooves (Fe)
-  [[-12, d], [-6, -d], [6, d], [12, -d]].forEach(([lx, dd], i) => {
-    const front = lx > 0, top = sit ? -4 : -10;
-    let ex = lx + dd, ey = 0;
-    if (rear && front) { ex = lx + 6 + (i === 3 ? 2 : 0); ey = -5; } // front legs lifted off the floor
-    St(lx, top, ex, ey, 3.4, i % 2 ? "#ffffff" : "#dfe3e8", q);
-    St(lx + (ex - lx) * 0.75, ey - 2.5 * (sit ? 0.4 : 1), ex, ey, 3.4, "#4a505c", 0);
-  });
-  // tail, body, blue work shirt, collar, pocket, pocket tag (Fe, ganitor.js)
-  XV(-19, -24, 3, 4.5, 6, 1, 0); wV("#ffffff", q);
-  XV(0, -17, 17, 9, 14, 2, 0); wV("#ffffff", q);
-  ctx.beginPath(); ctx.ellipse(0, -17, 18, 10, 0, Math.PI * 1.09, Math.PI * 1.91); ctx.lineTo(16, -12); ctx.quadraticCurveTo(0, -10, -16, -12); ctx.closePath(); r("#3478f6", 1.2 * so);
-  [[4, -24.6, 8, -18.6, 10.5, -23.8], [9.5, -24.2, 12.5, -18.8, 14.5, -24.6]].forEach(([a, b, c2, d2, f2, g2]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, d2); ctx.lineTo(f2, g2); ctx.closePath(); r("#3478f6", 1 * so); });
-  ctx.beginPath(); ctx.moveTo(4.5, -19); ctx.arcTo(9, -19, 9, -13, 1.5); ctx.arcTo(9, -13, 3, -13, 1.5); ctx.arcTo(3, -13, 3, -19, 1.5); ctx.arcTo(3, -19, 9, -19, 1.5); ctx.closePath(); r("#3478f6", 1 * so);
-  ctx.beginPath(); ctx.moveTo(1.2 + 0.9, -21.9); ctx.arcTo(10.8, -21.9, 10.8, -17.5, 0.9); ctx.arcTo(10.8, -17.5, 1.2, -17.5, 0.9); ctx.arcTo(1.2, -17.5, 1.2, -21.9, 0.9); ctx.arcTo(1.2, -21.9, 10.8, -21.9, 0.9); ctx.closePath();
-  ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 0.8 * so; ctx.strokeStyle = "#1d4fb8"; ctx.stroke();
-  ctx.lineWidth = Math.max(0.35, 0.48 * so); ctx.strokeStyle = "rgba(30,36,48,.6)"; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(2.8, -20.4); ctx.lineTo(9.2, -20.4); ctx.moveTo(2.8, -18.8); ctx.lineTo(7.15, -18.8); ctx.stroke();
-  // head (beard, ears, fluff, horns, eye, cheek, mouth), tilted about his neck
-  ctx.save();
-  ctx.translate(13, -22); ctx.rotate(headRot); ctx.translate(-13, 22);
-  const bs = (beardLen * 26.5 - 4.5) / 22, bY = (v) => (v <= -3 ? -25 + (v + 25) * bs : v - 22 + 22 * bs);
-  ctx.beginPath();
-  ctx.moveTo(14.5, -25 + A); ctx.quadraticCurveTo(12.5, bY(-12), 14, bY(-2));
-  ctx.lineTo(15, bY(1)); ctx.lineTo(16.5, bY(-2.5)); ctx.lineTo(18, bY(1.5)); ctx.lineTo(19.5, bY(-2)); ctx.lineTo(21, bY(1)); ctx.lineTo(22.5, bY(-3));
-  ctx.quadraticCurveTo(25, bY(-13), 23.5, -25 + A); ctx.closePath(); wV("#f4f5f8", q);
-  C([17, bY(-18), 17.5, bY(-5)], "#c9ced8", 0.8); C([20.5, bY(-16), 20, bY(-5)], "#c9ced8", 0.8);
-  [[8.5, -0.35, -1], [25.5, 0.35, 1]].forEach(([x0, rot, kk]) => { ctx.beginPath(); ctx.ellipse(x0, -31 + A, 5, 2.4, rot, 0, 7); wV("#ffffff", 1.6 * so); ctx.beginPath(); ctx.ellipse(x0 + kk * 0.8, -30.8 + A, 3, 1.1, rot, 0, 7); ctx.fillStyle = "#f6b3c2"; ctx.fill(); });
-  XV(17, -29 + A, 7, 7, 10, 1.6, 0); wV("#ffffff", q);
-  ctx.beginPath();
-  ctx.moveTo(13, -34 + A); ctx.quadraticCurveTo(10, -44 + A, 5, -44 + A); ctx.quadraticCurveTo(2, -43 + A, 3, -40 + A);
-  ctx.moveTo(20, -35 + A); ctx.quadraticCurveTo(22, -45 + A, 27, -45 + A); ctx.quadraticCurveTo(30, -44 + A, 29, -41 + A);
-  ctx.strokeStyle = INK; ctx.lineWidth = 2.6 + 2 * so; ctx.lineCap = "round"; ctx.stroke();
-  ctx.strokeStyle = "#c9ad84"; ctx.lineWidth = 2.6; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(17.5, -29 + A);
-  eyes === "closed" ? ctx.lineTo(21, -29 + A) : ctx.quadraticCurveTo(19.25, -30.4 + A, 21, -29 + A);
-  ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * so; ctx.lineCap = "round"; ctx.stroke();
-  F(23.5, -26.5 + A, 1.1, "#f2a7b6");
-  if (mouth === "o") { ctx.beginPath(); ctx.ellipse(22, -24 + A, 1.4, 1.9, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
-  else { ctx.beginPath(); ctx.moveTo(19.5, -25 + A); ctx.quadraticCurveTo(21.3, -23.4 + A, 23.2, -24.8 + A); ctx.strokeStyle = INK; ctx.lineWidth = 1 * so; ctx.stroke(); }
-  ctx.restore();
-  ctx.restore();
-}
-/* ===== APPROVED ART END ===== */
+})(drawSquatch);
 
 /* ===== ENGINE START (rules only, no drawing) =====
    A code is an array of colour numbers 0..5, one per slot. score(code, guess) -> [right spot, right colour wrong spot]. */
@@ -758,7 +458,55 @@ const CB = (() => {
     return pool[Math.floor(rnd() * pool.length)].slice();
   }
   function consistent(code, history) { for (const h of history) { const s = score(code, h.guess); if (s[0] !== h.fb[0] || s[1] !== h.fb[1]) return false; } return true; }
-  return { score, allCodes, repeats, pickCode, consistent };
+
+  /* ---- Mops cracks a code (Brian, Dec 11 2026: classic two-sided game, Mops guesses too) ----
+     Works on code numbers 0..N-1 (N = colors^slots) and a score table built the first time it is needed.
+     o = { smart, full, mem, fuzzy, slip, noRepeat }:
+       smart: true = the real thing: only guesses that fit EVERY clue, chosen by Knuth's minimax (the guess that leaves
+              the fewest codes in the worst case; first guess two-and-two, e.g. heart heart square square). Cracks any code in 5 or fewer.
+       otherwise he thinks like a kid: with chance `full` he checks every clue so far, else only the last `mem` clues;
+              with chance `fuzzy` "off by one dot" is close enough; with chance `noRepeat` he won't use a light twice;
+              with chance `slip` he ignores the clues. */
+  let T = null, TN = 0, TS = 0, TC = 0, EVERY = [], NOREP = [];
+  function table(slots, colors) {
+    if (T && TS === slots && TC === colors) return T;
+    const all = allCodes(slots, colors); TN = all.length; TS = slots; TC = colors; T = new Uint8Array(TN * TN);
+    for (let a = 0; a < TN; a++) for (let b = a; b < TN; b++) { const s = score(all[a], all[b]); T[a * TN + b] = T[b * TN + a] = s[0] * 8 + s[1]; }
+    EVERY = [...Array(TN).keys()]; NOREP = EVERY.filter(c => repeats(all[c]) === 0);
+    return T;
+  }
+  const codeIndex = (code, colors) => code.reduce((v, c, i) => v + c * Math.pow(colors, i), 0);
+  // hist = [{ g: code number, fb: right*8 + near }]; returns a code number
+  function guessIndex(hist, o, slots, colors, rnd) {
+    rnd = rnd || Math.random; const S = table(slots, colors), N = TN, all = allCodes(slots, colors);
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const every = EVERY;
+    if (o.smart) {
+      if (!hist.length) return codeIndex([0, 0, 1, 1].slice(0, slots).concat(Array(Math.max(0, slots - 4)).fill(2)), colors);
+      const cand = every.filter(c => hist.every(h => S[c * N + h.g] === h.fb));
+      if (cand.length <= 2) return cand[0];
+      const isCand = new Uint8Array(N); cand.forEach(c => isCand[c] = 1);
+      let best = -1, bestWorst = Infinity, bestIsCand = false; const cnt = new Int32Array(64);
+      for (let g = 0; g < N; g++) {
+        cnt.fill(0); let worst = 0;
+        for (const c of cand) { const k = S[g * N + c]; if (++cnt[k] > worst) worst = cnt[k]; }
+        if (worst < bestWorst || (worst === bestWorst && isCand[g] && !bestIsCand)) { best = g; bestWorst = worst; bestIsCand = !!isCand[g]; }
+      }
+      return best;
+    }
+    const base = rnd() < (o.noRepeat || 0) ? NOREP : every;
+    if (!hist.length || rnd() < (o.slip || 0)) return pick(base);
+    const use = rnd() < (o.full || 0) ? hist : hist.slice(-(o.mem || 1)), tol = rnd() < (o.fuzzy || 0) ? 1 : 0;
+    const fits = c => use.every(h => { const s = S[c * N + h.g]; return Math.abs((s >> 3) - (h.fb >> 3)) + Math.abs((s & 7) - (h.fb & 7)) <= tol; });
+    let pool = base.filter(fits); if (!pool.length) pool = every.filter(fits);
+    return pool.length ? pick(pool) : pick(every);
+  }
+  // the game's form: history = [{ guess: [..], fb: [right, near] }]; returns a guess as an array of colours
+  function mopsGuess(history, o, slots, colors, rnd) {
+    const hist = history.map(h => ({ g: codeIndex(h.guess, colors), fb: h.fb[0] * 8 + h.fb[1] }));
+    return allCodes(slots, colors)[guessIndex(hist, o || {}, slots, colors, rnd)].slice();
+  }
+  return { score, allCodes, repeats, pickCode, consistent, table, codeIndex, guessIndex, mopsGuess };
 })();
 /* ===== ENGINE END ===== */
 
@@ -767,8 +515,8 @@ const CB = (() => {
    ===================================================================== */
 /* ---------- the rules card (Dec 10, Brian: "simple rules for all the games that can be clicked on"). All words PROPOSED (WORDS.md). ---------- */
 const SHIP_RULES = { title: 'HOW TO PLAY', button: 'GOT IT', how: 'HOW TO PLAY', skip: 'SKIP · game',
-  lines: ['Mops hides a code of 4 snack lights.', 'Tap lights to make a guess. Then tap CHECK.', 'Filled dot: right light, right spot.',
-    'Ring: right light, wrong spot.', 'Crack the code in ' + TUNING.guesses + ' guesses to win!', '2 players: take turns hiding a code. Fewer guesses wins.'] };
+  lines: ['Crack Mops\'s code of 4 snack lights. Then hide one for him.', 'Tap lights to make a guess. Then tap CHECK.', 'Filled dot: right light, right spot.',
+    'Ring: right light, wrong spot.', TUNING.guesses + ' guesses each. Fewer guesses wins!', 'Nobody cracks it? Most lights in the right spot wins.'] };
 // the card's little picture: one guess and its clue dots (1 filled, 2 rings, 1 empty)
 const SHIP_RULES_DIAGRAM = (ctx, x, y, w, h) => {
   const rh = h * 0.62, rw = Math.min(w, rh * 6), ox = x + (w - rw) / 2, ry = y + (h - rh) / 2, pegW = rh * 1.5; ctx.save();
@@ -831,7 +579,7 @@ function startShipGame(canvas, opts) {
   const S = {
     screen: 'start', mode: 'mops', round: 0, cracker: 1, firstCracker: 1, hideStep: 'look',
     code: [], rows: [], cur: [], setCode: [], maxG: TUNING.guesses, busy: false, done: false, revealAt: 0,
-    scores: { s: null, m: null }, said: {}, timers: [], buttons: [], result: null, bubble: null, press: null,
+    scores: { s: null, m: null }, best: { s: 0, m: 0 }, said: {}, timers: [], buttons: [], result: null, bubble: null, press: null,
     sMood: 'idle', sMoodUntil: 0, mMood: 'idle', mMoodUntil: 0, lastInput: now(), fullAt: 0, endShownAt: 0, wiggle: null,
   };
   const dimCanvas = {};
@@ -888,7 +636,7 @@ function startShipGame(canvas, opts) {
     L.skip = ssSkipRect(ctx, W, SHIP_RULES.skip); // the repo's SKIP: top right (skip.js)
     let y;
     if (W / H < 1.05) {           // phone held upright: Mops on top with his code box, the rows, the lights, Squatch and CHECK at the bottom
-      L.portrait = true;
+      L.portrait = true; L.short = false;
       const topH = Math.round(clamp(H * 0.19, 104, 170)), botH = Math.round(clamp(H * 0.15, 100, 170));
       L.bw = Math.min(W - 2 * m, TUNING.maxBoardW); L.bx = Math.round((W - L.bw) / 2);
       const avail = H - topH - lockH - 8 - palH - 10 - botH;
@@ -906,8 +654,24 @@ function startShipGame(canvas, opts) {
       L.squatch = { x: sx, y: H - 6, size: sSize };
       const cx = sx + sSize * 0.42 + 6, cw = Math.min(L.bx + L.bw - cx, 280);
       L.check = { x: L.bx + L.bw - cw, y: y + Math.max(0, (H - y - checkH) / 2 - 6), w: cw, h: checkH };
+    } else if (H < 560) {         // a phone on its side (short): the board fills the height on the left; the lights, CHECK, Mops and Squatch on the right
+      L.portrait = false; L.short = true;
+      L.rowH = Math.floor(clamp((H - 2 * m - lockH - 8 - TUNING.rowHNow - (n - 1) * gap) / (n - 1), 16, TUNING.rowH));
+      const rowsH = (n - 1) * (L.rowH + gap) + TUNING.rowHNow;
+      L.bw = Math.round(Math.min(TUNING.maxBoardW, W * 0.5)); L.bx = m;
+      y = Math.max(m, Math.round((H - (lockH + 8 + rowsH)) / 2));
+      L.lock = { x: L.bx, y, w: L.bw, h: lockH }; y += lockH + 8;
+      L.rows0 = y;
+      const px = L.bx + L.bw + m + 4, pw = W - px - m;
+      L.check = { x: px + pw - Math.min(260, pw - 100), y: H - m - checkH, w: Math.min(260, pw - 100), h: checkH };
+      L.pal = { x: px, y: L.check.y - 22 - palH, w: pw, h: palH };
+      L.squatch = { x: px + 46, y: H - 4, size: Math.max(60, H - 6 - (L.pal.y + palH)) }; // (beside CHECK, under the lights)
+      const ms = Math.max(80, Math.min(150, L.pal.y - 8 - (L.skip.y + L.skip.h) - 4));
+      L.mops = { x: px + ms * 0.45, y: L.pal.y - 8, size: ms };
+      L.bubble = { x: L.mops.x + ms * 0.5 + 6, cy: L.mops.y - ms * 0.6, tail: 'left' };
+      L.bubble.w = Math.max(150, W - L.bubble.x - 10);
     } else {                      // iPad sideways / desktop: the board on the left, Mops and Squatch beside it
-      L.portrait = false;
+      L.portrait = false; L.short = false;
       const need = lockH + 8 + 10 + palH + 12 + checkH, availH = H - 2 * m - need;
       L.rowH = Math.floor(clamp((availH - TUNING.rowHNow - (n - 1) * gap) / (n - 1), 18, TUNING.rowH + 6));
       const rowsH = (n - 1) * (L.rowH + gap) + TUNING.rowHNow, bh = need + rowsH;
@@ -991,10 +755,10 @@ function startShipGame(canvas, opts) {
     S.bubble = null; sMood('idle'); mMood('idle'); S.lastInput = now();
   }
   function newGame(firstCracker) {
-    S.result = null; S.round = 0; S.scores = { s: null, m: null };
+    S.result = null; S.round = 0; S.scores = { s: null, m: null }; S.best = { s: 0, m: 0 };
     S.firstCracker = firstCracker || 1;
-    if (S.mode === 'mops') {
-      S.maxG = Math.max(1, TUNING.guesses + (level().extraGuesses || 0));
+    if (S.mode === 'mops') { // classic two-sided game: first you crack Mops's code, then he cracks yours (Dec 11, 2026)
+      S.maxG = TUNING.guesses;
       layout(); clearBoard();
       S.cracker = 1; S.code = CB.pickCode(level(), TUNING.slots, TUNING.colors);
       S.screen = 'play'; SFX.lock();
@@ -1004,7 +768,9 @@ function startShipGame(canvas, opts) {
   function startRound(cracker) { // two players: the other one makes the code first, behind a "look away" screen
     S.maxG = TUNING.guesses; layout(); clearBoard();
     S.cracker = cracker; S.code = []; S.screen = 'hide'; S.hideStep = 'look';
+    if (S.mode === 'mops') { S.screen = 'set'; S.setCode = []; S.fullAt = 0; mMood('shrug'); } // vs Mops: nobody needs to look away, he plays fair
   }
+  const mopsCracking = () => S.mode === 'mops' && S.cracker === -1;
   function hideReady() {
     if (S.hideStep === 'look') { S.screen = 'set'; S.setCode = []; S.fullAt = 0; return; }
     S.screen = 'play'; S.lastInput = now();
@@ -1013,9 +779,22 @@ function startShipGame(canvas, opts) {
   function lockCode() {
     if (S.setCode.length < TUNING.slots) return;
     S.code = S.setCode.slice(); S.setCode = []; SFX.lock();
+    if (S.mode === 'mops') { // Mops cracks it by himself; your code stays open in the box so you can watch
+      S.screen = 'play'; S.revealAt = now(); S.busy = true; S.lastInput = now();
+      say(WORDS.mStart2, 2); mMood('think'); after(TUNING.mopsThinkMs, mopsStep); return;
+    }
     S.screen = 'hide'; S.hideStep = 'pass';
   }
+  // Mops's guess: he thinks, then his lights go in one at a time, then CHECK
+  function mopsStep() {
+    if (S.screen !== 'play' || S.done || !mopsCracking()) return;
+    const g = CB.mopsGuess(S.rows, level(), TUNING.slots, TUNING.colors);
+    S.cur = [];
+    g.forEach((c, i) => after(TUNING.mopsTapMs * (i + 1), () => { if (S.screen === 'play') { S.cur.push(c); SFX.light(c); } }));
+    after(TUNING.mopsTapMs * (g.length + 1) + 150, () => { if (S.screen === 'play' && !S.done) doCheck(); });
+  }
   function addLight(c) {
+    if (S.screen === 'play' && mopsCracking()) return; // (his turn: the lights are his)
     const list = S.screen === 'set' ? S.setCode : S.cur;
     if (list.length >= TUNING.slots) { S.wiggle = { what: 'check', t0: now() }; SFX.nope(); return; }
     if (S.screen === 'set' && !TUNING.repeatsAllowed && list.includes(c)) { SFX.nope(); return; }
@@ -1028,7 +807,10 @@ function startShipGame(canvas, opts) {
     list.splice(k, 1); SFX.unlight(); S.fullAt = 0;
   }
   function check() {
-    if (S.screen !== 'play' || S.busy || S.done || S.cur.length < TUNING.slots) return;
+    if (S.screen !== 'play' || S.busy || S.done || S.cur.length < TUNING.slots || mopsCracking()) return;
+    doCheck();
+  }
+  function doCheck() {
     const guess = S.cur.slice(), fb = CB.score(S.code, guess), row = { guess, fb, shown: 0 };
     S.rows.push(row); S.cur = []; S.fullAt = 0; S.busy = true; SFX.check();
     const pops = fb[0] + fb[1];
@@ -1052,30 +834,25 @@ function startShipGame(canvas, opts) {
       mMood('gloat', TUNING.mopsReactMs); sMood('worry', TUNING.squatchReactMs); sayOnce('smug', WORDS.mSmug, 2);
     } else if (fb[0] >= 2) crackerMood(sq ? 'happy' : 'gloat', TUNING.squatchReactMs);
     else if (!sq) mMood('think');
+    if (mopsCracking()) { S.busy = true; after(TUNING.mopsThinkMs, mopsStep); }
   }
   function finishRound(cracked) {
-    S.busy = true; S.done = true; S.revealAt = now(); layout();
-    const used = S.rows.length, sq = S.cracker === 1;
-    if (S.mode === 'mops') {
-      const spare = S.maxG - used;
-      S.result = { won: cracked, mode: 'mops', points: cracked ? TUNING.pointsWin + TUNING.pointsPerSpareGuess * spare : 0, used, cracked };
-      S.screen = 'over';
-      if (cracked) { say(WORDS.mLose, 9); mMood('bow'); sMood('cheer'); SFX.win(); }
-      else { say(WORDS.mWin, 9); mMood('rear'); sMood('facepalm'); SFX.lose(); }
-      S.bubble.until = Infinity;
-      after(TUNING.endCardDelayMs, () => { S.screen = 'end'; S.endShownAt = now(); });
-      return;
-    }
-    // two players
+    S.busy = true; S.done = true; if (!mopsCracking()) S.revealAt = now(); layout(); // (Mops cracking: your code is already open)
+    const used = S.rows.length, sq = S.cracker === 1, vsMops = S.mode === 'mops';
+    // both modes: each side cracks once; fewer guesses wins
     S.scores[sq ? 's' : 'm'] = cracked ? used : null;
+    S.best[sq ? 's' : 'm'] = S.rows.reduce((b, r) => Math.max(b, r.fb[0]), 0);
     S.screen = 'over';
     if (cracked) { SFX.win(); if (sq) { sMood('cheer'); mMood('groan'); } else { mMood('rear'); sMood('facepalm'); SFX.bleat(); } }
     else { SFX.lose(); if (sq) { sMood('facepalm'); mMood('gloat'); } else { mMood('groan'); sMood('cheer'); say(WORDS.mMissed2, 3); } }
+    if (vsMops && sq) say(cracked ? WORDS.mLose : WORDS.mWin, 3);
     if (S.round === 0) { after(TUNING.endCardDelayMs, () => { S.screen = 'round'; S.endShownAt = now(); }); return; }
-    // both rounds done: fewer guesses wins (not cracked counts as one more than the most guesses)
-    const sc = v => v == null ? S.maxG + 1 : v, a = sc(S.scores.s), b = sc(S.scores.m);
-    const winner = a < b ? 1 : b < a ? -1 : 0;
-    S.result = { won: winner === 1, winner, mode: 'two', points: winner === 1 ? TUNING.pointsWin + TUNING.pointsPerSpareGuess * Math.max(0, S.maxG - a) : 0, s: S.scores.s, m: S.scores.m };
+    // both rounds done: fewer guesses wins. Not cracked counts as one more than the most guesses;
+    // if neither cracked it, the most lights in the right spot in one row wins (PROPOSED tie-break, Dec 11 2026)
+    const sc = k => S.scores[k] != null ? S.scores[k] : S.maxG + 1 - S.best[k] / 10, a = sc('s'), b = sc('m');
+    const winner = a < b ? 1 : b < a ? -1 : 0, spare = S.scores.s != null ? S.maxG - S.scores.s : 0;
+    S.result = { won: winner === 1, winner, mode: vsMops ? 'mops' : 'two', points: winner === 1 ? TUNING.pointsWin + TUNING.pointsPerSpareGuess * spare : 0,
+      s: S.scores.s, m: S.scores.m, bestS: S.best.s, bestM: S.best.m };
     after(TUNING.endCardDelayMs, () => {
       S.screen = 'end'; S.endShownAt = now();
       if (winner === 1) { say(WORDS.mLose, 9); mMood('bow'); sMood('cheer'); }
@@ -1127,6 +904,7 @@ function startShipGame(canvas, opts) {
     SFX.tap();
     if (id === 'skip') { exit({ won: false, passed: true, points: 0 }); return; }
     if (id === 'rules' || id === 'help') { openRules(); return; }
+    if (id === 'lvl-normal' || id === 'lvl-hard') { TUNING.mopsLevel = id === 'lvl-hard' ? 'hard' : 'normal'; return; }
     if (id === 'mode-mops') { S.mode = 'mops'; newGame(1); return; }
     if (id === 'mode-two') { S.mode = 'two'; newGame(1); return; }
     if (id === 'check') { check(); return; }
@@ -1225,6 +1003,7 @@ function startShipGame(canvas, opts) {
   function wiggleOff() { return S.wiggle && S.wiggle.what === 'check' && now() - S.wiggle.t0 < 350 ? Math.sin((now() - S.wiggle.t0) / 25) * 4 : 0; }
   function drawControls(t) {
     if (S.screen !== 'play' || S.done) { drawPalette(t, false, S.cur); return; }
+    if (mopsCracking()) { drawPalette(t, false, S.cur); goButton('check', L.check, WORDS.check, false, 0); return; } // Mops's turn: you watch
     const can = !S.busy;
     drawPalette(t, can && S.cur.length < TUNING.slots, S.cur);
     ctx.save(); ctx.translate(wiggleOff(), 0);
@@ -1275,7 +1054,7 @@ function startShipGame(canvas, opts) {
       }
       const dim = play && !S.done && S.mode === 'two' && !cracking;
       let mood = who === 'mops' ? (S.bubble && now() < S.bubble.until && S.mMood === 'idle' ? 'talk' : S.mMood) : S.sMood;
-      if (who === 'mops' && L.portrait) mood += ' right'; // on the phone he stands top left, facing his bubble and the board
+      if (who === 'mops' && (L.portrait || L.short)) mood += ' right'; // on the phone he faces his bubble (upright: top left; on its side: in the right panel)
       drawFigure(who, P, mood, dim);
     }
   }
@@ -1286,6 +1065,16 @@ function startShipGame(canvas, opts) {
       ctx.beginPath(); ctx.arc(px, y - s * 0.35, s * 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.roundRect(px - s * 0.3, y - s * 0.08, s * 0.6, s * 0.48, s * 0.2); ctx.fill(); ctx.stroke();
     }
+  }
+
+  // APPROVED (Dec 11, 2026): NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  function drawLevelPick() {
+    const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
+    const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;
+    [['lvl-normal', 'NORMAL', 'normal'], ['lvl-hard', 'HARD', 'hard']].forEach(([id, label, lv], i) => {
+      const on = TUNING.mopsLevel === lv;
+      button(id, x0 + i * (w + gap), y, w, h, (on ? '\u2713 ' : '') + label, on ? '#ffffff' : '#3478f6');
+    });
   }
   function drawStart(t) {
     ctx.save(); ctx.globalAlpha = 0.35; drawLock(t, [], false); drawRows(t); ctx.restore();
@@ -1347,9 +1136,9 @@ function startShipGame(canvas, opts) {
   // two players: the code maker makes the code (the other one is looking away)
   function drawSet(t) {
     const setter = -S.cracker;
-    if (L.portrait) drawFigures(t, setter === -1 ? 'mops' : 'squatch'); else drawFigures(t, setter === -1 ? 'mops' : 'squatch');
+    if (S.mode === 'mops') drawFigures(t); else drawFigures(t, setter === -1 ? 'mops' : 'squatch'); // (vs Mops: no secret, both stand there)
     const top = L.lock.y, cx = L.bx + L.bw / 2;
-    let yy = top + 18; yy += textLines(setter === -1 ? WORDS.mopsMakes : WORDS.squatchMakes, cx, yy, L.bw - 20, 26, '#ffffff');
+    let yy = top + 18; yy += textLines(S.mode === 'mops' ? WORDS.hideForMops : setter === -1 ? WORDS.mopsMakes : WORDS.squatchMakes, cx, yy, L.bw - 20, 26, '#ffffff');
     text(WORDS.makeCode, cx, yy + 10, 18, '#8fdcff', 'center', 800);
     // the code panel: four big windows; tap a light in it to take it out
     const ph = 96, py = Math.max(yy + 36, (yy + 36 + L.pal.y - ph) / 2), sw = Math.min(84, (L.bw - 40) / TUNING.slots), r = Math.min(30, sw * 0.38);
@@ -1384,36 +1173,37 @@ function startShipGame(canvas, opts) {
     goButton('next', { x: x + 24, y: y + h - 24 - bh, w: w - 48, h: bh }, WORDS.next, true, 0);
     ctx.restore();
   }
+  function fitLine(s, x, y, size, maxW, color) { // one line of text, made smaller (never under 14px) until it fits
+    let px = size; ctx.font = `800 ${px}px ${FONT}`; while (px > 14 && ctx.measureText(s).width > maxW) { px--; ctx.font = `800 ${px}px ${FONT}`; }
+    text(s, x, y, px, color, 'center', 800);
+  }
   function drawEnd(t) {
     ctx.fillStyle = 'rgba(15,18,36,0.72)'; ctx.fillRect(0, 0, W, H);
-    const r = S.result, w = Math.min(W - 24, 460), two = r.mode === 'two';
-    const figH = Math.min(150, H * 0.19, w * 0.36), bh = 58, gap = 12, infoH = two ? 66 : 70;
-    const say1 = S.bubble ? S.bubble.text : '', bubH = wrap(say1, w - 32 - 44, TUNING.bubbleFont).length * (TUNING.bubbleFont + 6) + 32, top = 16 + 24 + bubH + 22; // (audit: room for the repo bubble and its name tag)
-    const h = top + figH + 52 + infoH + 3 * bh + 2 * gap + 22;
+    // both modes: each side cracked once, so the card shows both results. A phone on its side: the buttons in a column on the right.
+    const r = S.result, wideOK = W > H && H < 560, w = wideOK ? Math.min(W - 24, 760) : Math.min(W - 24, 460), cw = wideOK ? Math.round(w * 0.58) : w;
+    const bh = 58, gap = 12, infoH = 66, px = TUNING.bubbleFont;
+    const say1 = S.bubble ? S.bubble.text : '', bubH = wrap(say1, cw - 32 - 44, px).length * (px + 6) + 32, top = 16 + 24 + bubH + 22; // (room for the repo bubble and its name tag)
+    const figH = wideOK ? Math.max(60, Math.min(130, H - 20 - top - 52 - infoH - 16)) : Math.min(150, H * 0.19, w * 0.36);
+    const h = wideOK ? Math.max(top + figH + 52 + infoH + 12, 3 * bh + 2 * gap + 40) : top + figH + 52 + infoH + 3 * bh + 2 * gap + 22;
     const x = (W - w) / 2, y = Math.max(10, (H - h) / 2 - 6);
     card(x, y, w, h);
-    const mx = x + w * 0.72, sx = x + w * 0.26, fy = y + top + figH;
+    const ccx = x + cw / 2, mx = x + cw * 0.72, sx = x + cw * 0.26, fy = y + top + figH;
     drawSquatch(ctx, sx, fy, figH, S.sMood);
     drawMops(ctx, mx, fy, figH, S.mMood);
-    // Mops's last line: the repo's bubble (ssBubble, name tag and tail), as on the other ship games' end cards (audit, Dec 10)
-    if (say1) ssBubble(ctx, { text: say1, who: 'mops', head: { x0: mx - 18, y0: fy - figH * 0.92, x1: mx + 18, y1: fy - figH * 0.6 }, W, H, px: TUNING.bubbleFont, maxW: w - 32, small: true,
-      at: (bw2) => ({ x: clamp(mx - bw2 / 2, x + 16, x + w - 16 - bw2), y: y + 16 + 24 }) });
-    const title = two ? (r.winner === 1 ? WORDS.squatchWins : r.winner === -1 ? WORDS.mopsWins : WORDS.tie) : (r.won ? WORDS.youWin : WORDS.mopsWins);
-    text(title, W / 2, fy + 30, TUNING.titleFont, '#ffffff', 'center', 900);
-    let iy = fy + 52;
-    if (two) {
-      const res = (n) => n != null ? WORDS.inGuesses(n) : WORDS.notCracked;
-      text(WORDS.squatchName + ': ' + res(r.s), W / 2, iy + 14, 18, '#8fdcff', 'center', 800);
-      text(WORDS.mopsName + ': ' + res(r.m), W / 2, iy + 44, 18, '#8fdcff', 'center', 800);
-    } else {
-      text(WORDS.theCode, W / 2, iy + 10, 16, '#ffffff', 'center', 800);
-      drawCodeRow(W / 2, iy + 44, S.code, 17);
-    }
+    // Mops's last line: the repo's bubble (ssBubble, name tag, no tail line), as on the other ship games' end cards
+    if (say1) ssBubble(ctx, { text: say1, who: 'mops', head: { x0: mx - 18, y0: fy - figH * 0.92, x1: mx + 18, y1: fy - figH * 0.6 }, W, H, px, maxW: cw - 32, small: true,
+      at: (bw2) => ({ x: clamp(mx - bw2 / 2, x + 16, x + cw - 16 - bw2), y: y + 16 + 24 }) });
+    const title = r.winner === 1 ? (r.mode === 'two' ? WORDS.squatchWins : WORDS.youWin) : r.winner === -1 ? WORDS.mopsWins : WORDS.tie;
+    text(title, ccx, fy + 30, TUNING.titleFont, '#ffffff', 'center', 900);
+    const iy = fy + 52;
+    const res = (n, b) => n != null ? WORDS.inGuesses(n) : r.s == null && r.m == null ? WORDS.notCrackedBest(b) : WORDS.notCracked;
+    fitLine(WORDS.squatchName + ': ' + res(r.s, r.bestS), ccx, iy + 14, 18, cw - 24, '#8fdcff');
+    fitLine(WORDS.mopsName + ': ' + res(r.m, r.bestM), ccx, iy + 44, 18, cw - 24, '#8fdcff');
     const ready = now() - S.endShownAt >= TUNING.endCardTapGuardMs;
-    const by0 = iy + infoH + 4, bw = w - 48;
-    button('again', x + 24, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
-    button('switch', x + 24, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
-    button('back', x + 24, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
+    const bx = wideOK ? x + cw + 4 : x + 24, bw = wideOK ? w - cw - 28 : w - 48, by0 = wideOK ? y + (h - (3 * bh + 2 * gap)) / 2 : iy + infoH + 4;
+    button('again', bx, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
+    button('switch', bx, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
+    button('back', bx, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
   }
   function frame() {
     if (!alive) return;
@@ -1424,11 +1214,11 @@ function startShipGame(canvas, opts) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     S.buttons = [];
     drawBackground(t);
-    if (S.screen === 'start') drawStart(t);
+    if (S.screen === 'start') { drawStart(t); drawLevelPick(); }
     else if (S.screen === 'hide') drawHide(t);
     else if (S.screen === 'set') drawSet(t);
     else {
-      drawLock(t, S.code, S.done);
+      drawLock(t, S.code, S.done || (mopsCracking() && S.screen !== 'round')); // (Mops cracking your code: it stays open so you can watch)
       drawRows(t);
       drawControls(t);
       drawFigures(t);
@@ -1479,7 +1269,7 @@ function startShipGame(canvas, opts) {
   function run() {
     startShipGame(canvas, {
       onEnd: function (result) {
-        if (window.SHIP_DEBUG) window.__lastResult = result;
+        window.__lastResult = result;
         showDone(result);
       },
     });
