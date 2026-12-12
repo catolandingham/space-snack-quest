@@ -153,13 +153,15 @@ async function openStand(beforeGoto, caught = 0) {
   g.check("a tap right on top of the last hug does not count twice", await st(page, "(() => { const S = a.S; const was = { step: S.step, hugs: S.hugs, last: S.lastHug }; S.step = 'hug'; S.hugs = 1; S.lastHug = S.t; const r = a.click('hug'); const n = S.hugs; Object.assign(S, { step: was.step, hugs: was.hugs, lastHug: was.last }); return r === false && n === 1; })()"));
   got.push(await readOne(page)); // Dad's welcome: "Come in, come in! ..."
   // THE FIZZ (Brian, 2026-12-12): a cake on a plate, no words, no label; one tap and he bites it and it fizzes
-  g.check("after Dad's welcome the cake is the goal, with its yellow band and NO label (no new words)", (await sleep(800), await st(page, "a.S.step === 'cake' && a.core.goal() === 'cake' && !a.labels().cake && !!a.U.targets.cake")) && (await yellowCount(page)) > 30);
+  g.check("after Dad's welcome Squatch steps clear of Mom and Dad (at least a body-width apart), the cake is the goal, with its yellow band and NO label (no new words)", (await waitFor(page, "a.S.step === 'cake' && !a.S.sq.walk && a.core.goal() === 'cake' && !a.labels().cake && !!a.U.targets.cake", 5000)) && (await yellowCount(page)) > 30 && (await st(page, "a.S.mom.x - a.S.sq.x >= 1.5 * 64 * 0.6 + 40 && a.S.sq.x < a.S.mom.x - 90")));
+  const sizes = await st(page, "({ sq: a.size.squatch, mom: a.size.mom, dad: a.size.dad })");
+  g.check("Squatch is drawn at his normal size beside Mom and Dad (the shared squatch art at 64, Mom 1.15 and Dad 1.25 of it)", !!sizes && Math.abs(sizes.mom / sizes.sq - 1.15) < 0.001 && Math.abs(sizes.dad / sizes.sq - 1.25) < 0.001, sizes);
   const fizzLines = [];
   await tap(page, "cake");
   g.check("tap the cake: he bites it and it fizzes", await waitFor(page, "a.S.cake === 'fizz' && a.S.ate", 3000));
   await sleep(1200);
   const fizzPix = await st(page, `(() => { const c = f.contentDocument.querySelector("canvas"), x = c.getContext("2d"); const d = x.getImageData(0, 0, c.width, c.height).data; let w = 0, p = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250) w++; if (d[i] > 250 && Math.abs(d[i + 1] - 158) < 8 && Math.abs(d[i + 2] - 200) < 8) p++; } return { w, p }; })()`);
-  g.check("while it fizzes, white bubbles and pink sparkles are drawn", fizzPix.w > 200 && fizzPix.p > 5, fizzPix);
+  g.check("while it fizzes, a LOT of white bubbles and pink sparkles are drawn (big: well over the old amount)", fizzPix.w > 900 && fizzPix.p > 40, fizzPix);
   g.check("the fizz lasts a couple of seconds and then Dad goes on; nothing about it is said", await waitFor(page, "a.S.cake === 'eaten' && a.S.step === 'after' && !!a.core.lineUp()", 6000));
   for (let i = 0; i < 3; i++) got.push(await readOne(page));
   g.check("the twelve lines are the old stand's, in order, each waiting for NEXT (with Brian's three approved ones)", JSON.stringify(got) === JSON.stringify(want), got);

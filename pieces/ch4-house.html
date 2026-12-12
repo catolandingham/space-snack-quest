@@ -53,7 +53,7 @@ const WORDS = {
     { who: "sq", text: "Mops." },
   ],
   photoLine: { who: "sq", text: "They saved me a spot." },                               // the photo spot (a secret)
-  chips: { roll: "Squatch: hide from the headlights", door: "Squatch: go out to the ship", box: "Squatch: look under the seat" },
+  chips: { roll: "", door: "", box: "Squatch: look under the seat" },
   verbs: { roll: "ROLL · ball", door: "EXIT · door", box: "GRAB · Guardian Box" },
   signs: { harry: "HARRY", pine: "PINE-ISH" },
   next: "NEXT", skip: "SKIP",
@@ -528,17 +528,14 @@ function startPiece(canvas, opts) {
     ctx.beginPath(); ctx.moveTo(-60, VW.ground); ctx.lineTo(VW.w + 60, VW.ground); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
     const w = H_SPOT.window, lit = S.beam >= 0;
     rrPath(ctx, w.x, w.y, w.w, w.h, 8); fillStroke(ctx, "#151a2c", 4);
-    if (lit) { // a delivery ship goes by outside (Brian, 2026-12-12: harmless headlights, not a searchlight hunting him)
-      const a = S.beamFade > 0 ? S.beamFade : 1, cx = core.beamTop(), cy = w.y + w.h * 0.42, u = w.w / 110;
+    if (lit) { // a ship goes by outside (Brian, 2026-12-12): two soft round headlights slide across the window and are gone
+      const a = S.beamFade > 0 ? S.beamFade : 1, p = Math.min(1, S.beam / TUNING.sweepSeconds), cx = w.x + w.w + 34 - p * (w.w + 68), cy = w.y + w.h * 0.62, u = w.w / 110;
       ctx.save(); rrPath(ctx, w.x, w.y, w.w, w.h, 8); ctx.clip(); ctx.globalAlpha = a;
-      rrPath(ctx, cx - 26 * u, cy - 9 * u, 52 * u, 18 * u, 9 * u); fillStroke(ctx, "#8fa3c4", 2.5);
-      rrPath(ctx, cx + 8 * u, cy - 16 * u, 16 * u, 9 * u, 3 * u); fillStroke(ctx, "#6d7fa0", 2);
-      ell(ctx, cx - 9 * u, cy - 9 * u, 9 * u, 6 * u); fillStroke(ctx, "#cfe8ff", 2);
-      for (const dx of [-24, -17]) {
-        const hx = cx + dx * u, hy = cy + 1 * u, gl = ctx.createRadialGradient(hx, hy, 0, hx, hy, 15 * u);
-        gl.addColorStop(0, "rgba(255,255,255,.95)"); gl.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hx, hy, 15 * u, 0, 7); ctx.fill();
-        ctx.beginPath(); ctx.arc(hx, hy, 3.2 * u, 0, 7); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke();
+      for (const dx of [-22, 22]) {
+        const hx = cx + dx * u, gl = ctx.createRadialGradient(hx, cy, 0, hx, cy, 26 * u);
+        gl.addColorStop(0, "rgba(255,255,255,.95)"); gl.addColorStop(0.35, "rgba(255,255,255,.55)"); gl.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hx, cy, 26 * u, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(hx, cy, 6 * u, 0, 7); ctx.fillStyle = "#ffffff"; ctx.fill();
       }
       ctx.restore();
     }
@@ -560,18 +557,8 @@ function startPiece(canvas, opts) {
     for (const x of H_SPOT.stacks) hsStack(ctx, x, t.y + 2, 0.9);
     ctx.restore();
   }
-  // The ship's headlights: a soft white wash from the window onto the floor as the delivery ship goes by. Never yellow,
-  // orange or red, and no hard edge: it is only a passing light, and it never notices him.
-  function drawBeam() {
-    const bx = core.beamX();
-    if (bx == null) return;
-    const w = H_SPOT.window, tx = core.beamTop(), a = S.beamFade > 0 ? S.beamFade : 1;
-    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k); ctx.globalAlpha = a;
-    ctx.beginPath(); ctx.moveTo(tx - 14, w.y + w.h); ctx.lineTo(tx + 14, w.y + w.h); ctx.lineTo(bx + 66, 700); ctx.lineTo(bx - 66, 700); ctx.closePath();
-    ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fill();
-    ell(ctx, bx, 700, 66, 14); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fill();
-    ctx.restore();
-  }
+  // The ship's headlights are two soft round lights in the window (drawHouse); nothing is cast on the floor. Never yellow.
+  function drawBeam() { /* no beam on the floor: the ship's two headlights are only seen in the window (drawHouse) */ }
   function drawHold() {
     ctx.fillStyle = "#e6c49a"; ctx.fillRect(0, 0, U.W, sy(VW.ground));
     ctx.fillStyle = "#a8743a"; ctx.fillRect(0, sy(VW.ground), U.W, U.H - sy(VW.ground));

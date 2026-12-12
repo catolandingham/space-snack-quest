@@ -93,6 +93,8 @@ const yellowCount = (page) =>
 // needs half a second of light on him to see him, so he is safe when every light touches him for well under that (a little
 // bigger patch than the drawn one, for the time a tap takes). Brian, 2026-12-12: this is the waiting, in the can, until it is true.
 const clear = (page, target) => sl(page, `(() => { const S = a.S, D = a.D; const to = ${target} === 3 ? D.gate.at : D.cans[${target}]; const x = S.sq.x, y = S.sq.y; const T = Math.hypot(to.x - x, to.y - y) / a.T.squatchWalkSpeed + 0.3; const ex = [0, 0, 0]; for (let t = 0; t <= T; t += 0.02) { const q = Math.min(1, t / Math.max(0.01, T - 0.3)), px = x + (to.x - x) * q, py = y + (to.y - y) * q; for (let i = 0; i < 3; i++) { const p = a.lightAt(i, S.lt + t); if (((px - p.x) / (p.rx + 6)) ** 2 + ((py - p.y) / (p.ry + 6)) ** 2 < 1) ex[i] += 0.02; } } return Math.max(...ex) < 0.3; })()`);
+// the last hop, to the gate: the third light's lane runs through the last can, so the hop to the gate also waits for a dark gap
+async function goGate(page) { for (let k = 0; k < 600 && !(await clear(page, 3)); k++) await sleep(30); return tap(page, "gate"); }
 async function goCan(page, i) {
   for (let k = 0; k < 600 && !(await clear(page, i)); k++) await sleep(30);
   await tap(page, "can" + i);
@@ -160,7 +162,7 @@ async function openDock(beforeGoto) {
   await tap(page, "sing");
   g.check("SING · song: the Port Bot leaves the gate to listen", await waitFor(page, "a.S.bot.state === 'listen'", 6000));
   g.check("while it listens, the gate is the goal", (await sl(page, "a.core.goal()")) === "gate");
-  await tap(page, "gate");
+  await goGate(page);
   g.check("tapping the gate: he walks to it, Mops is happy, and the piece closes", await (async () => { for (let i = 0; i < 120; i++) { if (!(await pieceNow(page))) return true; await sleep(100); } return false; })());
   g.check("no catch in a clean run", (await page.evaluate(() => window.__ss.op.found.has("sneak-m1"))) === true);
   await sleep(1500);
@@ -207,7 +209,7 @@ async function openDock(beforeGoto) {
   // to the last can, then the gate without singing: the Port Bot's cone sees him
   for (let i = 0; i < 3; i++) await goCan(page, i);
   g.check("the Port Bot's cone does not reach the cans or the way between them", (await sl(page, "!a.S.guard && a.S.bot.heat === 0")));
-  await tap(page, "gate");
+  await goGate(page);
   g.check("the gate without singing: the Port Bot sees him in its cone and calls security", await waitFor(page, "a.S.guard && a.S.guard.by === 'gate4'", 6000));
   g.check("seen on the way, the gate does not count", (await sl(page, "a.S.step")) === "play");
   // back into the last can (the yellow one), straight away: they lose him
@@ -219,13 +221,13 @@ async function openDock(beforeGoto) {
   g.check("back into the can: \"They lost you.\" and security leaves", lostOk, await sl(page, "({ step: a.S.step, sq: a.S.sq, guard: a.S.guard && a.S.guard.state, lostT: a.S.lostT, card: a.S.card, line: a.core.lineUp() && a.core.lineUp().text, catches: a.S.catches })"));
   // the gate again without singing, and stay out: caught by the Port Bot
   await waitFor(page, "a.S.lostT === 0", 4000);
-  await tap(page, "gate");
+  await goGate(page);
   g.check("caught at the gate: the old Port Bot line, then the LOCKUP card names the gate bot", (await waitFor(page, "a.core.lineUp() && a.core.lineUp().text === 'Say CHEESE! Proof of a Wookiee!'", 15000)) && (await tap(page, "next")) && (await waitFor(page, "a.S.card === 'gate4'", 3000)));
   await tap(page, "again");
   g.check("TRY AGAIN: back in his last can, the Port Bot home, two catches", await waitFor(page, "!a.S.card && a.S.sq.at === 2 && a.S.sq.hidden && a.S.bot.state === 'post' && a.S.catches === 2", 3000));
   await tap(page, "sing");
   await waitFor(page, "a.S.bot.state === 'listen'", 6000);
-  await tap(page, "gate");
+  await goGate(page);
   const closed = await (async () => { for (let i = 0; i < 120; i++) { if (!(await pieceNow(page))) return true; await sleep(100); } return false; })();
   await sleep(1500);
   const after = await page.evaluate(() => { const n = window.__ss.op; return { room: n.room, sneaky: n.found.has("sneak-m1"), caught: window.__ss.ch4.caught, miss: window.__ss.ch4.miss }; });

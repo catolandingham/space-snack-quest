@@ -179,7 +179,7 @@ Brian answered twelve cards on 2026-12-12. What the game does now, with his answ
 11. Every "Baaa" is "Weeee-eenn-nnttt!". The song is sung by day at the stand with Chapter 1's music and lines; Mom and Dad join with notes on the last line. No new words.
 12. Ending: no mop, Mops sweeps with his full beard, the singing picture is gone, the postcard stays. Chosen by Claude for the rest of Chapter 4 (not asked): Mops has his full beard from the dock to the ending, so it does not grow back mid-chapter. Chapters 1 to 3 are unchanged.
 
-Changed beyond the approved strings, PROPOSED: the chips "Mops: mop the ship floor", "Squatch: hide from the headlights" and "Squatch: go out to the ship" (van became ship, searchlight became headlights).
+Not on screen, PROPOSED: the chips "Mops: mop the ship floor" (where the MOP · floor goal would show it), "Squatch: hide from the headlights" (ROLL · ball goal) and "Squatch: go out to the ship" (EXIT · door goal) replace the old van and searchlight chips; until Brian says yes those goals show no chip.
 
 ## The janitors are gone after their ship leaves: card night and the hallway pen have a new cast (Brian, 2026-12-12, `fix/janitors-gone-after-ship`, draft PR; the new card words are PROPOSED)
 

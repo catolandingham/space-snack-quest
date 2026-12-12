@@ -422,11 +422,13 @@ const D_SPOT = {
   // (Brian, 2026-12-12: the wait is real. Slow, wide lights: the same speed, so the three keep one beat, and a hop is safe
   // only in the dark gap after its light has passed. The numbers were found by playing the real rules in a script over every
   // start time (tests/ch4-dock.mjs "rush" and "wait"): tapping each next can the moment he arrives is seen at every start
-  // time, and the dark gap to leave in is at least 2.3 seconds long on every hop.)
+  // time, and the dark gap to leave in is at least 3.3 seconds long on every hop. The first two lights' lanes run through the middle of
+  // trash cans 1 and 2 (26 units above their feet), so the player sees a light pass OVER the can he is hiding in, and why waiting matters;
+  // the third sweeps just below can 3, so the way up to the gate stays clear of it.)
   lights: [
-    { y: 600, x0: 84, x1: 316, speed: 50, wait: 0.9, t0: 0.0, side: -1 },
-    { y: 464, x0: 84, x1: 316, speed: 50, wait: 0.9, t0: 6.8, side: 1 },
-    { y: 326, x0: 84, x1: 316, speed: 50, wait: 0.9, t0: 1.1, side: -1 },
+    { y: 510, x0: 84, x1: 316, speed: 50, wait: 0.9, t0: 0.0, side: -1 },
+    { y: 370, x0: 84, x1: 316, speed: 50, wait: 0.9, t0: 7.7, side: 1 },
+    { y: 304, x0: 84, x1: 316, speed: 50, wait: 0.9, t0: 1.1, side: -1 },
   ],
   lightRx: 80, lightRy: 38,
   bot: { post: { x: 80, y: 176 }, face: -0.05, listen: { x: 238, y: 262 } },

@@ -68,6 +68,12 @@ for (const [k, r] of Object.entries(chipRows)) {
   // (2026-12-12) Chapter 4's van and house chips (m3, m3:seat, m4a, m4b, m4v) live in their pieces,
   // pieces/ch4-slip.html and pieces/ch4-house.html.
   if (ch === "4" && /^m(3|4a|4b|4v)(:|$)/.test(rest)) {
+    // (2026-12-12) the three old chips that said van or searchlight are off screen: the van is Zip's ship now and the light is a
+    // ship's headlights, and a chip with new words is PROPOSED (not on screen until Brian says yes). Those goals show no chip.
+    if (["Mops: mop the van floor", "Squatch: hide from the searchlight", "Squatch: go out to the van"].includes(r.words)) {
+      g.check(`line ${r.row} (chapter 4, ${rest}) is off screen: its goal shows no chip, and its old words are not in the van or house piece`, !vanHouseSrc.includes(JSON.stringify(r.words)), r);
+      continue;
+    }
     g.check(`line ${r.row} (chapter 4, ${rest}) is a chip in the van or house piece, word for word`, vanHouseSrc.includes(JSON.stringify(r.words)), r);
     continue;
   }

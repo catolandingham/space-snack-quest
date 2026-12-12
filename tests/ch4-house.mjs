@@ -65,8 +65,8 @@ g.check("the van's and house's lines are in the old code, in this order (read fr
 const order = (list) => list.filter(([w]) => w !== "panel").map(([, t]) => old4.indexOf('"' + t.split("{family}")[0]));
 g.check("(and in the old order)", [order(VAN), order(HOUSE)].every((o) => o.every((v, i) => v > 0 && (i === 0 || v > o[i - 1]))), [order(VAN), order(HOUSE)]);
 const LABELS = ["MOP · floor", "LOOK · under the seat", "ROLL · ball", "EXIT · door", "GRAB · Guardian Box"];
-const CHIPS = ["Mops: mop the ship floor", "Mops: look under the seat", "Squatch: hide from the headlights", "Squatch: go out to the ship", "Squatch: look under the seat"];
-const NEW_CHIPS = ["Mops: mop the ship floor", "Squatch: hide from the headlights", "Squatch: go out to the ship"]; // one word changed each (van to ship, searchlight to headlights): PROPOSED, flagged in the PR
+const CHIPS = ["Mops: look under the seat", "Squatch: look under the seat"]; // the three chips with changed words are off screen (PROPOSED only, in the PR)
+const NEW_CHIPS = [];
 const SIGNS = ["PINE-ISH", "HARRY"];
 // the old pictures' words (slip4, photo4, the Guardian Box drawing and its "+ MOPS!"), drawn by the game itself
 const PICTURE = ["ORDER MORE ROBOTS", "(saved for)", "HARRY", "+ MOPS!", "MY GARDIANS", "MY GARDIAN", "S", "by Squatch age 6", "Happy birthday, Squatch!", "Eat your veggies.", "Brave Sasquatches", "stay hidden.", "\u2014 The Guardians"];
@@ -212,19 +212,21 @@ async function openAt(scene, beforeGoto) {
   hits.push(await labelHits(page));
   { const c = await castShares(page); g.check(`Squatch, Mom and Dad in the house are each drawn at least ${MIN_SHARE * 100} percent of the screen tall, and Mom and Dad stay taller than him (1.15 and 1.25)`, c.length === 3 && (c.sort((a, b) => a.size - b.size), true) && c.every((q) => q.who === "drawSquatch" && q.share >= MIN_SHARE) && c[0].size < c[1].size && c[1].size < c[2].size && Math.abs(c[1].size / c[0].size - 1.15) < 0.02 && Math.abs(c[2].size / c[0].size - 1.25) < 0.02, c.sort((a, b) => a.size - b.size)); }
   g.check("every tap target in the house is at least 44 px", await targetsOk(page), await pc(page, "a.rects()"));
-  // the searchlight never catches him: two sweeps over him and nothing happens
+  // the headlights never catch him: two ships' passes across the window and nothing happens
   const sweep = [];
   let beamShot = false;
   for (let i = 0; i < 80; i++) {
-    const s = await pc(page, "({ bx: a.core.beamX(a.S.sq.y), sq: a.S.sq.x, step: a.S.step, ball: a.S.sq.ball })");
+    const s = await pc(page, "({ beam: a.S.beam, step: a.S.step, ball: a.S.sq.ball })");
     sweep.push(s);
-    if (!beamShot && s.bx != null && Math.abs(s.bx - s.sq) < 40) { beamShot = true; await shot(page, "house-headlights-over-him"); }
+    if (!beamShot && s.beam > 1.2 && s.beam < 1.7) { beamShot = true; await shot(page, "house-headlights-in-window"); }
     await sleep(90);
   }
+  const wraps = sweep.filter((s, i) => i > 0 && s.beam < sweep[i - 1].beam).length;
   const caught = await page.evaluate(() => ({ caught: window.__ss.ch4.caught, lock: (window.__ss.op.log || []).some((l) => /LOCKUP|caught/i.test(l.text || "")), piece: document.getElementById("ssq-piece") && document.getElementById("ssq-piece").title }));
-  g.check("the headlights wash right over him (twice) and nothing happens: no catch, no LOCKUP, the goal is still ROLL", sweep.filter((s) => s.bx != null && Math.abs(s.bx - s.sq) < 40).length >= 2 && sweep.every((s) => s.step === "roll" && !s.ball) && caught.caught === 0 && !caught.lock && caught.piece === "ch4-house", { near: sweep.filter((s) => s.bx != null && Math.abs(s.bx - s.sq) < 40).length, caught });
-  const beamPx = await pc(page, `(() => { const k = a.U.k, x = Math.round((a.U.ox + a.core.beamX() * k) * a.U.dpr), y = Math.round((a.U.oy + 694 * k) * a.U.dpr); const d = f.contentDocument.querySelector("canvas").getContext("2d").getImageData(x, y, 1, 1).data; return [d[0], d[1], d[2]]; })()`);
-  g.check("the headlights' light is white, not yellow", beamPx[2] > 150 && !(Math.abs(beamPx[0] - 255) < 14 && Math.abs(beamPx[1] - 207) < 18 && Math.abs(beamPx[2] - 51) < 30), beamPx);
+  g.check("the ship's headlights pass the window (twice) and nothing happens: no catch, no LOCKUP, the goal is still ROLL", wraps >= 1 && sweep.every((s) => s.step === "roll" && !s.ball) && caught.caught === 0 && !caught.lock && caught.piece === "ch4-house", { wraps, caught });
+  const hsrc = readFileSync(join(root, "pieces", "ch4-house.html"), "utf8");
+  const lit = hsrc.slice(hsrc.indexOf("if (lit) {"), hsrc.indexOf("if (lit) {") + 1200);
+  g.check("the headlights are two soft round white lights in the window, nothing cast on the floor, never yellow", (lit.match(/for \(const dx of \[-22, 22\]\)/) || []).length === 1 && /rgba\(255,255,255/.test(lit) && !/#ffcf33|#ffd|#ff[ce]/i.test(lit) && /function drawBeam\(\) \{ \/\*/.test(hsrc));
   await tap(page, "photo");
   g.check("the photo secret: the empty frame picture waits for NEXT", await waitFor(page, "a.S.panel === 'photo4'", 2000));
   const photoPic = await readOne(page, 700, "house-photo-picture");
@@ -331,6 +333,7 @@ async function openAt(scene, beforeGoto) {
   const leg3 = readFileSync(join(root, "ship", "leg3.html"), "utf8");
   g.check("the slip picture is drawn by Chapter 1's own function: ch4-pictures imports drawPinkSheet from escape-art.js and calls it; no cream BLEEP-BLOOP receipt is left", /import \{ drawPinkSheet \} from "\.\/escape-art\.js"/.test(pics) && /drawPinkSheet\(/.test(pics) && !/BLEEP-BLOOP|GANITOR|ORDER RECEIPT/.test(pics + rooms + game + slip + house));
   g.check("the hold is drawn from Zip's hold in the trip (ship/leg3.html drawRoom): the same wall, trim and floor colours", ["#e6c49a", "#c4a06a", "#a8743a", "#6b4428", "#8f7a58"].every((c) => leg3.includes(c) && slip.includes(c) && house.includes(c)));
+  g.check("the three changed chips (mop the ship floor, hide from the headlights, go out to the ship) are not on screen: those goals show no chip; and nothing in the hold is a mop (Mops mops with his beard)", !/mop the ship floor|hide from the headlights|go out to the ship/.test(slip + house) && /dirt: ""/.test(slip) && /roll: "", door: ""/.test(house) && !/drawMop\(|mop handle|mopHandle|string head/i.test(slip + house));
   const old3 = slip + house + game;
   g.check("no 'van' and no troopers are left in the van piece, the house piece or the story's lines, and the house is lit by headlights", !/\bvan\b|[Vv]an's|[Tt]rooper/.test(old3) && /headlights/.test(house));
 }
