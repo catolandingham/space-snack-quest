@@ -63,10 +63,13 @@ try {
   writeFileSync("/opt/cursor/artifacts/mops-sit-fixed.png", Buffer.from(sit.url.split(",")[1], "base64"));
   check("Mops sitting has no floating gap under his body", sit.gap <= 8 && sit.last > sit.first, { gap: sit.gap, first: sit.first, last: sit.last });
 
+  // (Brian 2026-12-11: the rip moved into Chapter 1's hold, src/modules/pickup-rip.js, drawn with the game's own jacket,
+  // boomerangs and beard; Leg 1 no longer has a hold scene, so it loads no rip drawing)
   await page.goto(`http://127.0.0.1:${port}/ship/leg1.html?host=1`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.SSQShipRip && window.SSQShipRip.drawSquatchJacket, { timeout: 8000 });
-  const rip = await page.evaluate(() => Object.keys(window.SSQShipRip));
-  check("the rip uses the game's jacket, horns and beard", rip.includes("drawSquatchJacket") && rip.includes("drawBoomerang") && rip.includes("drawMopsBeardShape"), rip);
+  await page.waitForFunction(() => typeof window.startLeg === "function", { timeout: 8000 });
+  const rip = await page.evaluate(() => !!window.SSQShipRip);
+  const ripSrc = readFileSync(new URL("../src/modules/pickup-rip.js", import.meta.url), "utf8");
+  check("the rip is in Chapter 1 and uses the game's jacket, horns and beard; Leg 1 loads no rip drawing", !rip && /drawSquatchJacket/.test(ripSrc) && /drawBoomerang/.test(ripSrc) && /drawGoatBeard/.test(ripSrc), { rip });
   const noisy = errors.filter((t) => !/favicon/i.test(t));
   check("no page errors", noisy.length === 0, noisy);
   await ctx.close();

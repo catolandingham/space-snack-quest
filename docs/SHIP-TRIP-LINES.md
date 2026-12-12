@@ -1,6 +1,20 @@
+<!-- section-index -->
+**Section index.** Read this index, then only the section you need. Do not read this file whole.
+
+| Lines | Heading |
+| --- | --- |
+| 15–26 | # Ship trip words |
+| 27–32 | ## Still Brian's, left as they are |
+| 33–40 | ## The ostrich card (PROPOSED, switched off) |
+| 41–55 | ## The rip in the hold (APPROVED Dec 11, 2026; in Chapter 1's hold since the same day) |
+| 56–64 | ## Classic shelf rules (PROPOSED, Dec 12, 2026) |
+| 65–74 | ## Squatch's cabin lines (PROPOSED) |
+| 75–82 | ## Poses the ship draws that the game does not |
+| 83–90 | ## Where the rides sit |
+<!-- /section-index -->
 # Ship trip words
 
-Every word on the three rides, copied from the pages in `ship/`. A line marked **PROPOSED** is waiting for Brian's yes. The three hold lines and the rip picture are APPROVED (Dec 11, 2026). Nothing else here is approved just because it is in the game.
+Every word on the three rides, copied from the pages in `ship/`. A line marked **PROPOSED** is waiting for Brian's yes. Leg 1's card and Leg 3's "Will they know me?" / "You're hard to miss." are Brian's yes (Dec 11, 2026). The three hold lines and the rip picture are APPROVED (Dec 11, 2026) and play in Chapter 1's hold now, not on a ride. Nothing else here is approved just because it is in the game.
 
 The games' own lines stay in each game file (`ship/tictactoe.html` and the rest), each one marked PROPOSED in that file. They are not repeated here.
 
@@ -24,17 +38,21 @@ Switched off on 2026-12-11 (`OSTRICH_CARD_ON = false` in `src/modules/ship-trip.
 - OPEN BATTLE OSTRICHES (opens https://ostriches.onrender.com, the address Brian kept)
 - STAY ON THE SHIP
 
-## The rip in the hold (Leg 1, APPROVED Dec 11, 2026)
+## The rip in the hold (APPROVED Dec 11, 2026; in Chapter 1's hold since the same day)
 
-Brian approved these lines and the picture on Dec 11, 2026: in the crate, between "Nice try." and the old "Found him.", a UPS crew member rips off the goat disguise. The words and the flying jacket, horns and beard are APPROVED (Dec 11, 2026).
+2026-12-11 (Brian, Snack Quest Chat, "go ahead"): the rip belongs in Chapter 1's own hold scene, and Leg 1 starts after it. The three lines below play in pickup day's hold where the plain "Found him." was (`src/modules/pickup-lines.js`, `docs/CH1-LINES-FOR-BRIAN.md`), the flying pieces drawn with the game's own jacket, boomerangs and beard (`src/modules/pickup-rip.js`). Leg 1's cutscene no longer has them: its lines from "Call from Stormtop." through "Then you're both off." are removed (`docs/ship-trip-leg1-words.md`). Squatch is plain on all three legs.
+
+Brian approved these lines and the picture on Dec 11, 2026 (first for Leg 1's hold): in the crate, between "Nice try." and the old "Found him.", a UPS crew member rips off the goat disguise. The words and the flying jacket, horns and beard are APPROVED (Dec 11, 2026).
 
 - UPS crew: Hold still, goat. APPROVED (Dec 11, 2026)
 - Squatch: My disguise! APPROVED (Dec 11, 2026)
 - UPS crew: That is no goat. Found him. APPROVED (Dec 11, 2026) (this replaces "Found him.")
 
-Squatch is plain after that line, including on Leg 2 and Leg 3, and in Chapters 2, 3 and 4. Skipping the ride or the cutscene, or opening Chapter 2 without the ride, still leaves the costume off once Chapter 2 starts. Chapter 1 and pickup day still dress him. Mops keeps the snipped beard.
+Squatch is plain after that line, for the rest of Chapter 1 (the tally card included), on Legs 1, 2 and 3, and in Chapters 2, 3 and 4. Skipping the ride or the cutscene, or opening Chapter 2 without the ride, still leaves the costume off once Chapter 2 starts. Chapter 1 and pickup day dress him until the rip. Mops keeps the snipped beard.
 
 2026-12-11 (Brian said "go" to these fixes in the Snack Quest Chat): on Legs 2 and 3 nothing shows or mentions the fake beard. Leg 2's "beardoff" step is gone (its line "One stop at a time." stays; it is about Mars, not the disguise). Tapping Squatch on Legs 2 and 3 no longer scratches and lays the beard in his lap. Leg 3's exchange Squatch "Will they think I'm a goat?" / Mops "Only if you bleat." is removed; new words are Brian's to choose. Backgammon is off every shelf (5, 8 and 11 games; `ship/backgammon.html` stays, unlinked). Leg 1's card now reads "Heading for the gas stop, to find Squatch's family." (was "Heading for Mars, to find Squatch's family.").
+
+Later on 2026-12-11 (Brian, Snack Quest Chat, "go ahead"): Leg 1 is plain too. Its talk loses Squatch "And this beard itches!" and Mops "That's MY beard. Show some respect."; Mops's taps lose "Relax. Today you're a goat." (the NO FUR sign) and "Two goats. Very convincing." (the shiny panel). No replacements; new words are Brian's. The tap-Squatch beard reaction is gone on Leg 1 as well. Leg 1's card is Brian's words: "Heading for Mars, to find Squatch's family. First stop: the gas stop." Leg 3 gets two lines in the place of its goat exchange: Squatch "Will they know me?" / Mops "You're hard to miss.", APPROVED (Brian, 2026-12-11, Snack Quest Chat: "yes to the leg 3 lines").
 ## Classic shelf rules (PROPOSED, Dec 12, 2026)
 
 Seven shelf games use the classic rules, and the start screen has NORMAL and HARD beside the mode buttons. HARD is a real search and does not move at random. The words, including NORMAL and HARD, are PROPOSED.
@@ -48,11 +66,11 @@ Seven shelf games use the classic rules, and the start screen has NORMAL and HAR
 
 These are the lines he says in the cabin, before any game. They are PROPOSED.
 
-- Leg 1: "Mops? What if nobody's there?" "And this beard itches!" "Weent!"
+- Leg 1: "Mops? What if nobody's there?" "Weent!" ("And this beard itches!" removed 2026-12-11: he is plain on Leg 1)
 - Leg 2: "Mops! The Guardians found me in space!" "But Mars is SO big." "My paws still smell like dish soap."
-- Leg 3: "Mops, what if they don't like me?" "Will they think I'm a goat?" "A whole family. Like ME."
+- Leg 3: "Mops, what if they don't like me?" "Will they know me?" "A whole family. Like ME." ("Will they know me?", and Mops's answer "You're hard to miss.", are APPROVED (Brian, 2026-12-11, Snack Quest Chat: "yes to the leg 3 lines"), in the place of the removed "Will they think I'm a goat?" / "Only if you bleat.")
 
-"My disguise!" in the hold is APPROVED (Dec 11, 2026). It is not one of these cabin lines.
+"My disguise!" in Chapter 1's hold is APPROVED (Dec 11, 2026). It is not one of these cabin lines.
 
 ## Poses the ship draws that the game does not
 
@@ -60,7 +78,7 @@ Brian, 2026-12-11: the poses are approved, except Mops sitting, whose legs were 
 
 - Squatch: cheer, facepalm, fidget, scratch, think, worry, sad, peek, sit, lap (the beard in his paws).
 - Mops: gloat, groan, rear, bow, shrug, bleat, headbutt, sit (the legs fixed).
-- The rip pieces are the game's own jacket, boomerang horns and beard (`ship/rip-draw.js`), not new shapes.
+- The rip pieces are the game's own jacket, boomerang horns and beard, not new shapes. The rip is in Chapter 1 now (`src/modules/pickup-rip.js`); `ship/rip-draw.js` is deleted.
 
 ## Where the rides sit
 
