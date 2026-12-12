@@ -3,24 +3,26 @@
 
 | Lines | Heading |
 | --- | --- |
-| 24–29 | # Space Snack Quest: where things stand |
-| 30–46 | ## 2026-11-22 sitting (Snack Quest Chat, Claude) |
-| 47–52 | ## 2026-11-22 sitting 2 (Snack Quest Chat, Claude): repeat-complaint tests |
-| 53–59 | ## 2026-11-22 overnight (Snack Quest Chat, Claude; Brian asleep, said keep going) |
-| 60–66 | ## Fidelity system (new, 9:55 PM PT, Brian t233 / W33) |
-| 67–84 | ## The game |
-| 85–122 | ## Chapter 1 cartoon: panels in story order |
-| 123–138 | ## Open questions from the new panels (for Brian, multiple choice) |
-| 139–143 | ## In progress right now |
-| 144–198 | ## Next |
-| 199–203 | ## Earlier state, kept in full |
-| 204–209 | # Space Snack Quest: state |
-| 210–212 | ## What it is |
-| 213–224 | ## Where things live |
-| 225–261 | ## Open items |
-| 262–266 | ## Next step |
-| 267–271 | ## Paused 2026-11-08 at the credit line |
+| 26–31 | # Space Snack Quest: where things stand |
+| 32–48 | ## 2026-11-22 sitting (Snack Quest Chat, Claude) |
+| 49–54 | ## 2026-11-22 sitting 2 (Snack Quest Chat, Claude): repeat-complaint tests |
+| 55–61 | ## 2026-11-22 overnight (Snack Quest Chat, Claude; Brian asleep, said keep going) |
+| 62–68 | ## Fidelity system (new, 9:55 PM PT, Brian t233 / W33) |
+| 69–86 | ## The game |
+| 87–124 | ## Chapter 1 cartoon: panels in story order |
+| 125–140 | ## Open questions from the new panels (for Brian, multiple choice) |
+| 141–145 | ## In progress right now |
+| 146–200 | ## Next |
+| 201–205 | ## Earlier state, kept in full |
+| 206–211 | # Space Snack Quest: state |
+| 212–214 | ## What it is |
+| 215–226 | ## Where things live |
+| 227–263 | ## Open items |
+| 264–268 | ## Next step |
+| 269–273 | ## Paused 2026-11-08 at the credit line |
 <!-- /section-index -->
+2026-12-11 (ship trip, branch `cursor/ship-trip-f027`, draft, do not merge until Brian says yes): the three rides between chapters are in the game. Chapter 1's tally opens the ride to the gas stop, then Chapter 2. Chapter 2's tally opens the ride to Phobos, then Chapter 3. Chapter 3's tally opens the ride to Mars, then Chapter 4. Each ride has the cabin, the window, a talk with Mops, a shelf of games, the hidden ostrich, and a landing that waits for NEXT. In Leg 1's hold the crew rips off the goat disguise (lines and picture APPROVED (Dec 11, 2026)); he is plain on the later rides and in Chapters 2, 3 and 4, including when the ride is skipped. Chapter 1 and pickup day still dress him. The other on-screen words are still PROPOSED (`docs/SHIP-TRIP-LINES.md`). O17 (which ship after the gas stop), Reversi's name, and Mops's line after SKIP are unchanged. The ostrich calls `onShipOstrichSecret`. PROPOSED: a card can open Battle Ostriches at ostriches.onrender.com. Sound follows the one speaker button. `?ship=1` (or 2 or 3) opens that ride on a preview; the live site ignores it. A reload mid-ride starts that ride again. Not yet played by a person. Docs match main: yes.
+
 # Space Snack Quest: where things stand
 
 > **The snack is now Stars Cakes** (Brian, 2026-11-26, question 86). Dated entries below keep the old name as it was said then.

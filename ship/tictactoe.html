@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Tic-Tac-Toe</title>
+<style>
+html,body{margin:0;height:100%;background:#1c2a55;overflow:hidden;overscroll-behavior:none}
+#shipCanvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+</style></head><body><canvas id="shipCanvas"></canvas>
+<script>
+;(() => {
+  // Hosted inside Space Snack Quest (?host=1): the game starts this page itself.
+  if (/[?&]host=1(?:&|$)/.test(location.search)) {
+    window.SHIP_LEG_HOSTED = true;
+    window.SHIP_GAME_NO_AUTOSTART = true;
+    window.SSQ_EMBEDDED = true;
+    window.DOTS_NO_AUTOSTART = true;
+    window.__SSQ_NO_AUTOSTART = true;
+    window.__noAutoStart = true;
+  }
+  // Sound follows the main game's one speaker button. SHIP_SOUND_ALLOWED is set by the host.
+  // Standalone (no host) still starts sound on the first tap. Every context is listed so the host can close it.
+  const Real = window.AudioContext || window.webkitAudioContext;
+  if (!Real || window.__shipAudioGate) return;
+  window.__shipAudioGate = true;
+  window.__shipOpenAudio = [];
+  function shipMuted() {
+    return typeof window.SHIP_SOUND_ALLOWED === "function" && !window.SHIP_SOUND_ALLOWED();
+  }
+  function Gate() {
+    if (shipMuted()) throw new DOMException("sound off", "NotAllowedError");
+    const ac = new Real();
+    window.__shipOpenAudio.push(ac);
+    const close = ac.close.bind(ac);
+    ac.close = function () {
+      const i = window.__shipOpenAudio.indexOf(ac);
+      if (i >= 0) window.__shipOpenAudio.splice(i, 1);
+      return close();
+    };
+    // A tap inside a game must not turn sound back on after the speaker button is off.
+    const resume = ac.resume.bind(ac), suspend = ac.suspend.bind(ac);
+    ac.resume = function () { return shipMuted() ? suspend() : resume(); };
+    return ac;
+  }
+  window.AudioContext = Gate;
+  window.webkitAudioContext = Gate;
+})();
+
+/* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
+   The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
+   src/modules/outline.js (OUTLINE, bandPoints, bandOutline, hull, shrink) as it is really drawn by src/modules/bridge.js
+   drawGoalOutline (DECISIONS.md "The yellow highlight is a rubber band round the thing", Brian 2026-12-05, picked "Band"):
+     - the shape: a RUBBER BAND, the convex hull of the thing's own drawn pixels (read from the drawing, never a typed box),
+       padded 4 px, cut down to at most 12 straight sides, corners slightly rounded (radius 7). Never wavy, never a circle or arrow.
+     - the line: gold #ffcf33, 7.5 px wide on the game's 960-wide picture, dashes 12 on / 8.4 off, ROUND dash ends and
+       round corners (what the game really draws: probed in the running game, lineCap and lineJoin "round"), no glow.
+     - the motion: none but a gentle fade in and out (alpha 0.85 + 0.15 sin 4t). The dashes do not march.
+     - whoever stands in front of the thing covers its line (draw it before the people).
+   Our screens are smaller than 960, so width, dashes and padding scale with the screen (same ratios), never under 3 px wide. */
+const GO_YELLOW = "#ffcf33";
+function goScale(screenW) { return Math.max(0.4, Math.min(1, (screenW || 960) / 960)); }
+function goLine(ctx, tSec, screenW) {
+  const k = goScale(screenW);
+  ctx.globalAlpha = 0.85 + 0.15 * Math.sin((tSec || 0) * 4);
+  ctx.setLineDash([12 * k, 12 * 0.7 * k]); ctx.lineDashOffset = 0;
+  ctx.lineWidth = 7.5 * k; ctx.strokeStyle = GO_YELLOW; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.shadowBlur = 0;
+}
+const goCross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+function goHull(p) { // (outline.js hull)
+  p = [...p].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length > 1 && goCross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of [...p].reverse()) { while (up.length > 1 && goCross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function goShrink(p, n) { // (outline.js shrink: cut a convex polygon down to n corners, only ever growing it)
+  p = [...p];
+  while (p.length > n) {
+    const L = p.length; let best = -1, bq = null, ba = Infinity;
+    for (let i = 0; i < L; i++) {
+      const a = p[(i + L - 1) % L], b = p[i], c = p[(i + 1) % L], d = p[(i + 2) % L];
+      const r = [b[0] - a[0], b[1] - a[1]], t = [c[0] - d[0], c[1] - d[1]], den = r[0] * t[1] - r[1] * t[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const u = ((d[0] - a[0]) * t[1] - (d[1] - a[1]) * t[0]) / den, v = ((d[0] - a[0]) * r[1] - (d[1] - a[1]) * r[0]) / den;
+      if (u < 1 || v < 1) continue;
+      const q = [a[0] + r[0] * u, a[1] + r[1] * u], area = Math.abs(goCross(b, q, c)) / 2;
+      if (area < ba) { ba = area; best = i; bq = q; }
+    }
+    if (best < 0) break;
+    p[best] = bq; p.splice((best + 1) % L, 1);
+  }
+  return p;
+}
+// the band's corners round a set of points (the thing's edge pixels or its corners): hull, padded, at most 12 corners (outline.js bandPoints)
+function goBandPoints(pts, screenW) {
+  if (!pts.length) return [];
+  const pad = Math.max(2, 4 * goScale(screenW)), pp = [];
+  for (const [x, y] of goHull(pts)) for (let k = 0; k < 16; k++) pp.push([x + pad * Math.cos((k * Math.PI) / 8), y + pad * Math.sin((k * Math.PI) / 8)]);
+  return goShrink(goHull(pp), 12);
+}
+// strokes the band round P (outline.js bandOutline: straight dashed sides, corners rounded with radius 7)
+function goBand(ctx, P, tSec, screenW) {
+  const n = P.length; if (n < 3) return;
+  const r = 7 * goScale(screenW);
+  ctx.save(); goLine(ctx, tSec, screenW); ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = P[(i + n - 1) % n], b = P[i], d = P[(i + 1) % n];
+    const q = (o, f) => [b[0] + (o[0] - b[0]) * f, b[1] + (o[1] - b[1]) * f];
+    const la = Math.hypot(a[0] - b[0], a[1] - b[1]), ld = Math.hypot(d[0] - b[0], d[1] - b[1]);
+    const p1 = q(a, Math.min(0.4, r / la)), p2 = q(d, Math.min(0.4, r / ld));
+    i ? ctx.lineTo(p1[0], p1[1]) : ctx.moveTo(p1[0], p1[1]);
+    ctx.quadraticCurveTo(b[0], b[1], p2[0], p2[1]);
+  }
+  ctx.closePath(); ctx.stroke(); ctx.restore();
+}
+// a flat box (a square, a button): the band round its corners (round dash ends, like the game)
+function goBox(ctx, x, y, w, h, tSec, screenW) { goBand(ctx, goBandPoints([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], screenW), tSec, screenW); }
+// a round thing: the band round its circle
+function goRound(ctx, cx, cy, rad, tSec, screenW) { const P = []; for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; P.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]); } goBand(ctx, goBandPoints(P, screenW), tSec, screenW); }
+// a pill-shaped thing (a rounded rect of corner radius rr): the band round its real outline
+function goPill(ctx, x, y, w, h, rr, tSec, screenW) {
+  rr = Math.min(rr, w / 2, h / 2); const P = [];
+  for (const [cx, cy, a0] of [[x + w - rr, y + rr, -Math.PI / 2], [x + w - rr, y + h - rr, 0], [x + rr, y + h - rr, Math.PI / 2], [x + rr, y + rr, Math.PI]])
+    for (let k = 0; k <= 6; k++) { const a = a0 + (k / 6) * (Math.PI / 2); P.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); }
+  goBand(ctx, goBandPoints(P, screenW), tSec, screenW);
+}
+// a line between two points (the dots game): the band round the line as it is drawn (halfWidth thick)
+function goSegment(ctx, ax, ay, bx, by, halfWidth, tSec, screenW) {
+  const P = []; for (const [cx, cy] of [[ax, ay], [bx, by]]) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; P.push([cx + halfWidth * Math.cos(a), cy + halfWidth * Math.sin(a)]); }
+  goBand(ctx, goBandPoints(P, screenW), tSec, screenW);
+}
+// The thing's own pixels -> its band. `draw(c)` draws just the thing (in screen units) on a spare canvas; its set pixels are the thing.
+// `key` says when to read them again (the thing moved or changed).
+const GO_CACHE = new Map();
+function goThingDrawn(ctx, key, box, draw, tSec, screenW) {
+  let P = GO_CACHE.get(key);
+  if (!P) {
+    const dpr = (ctx.getTransform && ctx.getTransform().a) || 1, s = Math.min(dpr, 2);
+    const w = Math.max(1, Math.ceil(box.w * s)), h = Math.max(1, Math.ceil(box.h * s));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const c = cv.getContext("2d", { willReadFrequently: true }); c.setTransform(s, 0, 0, s, -box.x * s, -box.y * s); draw(c);
+    const d = c.getImageData(0, 0, w, h).data, pts = [];
+    const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 24;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y) && !(on(x + 1, y) && on(x - 1, y) && on(x, y + 1) && on(x, y - 1))) pts.push([box.x + x / s, box.y + y / s], [box.x + (x + 1) / s, box.y + (y + 1) / s]);
+    P = goBandPoints(pts, screenW);
+    if (GO_CACHE.size > 60) GO_CACHE.clear();
+    GO_CACHE.set(key, P);
+  }
+  goBand(ctx, P, tSec, screenW);
+}
+// The thing as it is on screen right now (drawn before the people): reads the canvas inside `box` (a little bigger than the thing),
+// takes the colours on the box's edge as the floor and wall, and the rest as the thing (outline.js thingMask, without gap closing).
+function goThingOnScreen(ctx, key, box, tSec, screenW) {
+  let P = GO_CACHE.get(key);
+  if (!P) {
+    const m = ctx.getTransform(), X = Math.round(box.x * m.a + m.e), Y = Math.round(box.y * m.d + m.f), w = Math.max(1, Math.round(box.w * m.a)), h = Math.max(1, Math.round(box.h * m.d));
+    let d; try { d = ctx.getImageData(X, Y, w, h).data; } catch (e) { return goBox(ctx, box.x, box.y, box.w, box.h, tSec, screenW); }
+    const at = (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; }, near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= 38;
+    const bg = []; const addBg = (c) => { if (!bg.some((b) => near(b, c))) bg.push(c); };
+    for (let x = 0; x < w; x++) (addBg(at(x, 0)), addBg(at(x, h - 1))); for (let y = 0; y < h; y++) (addBg(at(0, y)), addBg(at(w - 1, y)));
+    const out = new Uint8Array(w * h), st = [];
+    const push = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const k = y * w + x; if (out[k] || !bg.some((b) => near(b, at(x, y)))) return; out[k] = 1; st.push(k); };
+    for (let x = 0; x < w; x++) (push(x, 0), push(x, h - 1)); for (let y = 0; y < h; y++) (push(0, y), push(w - 1, y));
+    while (st.length) { const k = st.pop(), x = k % w, y = (k - x) / w; push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1); }
+    const pts = [], on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && !out[y * w + x];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y) && !(on(x + 1, y) && on(x - 1, y) && on(x, y + 1) && on(x, y - 1))) pts.push([box.x + x / m.a, box.y + y / m.d], [box.x + (x + 1) / m.a, box.y + (y + 1) / m.d]);
+    P = pts.length ? goBandPoints(pts, screenW) : goBandPoints([[box.x, box.y], [box.x + box.w, box.y + box.h], [box.x, box.y + box.h], [box.x + box.w, box.y]], screenW);
+    if (GO_CACHE.size > 60) GO_CACHE.clear();
+    GO_CACHE.set(key, P);
+  }
+  goBand(ctx, P, tSec, screenW);
+}
+/* ===== APPROVED YELLOW END ===== */
+/* ===== SHIP UI START (Dec 10: approved speech bubble, approved SKIP, rules card, pause; same in all seven ship files) =====
+   Ported from github.com/catolandingham/space-snack-quest:
+   - Speech bubble: src/game/60-frame-draw.js (the bubble: white, dark outline 4 (3 when small), corners 18, width
+     max(110, text + 44), height lines x (size + 6) + 32 with a name tag (18 without), 24 above the speaker's head, never
+     above y 24; the name tag on its top edge at (x + 16, y - 24), 30 high, corners 12, outline 3, 17 px 800, colours from
+     the engine's Ds table (00-core.js): Squatch #b5562a, Mops #2bc48a (dark words), Isfred #e5533d, UPS #2b3a67) and
+     src/modules/bubble-tail.js (the tail: a thin wedge, half width 10, from the bubble's edge facing the speaker to his
+     head box, drawn AFTER the bubble, with a patch over the seam so the tail opens into it; no line across it).
+     No "more" dots (docs/MORNING-LINES-FOR-BRIAN.md line 18: removed; the button is the only cue). No pop/scale.
+   - SKIP: src/modules/skip.js (SKIP_BUTTON_CSS): 44 px high, at least 44 wide, padding 14, white #fff, words #1e2430,
+     2 px #1e2430 border, corners 14, 14 px weight 800, top right 6 px in, words "SKIP · thing", never yellow; on a
+     watch-only stretch it comes up 3 s in (DECISIONS.md "SKIP at 3 seconds"; CLAUDE.md "up 3 s in, white, top right"),
+     a tap jumps to where the stretch would have ended. No tap-anywhere skip.
+   - Rules card: the repo's card look (60-frame-draw.js switch card: #1e2430, white title 800, light-blue #8fdcff lines
+     700); it waits for its button, like every card. The "?" button uses the SKIP button's look. PROPOSED. */
+const SS_INK = "#1e2430";
+const SS_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+const SS_NAMES = { sq: ["Squatch", "#b5562a", "#ffffff"], mops: ["Mops", "#2bc48a", "#1e2430"], official: ["Isfred Bar Neshuman", "#e5533d", "#ffffff"], ups: ["UPS", "#2b3a67", "#ffffff"], pilot: ["Pilot", "#2b3a67", "#ffffff"] };
+const SS_TAIL = { half: 10, inset: 3, edgeKeep: 24, sideKeep: 16 };
+const SS_SKIP = { after: 3, target: 44 };
+function ssClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function ssRR(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function ssPaint(ctx, fill, lw) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } }
+// bubble-tail.js tailPlan + drawBubbleTail (speech), as-is
+function ssTail(ctx, b, t, fill, lw) {
+  const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, below = t.y0 >= b.y + b.h - 4, above = t.y1 <= b.y + 4;
+  const side = below ? "bottom" : above ? "top" : cx > b.x + b.w ? "right" : cx < b.x ? "left" : "bottom";
+  const ek = Math.min(SS_TAIL.edgeKeep, b.w / 2), sk = Math.min(SS_TAIL.sideKeep, b.h / 2);
+  const base = side === "bottom" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y + b.h } : side === "top" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y }
+    : side === "right" ? { x: b.x + b.w, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) } : { x: b.x, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) };
+  const i = SS_TAIL.inset, tip = { x: ssClamp(base.x, Math.min(t.x0 + i, cx), Math.max(t.x1 - i, cx)), y: ssClamp(base.y, Math.min(t.y0 + i, cy), Math.max(t.y1 - i, cy)) };
+  const out = side === "bottom" ? { x: 0, y: 1 } : side === "top" ? { x: 0, y: -1 } : side === "right" ? { x: 1, y: 0 } : { x: -1, y: 0 }, along = { x: Math.abs(out.y), y: Math.abs(out.x) };
+  const h = SS_TAIL.half;
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
+  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
+  ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  return { side, base, tip };
+}
+function ssWrap(ctx, text, maxW) { const words = String(text).split(" "), lines = []; let cur = ""; for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } cur && lines.push(cur); return lines; }
+/* ssBubble(ctx, o): o.text; o.who ("sq", "mops", "official", "ups", "pilot") or o.name/o.color/o.nameInk; o.head = the
+   speaker's head box { x0, y0, x1, y1 } (the tail ends in it); o.W, o.H the screen; o.px the words' size; o.maxW;
+   o.small (outline 3); o.alpha; o.minY (keep its top below this); o.ear (an overheard line: the repo's ear icon, 30 wider); o.at(w, h) -> { x, y } to place it yourself (beside someone, say); o.minX/o.maxX to keep
+   it in part of the screen. Returns { x, y, w, h }. */
+function ssBubble(ctx, o) {
+  const px = o.px || 20, lw = o.small ? 3 : 4, nm = o.who && SS_NAMES[o.who], name = o.name != null ? o.name : nm ? nm[0] : "";
+  const color = o.color || (nm ? nm[1] : "#59657d"), nameInk = o.nameInk || (nm ? nm[2] : "#ffffff");
+  ctx.save(); ctx.globalAlpha *= o.alpha == null ? 1 : Math.max(0, Math.min(1, o.alpha));
+  ctx.font = "800 " + px + "px " + SS_FONT;
+  const maxW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
+  const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
+  const EAR = o.ear ? 30 : 0, w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
+  // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
+  const hd = o.head, cx = (hd.x0 + hd.x1) / 2, lo = o.minX != null ? o.minX : 10, hi = (o.maxX != null ? o.maxX : (o.W || 960) - 10) - w;
+  let x = ssClamp(cx - w / 2, lo, Math.max(lo, hi)), y = Math.max(o.minY != null ? o.minY : name ? 34 : 10, hd.y0 - h - 24);
+  if (o.at) { const p = o.at(w, h, nw); x = p.x; y = p.y; }
+  if (o.W) x = ssClamp(x, 6, Math.max(6, o.W - 6 - w)); // (audit) never past the screen's edge
+  if (o.H) y = Math.min(y, o.H - h - 6);
+  ssRR(ctx, x, y, w, h, 18); ssPaint(ctx, "#ffffff", lw);
+  const bx = { x, y, w, h };
+  const overlaps = hd.x1 > x && hd.x0 < x + w && hd.y1 > y && hd.y0 < y + h;
+  // a tail out of the top must clear the name tag (Brian, Dec 10: "a line ... cuts through red talk box"): aim it at the part of
+  // the head box right of the tag
+  let th = hd; if (name && hd.y1 <= y + 4) { const k = x + 16 + nw + SS_TAIL.half + 8; if (k > (hd.x0 + hd.x1) / 2 - SS_TAIL.half && k <= hd.x1 - SS_TAIL.inset && k <= x + w - SS_TAIL.edgeKeep) th = { x0: k, y0: hd.y0, x1: Math.max(k, Math.min(hd.x1, 2 * k - hd.x0)), y1: hd.y1 }; }
+  if (!overlaps) ssTail(ctx, bx, th, "#ffffff", lw);
+  if (name) {
+    ssRR(ctx, x + 16, y - 24, nw, 30, 12); ssPaint(ctx, color, 3);
+    ctx.font = "800 17px " + SS_FONT; ctx.fillStyle = nameInk; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(name, x + 16 + nw / 2, y - 9);
+  }
+  ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (EAR) { ctx.beginPath(); ctx.arc(x + 22, y + h / 2 - 2, 9, Math.PI * 0.9, Math.PI * 2.3); ctx.strokeStyle = SS_INK; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke(); } // the repo's ear icon (60-frame-draw.js ~1279)
+  lines.forEach((l, i) => ctx.fillText(l, x + EAR + (w - EAR) / 2, y + (name ? 16 : 9) + (px + 6) / 2 + i * (px + 6)));
+  ctx.restore();
+  return bx;
+}
+// SKIP: skip.js's button, drawn in the canvas. label "SKIP · thing".
+function ssSkipRect(ctx, W, label) { ctx.save(); ctx.font = "800 14px " + SS_FONT; const w = Math.max(SS_SKIP.target, Math.ceil(ctx.measureText(label).width) + 32); ctx.restore(); return { x: W - w - 6, y: 6, w, h: SS_SKIP.target }; }
+function ssDrawSkip(ctx, r, label) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// the "?" (rules) button: the same look, left of SKIP
+function ssHelpRect(skipR) { return { x: skipR.x - SS_SKIP.target - 8, y: skipR.y, w: SS_SKIP.target, h: SS_SKIP.target }; }
+function ssDrawHelp(ctx, r) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// a menu button in the same white look (HOW TO PLAY on the start screens)
+function ssDrawWhiteButton(ctx, r, label, px) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 " + (px || 16) + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// ---- buttons, as the real game draws them (repo: 90-input-shell.js big button, scoreboard.js NEXT, continue.js, spacesuit-parkour.js) ----
+// "go": the green go-on button (OK, NEXT, PLAY AGAIN, GOT IT): flat #2bc48a, 3px dark border, white 800 words, a pill; pressed = darker (#1f9a6c), never smaller, no drop shadow.
+// "plain": every other button (a choice, BACK, a mode): flat white, 2px dark border, corner 14, dark 800 words (the SKIP look).
+// A button is never outlined in yellow. The one yellow thing on a button is the soft pulsing ring the real big button gets when
+// it has waited 3 s for a tap ("!NEXT": box-shadow 0 to 14px of rgba(255,207,51,.9) fading, 0.9 s, ease-in-out).
+function ssDrawBtn(ctx, r, label, o) {
+  o = o || {}; const go = o.kind === "go", px = o.px || 18, rad = go ? r.h / 2 : (o.rad || 14), bw = go ? 3 : (o.bw || 2);
+  ctx.save(); if (o.dim) ctx.globalAlpha = 0.4;
+  ssRR(ctx, r.x + bw / 2, r.y + bw / 2, r.w - bw, r.h - bw, rad);
+  ctx.fillStyle = go ? (o.pressed ? "#1f9a6c" : "#2bc48a") : (o.pressed ? "#dfe5ef" : (o.fill || "#ffffff")); ctx.fill();
+  ctx.lineWidth = bw; ctx.strokeStyle = go ? SS_INK : SS_INK; ctx.stroke();
+  if (label) { ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = go ? "#ffffff" : SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); }
+  ctx.restore();
+}
+function ssPulseRing(ctx, r, tSec, rad) {
+  const p = (tSec % 0.9) / 0.9, h = p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5, k = h * h * (3 - 2 * h), sp = 14 * k;
+  if (sp < 0.5) return; rad = rad == null ? r.h / 2 : rad;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - sp, r.y - sp, r.w + 2 * sp, r.h + 2 * sp, rad + sp); ctx.roundRect(r.x, r.y, r.w, r.h, rad);
+  ctx.fillStyle = "rgba(255,207,51," + (0.9 * (1 - k)).toFixed(3) + ")"; ctx.fill("evenodd"); ctx.restore();
+}
+/* The rules card. R = { open, title, lines, button, diagram(ctx, x, y, w, h) }. Draws it over everything; returns the
+   close button's rect (also kept in R.closeRect). Nothing moves on while it is open (the game is paused: ssPauser). */
+function ssDrawRules(ctx, W, H, R) {
+  if (!R.open) return null;
+  ctx.save();
+  ctx.fillStyle = "rgba(10,14,30,0.72)"; ctx.fillRect(0, 0, W, H);
+  const cw = Math.min(W - 24, 560), pad = 22, tp = 26, lp = W < 500 ? 17 : 19, lh = lp * 1.35;
+  ctx.font = "700 " + lp + "px " + SS_FONT;
+  const rows = []; R.lines.forEach((l, i) => ssWrap(ctx, (i + 1) + ". " + l, cw - pad * 2).forEach((r, k) => rows.push({ r, first: k === 0 })));
+  const dh = R.diagram ? Math.min(130, H * 0.16) : 0, bh = 52;
+  const ch = Math.min(H - 24, pad + tp + 18 + rows.length * lh + (dh ? dh + 16 : 0) + 16 + bh + pad);
+  const cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2);
+  ssRR(ctx, cx, cy, cw, ch, 22); ssPaint(ctx, "#1e2430", 0); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "800 " + tp + "px " + SS_FONT;
+  ctx.fillText(R.title, W / 2, cy + pad + tp / 2);
+  let y = cy + pad + tp + 18;
+  if (dh) { R.diagram(ctx, cx + pad, y, cw - pad * 2, dh); y += dh + 16; }
+  ctx.font = "700 " + lp + "px " + SS_FONT; ctx.fillStyle = "#8fdcff"; ctx.textAlign = "left";
+  for (const row of rows) { ctx.fillText(row.r, cx + pad + (row.first ? 0 : 22), y + lh / 2); y += lh; }
+  const bw = Math.min(200, cw - pad * 2), br = { x: W / 2 - bw / 2, y: cy + ch - pad - bh, w: bw, h: bh };
+  ssDrawBtn(ctx, br, R.button || "GOT IT", { kind: "go", px: 20, pressed: R.pressed });
+  ctx.restore();
+  R.closeRect = br; R.cardRect = { x: cx, y: cy, w: cw, h: ch }; R.linePx = lp; return br;
+}
+// a tap while the card is open: only its button does anything. Returns true if the tap belonged to the card.
+function ssRulesTap(R, x, y, onClose) {
+  if (!R.open) return false;
+  const b = R.closeRect; if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { R.open = false; onClose && onClose(); }
+  return true;
+}
+/* A pausable clock for one game: inside startShipGame, `performance`, `setTimeout`, `clearTimeout` and
+   `requestAnimationFrame` are this pauser's, so nothing in the game moves on while the rules card is open. */
+function ssPauser() {
+  let paused = false, off = 0, at = 0, n = 0, frames = 0; const ids = new Map(), held = [];
+  const real = () => window.performance.now();
+  const P = {
+    now: () => (paused ? at : real()) - off,
+    get paused() { return paused; },
+    get frames() { return frames; },
+    pause() { if (!paused) { paused = true; at = real(); } },
+    resume() { if (!paused) return; off += real() - at; paused = false; held.splice(0).forEach(([id, fire]) => { if (ids.has(id)) ids.set(id, window.setTimeout(fire, 250)); }); },
+  };
+  P.perf = { now: P.now };
+  P.setTimeout = (fn, ms, ...a) => { const id = ++n; const fire = () => { if (!ids.has(id)) return; if (paused) { held.push([id, fire]); return; } ids.delete(id); fn(...a); }; ids.set(id, window.setTimeout(fire, ms)); return id; };
+  P.clearTimeout = (id) => { const r = ids.get(id); if (r !== undefined) window.clearTimeout(r); ids.delete(id); };
+  P.raf = (cb) => window.requestAnimationFrame(() => { frames++; cb(P.now()); });
+  return P;
+}
+/* ===== SHIP UI END ===== */
+
+/* ==========================================================================
+   SPACE SNACK QUEST - SHIP GAME 1: TIC-TAC-TOE
+   Squatch (paw print) plays Mops (goat-horn mark).
+   One self-contained file. No libraries, no network, no outside pictures.
+   Start it with:  startShipGame(canvas, { onEnd })
+   When the player is done it calls onEnd({ won, passed:true, points }).
+   ========================================================================== */
+
+/* Every number you might want to change lives here. */
+const TUNING = {
+  // ---- How hard Mops plays ------------------------------------------------
+  mopsLevel: 'easy',            // 'easy' or 'hard'  ('hard' never loses)
+  levels: {
+    //          chance Mops spots his own win | chance he spots a block | chance he plays smart on other turns
+    easy: { seeWin: 0.80, seeBlock: 0.50, smart: 0.20 },
+    hard: { seeWin: 1.00, seeBlock: 1.00, smart: 1.00 }
+  },
+  // ---- Who goes first -----------------------------------------------------
+  firstVsMops: 'squatch',       // 'squatch' (kid always starts), 'loser' (loser starts next game), 'alternate'
+  // two-player: the player who lost goes first next game (a tie swaps who starts)
+
+  // ---- Points sent back in onEnd (added up over the games played) ----------
+  pointsWin: 10,
+  pointsTie: 5,
+  pointsLoss: 0,
+
+  // ---- Timing (milliseconds) ------------------------------------------------
+  mopsThinkMin: 650,            // Mops thinks at least this long
+  mopsThinkMax: 1150,           // ...and at most this long
+  markPopMs: 280,               // how long a new mark takes to pop in
+  winLineMs: 520,               // how long the win line takes to draw
+  endCardDelayMs: 1900,         // pause so you can see the win before the end card appears
+  speechMs: 2500,               // how long a speech bubble stays
+  reactMs: 1600,                // how long a cheer / groan lasts
+  fidgetEverySec: 7,            // Squatch fiddles with his itchy beard this often when waiting
+  fidgetForSec: 1.8,
+  chatterChance: 0.85,          // chance Mops comments when he can (smug / groan)
+  thinkLineChance: 0.3,         // chance Mops says "Hmmm..." while thinking
+
+  // ---- Sizes (in screen pixels) ---------------------------------------------
+  minButton: 48,                // every button is at least this tall (rule: 44 or more)
+  skipW: 84,
+  skipH: 48,
+  textMin: 15,                  // smallest text anywhere (rule: 14 or more)
+  bubbleFont: 19,
+  buttonFont: 22,
+
+  // ---- Sound ------------------------------------------------------------------
+  volume: 0.22,                 // 0 = silent, 1 = loud (only starts after the first tap)
+
+  // ---- Colors (no yellow anywhere except the "tap here" dots) ------------------
+  yellowCue: '#ffcf33'          // the ONLY yellow in the game: "go here and act"
+};
+
+const SHIP_COL = {
+  out: '#1a2036', white: '#ffffff', navy: '#1c2a55', navy2: '#25356b', navy3: '#16224a',
+  panel: '#2d3f7a', rivet: '#4a5fa3', floor: '#3a2f6b', floor2: '#2e2558',
+  plate: '#7b5cd6', cell: '#f1ecff', cellHi: '#ffffff',
+  fur: '#6b3f1f', furDark: '#55311a', peach: '#f5c19a', peachDark: '#e3a67c',
+  jacket: '#2fae6a', jacketDark: '#23885a',
+  blue: '#2f78f0', blueDark: '#2259c0', horn: '#a58d72', hoof: '#4d5566', pink: '#ff8fa3',
+  good: '#35c46b', mode: '#5b8dff', back: '#ff5d7a', skip: '#3b4466', win: '#ff4f7b', mint: '#7ff0d0'
+};
+
+/* ==========================================================================
+   THE TWO CHARACTERS.  ALL drawing of Squatch and Mops is in these two
+   functions and nowhere else.  (The main game can swap them for its own.)
+   x, y = the spot on the floor under the character's middle; size = height in px.
+   Squatch: 'idle' 'cheer' 'facepalm' 'fidget' 'worry'
+   Mops (he faces LEFT): 'idle' 'think' 'gloat' 'groan' 'rear' 'bow' 'shrug'
+   ========================================================================== */
+
+/* ===== APPROVED ART START (same in all six ship files; from art-port/characters.js) ===== */
+/* ==================================================================================================================
+   SQUATCH AND MOPS — the approved art from github.com/catolandingham/space-snack-quest, ported as-is.
+   Squatch: the engine's Squatch (function Re, src/game/60-frame-draw.js, look m5), wearing the pickup-day disguise:
+     the spare jacket (src/modules/squatch-jacket.js drawSquatchJacket), Mops's beard worn short
+     (src/modules/pickup-people-art.js drawMopsBeardShape, WORN_BEARD sx 1 sy 0.6, at WORN_BEARD_AT 0,-22.5) and the
+     two toy boomerangs as horns (src/modules/disguise-art.js drawBoomerang, red left, blue right).
+   Mops: the engine's Mops (function Fe, src/game/60-frame-draw.js), blue work shirt with the pocket tag
+     (src/modules/ganitor.js drawGanitorTag, small = two pencil lines), his beard snipped to half length once he gave
+     it to Squatch (src/modules/mops-beard.js SNIPPED_BEARD_LEN 0.5, the engine's beardLen; Brian 2026-12-08).
+   Same shapes, colours, outline widths and proportions. Moods only pose that art (arms, head tilt, bounce, the
+   engine's own eye and mouth options); nothing is redrawn.
+   drawSquatch(ctx, x, y, size, mood): feet at (x, y), size = his height to the top of the boomerangs. Faces us.
+   drawMops(ctx, x, y, size, mood):    hooves at (x, y). Given the same size as Squatch he comes out at the
+     engine's own ratio (1.15 times Squatch's scale). Faces LEFT unless mood has "right".
+   mood: words separated by spaces. Squatch: idle/stand, walk, cheer, happy, facepalm, fidget/lap (beard off, in his
+     paws), scratch (paw at the itchy beard), think, worry, sad, peek, sit, nobeard, nojacket, plain (no disguise).
+     Mops: idle/stand, walk, talk, think, gloat, groan, rear/win, bow/lose, shrug, sit, bleat, headbutt, longbeard,
+     plus left/right.
+   ================================================================================================================== */
+function drawSquatch(ctx, x, y, size, mood) {
+  const INK = "#1e2430";
+  const q = { fur: "#6b4428", dark: "#55351f", mask: "#f4c39a", ear: "#d98c62", head: 15, bodyW: 11.5, bodyH: 14, arm: 12, leg: 7, out: 2, amp: 2.2 };
+  const w = " " + String(mood || "idle").toLowerCase() + " ", has = (s) => w.indexOf(" " + s + " ") >= 0;
+  const t = performance.now() / 1000;
+  const k = size / 53;
+  const o = Math.min(q.out, 6.5 / k), so = o / q.out; // the outline thins a little when he is drawn big (squatch-art.js)
+  const T = q.leg, R = q.bodyH, P = -T - R - q.head * 0.75, sh = -T - R + 3;
+  const walk = has("walk"), cheer = has("cheer"), face = has("facepalm"), lap = has("fidget") || has("lap");
+  const scratch = has("scratch"), think = has("think"), worry = has("worry"), sad = has("sad"), sit = has("sit");
+  const happy = has("happy"), peek = has("peek");
+  const plain = has("plain"); // (no disguise at all: only for checking him against the plain approved drawing)
+  const beardOn = !lap && !has("nobeard") && !plain, jacket = !has("nojacket") && !plain;
+  // engine helpers: a wavy furry outline (XV), fill+stroke (wV), a limb (St), a dot (F)
+  const XV = (cx, cy, rx, ry, n, amp, st) => {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = st + (i / n) * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
+      if (i === 0) { ctx.moveTo(px, py); continue; }
+      const m = st + ((i - 0.5) / n) * Math.PI * 2;
+      ctx.quadraticCurveTo(cx + Math.cos(m) * (rx + amp * 1.6), cy + Math.sin(m) * (ry + amp * 1.6), px, py);
+    }
+    ctx.closePath();
+  };
+  const wV = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke(); } };
+  const St = (x0, y0, x1, y1, lw, col, out) => {
+    ctx.lineCap = "round";
+    if (out) { ctx.strokeStyle = INK; ctx.lineWidth = lw + out * 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  };
+  const F = (cx, cy, r, col) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+  // one arm (as squatch-art.js draws a posed arm: one line through the elbow, then the paw). spec: {a} hangs at
+  // angle a from straight down (the engine's way), or {to:[x,y], bend:+1/-1} reaches for a point (elbow out that way)
+  const armPts = (sx, spec) => {
+    const s0 = { x: sx, y: sh };
+    if (spec.to) {
+      const [tx, ty] = spec.to, dx = tx - sx, dy = ty - sh, d = Math.min(Math.hypot(dx, dy), q.arm - 0.01), half = q.arm / 2;
+      const ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
+      const hand = { x: sx + ux * d, y: sh + uy * d }, h = Math.sqrt(Math.max(0, half * half - (d / 2) * (d / 2)));
+      const elbow = { x: sx + ux * d / 2 - uy * h * (spec.bend || 1), y: sh + uy * d / 2 + ux * h * (spec.bend || 1) };
+      return { s: s0, e: elbow, h: hand };
+    }
+    const hand = { x: sx + Math.sin(spec.a) * q.arm, y: sh + Math.cos(spec.a) * q.arm };
+    return { s: s0, e: hand, h: hand };
+  };
+  const drawArm = (a, col, paw) => {
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const [lw, c] of [[3.6 + o * 2, INK], [3.6, col]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a.s.x, a.s.y); ctx.lineTo(a.e.x, a.e.y); ctx.lineTo(a.h.x, a.h.y); ctx.stroke(); }
+    if (paw !== false) F(a.h.x, a.h.y, 2.2, q.mask);
+  };
+  // Mops's beard shape (pickup-people-art.js drawMopsBeardShape), chin-top at (bx, by)
+  const beard = (bx, by, sx, sy, rot, line) => {
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(sx, 1); ctx.translate(-19, 25);
+    const Y = (v) => (v <= -3 ? -25 + (v + 25) * sy : -25 + 22 * sy + (v + 3));
+    ctx.beginPath();
+    ctx.moveTo(14.5, Y(-25)); ctx.quadraticCurveTo(12.5, Y(-12), 14, Y(-2));
+    ctx.lineTo(15, Y(1)); ctx.lineTo(16.5, Y(-2.5)); ctx.lineTo(18, Y(1.5)); ctx.lineTo(19.5, Y(-2)); ctx.lineTo(21, Y(1)); ctx.lineTo(22.5, Y(-3));
+    ctx.quadraticCurveTo(25, Y(-13), 23.5, Y(-25)); ctx.closePath();
+    ctx.fillStyle = "#f4f5f8"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = line / sx; ctx.lineJoin = "round"; ctx.stroke();
+    ctx.lineCap = "round"; ctx.strokeStyle = "#c9ced8"; ctx.lineWidth = 0.8 / sx;
+    ctx.beginPath(); ctx.moveTo(17, Y(-18)); ctx.lineTo(17.5, Y(-5)); ctx.moveTo(20.5, Y(-16)); ctx.lineTo(20, Y(-5)); ctx.stroke();
+    ctx.restore();
+  };
+  // a toy boomerang worn as a horn (disguise-art.js drawBoomerang)
+  const boomerang = (s, col) => {
+    ctx.save(); ctx.scale(s, 1); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const path = () => { ctx.beginPath(); ctx.moveTo(4, -39.5); ctx.lineTo(8, -50); ctx.lineTo(15.5, -46.5); };
+    path(); ctx.strokeStyle = INK; ctx.lineWidth = 3.2 + 1.8 * so; ctx.stroke();
+    path(); ctx.strokeStyle = col; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.strokeStyle = "#f7f7f2"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(5.6, -43.7); ctx.lineTo(7.9, -44.6); ctx.moveTo(14, -49.2); ctx.lineTo(13.4, -46.8); ctx.stroke();
+    ctx.restore();
+  };
+
+  // ---- the pose ----
+  const d = walk ? t * 11 : 0, A = Math.sin(d) * 0.5;
+  let bob = 0, tilt = 0, sq = 1;
+  let far = { a: -0.35 - A * 0.4 }, near = { a: 0.35 + A * 0.4 }, eyes = "", mouth = "smile", pawOverFace = false;
+  if (cheer) { far = { a: -(Math.PI - 0.6) + Math.sin(t * 9) * 0.12 }; near = { a: Math.PI - 0.5 - Math.sin(t * 9) * 0.12 }; bob = -Math.abs(Math.sin(t * 7)) * 4; eyes = "closed"; mouth = "open"; }
+  if (happy) { eyes = "closed"; bob = -Math.abs(Math.sin(t * 5)) * 1.5; }
+  if (face) { near = { to: [5, P + q.head * 0.12], bend: -1 }; tilt = 0.08; eyes = "flat"; mouth = "frown"; pawOverFace = true; sq = 0.97; }
+  if (scratch) { near = { to: [4 + Math.sin(t * 16) * 1.4, -22], bend: -1 }; eyes = "flat"; mouth = "wobble"; }
+  if (think) { near = { to: [3, -23], bend: -1 }; eyes = "up"; tilt = -0.05; }
+  if (lap) { far = { to: [-8, -12.5], bend: 1 }; near = { to: [7 + Math.sin(t * 10) * 0.5, -12.5], bend: -1 }; eyes = "down"; }
+  if (worry) { far = { to: [-3, -14], bend: 1 }; near = { to: [3, -14], bend: -1 }; eyes = "worry"; mouth = "frown"; }
+  if (sad) { eyes = "worry"; mouth = "frown"; sq = 0.96; tilt = 0.04; }
+  if (peek) eyes = "wide";
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.lineJoin = "round";
+  // shadow, then legs and feet (Re)
+  ctx.beginPath(); ctx.ellipse(0, 1, q.bodyW + 5, 3, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.15)"; ctx.fill();
+  if (sit) ctx.translate(0, T * 0.8);
+  ctx.translate(0, bob);
+  ctx.rotate(tilt);
+  ctx.scale(1, sq);
+  if (sit) { F(-4.5, -T * 0.8 + 1, 2.4, q.mask); F(4.5, -T * 0.8 + 1, 2.4, q.mask); }
+  else {
+    St(-3, -T, -3 + A * 6, 0, 4.2, q.dark, o); St(3, -T, 3 - A * 6, 0, 4.2, q.dark, o);
+    F(-3 + A * 6 + 0.5, 0, 2.4, q.mask); F(3 - A * 6 + 0.5, 0, 2.4, q.mask);
+  }
+  // far arm, body, near arm (Re)
+  const fa = armPts(-q.bodyW + 1, far), na = armPts(q.bodyW - 1, near);
+  drawArm(fa, q.dark);
+  XV(0, -T - R / 2, q.bodyW, R / 2 + 1, 11, q.amp * 0.8, 0.3); wV(q.fur, o);
+  drawArm(na, q.fur, !pawOverFace);
+  // ears, furry head, heart-shaped face mask (Re, G2)
+  for (const ex of [-q.head * 0.95, q.head * 0.95]) { ctx.beginPath(); ctx.arc(ex, P + 1, 3.4, 0, 7); wV(q.ear, o); }
+  XV(0, P, q.head * 0.92, q.head * 0.85, 14, q.amp, -Math.PI / 2); wV(q.fur, o);
+  { const mx = 0, my = P + q.head * 0.18, mw = q.head * 1.25, mh = q.head * 1.05;
+    ctx.beginPath(); ctx.moveTo(mx, my - mh * 0.28);
+    ctx.bezierCurveTo(mx - mw * 0.15, my - mh * 0.62, mx - mw * 0.62, my - mh * 0.55, mx - mw * 0.5, my - mh * 0.05);
+    ctx.bezierCurveTo(mx - mw * 0.45, my + mh * 0.4, mx - mw * 0.2, my + mh * 0.52, mx, my + mh * 0.52);
+    ctx.bezierCurveTo(mx + mw * 0.2, my + mh * 0.52, mx + mw * 0.45, my + mh * 0.4, mx + mw * 0.5, my - mh * 0.05);
+    ctx.bezierCurveTo(mx + mw * 0.62, my - mh * 0.55, mx + mw * 0.15, my - mh * 0.62, mx, my - mh * 0.28);
+    ctx.closePath(); wV(q.mask, 1.5 * so); }
+  // eyes: the engine's dots, "closed" arcs and "wide" eyes; plus small shifts of the dots (looking up/down) and
+  // a flat line, drawn with the same pen
+  const ex = q.head * 0.27, ey = P + q.head * 0.12;
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * so; ctx.lineCap = "round";
+  if (eyes === "closed") for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * ex, P + q.head * 0.1, 1.6, 0.1, Math.PI - 0.1); ctx.stroke(); }
+  else if (eyes === "wide") { F(-q.head * 0.28, P + q.head * 0.1, 3.4, "#ffffff"); F(q.head * 0.28, P + q.head * 0.1, 3.4, "#ffffff"); F(-q.head * 0.28, P + q.head * 0.14, 1.7, INK); F(q.head * 0.28, P + q.head * 0.14, 1.7, INK); }
+  else if (eyes === "flat") for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * ex - 1.6, ey); ctx.lineTo(s * ex + 1.6, ey); ctx.stroke(); }
+  else {
+    const dy = eyes === "up" ? -0.9 : eyes === "down" ? 0.8 : 0, dx = eyes === "up" ? 0.6 : 0;
+    F(-ex + dx, ey + dy, 1.5, INK); F(ex + dx, ey + dy, 1.5, INK);
+    if (eyes === "worry") { ctx.beginPath(); ctx.moveTo(-ex - 1.8, ey - 3); ctx.lineTo(-ex + 1.2, ey - 3.8); ctx.moveTo(ex + 1.8, ey - 3); ctx.lineTo(ex - 1.2, ey - 3.8); ctx.stroke(); }
+  }
+  // mouth: the engine's smile arc or its round singing mouth; a frown is the same arc turned over
+  const my = P + q.head * 0.38;
+  if (mouth === "open") { ctx.beginPath(); ctx.ellipse(0, my + 1.2, 1.8, 2.2 + Math.sin(t * 12) * 0.5, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
+  else if (mouth === "frown") { ctx.beginPath(); ctx.arc(0, my + 2.4, 2.2, Math.PI + 0.35, Math.PI * 2 - 0.35); ctx.stroke(); }
+  else if (mouth === "wobble") { ctx.beginPath(); ctx.moveTo(-2, my + 1); ctx.lineTo(-0.7, my + 1.6); ctx.lineTo(0.7, my + 0.6); ctx.lineTo(2, my + 1.3); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.arc(0, my, 2.2, 0.2, Math.PI - 0.2); ctx.stroke(); }
+  // what he wears (ball-wear.js order): the spare jacket, then Mops's beard, then the boomerangs
+  if (jacket) {
+    const wd = q.bodyW, top = -T - R + 2, hem = -T + 3;
+    const paint = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw * so; ctx.strokeStyle = INK; ctx.stroke(); };
+    ctx.beginPath(); ctx.moveTo(-wd * 0.55, top - 1); ctx.quadraticCurveTo(-wd * 1.04, top, -wd * 1.04, top + 5); ctx.lineTo(-wd * 1.1, hem); ctx.lineTo(wd * 1.1, hem); ctx.lineTo(wd * 1.04, top + 5); ctx.quadraticCurveTo(wd * 1.04, top, wd * 0.55, top - 1); ctx.closePath(); paint("#3478f6", 1.3);
+    ctx.beginPath(); ctx.moveTo(-wd * 0.26, top - 1); ctx.lineTo(-wd * 0.1, hem); ctx.lineTo(wd * 0.1, hem); ctx.lineTo(wd * 0.26, top - 1); ctx.closePath(); paint(q.fur, 1);
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * wd * 0.26, top - 1); ctx.lineTo(s * wd * 0.62, top - 0.5); ctx.lineTo(s * wd * 0.2, top + R * 0.26); ctx.closePath(); paint("#3478f6", 1); }
+    ctx.beginPath(); ctx.rect(wd * 0.36, top + R * 0.3, wd * 0.4, R * 0.2); paint("#2456b0", 0.9);
+    for (const kk of [0.45, 0.72]) F(-wd * 0.2, top + R * kk, 0.9, "#ffffff");
+    // the sleeve over the upper part of his near arm, and over the far arm the same way when it is raised in front
+    const sleeve = (a) => {
+      const bent = a.e !== a.h, ex2 = bent ? a.e.x : a.s.x + (a.h.x - a.s.x) * 0.6, ey2 = bent ? a.e.y : a.s.y + (a.h.y - a.s.y) * 0.6;
+      ctx.lineCap = "round"; ctx.strokeStyle = INK; ctx.lineWidth = 4.2 + 2.2 * so; ctx.beginPath(); ctx.moveTo(a.s.x, a.s.y); ctx.lineTo(ex2, ey2); ctx.stroke();
+      ctx.strokeStyle = "#3478f6"; ctx.lineWidth = 4.2; ctx.stroke();
+    };
+    sleeve(na);
+    if (pawOverFace) F(na.h.x, na.h.y, 2.2, q.mask);
+  } else if (pawOverFace) F(na.h.x, na.h.y, 2.2, q.mask);
+  if (beardOn) {
+    ctx.save();
+    if (scratch) { ctx.translate(0, -22.5); ctx.rotate(Math.sin(t * 16) * 0.08); ctx.translate(0, 22.5); }
+    beard(0, -22.5, 1, 0.6, 0, 2 * so);
+    ctx.restore();
+    if (scratch) F(na.h.x, na.h.y, 2.2, q.mask);
+  } else if (lap) {
+    beard(7, -13, 1, 0.6, Math.PI / 2, 2 * so);
+    F(fa.h.x, fa.h.y, 2.2, q.mask); F(na.h.x, na.h.y, 2.2, q.mask);
+  }
+  if (!plain) { boomerang(-1, "#e23b3b"); boomerang(1, "#3d8cf0"); }
+  ctx.restore();
+}
+
+function drawMops(ctx, x, y, size, mood) {
+  const INK = "#1e2430";
+  const w = " " + String(mood || "idle").toLowerCase() + " ", has = (s) => w.indexOf(" " + s + " ") >= 0;
+  const t = performance.now() / 1000;
+  const k = (size / 53) * 1.15; // the engine draws Mops at 1.15 times Squatch's scale
+  const q = Math.min(2, 6.5 / k), so = q / 2; // outline (2 units), thinner when drawn big
+  const f = has("right") ? 1 : -1;
+  const walk = has("walk"), sit = has("sit"), rear = has("rear") || has("win"), bow = has("bow") || has("lose");
+  const think = has("think"), gloat = has("gloat"), groan = has("groan"), talk = has("talk"), bleat = has("bleat");
+  const shrug = has("shrug"), butt = has("headbutt");
+  const beardLen = has("longbeard") ? 1 : 0.5; // snipped to half once he gave his beard to Squatch (mops-beard.js)
+  const XV = (cx, cy, rx, ry, n, amp, st) => {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = st + (i / n) * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
+      if (i === 0) { ctx.moveTo(px, py); continue; }
+      const m = st + ((i - 0.5) / n) * Math.PI * 2;
+      ctx.quadraticCurveTo(cx + Math.cos(m) * (rx + amp * 1.6), cy + Math.sin(m) * (ry + amp * 1.6), px, py);
+    }
+    ctx.closePath();
+  };
+  const wV = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke(); } };
+  const r = (fill, lw) => { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } };
+  const St = (x0, y0, x1, y1, lw, col, out) => {
+    ctx.lineCap = "round";
+    if (out) { ctx.strokeStyle = INK; ctx.lineWidth = lw + out * 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  };
+  const C = (pts, col, lw) => { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); };
+  const F = (cx, cy, rr, col) => { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+
+  // ---- the pose: head tilt (about his neck), head drop (the engine's headDrop), body lean, bounce ----
+  let A = 0, headRot = 0, bodyRot = 0, bob = 0, pivotX = -12, eyes = "", mouth = "smile", lunge = 0;
+  if (think) { headRot = 0.16 + Math.sin(t * 2) * 0.03; A = 1.5; }
+  if (gloat) { headRot = -0.18; bob = -Math.abs(Math.sin(t * 4)) * 0.8; }
+  if (groan) { A = 5; eyes = "closed"; mouth = "o"; headRot = 0.08; }
+  if (bow) { A = 6; bodyRot = 0.1; pivotX = -12; eyes = "closed"; }
+  if (rear) { bodyRot = -0.42 + Math.sin(t * 6) * 0.04; pivotX = -12; mouth = "o"; headRot = -0.1; }
+  if (talk) mouth = Math.sin(t * 12) > 0 ? "o" : "smile";
+  if (bleat) { headRot = -0.3; mouth = "o"; }
+  if (shrug) { headRot = Math.sin(t * 3) * 0.12; bob = -Math.abs(Math.sin(t * 3)) * 1.2; }
+  if (butt) { headRot = 0.35; lunge = Math.max(0, Math.sin(t * 6)) * 3; }
+  const d = walk ? Math.sin(t * 8) * 2 : 0;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k * f, k);
+  // shadow
+  ctx.beginPath(); ctx.ellipse(0, 1, 22, 3.5, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.15)"; ctx.fill();
+  ctx.translate(lunge + (rear ? 6 : 0), bob + (sit ? 7 : 0)); // (rearing: step forward so his tail stays where it was)
+  if (bodyRot) { ctx.translate(pivotX, 0); ctx.rotate(bodyRot); ctx.translate(-pivotX, 0); }
+  // legs: near legs white, far legs light grey, dark hooves (Fe)
+  [[-12, d], [-6, -d], [6, d], [12, -d]].forEach(([lx, dd], i) => {
+    const front = lx > 0, top = sit ? -4 : -10;
+    let ex = lx + dd, ey = 0;
+    if (rear && front) { ex = lx + 6 + (i === 3 ? 2 : 0); ey = -5; } // front legs lifted off the floor
+    St(lx, top, ex, ey, 3.4, i % 2 ? "#ffffff" : "#dfe3e8", q);
+    St(lx + (ex - lx) * 0.75, ey - 2.5 * (sit ? 0.4 : 1), ex, ey, 3.4, "#4a505c", 0);
+  });
+  // tail, body, blue work shirt, collar, pocket, pocket tag (Fe, ganitor.js)
+  XV(-19, -24, 3, 4.5, 6, 1, 0); wV("#ffffff", q);
+  XV(0, -17, 17, 9, 14, 2, 0); wV("#ffffff", q);
+  ctx.beginPath(); ctx.ellipse(0, -17, 18, 10, 0, Math.PI * 1.09, Math.PI * 1.91); ctx.lineTo(16, -12); ctx.quadraticCurveTo(0, -10, -16, -12); ctx.closePath(); r("#3478f6", 1.2 * so);
+  [[4, -24.6, 8, -18.6, 10.5, -23.8], [9.5, -24.2, 12.5, -18.8, 14.5, -24.6]].forEach(([a, b, c2, d2, f2, g2]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, d2); ctx.lineTo(f2, g2); ctx.closePath(); r("#3478f6", 1 * so); });
+  ctx.beginPath(); ctx.moveTo(4.5, -19); ctx.arcTo(9, -19, 9, -13, 1.5); ctx.arcTo(9, -13, 3, -13, 1.5); ctx.arcTo(3, -13, 3, -19, 1.5); ctx.arcTo(3, -19, 9, -19, 1.5); ctx.closePath(); r("#3478f6", 1 * so);
+  ctx.beginPath(); ctx.moveTo(1.2 + 0.9, -21.9); ctx.arcTo(10.8, -21.9, 10.8, -17.5, 0.9); ctx.arcTo(10.8, -17.5, 1.2, -17.5, 0.9); ctx.arcTo(1.2, -17.5, 1.2, -21.9, 0.9); ctx.arcTo(1.2, -21.9, 10.8, -21.9, 0.9); ctx.closePath();
+  ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 0.8 * so; ctx.strokeStyle = "#1d4fb8"; ctx.stroke();
+  ctx.lineWidth = Math.max(0.35, 0.48 * so); ctx.strokeStyle = "rgba(30,36,48,.6)"; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(2.8, -20.4); ctx.lineTo(9.2, -20.4); ctx.moveTo(2.8, -18.8); ctx.lineTo(7.15, -18.8); ctx.stroke();
+  // head (beard, ears, fluff, horns, eye, cheek, mouth), tilted about his neck
+  ctx.save();
+  ctx.translate(13, -22); ctx.rotate(headRot); ctx.translate(-13, 22);
+  const bs = (beardLen * 26.5 - 4.5) / 22, bY = (v) => (v <= -3 ? -25 + (v + 25) * bs : v - 22 + 22 * bs);
+  ctx.beginPath();
+  ctx.moveTo(14.5, -25 + A); ctx.quadraticCurveTo(12.5, bY(-12), 14, bY(-2));
+  ctx.lineTo(15, bY(1)); ctx.lineTo(16.5, bY(-2.5)); ctx.lineTo(18, bY(1.5)); ctx.lineTo(19.5, bY(-2)); ctx.lineTo(21, bY(1)); ctx.lineTo(22.5, bY(-3));
+  ctx.quadraticCurveTo(25, bY(-13), 23.5, -25 + A); ctx.closePath(); wV("#f4f5f8", q);
+  C([17, bY(-18), 17.5, bY(-5)], "#c9ced8", 0.8); C([20.5, bY(-16), 20, bY(-5)], "#c9ced8", 0.8);
+  [[8.5, -0.35, -1], [25.5, 0.35, 1]].forEach(([x0, rot, kk]) => { ctx.beginPath(); ctx.ellipse(x0, -31 + A, 5, 2.4, rot, 0, 7); wV("#ffffff", 1.6 * so); ctx.beginPath(); ctx.ellipse(x0 + kk * 0.8, -30.8 + A, 3, 1.1, rot, 0, 7); ctx.fillStyle = "#f6b3c2"; ctx.fill(); });
+  XV(17, -29 + A, 7, 7, 10, 1.6, 0); wV("#ffffff", q);
+  ctx.beginPath();
+  ctx.moveTo(13, -34 + A); ctx.quadraticCurveTo(10, -44 + A, 5, -44 + A); ctx.quadraticCurveTo(2, -43 + A, 3, -40 + A);
+  ctx.moveTo(20, -35 + A); ctx.quadraticCurveTo(22, -45 + A, 27, -45 + A); ctx.quadraticCurveTo(30, -44 + A, 29, -41 + A);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.6 + 2 * so; ctx.lineCap = "round"; ctx.stroke();
+  ctx.strokeStyle = "#c9ad84"; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(17.5, -29 + A);
+  eyes === "closed" ? ctx.lineTo(21, -29 + A) : ctx.quadraticCurveTo(19.25, -30.4 + A, 21, -29 + A);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * so; ctx.lineCap = "round"; ctx.stroke();
+  F(23.5, -26.5 + A, 1.1, "#f2a7b6");
+  if (mouth === "o") { ctx.beginPath(); ctx.ellipse(22, -24 + A, 1.4, 1.9, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
+  else { ctx.beginPath(); ctx.moveTo(19.5, -25 + A); ctx.quadraticCurveTo(21.3, -23.4 + A, 23.2, -24.8 + A); ctx.strokeStyle = INK; ctx.lineWidth = 1 * so; ctx.stroke(); }
+  ctx.restore();
+  ctx.restore();
+}
+/* ===== APPROVED ART END ===== */
+
+
+
+/* ==========================================================================
+   Mops's brain (plain tic-tac-toe rules).  Board = 9 cells, each null, 'S' or 'M'.
+   ========================================================================== */
+const TTT_WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function tttWinner(b) {
+  for (const l of TTT_WINS) if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[0]] === b[l[2]]) return { who: b[l[0]], line: l };
+  return null;
+}
+function tttEmpty(b) { const r = []; for (let i = 0; i < 9; i++) if (!b[i]) r.push(i); return r; }
+function tttFindWin(b, who) {         // cells where `who` could finish three in a row right now
+  const r = [];
+  for (const l of TTT_WINS) {
+    const mine = l.filter(i => b[i] === who).length, free = l.filter(i => !b[i]);
+    if (mine === 2 && free.length === 1 && r.indexOf(free[0]) < 0) r.push(free[0]);
+  }
+  return r;
+}
+function tttRand(a) { return a[Math.floor(Math.random() * a.length)]; }
+function tttScore(b, turn, me) {      // perfect-play value for `me` (+1 win, 0 tie, -1 loss)
+  const w = tttWinner(b); if (w) return w.who === me ? 1 : -1;
+  const e = tttEmpty(b); if (!e.length) return 0;
+  let best = turn === me ? -2 : 2;
+  for (const c of e) {
+    b[c] = turn; const s = tttScore(b, turn === 'S' ? 'M' : 'S', me); b[c] = null;
+    best = turn === me ? Math.max(best, s) : Math.min(best, s);
+  }
+  return best;
+}
+const TTT_CACHE = {};
+function tttBestMoves(b, who) {
+  const key = who + b.map(c => c || '-').join('');
+  if (TTT_CACHE[key]) return TTT_CACHE[key];
+  const e = tttEmpty(b); let best = -2, out = [];
+  for (const c of e) {
+    b[c] = who; const s = tttScore(b, who === 'S' ? 'M' : 'S', who); b[c] = null;
+    if (s > best) { best = s; out = [c]; } else if (s === best) out.push(c);
+  }
+  TTT_CACHE[key] = out;
+  return out;
+}
+function tttPickMops(b, levelName) {
+  const L = TUNING.levels[levelName || TUNING.mopsLevel];
+  const wins = tttFindWin(b, 'M');
+  if (wins.length && Math.random() < L.seeWin) return tttRand(wins);
+  const blocks = tttFindWin(b, 'S');
+  if (blocks.length && Math.random() < L.seeBlock) return tttRand(blocks);
+  if (Math.random() < L.smart) return tttRand(tttBestMoves(b, 'M'));
+  return tttRand(tttEmpty(b));
+}
+
+/* ==========================================================================
+   Words Mops says (all under 8 words).   PROPOSED - see WORDS.md
+   ========================================================================== */
+const MOPS_LINES = {
+  start: ['Ready to be out-goated?'],
+  think: ['Hmmm...', 'Chewing on it...'],
+  smug:  ['Two in a row. Heh heh.', 'I smell victory. And hay.'],
+  groan: ['Mehhh! Blocked again!', 'Hey! That was my spot!'],
+  win:   ['Weeee-eenn-nnttt! I win!'],
+  lose:  ['Well played, kiddo.'],
+  tie:   ['A tie! Baa-lanced.']
+};
+
+/* ==========================================================================
+   Sound: tiny blips made in code.  Starts only after the first tap.
+   ========================================================================== */
+let SHIP_AC = null;
+function shipEnsureAudio() {
+  try {
+    if (!SHIP_AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) SHIP_AC = new C(); }
+    if (SHIP_AC && SHIP_AC.state === 'suspended') SHIP_AC.resume();
+  } catch (e) { SHIP_AC = null; }
+}
+function shipTone(f, dur, type, vol, slideTo, delay) {
+  if (!SHIP_AC || !TUNING.volume) return;
+  try {
+    const t0 = SHIP_AC.currentTime + (delay || 0), o = SHIP_AC.createOscillator(), g = SHIP_AC.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    const v = (vol || 0.5) * TUNING.volume;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(SHIP_AC.destination); o.start(t0); o.stop(t0 + dur + 0.03);
+  } catch (e) {}
+}
+const SFX = {
+  tap()    { shipTone(660, 0.07, 'triangle', 0.5, 880); },
+  paw()    { shipTone(420, 0.09, 'triangle', 0.7, 640); shipTone(640, 0.08, 'sine', 0.4, 900, 0.07); },
+  horn()   { shipTone(240, 0.12, 'square', 0.35, 150); shipTone(180, 0.08, 'square', 0.25, 120, 0.08); },
+  bleat()  { shipTone(380, 0.32, 'sawtooth', 0.28, 270); shipTone(392, 0.3, 'square', 0.12, 280, 0.01); },
+  win()    { [523, 659, 784, 1047].forEach((f, i) => shipTone(f, 0.16, 'triangle', 0.6, 0, i * 0.11)); },
+  lose()   { [392, 330, 262, 196].forEach((f, i) => shipTone(f, 0.2, 'triangle', 0.55, f * 0.96, i * 0.14)); },
+  tie()    { shipTone(330, 0.18, 'sine', 0.5, 0, 0); shipTone(330, 0.18, 'sine', 0.5, 0, 0.2); },
+  groan()  { shipTone(300, 0.35, 'sawtooth', 0.25, 160); }
+};
+
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    r = Math.min(r || 0, w / 2, h / 2); this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+  };
+}
+
+/* ==========================================================================
+   THE GAME
+   ========================================================================== */
+/* ---------- the rules card (Dec 10, Brian: "simple rules for all the games that can be clicked on"). All words PROPOSED (WORDS.md). ---------- */
+const SHIP_RULES = {"title": "HOW TO PLAY", "button": "GOT IT", "how": "HOW TO PLAY", "skip": "SKIP · game", "lines": ["Take turns putting your mark in a square.", "Get 3 in a row to win.", "Rows go across, up and down, or corner to corner.", "Board full and no 3 in a row? It's a tie."]};
+const SHIP_RULES_DIAGRAM = (ctx, x, y, w, h) => { const s = Math.min(h, w) , ox = x + w / 2 - s / 2, c = s / 3; ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round";
+   ctx.beginPath(); for (const k of [1, 2]) { ctx.moveTo(ox + k * c, y + 4); ctx.lineTo(ox + k * c, y + s - 4); ctx.moveTo(ox + 4, y + k * c); ctx.lineTo(ox + s - 4, y + k * c); } ctx.stroke();
+   ctx.strokeStyle = "#ff7a6b"; ctx.lineWidth = 4; for (let i = 0; i < 3; i++) { const cx = ox + c * i + c / 2, cy = y + c * i + c / 2, r = c * 0.26; ctx.beginPath(); ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r); ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r); ctx.stroke(); }
+   ctx.strokeStyle = "#8fdcff"; for (const [i, j] of [[2, 0], [1, 2]]) { ctx.beginPath(); ctx.arc(ox + c * i + c / 2, y + c * j + c / 2, c * 0.27, 0, 7); ctx.stroke(); }
+   ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ox + c * 0.2, y + c * 0.2); ctx.lineTo(ox + s - c * 0.2, y + s - c * 0.2); ctx.stroke(); ctx.restore(); };
+function startShipGame(canvas, opts) {
+  const SSP = ssPauser(), performance = SSP.perf, setTimeout = SSP.setTimeout, clearTimeout = SSP.clearTimeout, requestAnimationFrame = SSP.raf; // (paused while the rules card is open)
+  const RULES = { open: false, title: SHIP_RULES.title, lines: SHIP_RULES.lines, button: SHIP_RULES.button, diagram: SHIP_RULES_DIAGRAM };
+  function openRules() { RULES.open = true; SSP.pause(); }
+  function closeRules() { SSP.resume(); }
+  canvas.__shipRules = { R: RULES, P: SSP }; // (for the automatic tests)
+  canvas.__tttTest = { get screen() { return st.screen; }, get hits() { return hits.map(h => ({ id: h.id, x: h.x, y: h.y, w: h.w, h: h.h })); } }; // (for the automatic tests)
+  opts = opts || {};
+  const C = SHIP_COL, OUT = C.out;
+  const ctx = canvas.getContext('2d');
+  const FONT = '"Trebuchet MS","Arial Rounded MT Bold",Verdana,Arial,sans-serif';
+  const clock = () => performance.now();
+  let W = 0, H = 0, dpr = 1, running = true, ended = false, raf = 0;
+  let hits = [], pressed = null, hoverCell = -1, dimCv = null, dimCx = null;
+  let timers = [];
+  let L = null;
+  const stars = [];
+  for (let i = 0; i < 46; i++) stars.push({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.6, p: Math.random() * 6 });
+
+  const st = {
+    screen: 'pick',          // 'pick' -> 'play' -> 'ending' -> 'card'
+    mode: 'mops',            // 'mops' or 'two'
+    board: Array(9).fill(null), marks: [],
+    turn: 'S', first: 'S', turnT: clock(),
+    result: null, line: null, endT: 0, cardT: 0,
+    bubble: null, mood: { S: null, M: null },
+    lastResult: null, lastFirst: null, games: 0, points: 0, lastWon: false,
+    gen: 0, lineIdx: {}
+  };
+
+  /* ---------- little helpers ---------- */
+  function later(ms, fn) { const g = st.gen; timers.push({ at: clock() + ms, fn, g }); }
+  function runTimers() {
+    const n = clock();
+    const due = timers.filter(t => t.at <= n); timers = timers.filter(t => t.at > n);
+    due.forEach(t => { if (t.g === st.gen) t.fn(); });
+  }
+  function pickLine(kind) {                       // rotate through lines so he doesn't repeat
+    const arr = MOPS_LINES[kind]; st.lineIdx[kind] = ((st.lineIdx[kind] || 0) + 1) % arr.length;
+    return arr[st.lineIdx[kind]];
+  }
+  function say(text, ms) { st.bubble = { text, born: clock(), until: clock() + (ms || TUNING.speechMs) }; if (SHIP_AC) SFX.bleat(); }
+  function setMood(who, m, ms) { st.mood[who] = { m, until: clock() + (ms === undefined ? TUNING.reactMs : ms) }; }
+  function moodOf(who) {
+    const o = st.mood[who]; if (o && clock() < o.until) return o.m;
+    if (st.screen === 'play') {
+      if (who === 'M') return st.turn === 'M' ? 'think' : 'idle';
+      if (st.turn === 'S' && tttFindWin(st.board, 'M').length) return 'worry';
+      const ph = ((clock() - st.turnT) / 1000) % TUNING.fidgetEverySec;
+      if (st.turn === 'S' && ph > TUNING.fidgetEverySec - TUNING.fidgetForSec) return 'fidget';
+    }
+    return 'idle';
+  }
+
+  /* ---------- game flow ---------- */
+  function newGame(mode, firstWho) {
+    st.gen++; timers = [];
+    st.mode = mode; st.screen = 'play'; st.board = Array(9).fill(null); st.marks = [];
+    st.result = null; st.line = null; st.mood = { S: null, M: null }; st.bubble = null;
+    st.first = firstWho; st.turn = firstWho; st.turnT = clock();
+    later(350, () => say(pickLine('start')));
+    if (firstWho === 'M' && mode === 'mops') scheduleAI(900);
+  }
+  function nextFirst() {
+    const r = st.lastResult, f = st.lastFirst;
+    if (r === null) return 'S';
+    const loserFirst = r === 'S' ? 'M' : r === 'M' ? 'S' : (f === 'S' ? 'M' : 'S');
+    if (st.mode === 'two') return loserFirst;
+    if (TUNING.firstVsMops === 'squatch') return 'S';
+    if (TUNING.firstVsMops === 'loser') return loserFirst;
+    return f === 'S' ? 'M' : 'S';
+  }
+  function scheduleAI(extra) {
+    const think = TUNING.mopsThinkMin + Math.random() * (TUNING.mopsThinkMax - TUNING.mopsThinkMin) + (extra || 0);
+    if (Math.random() < TUNING.thinkLineChance && !(st.bubble && clock() < st.bubble.until)) later(120, () => say(pickLine('think'), 1300));
+    later(think, () => {
+      if (st.screen !== 'play' || st.turn !== 'M') return;
+      place(tttPickMops(st.board), 'M');
+    });
+  }
+  function place(cell, who) {
+    if (st.screen !== 'play' || st.board[cell]) return;
+    const before = st.board.slice();
+    st.board[cell] = who; st.marks[cell] = { who, t0: clock() };
+    if (SHIP_AC) (who === 'S' ? SFX.paw() : SFX.horn());
+    const w = tttWinner(st.board);
+    if (w) return endGame(w.who, w.line);
+    if (tttEmpty(st.board).length === 0) return endGame('tie', null);
+    // reactions
+    if (who === 'S' && tttFindWin(before, 'M').indexOf(cell) >= 0) {        // Squatch blocked Mops
+      setMood('M', 'groan', TUNING.reactMs); setMood('S', 'cheer', 900);
+      if (Math.random() < TUNING.chatterChance) { say(pickLine('groan')); if (SHIP_AC) SFX.groan(); }
+    } else if (who === 'M' && tttFindWin(st.board, 'M').length && !tttFindWin(before, 'M').length) { // Mops made a threat
+      setMood('M', 'gloat', TUNING.reactMs);
+      if (Math.random() < TUNING.chatterChance) say(pickLine('smug'));
+    }
+    st.turn = who === 'S' ? 'M' : 'S'; st.turnT = clock();
+    if (st.mode === 'mops' && st.turn === 'M') scheduleAI();
+  }
+  function endGame(result, line) {
+    st.screen = 'ending'; st.result = result; st.line = line; st.endT = clock();
+    st.lastResult = result; st.lastFirst = st.first; st.games++;
+    st.lastWon = result === 'S';
+    st.points += result === 'S' ? TUNING.pointsWin : result === 'tie' ? TUNING.pointsTie : TUNING.pointsLoss;
+    if (result === 'S') { setMood('S', 'cheer', 1e9); setMood('M', 'bow', 1e9); say(pickLine('lose'), 3600); later(500, () => SHIP_AC && SFX.win()); }
+    else if (result === 'M') { setMood('M', 'rear', 1e9); setMood('S', 'facepalm', 1e9); say(pickLine('win'), 3600); later(500, () => SHIP_AC && SFX.lose()); }
+    else { setMood('S', 'fidget', 1e9); setMood('M', 'shrug', 1e9); say(pickLine('tie'), 3600); later(500, () => SHIP_AC && SFX.tie()); }
+    later(TUNING.endCardDelayMs, () => { st.screen = 'card'; st.cardT = clock(); });
+  }
+  function finish(res) {
+    if (ended) return; ended = true; running = false; cancelAnimationFrame(raf);
+    canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp);
+    canvas.removeEventListener('pointercancel', onCancel); canvas.removeEventListener('pointermove', onMove);
+    if (opts.onEnd) opts.onEnd(res);
+  }
+  function skip() { finish({ won: false, passed: true, points: 0 }); }
+  function backToShip() { finish({ won: st.lastWon, passed: true, points: st.points }); }
+  function playAgain() { newGame(st.mode, nextFirst()); }
+  function switchMode() { st.lastResult = null; st.lastFirst = null; newGame(st.mode === 'mops' ? 'two' : 'mops', 'S'); }
+  function choose(mode) { st.lastResult = null; st.lastFirst = null; newGame(mode, 'S'); }
+
+  /* ---------- layout ---------- */
+  function computeLayout() {
+    const portrait = W < H * 1.1;
+    const o = { portrait, W, H };
+    if (portrait) {
+      o.B = Math.min(W - 28, H * 0.44, 420);
+      o.bx = (W - o.B) / 2; o.by = Math.max(76, H * 0.095);
+      o.charSize = Math.min(W * 0.43, 200, H * 0.25);
+      o.baseY = H - 70;
+      o.sx = W * 0.2; o.mx = W * 0.68;
+      o.floorY = o.baseY - 22;
+    } else {
+      o.B = Math.min(H - 150, W * 0.42, 520);
+      o.bx = (W - o.B) / 2; o.by = Math.max(24, (H - o.B) / 2 - 26);
+      o.charSize = Math.min(H * 0.4, ((W - o.B) / 2) / 1.32, 240);
+      o.baseY = H - 80;
+      o.sx = o.bx / 2; o.mx = W - o.bx / 2 - o.charSize * 0.04;
+      o.floorY = o.baseY - 22;
+    }
+    o.pad = o.B * 0.04; o.gap = o.B * 0.03;
+    o.c = (o.B - 2 * o.pad - 2 * o.gap) / 3;
+    o.cells = [];
+    for (let i = 0; i < 9; i++) {
+      o.cells.push({ x: o.bx + o.pad + (i % 3) * (o.c + o.gap), y: o.by + o.pad + Math.floor(i / 3) * (o.c + o.gap), w: o.c, h: o.c });
+    }
+    o.skip = { x: 10, y: H - TUNING.skipH - 8, w: TUNING.skipW, h: TUNING.skipH };
+    return o;
+  }
+
+  /* ---------- drawing helpers ---------- */
+  function txt(s, x, y, px, fill, align, stroke) {
+    px = Math.max(px, TUNING.textMin);
+    ctx.font = '800 ' + px + 'px ' + FONT; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    if (stroke) { ctx.lineWidth = Math.max(4, px * 0.2); ctx.strokeStyle = OUT; ctx.strokeText(s, x, y); }
+    ctx.fillStyle = fill || '#fff'; ctx.fillText(s, x, y);
+  }
+  function flatBtn(x, y, w, h, label, fill, down, iconFn) { // the real game's button: flat, 3px dark border, pressed = darker (never smaller), no shadow (Dec 10 review)
+    const white = fill === '#ffffff', rad = h > 72 ? 16 : h / 2;
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, rad); ctx.fillStyle = fill; ctx.fill();
+    if (down) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill(); }
+    ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+    if (iconFn) iconFn(x + 28, y + h / 2);
+    ctx.font = '800 ' + Math.max(TUNING.buttonFont, TUNING.textMin) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = white ? OUT : '#fff';
+    ctx.fillText(label, x + w / 2 + (iconFn ? 14 : 0), y + h / 2 + 1); ctx.restore();
+  }
+  function button(id, x, y, w, h, label, fill, onTap, iconFn) {
+    h = Math.max(h, TUNING.minButton);
+    hits.push({ id, kind: 'button', x, y, w, h, onTap });
+    flatBtn(x, y, w, h, label, fill, pressed === id, iconFn);
+  }
+  function bgDraw(t) {
+    ctx.fillStyle = C.navy; ctx.fillRect(0, 0, W, H);
+    // wall panels
+    ctx.fillStyle = C.navy2;
+    const pw = L.portrait ? W / 2 : W / 4;
+    for (let x = 0; x < W; x += pw) { ctx.fillRect(x + 6, 10, pw - 12, L.floorY - 24); }
+    ctx.strokeStyle = C.navy3; ctx.lineWidth = 3;
+    for (let x = 0; x < W; x += pw) { ctx.beginPath(); ctx.roundRect(x + 6, 10, pw - 12, L.floorY - 24, 10); ctx.stroke(); }
+    ctx.fillStyle = C.rivet;
+    for (let x = 0; x < W; x += pw) for (const yy of [22, L.floorY - 26]) for (const xx of [x + 16, x + pw - 16]) { ctx.beginPath(); ctx.arc(xx, yy, 3, 0, 7); ctx.fill(); }
+    // portholes with stars and a planet (the window to space)
+    const ports = L.portrait ? [[W * 0.14, 38, 24], [W * 0.86, 38, 24]] : [[W * 0.15, 130, 62], [W * 0.85, 130, 62]];
+    (st.screen === 'pick' ? [] : ports).forEach(([px, py, pr], k) => {
+      ctx.save(); ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.clip();
+      ctx.fillStyle = '#0c1233'; ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+      stars.forEach(s => {
+        const a = 0.5 + 0.5 * Math.sin(t * 1.5 + s.p);
+        ctx.globalAlpha = 0.4 + 0.6 * a; ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(px - pr + ((s.x + k * 0.37) % 1) * pr * 2, py - pr + s.y * pr * 2, s.r * (pr / 40 + 0.5), 0, 7); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = k ? '#e86aa8' : '#46c2c9'; ctx.beginPath(); ctx.arc(px + pr * 0.35, py + pr * 0.35, pr * 0.5, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.arc(px + pr * 0.5, py + pr * 0.5, pr * 0.38, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.lineWidth = Math.max(4, pr * 0.16); ctx.strokeStyle = OUT; ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, py, pr + 3, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = C.rivet; ctx.stroke();
+    });
+    // floor
+    ctx.fillStyle = C.floor; ctx.fillRect(0, L.floorY, W, H - L.floorY);
+    ctx.fillStyle = C.floor2; for (let x = -20; x < W + 40; x += 60) { ctx.beginPath(); ctx.moveTo(x, L.floorY); ctx.lineTo(x + 30, L.floorY); ctx.lineTo(x + 10, H); ctx.lineTo(x - 20, H); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = OUT; ctx.fillRect(0, L.floorY - 2, W, 5);
+  }
+
+  function drawPaw(cx, cy, s) {
+    ctx.save(); ctx.translate(cx, cy); ctx.lineJoin = 'round'; ctx.lineWidth = s * 0.11; ctx.strokeStyle = OUT;
+    ctx.fillStyle = C.fur;
+    const toes = [[-0.62, -0.1, -0.5], [-0.22, -0.52, -0.15], [0.22, -0.52, 0.15], [0.62, -0.1, 0.5]];
+    toes.forEach(([tx, ty, r]) => { ctx.beginPath(); ctx.ellipse(tx * s, ty * s, s * 0.17, s * 0.23, r, 0, 7); ctx.fill(); ctx.stroke(); });
+    ctx.beginPath();
+    ctx.moveTo(0, -0.18 * s); ctx.bezierCurveTo(0.5 * s, -0.2 * s, 0.7 * s, 0.35 * s, 0.4 * s, 0.6 * s);
+    ctx.bezierCurveTo(0.15 * s, 0.75 * s, -0.15 * s, 0.75 * s, -0.4 * s, 0.6 * s);
+    ctx.bezierCurveTo(-0.7 * s, 0.35 * s, -0.5 * s, -0.2 * s, 0, -0.18 * s);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.peach;
+    ctx.beginPath(); ctx.ellipse(0, 0.32 * s, 0.24 * s, 0.17 * s, 0, 0, 7); ctx.fill();
+    toes.forEach(([tx, ty, r]) => { ctx.beginPath(); ctx.ellipse(tx * s, (ty + 0.02) * s, s * 0.07, s * 0.1, r, 0, 7); ctx.fill(); });
+    ctx.restore();
+  }
+  function drawHorns(cx, cy, s) {
+    ctx.save(); ctx.translate(cx, cy - s * 0.02); ctx.scale(0.9, 0.9); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    function horn(sg) {
+      ctx.beginPath(); ctx.moveTo(sg * 0.1 * s, -0.1 * s);
+      ctx.bezierCurveTo(sg * 0.7 * s, -0.7 * s, sg * 1.0 * s, 0.1 * s, sg * 0.6 * s, 0.5 * s);
+      ctx.bezierCurveTo(sg * 0.4 * s, 0.65 * s, sg * 0.3 * s, 0.4 * s, sg * 0.42 * s, 0.3 * s);
+      ctx.lineWidth = s * 0.48; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = s * 0.3; ctx.strokeStyle = C.blue; ctx.stroke();
+    }
+    horn(-1); horn(1);
+    ctx.restore();
+  }
+  function easeOutBack(p) { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); }
+
+  function drawBoard(t) {
+    const g = L;
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(g.bx, g.by + 8, g.B, g.B, 22); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(g.bx, g.by, g.B, g.B, 22); ctx.fillStyle = C.plate; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = OUT; ctx.stroke();
+    const humanTurn = st.screen === 'play' && (st.mode === 'two' || st.turn === 'S');
+    for (let i = 0; i < 9; i++) {
+      const cl = g.cells[i], free = !st.board[i];
+      ctx.beginPath(); ctx.roundRect(cl.x, cl.y, cl.w, cl.h, 14);
+      ctx.fillStyle = (free && hoverCell === i && humanTurn) ? C.cellHi : C.cell; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OUT; ctx.stroke();
+      if (free && humanTurn) {                       // yellow "go here" cue: the ONLY yellow in the game
+        goPill(ctx, cl.x, cl.y, cl.w, cl.h, 14, t, W);   // the approved dashed gold rubber band round the square (APPROVED YELLOW)
+        hits.push({ id: 'cell' + i, kind: 'cell', x: cl.x - g.gap / 2, y: cl.y - g.gap / 2, w: cl.w + g.gap, h: cl.h + g.gap, onTap: () => place(i, st.mode === 'two' ? st.turn : 'S'), cell: i });
+      }
+      const m = st.marks[i];
+      if (m) {
+        const p = Math.min(1, (clock() - m.t0) / TUNING.markPopMs), sc = easeOutBack(p) * 0.92;
+        let wob = 1;
+        if (st.line && st.line.indexOf(i) >= 0 && st.screen !== 'play') wob = 1 + 0.08 * Math.sin((clock() - st.endT) / 120);
+        const s = cl.w * 0.5 * sc * wob;
+        if (m.who === 'S') drawPaw(cl.x + cl.w / 2, cl.y + cl.h / 2, s * 0.92); else drawHorns(cl.x + cl.w / 2, cl.y + cl.h / 2, s * 0.92);
+      }
+    }
+    // the winning line
+    if (st.line && st.screen !== 'play') {
+      const a = g.cells[st.line[0]], b = g.cells[st.line[2]];
+      const p = Math.max(0, Math.min(1, (clock() - st.endT - 120) / TUNING.winLineMs));
+      const x0 = a.x + a.w / 2, y0 = a.y + a.h / 2, x1 = b.x + b.w / 2, y1 = b.y + b.h / 2;
+      const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy), ex = dx / len * g.c * 0.42, ey = dy / len * g.c * 0.42;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x0 - ex, y0 - ey); ctx.lineTo(x0 - ex + (dx + 2 * ex) * p, y0 - ey + (dy + 2 * ey) * p);
+      ctx.lineWidth = g.c * 0.2; ctx.strokeStyle = OUT; ctx.stroke();
+      ctx.lineWidth = g.c * 0.12; ctx.strokeStyle = C.win; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBubble() { // the repo's speech bubble (SHIP UI ssBubble): Mops's name tag, the tail to his head
+    const b = st.bubble; if (!b || clock() > b.until) return;
+    const age = clock() - b.born, left = b.until - clock(), a = Math.min(1, age / 140, left / 200);
+    const sideW = L.portrait ? W : (W - L.B) / 2, sideX = L.portrait ? 0 : W - sideW;
+    const hx = L.mx - L.charSize * 0.52, hy = L.baseY - L.charSize * (st.result === 'M' ? 1.12 : 0.9) - 6, r = Math.max(12, L.charSize * 0.12);
+    ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hx - r, y0: hy, x1: hx + r, y1: hy + r * 1.6 }, W, H, px: TUNING.bubbleFont, maxW: Math.min(sideW - 20, 280), minX: sideX + 10, alpha: a, small: L.portrait });
+  }
+
+  function figure(who, x, y, size, active, dim, t) {
+    ctx.save();
+    if (active) {            // turn marker: glowing floor pad + a bobbing arrow
+      const pul = 0.5 + 0.5 * Math.sin(t * 5);
+      ctx.fillStyle = 'rgba(127,240,208,' + (0.28 + 0.18 * pul) + ')';
+      ctx.beginPath(); ctx.ellipse(x, y, size * (who === 'M' ? 0.78 : 0.5), size * 0.09, 0, 0, 7); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = C.mint; ctx.stroke();
+    }
+    const mood = moodOf(who);
+    if (dim) {                // draw into a spare canvas first so the see-through look has no ghost overlaps
+      const bw = Math.ceil(size * 2.0), bh = Math.ceil(size * 1.5);
+      if (!dimCv) { dimCv = document.createElement('canvas'); dimCx = dimCv.getContext('2d'); }
+      if (dimCv.width !== Math.round(bw * dpr) || dimCv.height !== Math.round(bh * dpr)) { dimCv.width = Math.round(bw * dpr); dimCv.height = Math.round(bh * dpr); }
+      dimCx.setTransform(dpr, 0, 0, dpr, 0, 0); dimCx.clearRect(0, 0, bw, bh);
+      if (who === 'S') drawSquatch(dimCx, bw / 2, bh - 10, size, mood); else drawMops(dimCx, bw / 2, bh - 10, size, mood);
+      dimCx.globalCompositeOperation = 'source-atop'; dimCx.fillStyle = 'rgba(20,30,80,.38)'; dimCx.fillRect(0, 0, bw, bh); dimCx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 0.6; ctx.drawImage(dimCv, x - bw / 2, y - bh + 10, bw, bh);
+    } else {
+      if (who === 'S') drawSquatch(ctx, x, y, size, mood); else drawMops(ctx, x, y, size, mood);
+    }
+    ctx.restore();
+    if (active) {
+      const ax = who === 'S' ? x : x - size * 0.42, ay = y - size * (who === 'S' ? 1.2 : 1.05) - 8 + Math.sin(t * 6) * 4;
+      ctx.beginPath(); ctx.moveTo(ax - 12, ay - 14); ctx.lineTo(ax + 12, ay - 14); ctx.lineTo(ax, ay + 4); ctx.closePath();
+      ctx.fillStyle = C.mint; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = OUT; ctx.lineJoin = 'round'; ctx.stroke();
+    }
+  }
+
+  function drawPick(t) {
+    const portrait = L.portrait;
+    const ty = portrait ? 80 : 56; // (upright, the title sits under the SKIP button's row)
+    txt('TIC-TAC-TOE', W / 2, ty, portrait ? 34 : 44, '#fff', 'center', true);
+    drawPaw(W / 2 - (portrait ? 162 : 238), ty, portrait ? 17 : 24); drawHorns(W / 2 + (portrait ? 162 : 238), ty, portrait ? 17 : 24);
+    const gap = 18, top = portrait ? 120 : 110;
+    let bw, bh, pos;
+    if (portrait) { bw = Math.min(W - 36, 420); bh = Math.min((H - top - 90 - gap) / 2, 290); pos = [[(W - bw) / 2, top], [(W - bw) / 2, top + bh + gap]]; }
+    else { bw = Math.min((W - 90) / 2, 460); bh = Math.min(H - top - 90, 400); pos = [[W / 2 - bw - gap / 2, top], [W / 2 + gap / 2, top]]; }
+    const opts2 = [
+      { id: 'pickMops', mode: 'mops', label: 'VS MOPS', fill: C.mode },
+      { id: 'pickTwo', mode: 'two', label: '2 PLAYERS', fill: C.good }
+    ];
+    opts2.forEach((o, i) => {
+      const [x, y] = pos[i];
+      hits.push({ id: o.id, kind: 'button', x, y, w: bw, h: bh, onTap: () => choose(o.mode) });
+      const down = pressed === o.id, off = down ? 4 : 0;
+      ctx.save(); ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.roundRect(x, y + 7, bw, bh, 22); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(x, y + off, bw, bh, 22); ctx.fillStyle = o.fill; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = OUT; ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(x + 10, y + off + 8, bw - 20, bh * 0.14, 10); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.roundRect(x + 8, y + off + 8, bw - 16, bh - 16, 16); ctx.clip();
+      ctx.fillStyle = 'rgba(14,20,50,.28)'; ctx.fillRect(x, y + off + bh * 0.74, bw, bh);
+      ctx.restore();
+      const fs = Math.min(bh * 0.6, bw * 0.34), base = y + off + bh * 0.76;
+      const sx = x + bw * 0.27, mx = x + bw * 0.74;
+      // figures: Squatch and Mops (both shown, so you can pick without reading)
+      ctx.save(); ctx.translate(0, off);
+      drawSquatch(ctx, sx, base - off, fs, 'idle'); drawMops(ctx, mx + fs * 0.1, base - off, fs * 0.92, 'idle');
+      ctx.restore();
+      // markers: "1" over Squatch; a little computer over Mops (vs Mops) or "2" (two players)
+      const my = base - fs * 1.22 - 6 + Math.sin(t * 4 + i) * 3;
+      const badge = (bx, by2, label) => {
+        ctx.beginPath(); ctx.arc(bx, by2, 20, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OUT; ctx.stroke();
+        txt(label, bx, by2 + 1, 22, OUT, 'center', false);
+      };
+      badge(sx, my, '1');
+      if (o.mode === 'two') badge(mx - fs * 0.2, my, '2');
+      else {
+        const cx = mx - fs * 0.2, cy = my;
+        ctx.beginPath(); ctx.roundRect(cx - 21, cy - 17, 42, 34, 8); ctx.fillStyle = '#c9d3f5'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OUT; ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(cx - 14, cy - 11, 28, 18, 4); ctx.fillStyle = '#1c2a55'; ctx.fill();
+        ctx.fillStyle = C.mint; ctx.fillRect(cx - 9, cy - 6, 5, 5); ctx.fillRect(cx + 4, cy - 6, 5, 5);
+        ctx.beginPath(); ctx.moveTo(cx, cy - 17); ctx.lineTo(cx, cy - 25); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy - 27, 3.5, 0, 7); ctx.fillStyle = C.back; ctx.fill(); ctx.stroke();
+      }
+      txt(o.label, x + bw / 2, y + off + bh - 28, 28, '#fff', 'center', true);
+      ctx.restore();
+    });
+  }
+
+  function drawCard(t) {
+    const p = Math.min(1, (clock() - st.cardT) / 260), e = easeOutBack(p);
+    const cw = Math.min(W - 36, 380), ch = 322;
+    const cx = W / 2, cy = L.portrait ? L.by + L.B / 2 + 4 : L.by + L.B / 2;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(0.6 + 0.4 * e, 0.6 + 0.4 * e); ctx.globalAlpha = Math.min(1, p * 2);
+    const x = -cw / 2, y = -ch / 2;
+    ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 26); ctx.fillStyle = '#1e2430'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke(); // the repo's card: dark, white border
+    const two = st.mode === 'two';
+    const title = st.result === 'S' ? (two ? 'SQUATCH WINS!' : 'YOU WIN!') : st.result === 'M' ? 'MOPS WINS!' : 'TIE!';
+    const tc = st.result === 'S' ? C.good : st.result === 'M' ? C.back : C.mode;
+    ctx.beginPath(); ctx.roundRect(x + 14, y + 14, cw - 28, 58, 14); ctx.fillStyle = tc; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OUT; ctx.stroke();
+    txt(title, 0, y + 44, 30, '#fff', 'center', true);
+    ctx.restore();
+    // buttons are placed in screen space (so taps match what you see)
+    if (p < 1) return;
+    const bx = cx - cw / 2 + 22, bw = cw - 44, bh = 56, g = 14;
+    let by = cy - ch / 2 + 92;
+    const ready = clock() - st.cardT > 380;
+    const add = (id, label, fill, fn, icon) => { if (ready) button(id, bx, by, bw, bh, label, fill, fn, icon); else drawButtonStatic(bx, by, bw, bh, label, fill, icon); by += bh + g; };
+    add('again', 'PLAY AGAIN', '#2bc48a', playAgain);
+    add('switch', st.mode === 'mops' ? '2 PLAYERS' : 'VS MOPS', '#3478f6', switchMode);
+    add('back', 'BACK TO SHIP', '#ffffff', backToShip);
+  }
+  function drawButtonStatic(x, y, w, h, label, fill, iconFn) { flatBtn(x, y, w, h, label, fill, false, iconFn); }
+
+  function frame() {
+    if (!running) return;
+    raf = requestAnimationFrame(frame);
+    // keep the canvas sharp and the right size
+    const cw = canvas.clientWidth || canvas.width / (dpr || 1), ch = canvas.clientHeight || canvas.height / (dpr || 1);
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    if (cw !== W || ch !== H || d !== dpr) { W = cw; H = ch; dpr = d; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    runTimers();
+    L = computeLayout(); hits = [];
+    const t = clock() / 1000;
+    bgDraw(t);
+    if (st.screen === 'pick') {
+      drawPick(t);
+    } else {
+      drawBoard(t);
+      const playing = st.screen === 'play';
+      const two = st.mode === 'two';
+      const sActive = playing && st.turn === 'S', mActive = playing && st.turn === 'M';
+      figure('S', L.sx, L.baseY, L.charSize, sActive, playing && !sActive, t);
+      figure('M', L.mx, L.baseY, L.charSize, mActive, playing && !mActive, t);
+      drawBubble();
+      if (st.screen === 'card') drawCard(t);
+    }
+    // SKIP (the repo's button, skip.js: white, top right, "SKIP · thing"), always there; HOW TO PLAY on the start screen,
+    // "?" next to SKIP in the game; then the rules card over everything while it is open
+    const sr = ssSkipRect(ctx, W, SHIP_RULES.skip); if (st.screen !== 'card') { ssDrawSkip(ctx, sr, SHIP_RULES.skip); hits.push({ id: 'skip', kind: 'button', ...sr, onTap: skip }); } // (Dec 10, Brian's call: no SKIP on the end card; it has PLAY AGAIN, the mode switch and BACK TO SHIP)
+    if (st.screen === 'pick') { ctx.font = '800 16px ' + SS_FONT; const r = { x: 10, y: H - 56, w: Math.ceil(ctx.measureText(SHIP_RULES.how).width) + 36, h: 48 }; ssDrawWhiteButton(ctx, r, SHIP_RULES.how, 16); hits.push({ id: 'rules', kind: 'button', ...r, onTap: openRules }); }
+    else { const hr = st.screen === 'card' ? { x: W - 50, y: 6, w: 44, h: 44 } : ssHelpRect(sr); // ("?" takes the corner when SKIP is hidden)
+      ssDrawHelp(ctx, hr); hits.push({ id: 'help', kind: 'button', ...hr, onTap: openRules }); }
+    ssDrawRules(ctx, W, H, RULES);
+  }
+
+  /* ---------- input (touch, mouse, pen: all the same) ---------- */
+  function local(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (W / (r.width || W)), y: (e.clientY - r.top) * (H / (r.height || H)) }; }
+  function hitAt(p) { for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) return h; } return null; }
+  function onDown(e) {
+    e.preventDefault(); shipEnsureAudio();
+    { const p0 = local(e); if (ssRulesTap(RULES, p0.x, p0.y, closeRules)) { if (SHIP_AC) SFX.tap(); return; } }
+    const h = hitAt(local(e)); if (!h) return;
+    if (SHIP_AC && h.kind === 'button') SFX.tap();
+    if (h.kind === 'cell') { h.onTap(); return; }
+    pressed = h.id;
+    try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
+  }
+  function onUp(e) {
+    e.preventDefault();
+    const was = pressed; pressed = null; if (!was) return;
+    const h = hitAt(local(e)); if (h && h.id === was && h.onTap) h.onTap();
+  }
+  function onCancel() { pressed = null; }
+  function onMove(e) {
+    const p = local(e); hoverCell = -1;
+    if (st.screen === 'play') for (let i = 0; i < 9; i++) { const c = L && L.cells[i]; if (c && p.x >= c.x && p.x <= c.x + c.w && p.y >= c.y && p.y <= c.y + c.h) hoverCell = i; }
+  }
+  canvas.style.touchAction = 'none'; canvas.style.userSelect = 'none'; canvas.style.webkitUserSelect = 'none';
+  canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onCancel); canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  // NOTE: there is no keyboard handling at all, so Space and Enter can never skip anything.
+
+  raf = requestAnimationFrame(frame);
+  return {
+    stop() { running = false; cancelAnimationFrame(raf); },
+    skip,
+    debug() { return { st, L, hits }; }
+  };
+}
+startShipGame.ai = { winner: tttWinner, findWin: tttFindWin, empty: tttEmpty, pickMops: tttPickMops, bestMoves: tttBestMoves, TUNING };
+
+/* ==========================================================================
+   Opened on its own (not inside the main game): start the game and show what
+   onEnd would have been told, with a button to start again.
+   ========================================================================== */
+(function () {
+  if (typeof document === 'undefined' || window.SHIP_GAME_NO_AUTOSTART) return;
+  function boot() {
+    document.title = 'Tic-Tac-Toe';
+    const cv = document.getElementById('shipCanvas') || (function () { const c = document.createElement('canvas'); c.id = 'shipCanvas'; document.body.appendChild(c); return c; })();
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(10,14,40,.82);font-family:Trebuchet MS,Verdana,Arial,sans-serif;z-index:5';
+    overlay.innerHTML = '<div style="background:#f3f0ff;border:5px solid #1a2036;border-radius:22px;padding:22px;max-width:340px;text-align:center;color:#1a2036"><div style="font-size:20px;font-weight:800;margin-bottom:8px">BACK ON THE SHIP</div><div id="shipResult" style="font-size:16px;margin-bottom:16px;word-break:break-word"></div><button id="shipAgain" style="min-width:200px;min-height:52px;font-size:20px;font-weight:800;border:4px solid #1a2036;border-radius:14px;background:#35c46b;color:#fff;cursor:pointer">START AGAIN</button></div>';
+    document.body.appendChild(overlay);
+    function go() {
+      overlay.style.display = 'none';
+      startShipGame(cv, { onEnd(r) { if (window.SHIP_DEBUG) window.__lastEnd = r; document.getElementById('shipResult').textContent = 'onEnd got: won=' + r.won + ', passed=' + r.passed + ', points=' + r.points; overlay.style.display = 'flex'; } });
+    }
+    document.getElementById('shipAgain').onclick = go;
+    go();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script></body></html>
