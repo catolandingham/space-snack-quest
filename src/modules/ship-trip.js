@@ -149,6 +149,74 @@ function forgetLeg() {
   } catch (e) {}
 }
 
+/** The ostrich find is a secret. A chapter reset forgets it. A step restart (↺) keeps it. */
+function forgetOstrich() {
+  try {
+    localStorage.removeItem(saveKey("ship-ostrich"));
+  } catch (e) {}
+}
+
+/**
+ * ↺ and the chapter reset do not know the ride: it lives in `trip`, not in a ch1* field.
+ * End it here so the page does not stay over the restarted story, and so a reload does not
+ * open it again. Do not start the next chapter (that is the ride's own ending).
+ */
+function cancelTrip(kind) {
+  forgetLeg();
+  if (kind === "chapter") forgetOstrich();
+  if (!trip) {
+    const stray = document.getElementById("ssq-ship-leg");
+    if (stray) stray.remove();
+    const game = document.getElementById("ssq-ship-game");
+    if (game) game.remove();
+    menuScreen("ship-trip", false);
+    liftSound(false);
+    return;
+  }
+  const frame = trip.frame;
+  trip = null;
+  if (frame) {
+    closePieceAudio(frame.contentWindow);
+    frame.remove();
+  }
+  const game = document.getElementById("ssq-ship-game");
+  if (game) {
+    closePieceAudio(game.contentWindow);
+    game.remove();
+  }
+  menuScreen("ship-trip", false);
+  liftSound(false);
+}
+
+let resetsWrapped = false;
+function watchReset() {
+  wrapResets();
+  const ss = window.__ss;
+  const hold = ss && ss.ch2 && ss.ch2.resetHold;
+  if (hold && hold.fired && !hold._ship) {
+    hold._ship = 1;
+    cancelTrip("step");
+  }
+  const n = story();
+  if (trip && n && trip.scene && n.scene && n.scene !== trip.scene) cancelTrip("chapter");
+}
+function wrapResets() {
+  const ss = window.__ss;
+  if (resetsWrapped || !ss) return;
+  resetsWrapped = true;
+  const wrap = (name, kind) => {
+    const orig = ss[name];
+    if (typeof orig !== "function") return;
+    ss[name] = function shipResetWrap() {
+      cancelTrip(kind);
+      return orig.apply(this, arguments);
+    };
+  };
+  wrap("sectionReset", "step");
+  wrap("reSec", "step");
+  wrap("startOpening", "chapter");
+}
+
 function jumpToChapter(leg) {
   const name = SHIP_LEGS[leg] && SHIP_LEGS[leg].chapter;
   const fn = name && window.__ss && window.__ss[name];
@@ -245,7 +313,7 @@ function beginShipLeg(leg, onEnd) {
   frame.src = spec.file + "?host=1";
   frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#10152b";
   let started = false;
-  trip = { leg, frame, onEnd };
+  trip = { leg, frame, onEnd, scene: (story() && story().scene) || "" };
   const giveUp = () => {
     if (started || !trip || trip.frame !== frame) return;
     endTrip();
@@ -410,6 +478,7 @@ function shipWatch() {
     bootOnce();
     armTally();
     plainFromChapter2();
+    watchReset();
     syncShipSound();
   } catch (e) {
     console.error(e);
