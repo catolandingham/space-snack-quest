@@ -8,6 +8,9 @@
  * (security starts, or Gloop's eye opens). Inside must see him and be drawn, unless the sight line is
  * blocked (the pump and crates block as today): then neither. Outside must be neither. Since this test the
  * cone is drawn cut short behind pumps and crates (seenCone in 20-ch2.js); no width or range changed.
+ * Chapter 2 now paints that shape with Chapter 1's cone (a faint dash while he is far). On a white kitchen
+ * tile that tint can change a pixel by less than 6, so a point also counts as drawn when it sits inside the
+ * filled cone shape.
  * Squatch's eye point is 40 px above his feet (50 for the window), the point the game checks.
  *   node tests/cone-match.mjs
  */
@@ -71,13 +74,35 @@ async function sampleGas(name, x, y, eye, ox, oy) {
     freeze();
     // Squatch away, and no action label (the updates above may have offered one where he stood).
     n.sq.x = -500; n.act = null;
+    const beginPath = cv.beginPath, moveTo = cv.moveTo, lineTo = cv.lineTo, fill = cv.fill;
+    let cur = [];
+    const polys = [];
+    cv.beginPath = function () { cur = []; return beginPath.apply(this, arguments); };
+    cv.moveTo = function (px, py) { cur.push([px, py]); return moveTo.apply(this, arguments); };
+    cv.lineTo = function (px, py) { cur.push([px, py]); return lineTo.apply(this, arguments); };
+    cv.fill = function () {
+      const style = String(this.fillStyle);
+      if (cur.length >= 20 && /255,\s*255,\s*255|255,\s*234,\s*120/.test(style)) polys.push(cur.slice());
+      cur = [];
+      return fill.apply(this, arguments);
+    };
+    const inPoly = (poly) => {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, yi] = poly[i], [xj, yj] = poly[j];
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    };
     const px = () => { ss.drawFrame(); return [...cv.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3); };
     let on, off;
     if (name === "window") { k.peek = 99; on = px(); k.peek = 0; off = px(); }
     else if (name === "rusty") { k.rust.nap = false; on = px(); k.rust.nap = true; off = px(); k.rust.nap = false; }
     else { k.bots[0].look = 0; on = px(); k.bots[0].look = 0.5; off = px(); k.bots[0].look = 0; }
+    cv.beginPath = beginPath; cv.moveTo = moveTo; cv.lineTo = lineTo; cv.fill = fill;
     name === "window" && (k.peek = 0);
-    return { seen, drawn: on.some((v, i) => Math.abs(v - off[i]) > 6), clear: ss.seeLine(ox, oy, x, y) };
+    const tint = on.some((v, i) => Math.abs(v - off[i]) > 6);
+    return { seen, drawn: tint || polys.some(inPoly), clear: ss.seeLine(ox, oy, x, y) };
   }, name, x, y, eye, ox, oy);
 }
 

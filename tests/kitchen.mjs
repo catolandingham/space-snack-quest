@@ -386,9 +386,13 @@ const coneOn = await px(624, 387);
 await page.evaluate(() => { window.__ss.ch2.peek = 0; });
 await sleep(150);
 const coneOff = await px(624, 387);
+// The cone used to be red. It is now Chapter 1's cone: a dark dash while he is outside it, or yellow once he is in it.
+const coneDiff = coneOn.some((v, i) => Math.abs(v - coneOff[i]) > 15);
+const coneYellow = coneOn[0] > 180 && coneOn[1] > 160 && coneOn[2] < coneOn[0] - 30;
+const coneDash = coneOn[0] < coneOff[0] - 20 && coneOn[2] < coneOff[2] - 20;
 check(
-  "Gloop's kitchen cone is visibly darker red while he is peeking",
-  coneOn[0] - coneOn[2] > coneOff[0] - coneOff[2] + 15,
+  "Gloop's kitchen cone shows while he is peeking, in Chapter 1's cone colours",
+  coneDiff && (coneYellow || coneDash),
   { coneOn, coneOff },
 );
 
