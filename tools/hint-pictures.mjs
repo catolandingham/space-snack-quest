@@ -44,7 +44,7 @@ const url = await page.evaluate(() => {
 writeFileSync(join(out, "hint-party.png"), Buffer.from(url.split(",")[1], "base64"));
 console.log("wrote hint-party.png");
 
-// The ALL IN picture (Brian 2026-11-30): the main hall at night with the card game at the snack bar (Lou, the guard and Bob), the whole
+// The ALL IN picture (Brian 2026-11-30): the main hall at night with the card game at the snack bar (a party guest, the guard and the bartender; the janitors left on their ship, Brian 2026-12-12), the whole
 // room, drawn by the game itself on the night walk home (backhall). Nobody of ours in it: no Squatch, no Mops, no bubbles or chips.
 await page.goto(page.url().replace(/\?.*$/, "") + "?beat=evening:142");
 await sleep(900);

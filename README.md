@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 76–86 | # Space Snack Quest |
-| 87–99 | ## Hit Balloon (side game, not in Chapter 1) |
-| 100–109 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 110–376 | ## Chapter 1 redesign (on main) |
-| 377–391 | ## Music credits |
-| 392–422 | ## Source and build |
-| 423–434 | ## Debug link |
-| 435–444 | ## Automatic checks |
-| 445–448 | ## Screen fit |
-| 449–474 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 475–486 | ## Scene 1 morning |
-| 487–490 | ## SKIP on the sing-along |
-| 491–494 | ## The morning's new order and lines that move on by themselves |
-| 495–498 | ## Chapter 1 kid robot |
-| 499–515 | ## Phase 1: kitchen and diner clarity |
-| 516–528 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 529–542 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 543–552 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 553–570 | ## Progression tests |
-| 571–597 | ## Left as they were |
+| 77–87 | # Space Snack Quest |
+| 88–100 | ## Hit Balloon (side game, not in Chapter 1) |
+| 101–110 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 111–377 | ## Chapter 1 redesign (on main) |
+| 378–392 | ## Music credits |
+| 393–423 | ## Source and build |
+| 424–435 | ## Debug link |
+| 436–445 | ## Automatic checks |
+| 446–449 | ## Screen fit |
+| 450–475 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 476–487 | ## Scene 1 morning |
+| 488–491 | ## SKIP on the sing-along |
+| 492–495 | ## The morning's new order and lines that move on by themselves |
+| 496–499 | ## Chapter 1 kid robot |
+| 500–516 | ## Phase 1: kitchen and diner clarity |
+| 517–529 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 530–543 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 544–553 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 554–571 | ## Progression tests |
+| 572–598 | ## Left as they were |
 <!-- /section-index -->
+2026-12-12 (`fix/janitors-gone-after-ship`, draft, do not merge until Brian says yes): the three alien janitors, Dot, Bob and Lou, are gone for good once their ship leaves the loading bay (Day 2, afternoon, beats 30 to 32). Brian, 2026-12-12: "They all clearly leave. They physically walk off and load on the plane." His pick, "1 and 2, guard, bartender and a party guest": (1) card night (Day 2's night, `snacker.js`, `card-night-cutaway.js`) is played by the party guard (stays on the upper stool), the bartender (stands east of the counter, where Bob stood) and a party guest (sits on the lower stool and still eats, where Lou sat; drawn with `drawPerson` in the first night dancer's look); the first-person cutaway is from the bartender's seat (it was Bob's), with the guest and the guard across the table; the secret's lines keep every word, and the third line is now said by the guest (speaker "tourist", tagged "Tourist", the game's own name for a party guest; it was Lou); a catch there names "The bartender", "A tourist" or "A guard" with the party's own LOCKUP words; (2) the hallway teaser six days later is the guard (same line, same cone, same clock); the card "A worker saw him." no longer fits, so the PROPOSED "The guard saw him." is in the code and waits for Brian's yes (`escape-lines.js` `lockup-hall-guard`). The ALL IN hint picture was drawn again (`node tools/hint-pictures.mjs`). New check `tests/janitors-gone-after-ship.mjs`: none of the three is drawn on the floor of any evening, escape or pickup step, nor in the card cutaway. PR body lists every later appearance found.
 2026-12-12 (`fix/short-first-wring`, draft, do not merge until Brian says yes): the first WRING · beard at the party clean-up shows ONE picture, the morning's squeeze (picture 2 of the beard close-up, `cutaway.js` panel 1), for 2 s by itself, then the room is back; it was both pictures, 3.6 s then 5.6 s (9.2 s). Later wrings stay the 0.7 s quick squeeze. The morning's own beard close-up (3.6 s and 5.6 s) is unchanged. No new art, no new words. Brian, 2026-11-30 playtest: "it just takes a little too long to do so. Maybe we can shorten that."; approved 2026-12-08 as small win 1 ("Yes"); 2026-12-12: "did you ever shorten the second beard cleaning like I asked?" Code: `firstWringStep()` in `src/modules/cutaway.js`, used by `wring()` in `src/modules/party-cleanup.js`. Test: `tests/party-cleanup.mjs`.
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 | 52–62 | # Space Snack Quest |

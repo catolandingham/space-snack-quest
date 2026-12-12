@@ -7,7 +7,7 @@
  *     that sees Squatch (sample points); facing the hall it covers part of the path and standing in it starts the usual
  *     alarm and the LOCKUP card; facing a wall or a crate the path is safe; a walk from the hallway's entry to its exit and
  *     to the office doorway exists that avoids every crate;
- *   - the janitor (Lou) stands by the pen only on the way back, says the approved line once, glances down the hall at a
+ *   - the guard (the party's security guard, not Lou: the janitors left on their ship; Brian 2026-12-12) stands by the pen only on the way back, says the approved line once, glances down the hall at a
  *     fixed rhythm with his own standard cone, catches a standing Squatch and never a ball; he is taller than Squatch;
  *   - ↺ and the chapter reset clear it all (the ch1Escape state).
  *   SSQ_PORT_OFFSET=8000 node tests/hallway-pen.mjs
@@ -21,7 +21,6 @@ const pen = await import(M("hallway-pen.js"));
 const pw = await import(M("party-watch.js"));
 const bw = await import(M("bay-watch.js"));
 const { findPath } = await import(M("tap-path.js"));
-const { alienWorkerHeadTop } = await import(M("alien-workers.js"));
 const { adultPxFor } = await import(M("room-sizes.js"));
 const { PEN, robotAt, janitorPhase, ROBOT_UNITS } = pen;
 const LINE = "You can't even find your way out of a few boxes.";
@@ -96,7 +95,7 @@ const share = [...Array(8000)].filter((_, i) => coneOn(i * 0.001).j).length / 80
   shareRobot = [...Array(8000)].filter((_, i) => coneOn(i * 0.001).r).length / 8000;
 g.check("the hall is watched most of the time: the janitor's cone is on more than half of each round, the robot's hall-facing cone a fifth, the gap under a third", Math.abs(share - (PEN.round - PEN.leg - PEN.janitor.gap + PEN.lead) / PEN.round) < 0.01 && Math.abs(shareRobot - 0.2) < 0.01 && PEN.janitor.gap / PEN.round < 1 / 3, { share, shareRobot });
 g.check("he faces the robot (teasing) when his cone is off, turns for a short warning before it comes on, and the robot's wobble warns of his turn", janitorPhase(1).phase === "robot" && janitorPhase(PEN.leg + PEN.janitor.gap - 0.2).phase === "turn" && janitorPhase(PEN.leg + PEN.janitor.gap + 0.1).phase === "look" && janitorPhase(0.2).phase === "look" && janitorPhase(0.5).phase === "robot");
-g.check("the janitor is Lou, the game's alien janitor, and taller than Squatch in this hallway", PEN.janitor.who === "lou" && alienWorkerHeadTop("lou", adult) > ks * 45 * 1.1, { lou: alienWorkerHeadTop("lou", adult), squatch: ks * 45 });
+g.check("the one by the pen is the party guard, not Lou (Brian 2026-12-12: the janitors left on their ship), and taller than Squatch in this hallway", PEN.janitor.who === "guard" && pen.janitorHeadTop(adult) > ks * 45 * 1.1, { guard: pen.janitorHeadTop(adult), squatch: ks * 45 });
 // the cone's numbers: from his red light, the shared watcher cone
 {
   const r = robotAt(1.2),
@@ -428,13 +427,13 @@ const back = await run((LINE) => {
     ss.drawFrame();
     n.live && n.live.forEach((q) => q.text === LINE && !bubbles.includes(q) && bubbles.push(q));
   }
-  return { first, lineCount: n.log.filter((q) => q.text === LINE).length, bubbles: bubbles.map((q) => ({ who: q.who, style: q.style })), janitor: (((B.debug().drew || {}).pen) || {}).janitor, caught: l.pen.caught, speaker: window.SSQ.speakerAt("lou"), name: window.SSQ.speakerName("lou"), foot: window.SSQ.extraSolids("passage").filter((s) => s.person).length };
+  return { first, lineCount: n.log.filter((q) => q.text === LINE).length, bubbles: bubbles.map((q) => ({ who: q.who, style: q.style })), janitor: (((B.debug().drew || {}).pen) || {}).janitor, caught: l.pen.caught, speaker: window.SSQ.speakerAt("guard"), name: window.SSQ.speakerName("guard"), foot: window.SSQ.extraSolids("passage").filter((s) => s.person).length };
 }, LINE);
-g.check("on the way back the janitor is there, and says exactly \"" + LINE + "\" (once, in thirty seconds)", back.janitor && back.lineCount === 1 && back.bubbles.length === 1 && back.bubbles[0].who === "lou", back);
-g.check("the janitor's bubble points over his head, named Lou, and he has a footing (nobody walks through him)", !!back.speaker && Math.abs(back.speaker.x - PEN.janitor.x) < 2 && back.speaker.y < PEN.janitor.y - 90 && back.name === "Lou" && back.foot === 1, back);
+g.check("on the way back the janitor is there, and says exactly \"" + LINE + "\" (once, in thirty seconds)", back.janitor && back.lineCount === 1 && back.bubbles.length === 1 && back.bubbles[0].who === "guard", back);
+g.check("the guard's bubble points over his head, with no name tag of its own (the game's own Guard tag shows), and he has a footing (nobody walks through him)", !!back.speaker && Math.abs(back.speaker.x - PEN.janitor.x) < 2 && back.speaker.y < PEN.janitor.y - 90 && back.name === "" && back.foot === 1, back);
 g.check("the line is the approved one, word for word, in the lines file with Brian's name on it", (await import(M("escape-lines.js"))).ESCAPE_LINES.some((l) => l.id === "janitor-tease" && l.text === LINE && l.status === "approved" && /Brian/.test(l.source)));
 
-// his glance: a standing Squatch in the cone is caught (the alarm, the card naming a worker); a ball never
+// his glance: a standing Squatch in the cone is caught (the alarm, the card naming the guard); a ball never
 const jSpot = { x: 770, y: 340 };
 const catchTest = (pose, loops, t = 5.6) =>
   run((arg) => {
@@ -469,7 +468,7 @@ const catchTest = (pose, loops, t = 5.6) =>
     return out;
   }, { pose, loops, t, x: jSpot.x, y: jSpot.y });
 const standing = await catchTest("stand", 1);
-g.check("standing in the janitor's glance catches Squatch: the alarm, then A worker saw him.", standing.caught === "worker" && standing.jail && /^A worker saw him\.$/.test(standing.cause), standing);
+g.check("standing in the guard's glance catches Squatch: the alarm, then The guard saw him. (PROPOSED words, pending Brian's yes)", standing.caught === "guard" && standing.jail && /^The guard saw him\.$/.test(standing.cause), standing);
 await enter("tohall");
 const inGap = await catchTest("stand", 1, 3.2);
 g.check("the same spot in the gap (he faces the robot) is safe, for ten seconds standing", inGap.caught === "" && inGap.looks === 0 && inGap.sawWhileLooking === 0, inGap);
@@ -503,7 +502,7 @@ for (const [name, at] of [["start", W0], ["early1", W0 - 1], ["late1", W0 + 1], 
 }
 g.check("a walk started at the window's start gets through uncaught (and reaches the keypad), in every round", ["start", "start2", "start3"].every((n) => results[n].caught === "" && results[n].reached), results);
 g.check("a walk started 1 s early is caught (by the robot's cone), in every round", ["early1", "early1b"].every((n) => results[n].caught === "robot"), results);
-g.check("a walk started 1 s late is caught (by the janitor's cone), in every round", ["late1", "late1b"].every((n) => results[n].caught === "worker"), results);
+g.check("a walk started 1 s late is caught (by the janitor's cone), in every round", ["late1", "late1b"].every((n) => results[n].caught === "guard"), results);
 // NO WAY PAST BUT THE WINDOW: every lane across the crossing (the strip above the crates, from the bay's door to its west mouth: back
 // wall, middle, front edge) is inside a cone at every moment outside the window, with 20 px to spare (the cone shrunk by 20 px all round)
 {
@@ -534,7 +533,7 @@ g.check("a walk started 1 s late is caught (by the janitor's cone), in every rou
     }
   }
   g.check("no way past but the window: at every moment outside it (" + moments + " moments over three rounds) every lane (back wall, middle, front edge) is inside a watching cone for 96 px or more (0.5 s of walking), with 20 px of margin, for the janitor and for the robot", uncovered.length === 0, { worst, uncovered: uncovered.slice(0, 5) });
-  g.check("Lou stands higher up the floor, feet on it (never on the wall): a clear lane of 40 px or more runs between him and the back wall", J.foot.y0 >= 256 + 40 && J.y < 560);
+  g.check("the guard stands higher up the floor, feet on it (never on the wall): a clear lane of 40 px or more runs between him and the back wall", J.foot.y0 >= 256 + 40 && J.y < 560);
 }
 
 // the cones lie on the floor, never up the wall: with a cone on and with it off (while the robot turns), the picture above the floor line is the same
@@ -560,7 +559,7 @@ const wall = await run((arg) => {
 g.check("no part of either cone is drawn above the floor line (y " + pen.FLOOR_LINE + "): the picture above it does not change when a cone comes on (the robot's, the janitor's)", wall.robot === 0 && wall.janitor === 0, wall);
 
 // THE WATCHER RULE (universal, Brian 2026-11-29): a watcher always has a cone pointing the way they face while on screen; when busy it is the
-// short one (shared option busy, BUSY_LEN of the length, same angle). Lou teasing the robot: short, at the robot, over the front path.
+// short one (shared option busy, BUSY_LEN of the length, same angle). the guard teasing the robot: short, at the robot, over the front path.
 {
   const J = PEN.janitor;
   let gone = 0,
@@ -576,8 +575,8 @@ g.check("no part of either cone is drawn above the floor line (y " + pen.FLOOR_L
   }
   const sc = pen.janitorCone({ t: 1 }, pw.coneFrom, size, pw.lookAt),
     shared = pw.coneFrom(J.id, J.x, J.y, pw.lookAt(J.x, J.y, PEN.center), size, null, true);
-  g.check("the watcher rule: Lou's cone is never gone (not once in 1,600 moments over two rounds), and while he teases the robot it points at the robot", gone === 0 && shortOn > 500 && wrongAngle === 0, { gone, shortOn, wrongAngle });
-  g.check("the short cone is the shared option: coneFrom's busy, BUSY_LEN (" + pw.BUSY_LEN + ") of the standard length and the same angle, no numbers of Lou's own", pw.BUSY_LEN === 0.5 && sc.busy === true && sc.len === size.len * pw.BUSY_LEN && sc.half === size.half && JSON.stringify(sc) === JSON.stringify(shared) && !("busy" in pw.coneFrom("x", 0, 0, 0, size)), { sc, shared });
+  g.check("the watcher rule: the guard's cone is never gone (not once in 1,600 moments over two rounds), and while he teases the robot it points at the robot", gone === 0 && shortOn > 500 && wrongAngle === 0, { gone, shortOn, wrongAngle });
+  g.check("the short cone is the shared option: coneFrom's busy, BUSY_LEN (" + pw.BUSY_LEN + ") of the standard length and the same angle, no numbers of the guard's own", pw.BUSY_LEN === 0.5 && sc.busy === true && sc.len === size.len * pw.BUSY_LEN && sc.half === size.half && JSON.stringify(sc) === JSON.stringify(shared) && !("busy" in pw.coneFrom("x", 0, 0, 0, size)), { sc, shared });
   const shortIn = (p) => pen.coneOnFloor(sc, p, ks);
   g.check("the short cone covers the front path between him and the crates and not the lane behind him: it sees a point in front of him (690,430), and none along the back lane (y 260 to 340, x 450 to 700)", shortIn({ x: 690, y: 430 }) && [...Array(20)].every((_, i) => !shortIn({ x: 450 + i * 13, y: 260 + (i % 5) * 20 })), { front: shortIn({ x: 690, y: 430 }) });
 }
@@ -588,10 +587,10 @@ const frontWalk = await crossing(PEN.leg, { x: 556, y: 580 });
 await enter("tohall");
 await run(() => window.__ss.tick(0.05));
 const backWalk = await crossing(PEN.leg, { x: 480, y: 300 });
-g.check("the front path is caught during the window: a walk past the front of Lou to the keypad, started at the window's start, is seen by him (his short cone)", frontWalk.caught === "worker" && !frontWalk.reached, frontWalk);
+g.check("the front path is caught during the window: a walk past the front of the guard to the keypad, started at the window's start, is seen by him (his short cone)", frontWalk.caught === "guard" && !frontWalk.reached, frontWalk);
 g.check("the back lane gets through during the window: the walk behind him, by the wall, is unseen and reaches the far side", backWalk.caught === "" && backWalk.reached, backWalk);
 
-// the lane between Lou and the back wall is free: a real walk along it during the window reaches the far side, unseen, never near his feet
+// the lane between the guard and the back wall is free: a real walk along it during the window reaches the far side, unseen, never near his feet
 await enter("tohall");
 await run(() => window.__ss.tick(0.05));
 const behind = await run((arg) => {
@@ -608,7 +607,7 @@ const behind = await run((arg) => {
   }
   return { caught: h.caught, reached: Math.hypot(n.sq.x - 480, n.sq.y - 300) <= 12, x: Math.round(n.sq.x), y: Math.round(n.sq.y), clearance: Math.round(nearest), atLou: atLou.slice(0, 3) };
 }, { start: PEN.leg, f: PEN.janitor.foot });
-g.check("Squatch can walk the lane between Lou and the back wall during the window: reaches the far side unseen, with 40 px or more between him and Lou's feet", behind.reached && behind.caught === "" && behind.clearance >= 40, behind);
+g.check("Squatch can walk the lane between the guard and the back wall during the window: reaches the far side unseen, with 40 px or more between him and the guard's feet", behind.reached && behind.caught === "" && behind.clearance >= 40, behind);
 
 // the window is sized from the measured walk: the covered stretch takes this long, the gap is that plus 0.4 s
 await enter("tohall");

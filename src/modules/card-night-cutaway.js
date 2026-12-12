@@ -1,16 +1,17 @@
 /**
- * Card night's cutaway (Brian 2026-11-29, v7b): first-person from Bob's seat at the snack-bar poker game.
- * The picture plays by itself (cutaway.js AUTO). Lou and the guard each start with a chip stack, then shove all
- * in. Bob's two white card edges peek from the felt's near edge (ranks hidden). A poke shoves Bob's own stack
- * in first, then his cards flip and slide a short way onto the felt as A♥ K♥ (a royal flush). The guard, then
- * Lou, say Brian's two approved lines. No poke: after the shove the picture holds about 4 s and closes; the
- * find stays unfound. No yellow, no pulse, no Bob body or arms. Drawn with the game's own art (alien-workers.js
- * Lou, party-art.js LOOKS.guard). Lou wears his dark fur trapper hat, antennae through the dome.
+ * Card night's cutaway (Brian 2026-11-29, v7b): first-person from the bartender's seat at the snack-bar poker game
+ * (it was Bob's seat; Brian 2026-12-12: the janitors left on their ship, "1 and 2, guard, bartender and a party guest").
+ * The picture plays by itself (cutaway.js AUTO). The guest and the guard each start with a chip stack, then shove all
+ * in. The bartender's two white card edges peek from the felt's near edge (ranks hidden). A poke shoves his own stack
+ * in first, then his cards flip and slide a short way onto the felt as A♥ K♥ (a royal flush). The guard, then the
+ * guest ("Tourist"), say Brian's approved lines. No poke: after the shove the picture holds about 4 s and closes; the
+ * find stays unfound. No yellow, no pulse, no body or arms for the first-person seat. Drawn with the game's own art
+ * (party-art.js drawPerson: the guest in the look of the hall's card-night guest, snacker.js, and LOOKS.guard).
  *
  * evening.js calls markEggFound("cards") the first time the royal flush is shown (a poke only).
  */
-import { drawAlienWorker, ALIEN_WORKERS, AW_SIT_HIP } from "./alien-workers.js";
 import { drawPerson, LOOKS, rr, oval } from "./party-art.js";
+import { CARD_GUEST_LOOK } from "./snacker.js";
 import { EGG_LINES } from "./egg-lines.js";
 
 export const POKER_ID = "poker";
@@ -18,15 +19,12 @@ export const POKER_START = 0.85;
 export const POKER_SHOVE = 0.8;
 export const POKER_WAIT = 4;
 export const POKER_AUTO = POKER_START + POKER_SHOVE + POKER_WAIT;
-export const POKER_BOB_SHOVE = 0.55;
+export const POKER_SEAT_SHOVE = 0.55;
 export const POKER_PLAY = 0.55;
 /** Combined poke animation, used to keep the auto cutaway up until the cards land. */
-export const POKER_LIFT = POKER_BOB_SHOVE + POKER_PLAY;
+export const POKER_LIFT = POKER_SEAT_SHOVE + POKER_PLAY;
 
 const INK = "#1d2129";
-const AW_SUIT = "#8a8c98";
-const AW_SUIT_DARK = "#6c6e7a";
-const AW_SUIT_LIGHT = "#a9abb5";
 const BACK = "#2a4a88";
 const BACK_IN = "#1e3a6e";
 const ROOM = "#121018";
@@ -245,157 +243,10 @@ function awDisc(ctx, x, y, r, fill, lw = 3) {
   ctx.stroke();
 }
 
-
-/**
- * Lou's new dark fur trapper hat — not in the repo (drawFuzzyHat is the old red
- * cream pom-pom hat). Sketched here: smooth dome, folded fur brim, hanging ear
- * flaps, snap straps. Antennae are drawn separately so the stalks meet the head.
- * (hx, hy) is the head center, hsx/hsy the head radii.
- */
-export function drawTrapperHat(ctx, hx, hy, hsx, hsy) {
-  const fur = "#2a221c";
-  const furHi = "#3d332b";
-  const furLo = "#1a1511";
-  const strap = "#4a3c34";
-  // Eyes sit near y=0 (slightly above center). Keep the hat above them:
-  // brim along the forehead at about -0.45 hsy, dome on the crown, flaps outside the face.
-  const brow = -hsy * 0.48;
-  ctx.save();
-  ctx.translate(hx, hy);
-  // ear flaps: hang from the sides of the brim, outside the cheeks
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(s * hsx * 0.82, brow);
-    ctx.quadraticCurveTo(s * hsx * 1.35, brow + hsy * 0.25, s * hsx * 1.22, hsy * 0.7);
-    ctx.quadraticCurveTo(s * hsx * 0.98, hsy * 0.92, s * hsx * 0.88, hsy * 0.45);
-    ctx.quadraticCurveTo(s * hsx * 0.9, brow + hsy * 0.25, s * hsx * 0.82, brow);
-    ctx.fillStyle = fur;
-    ctx.fill();
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(s * hsx * 1.08, hsy * 0.28, hsx * 0.2, hsy * 0.32, s * 0.15, 0, Math.PI * 2);
-    ctx.fillStyle = furHi;
-    ctx.fill();
-    // snap straps hanging toward the chin, not across the mouth
-    ctx.beginPath();
-    ctx.moveTo(s * hsx * 1.1, hsy * 0.62);
-    ctx.quadraticCurveTo(s * hsx * 0.7, hsy * 1.05, s * hsx * 0.22, hsy * 1.18);
-    ctx.lineWidth = 2.6;
-    ctx.strokeStyle = strap;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(s * hsx * 1.1, hsy * 0.62);
-    ctx.quadraticCurveTo(s * hsx * 0.7, hsy * 1.05, s * hsx * 0.22, hsy * 1.18);
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-    awDisc(ctx, s * hsx * 0.22, hsy * 1.18, Math.max(2.6, hsx * 0.08), strap, 1.4);
-  }
-  // smooth dome on the crown, sitting on the forehead line
-  ctx.beginPath();
-  ctx.ellipse(0, brow, hsx * 0.98, hsy * 0.7, 0, Math.PI, 0);
-  ctx.fillStyle = fur;
-  ctx.fill();
-  ctx.lineWidth = 2.6;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(-hsx * 0.22, brow - hsy * 0.38, hsx * 0.24, hsy * 0.1, -0.4, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255, 248, 240, 0.14)";
-  ctx.fill();
-  // folded fur brim: a thick band along the forehead, above the eyes
-  ctx.beginPath();
-  ctx.ellipse(0, brow - hsy * 0.02, hsx * 1.08, hsy * 0.22, 0, Math.PI, 0);
-  ctx.ellipse(0, brow + hsy * 0.14, hsx * 1.08, hsy * 0.12, 0, 0, Math.PI);
-  ctx.closePath();
-  ctx.fillStyle = furHi;
-  ctx.fill();
-  ctx.lineWidth = 2.4;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(0, brow, hsx * 0.92, hsy * 0.08, 0, Math.PI * 1.05, Math.PI * 1.95);
-  ctx.strokeStyle = furLo;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-}
-
-/** Paint out Lou's default antennae (they poke above the hat) so the new ones can replace them. */
-function coverDefaultLouAntennae(ctx, lx, ly, k) {
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.strokeStyle = "#121018";
-  ctx.fillStyle = "#121018";
-  ctx.lineWidth = Math.max(8, 7 * k);
-  for (const s of [-1, 1]) {
-    const bx = lx + s * 9 * k,
-      by = ly + k * (-100 + 3 + AW_SIT_HIP),
-      tx = lx + s * 15 * k,
-      ty = ly + k * (-100 - 14 + AW_SIT_HIP);
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.lineTo(tx, ty);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(tx, ty, Math.max(8, 7 * k), 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-/**
- * Antennae stalks that come up from the top of Lou's head, through the hat's dome
- * (or just in front of the brim at the crown). They do not cross the brim or the ear flaps.
- */
-export function drawLouHeadAntennae(ctx, hx, hy, hsx, hsy, k) {
-  const skin = ALIEN_WORKERS.lou.skin;
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  for (const s of [-1, 1]) {
-    // base at the crown, just above the forehead brim, on the head
-    const bx = hx + s * hsx * 0.28;
-    const by = hy - hsy * 0.72;
-    const cx = hx + s * hsx * 0.34;
-    const cy = hy - hsy * 1.15;
-    const tx = hx + s * hsx * 0.4;
-    const ty = hy - hsy * 1.62;
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.quadraticCurveTo(cx, cy, tx, ty);
-    ctx.lineWidth = Math.max(3.2, 2.8 * k);
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-    awDisc(ctx, tx, ty, Math.max(4.2, 3.8 * k), skin, Math.max(2.2, 2.4 * k));
-  }
-  ctx.restore();
-}
-
-function flattenLouSmile(ctx, lx, ly, k) {
-  const my = ly + k * (-72 + AW_SIT_HIP);
-  const mw = 21 * 0.38 * k;
-  ctx.save();
-  ctx.fillStyle = ALIEN_WORKERS.lou.skin;
-  ctx.beginPath();
-  ctx.ellipse(lx, my, mw + 6 * k, 8 * k, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(lx - mw * 0.8, my);
-  ctx.lineTo(lx + mw * 0.8, my);
-  ctx.lineWidth = Math.max(2.2, 2.4 * (k / 2.5));
-  ctx.lineCap = "round";
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-  ctx.restore();
-}
-
-function flattenGuardSmileAndBadges(ctx, x, y, h) {
+/** A poker face on a seated person (the smile covered with his own skin and a flat mouth); `badges`: the guard's two silver badges. */
+function flattenSeatedFace(ctx, x, y, h, skin, badges) {
   const k = h / 100;
   const bob = Math.sin(x * 0.01) * h * 0.012;
-  const skin = LOOKS.guard.skin;
   const mouthY = y + bob + k * (-84 + 4 + 34);
   const mouthX = x;
   ctx.save();
@@ -411,8 +262,10 @@ function flattenGuardSmileAndBadges(ctx, x, y, h) {
   ctx.lineCap = "round";
   ctx.strokeStyle = INK;
   ctx.stroke();
-  oval(ctx, x, y + bob + k * (-94 + 34), 3.2 * k, 3.2 * k, SILVER, Math.max(1, 0.8 * k));
-  oval(ctx, x + 7 * k, y + bob + k * (-62 + 34), 3.6 * k, 3.6 * k, SILVER, Math.max(1, 0.8 * k));
+  if (badges) {
+    oval(ctx, x, y + bob + k * (-94 + 34), 3.2 * k, 3.2 * k, SILVER, Math.max(1, 0.8 * k));
+    oval(ctx, x + 7 * k, y + bob + k * (-62 + 34), 3.6 * k, 3.6 * k, SILVER, Math.max(1, 0.8 * k));
+  }
   ctx.restore();
 }
 
@@ -442,26 +295,12 @@ function drawSideArm(ctx, shoulder, hand, sleeve, width) {
   }
 }
 
-function drawOpponentHand(ctx, x, y, rot, k, skin, sleeve, shoulders) {
-  // Lou: two fanned backs, arms from his shoulders at the sides, ending at the cards (no fingertips)
-  const r0 = rot - 0.22,
-    r1 = rot + 0.22;
-  ctx.save();
-  if (shoulders && shoulders.length) {
-    for (const sh of shoulders) drawSideArm(ctx, sh, { x, y: y + 2 * k }, sleeve, 11 * k);
-  }
-  drawBack(ctx, x - 8 * k, y, r0, k);
-  drawBack(ctx, x + 8 * k, y + 2 * k, r1, k);
-  ctx.restore();
-}
-
 /**
- * The guard's fanned hole cards. Arms come from his shoulders at the sides and end at the cards
- * (no fingertips; Brian t274u).
+ * A seated player's fanned hole cards (the guard's and the guest's). Arms come from his shoulders at the sides and end
+ * at the cards (no fingertips; Brian t274u). `sleeve` is his shirt's colour.
  */
-function drawGuardHand(ctx, x, y, rot, k, shoulders) {
-  const sleeve = LOOKS.guard.shirt,
-    r0 = rot - 0.22,
+function drawSeatedHand(ctx, x, y, rot, k, shoulders, sleeve) {
+  const r0 = rot - 0.22,
     r1 = rot + 0.22;
   ctx.save();
   ctx.lineCap = "round";
@@ -474,30 +313,8 @@ function drawGuardHand(ctx, x, y, rot, k, shoulders) {
   ctx.restore();
 }
 
-/** Cover Lou's default hanging arms/hands (sit space includes AW_SIT_HIP). */
-function coverDefaultLouArms(ctx, lx, ly, k) {
-  const B = ALIEN_WORKERS.lou.body;
-  ctx.lineCap = "round";
-  for (const s of [-1, 1]) {
-    const sx = lx + s * (B - 2) * k,
-      sy = ly + k * (-58 + AW_SIT_HIP),
-      hx = lx + s * (B + 5) * k,
-      hy = ly + k * (-34 + 2 + AW_SIT_HIP);
-    ctx.strokeStyle = AW_SUIT;
-    ctx.lineWidth = 14 * k;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(hx, hy);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(hx, hy, 8 * k, 0, Math.PI * 2);
-    ctx.fillStyle = AW_SUIT;
-    ctx.fill();
-  }
-}
-
-/** Cover any sliver of the guard's default hanging hands still showing above the bar. */
-function coverDefaultGuardArms(ctx, x, y, h) {
+/** Cover any sliver of a seated player's default hanging hands still showing above the bar. */
+function coverDefaultSeatedArms(ctx, x, y, h) {
   const k = h / 100,
     bob = Math.sin(0 * 2 + x * 0.01) * h * 0.012;
   for (const s of [-1, 1]) {
@@ -510,18 +327,8 @@ function coverDefaultGuardArms(ctx, x, y, h) {
   }
 }
 
-/** Lou's shoulder (world) after the sit pose, left and right. */
-function louShoulders(lx, ly, k) {
-  const B = ALIEN_WORKERS.lou.body;
-  return [-1, 1].map((s) => ({
-    x: lx + s * (B - 2) * k,
-    y: ly + k * (-58 + AW_SIT_HIP),
-    s,
-  }));
-}
-
-/** Guard's shoulders (world) after the sit pose, left and right. */
-function guardShoulders(x, y, h) {
+/** A seated person's shoulders (world) after the sit pose, left and right. */
+function seatedShoulders(x, y, h) {
   const k = h / 100,
     bob = Math.sin(0 * 2 + x * 0.01) * h * 0.012;
   return [-1, 1].map((s) => ({
@@ -532,7 +339,7 @@ function guardShoulders(x, y, h) {
 }
 
 /**
- * First-person hole cards at the near edge of the felt: no Bob, no hands or sleeves.
+ * First-person hole cards at the near edge of the felt: no body, no hands or sleeves.
  * About the top third of each (bigger, slightly fanned) card peeks up from the table edge.
  * Faces are toward us and white; the rank/suit corners stay just below the frame, hidden.
  */
@@ -593,15 +400,15 @@ function roundRectPath(ctx, x, y, w, h, r) {
 function layout(W, H) {
   const portrait = H > W;
   // Bigger, slightly lower characters so they fill the frame once the table drops
-  const louPx = portrait ? 350 : 360;
+  const guestH = portrait ? 420 : 432;
   const guardH = portrait ? 440 : 450;
-  const louK = (louPx * ALIEN_WORKERS.lou.tall) / 100;
+  const guestK = guestH / 100;
   const guardK = guardH / 100;
   // leave a band at the top for the lamp (and, in the played still, the bubbles)
   const headY = portrait ? 220 : 198;
-  const louSeat = { x: portrait ? W * 0.28 : W * 0.34, y: headY + 50 * louK };
+  const guestSeat = { x: portrait ? W * 0.28 : W * 0.34, y: headY + 50 * guestK };
   const guardSeat = { x: portrait ? W * 0.75 : W * 0.80, y: headY + 50 * guardK };
-  const feltTop = Math.max(louSeat.y, guardSeat.y) - (portrait ? 6 : 8);
+  const feltTop = Math.max(guestSeat.y, guardSeat.y) - (portrait ? 6 : 8);
   // felt's near edge sits just above the bottom of the frame — no big black gap
   const feltBottom = H - (portrait ? 8 : 8);
   const feltW = portrait ? W * 0.94 : W * 0.74;
@@ -613,7 +420,7 @@ function layout(W, H) {
   const fanK = portrait ? 1.12 : 1.2;
   const short = Math.min(W, H);
   const barBottom = feltBottom + 4;
-  return { portrait, feltW, feltH, feltCX, feltCY, feltTop, feltBottom, barBottom, boardK, holeK, fanK, louPx, louK, louSeat, guardH, guardK, guardSeat, short, headY, W, H };
+  return { portrait, feltW, feltH, feltCX, feltCY, feltTop, feltBottom, barBottom, boardK, holeK, fanK, guestH, guestK, guestSeat, guardH, guardK, guardSeat, short, headY, W, H };
 }
 
 function drawLampAndRoom(ctx, W, H, L) {
@@ -736,15 +543,15 @@ function drawBarAndFelt(ctx, L) {
   ctx.stroke();
 }
 
-function drawTableGoods(ctx, L, { start = false, allin = false, played = false, motion = false, allinU = 0, bobU = 0, playU = 0 } = {}) {
+function drawTableGoods(ctx, L, { start = false, allin = false, played = false, motion = false, allinU = 0, seatU = 0, playU = 0 } = {}) {
   const shove = ease(allinU);
-  const bob = ease(bobU);
+  const seatE = ease(seatU);
   const slide = ease(playU);
 
   const { feltCX: cx, feltCY: cy, feltW: fw, feltH: fh, boardK, portrait } = L;
   const ids = ["QH", "JH", "TH", "4C", "9D"];
   const gap = 64 * boardK + (portrait ? 6 : 10);
-  // board toward the far (players') side, leaving the near rail for Bob's cards
+  // board toward the far (players') side, leaving the near rail for the bartender's cards
   const rowY = cy - fh * 0.08;
   const startX = cx - ((ids.length - 1) * gap) / 2;
   L.boardBox = {
@@ -755,11 +562,11 @@ function drawTableGoods(ctx, L, { start = false, allin = false, played = false, 
   };
   const sr = portrait ? 11 : 12;
   const fanHalf = 30 * (portrait ? 0.95 : 1.05);
-  const louFanX = L.louSeat.x + 8,
+  const guestFanX = L.guestSeat.x + 8,
     guardFanX = L.guardSeat.x - 8,
     fanY = cy - fh * 0.38 + 8;
-  // full stacks clearly in front of Lou and the guard (used in start, and as the all-in slide origin)
-  const louStackX = Math.max(cx - fw / 2 + 22, Math.min(louFanX - fanHalf - 18, cx - fw * 0.32));
+  // full stacks clearly in front of the guest and the guard (used in start, and as the all-in slide origin)
+  const guestStackX = Math.max(cx - fw / 2 + 22, Math.min(guestFanX - fanHalf - 18, cx - fw * 0.32));
   const guardStackX = Math.min(cx + fw / 2 - 22, Math.max(guardFanX + fanHalf + 18, cx + fw * 0.32));
   const sideStackY = Math.min(fanY + fanHalf + 20, L.boardBox.y0 - 18);
   const feltBottom = L.feltBottom;
@@ -799,11 +606,11 @@ function drawTableGoods(ctx, L, { start = false, allin = false, played = false, 
     // path: from each empty stack, through the alley between the fans and the board, into the pot
     const alleyY = Math.min(L.boardBox.y0 - 16, Math.max(sideStackY, (sideStackY + potYIdle) / 2));
     const slides = [
-      { x0: louStackX, y0: sideStackY, midX: (louStackX + cx) / 2, midY: alleyY, colors: [CHIP_RED, CHIP_WHITE, CHIP_BLUE] },
+      { x0: guestStackX, y0: sideStackY, midX: (guestStackX + cx) / 2, midY: alleyY, colors: [CHIP_RED, CHIP_WHITE, CHIP_BLUE] },
       { x0: guardStackX, y0: sideStackY, midX: (guardStackX + cx) / 2, midY: alleyY, colors: [CHIP_BLACK, CHIP_BLUE, CHIP_WHITE] },
     ];
     const fans = [
-      { x: louFanX, y: fanY + 8, r: 34 },
+      { x: guestFanX, y: fanY + 8, r: 34 },
       { x: guardFanX, y: fanY + 10, r: 34 },
     ];
     const ok = (x, y, r) =>
@@ -827,16 +634,16 @@ function drawTableGoods(ctx, L, { start = false, allin = false, played = false, 
   drawPot(ctx, potX, potY, potK, { extra: !start });
 
   if (allinU < 1) {
-    // stacks slide from in front of Lou and the guard into the pot
-    const louX = lerp(louStackX, potXIdle, shove),
-      louY = lerp(sideStackY, potYIdle, shove),
+    // stacks slide from in front of the guest and the guard into the pot
+    const guestX = lerp(guestStackX, potXIdle, shove),
+      guestY = lerp(sideStackY, potYIdle, shove),
       guardX = lerp(guardStackX, potXIdle, shove),
       guardY = lerp(sideStackY, potYIdle, shove),
       fade = 1 - shove;
     if (fade > 0.05) {
       ctx.save();
       ctx.globalAlpha = fade;
-      drawStack(ctx, louX, louY, [CHIP_RED, CHIP_WHITE, CHIP_BLUE], 9, sr);
+      drawStack(ctx, guestX, guestY, [CHIP_RED, CHIP_WHITE, CHIP_BLUE], 9, sr);
       drawStack(ctx, guardX, guardY, [CHIP_BLACK, CHIP_BLUE, CHIP_WHITE], 8, sr);
       ctx.restore();
     }
@@ -847,17 +654,17 @@ function drawTableGoods(ctx, L, { start = false, allin = false, played = false, 
     drawFace(ctx, "KH", playX1, playY, 0.16, pW / 64);
   }
 
-  // Bob's stack at the near edge; on a poke it shoves into the pot first, then is gone
-  const bobR = portrait ? 10 : 11;
-  const bobIdleX = Math.max(cx - fw / 2 + 18, cx - (portrait ? 90 : 120));
-  const bobIdleY = Math.min(feltBottom - 56, L.boardBox.y1 + 24);
-  if (bobU < 1) {
-    const bobStackX = lerp(bobIdleX, potXIdle, bob),
-      bobStackY = lerp(bobIdleY, potYIdle, bob),
-      fade = 1 - bob;
+  // the first-person seat's stack at the near edge; on a poke it shoves into the pot first, then is gone
+  const seatR = portrait ? 10 : 11;
+  const seatIdleX = Math.max(cx - fw / 2 + 18, cx - (portrait ? 90 : 120));
+  const seatIdleY = Math.min(feltBottom - 56, L.boardBox.y1 + 24);
+  if (seatU < 1) {
+    const seatStackX = lerp(seatIdleX, potXIdle, seatE),
+      seatStackY = lerp(seatIdleY, potYIdle, seatE),
+      fade = 1 - seatE;
     ctx.save();
     ctx.globalAlpha = fade;
-    drawStack(ctx, bobStackX, bobStackY, [CHIP_WHITE, CHIP_RED, CHIP_BLACK], 5, bobR);
+    drawStack(ctx, seatStackX, seatStackY, [CHIP_WHITE, CHIP_RED, CHIP_BLACK], 5, seatR);
     ctx.restore();
   }
 
@@ -897,12 +704,12 @@ function sanitizeYellow(ctx, W, H) {
 
 const BOARD = Object.freeze(["QH", "JH", "TH", "4C", "9D"]);
 const HOLE = Object.freeze({
-  bob: Object.freeze(["AH", "KH"]),
-  lou: Object.freeze(["7D", "2C"]),
+  seat: Object.freeze(["AH", "KH"]),
+  guest: Object.freeze(["7D", "2C"]),
   guard: Object.freeze(["9S", "8S"]),
 });
 
-let play = null; // { bobU, playU, revealed } once the player has poked, or null
+let play = null; // { seatU, playU, revealed } once the player has poked, or null
 let clockT = 0;
 let last = null;
 let peekBox = null;
@@ -918,7 +725,7 @@ function lerp(a, b, u) {
 function phaseOf(t) {
   if (play) {
     if (play.revealed) return "revealed";
-    if ((play.bobU || 0) < 1) return "bobShove";
+    if ((play.seatU || 0) < 1) return "seatShove";
     return "play";
   }
   if (t < POKER_START) return "start";
@@ -926,8 +733,8 @@ function phaseOf(t) {
   return "wait";
 }
 
-/** Draw Bob's hole cards: peeked (blank white edges) or flipping / sliding onto the felt as A♥ K♥. */
-function drawBobCards(ctx, W, H, L, playU) {
+/** Draw the first-person seat's hole cards: peeked (blank white edges) or flipping / sliding onto the felt as A♥ K♥. */
+function drawSeatCards(ctx, W, H, L, playU) {
   const ours = peekLayout(W, H, L);
   L.peek = ours;
   peekBox = ours.holeBox;
@@ -949,7 +756,7 @@ function drawBobCards(ctx, W, H, L, playU) {
     x1: playX1 + pW * 0.55,
     y1: playY + pH * 0.55,
   };
-  const ids = HOLE.bob;
+  const ids = HOLE.seat;
   const from = [
     { x: ours.holeX0, y: ours.holeY, rot: -0.14, k: ours.k },
     { x: ours.holeX1, y: ours.holeY, rot: 0.18, k: ours.k },
@@ -991,7 +798,7 @@ export function drawPokerTable(ctx, t) {
     ph = phaseOf(t);
   clockT = t;
   const allinU = ph === "start" ? 0 : ph === "allin" ? Math.max(0, Math.min(1, (t - POKER_START) / POKER_SHOVE)) : 1;
-  const bobU = play ? Math.max(0, Math.min(1, play.bobU || 0)) : 0;
+  const seatU = play ? Math.max(0, Math.min(1, play.seatU || 0)) : 0;
   const playU = play ? Math.max(0, Math.min(1, play.playU || 0)) : 0;
   const start = ph === "start";
   const allin = ph === "allin";
@@ -1004,40 +811,34 @@ export function drawPokerTable(ctx, t) {
   drawLampAndRoom(ctx, W, H, L);
   drawHangingLamp(ctx, W, H, L);
 
-  const still = { sit: true, still: 0, a0: 1.15, a1: 1.95 };
-  drawAlienWorker(ctx, "lou", L.louSeat.x, L.louSeat.y, L.louPx, still);
-  const louHead = {
-    x: L.louSeat.x,
-    y: L.louSeat.y + L.louK * (-80 + AW_SIT_HIP),
-    hsx: 21 * L.louK,
-    hsy: 20 * L.louK,
-  };
-  flattenLouSmile(ctx, louHead.x, L.louSeat.y, L.louK);
-  coverDefaultLouAntennae(ctx, L.louSeat.x, L.louSeat.y, L.louK);
-  drawTrapperHat(ctx, louHead.x, louHead.y, louHead.hsx, louHead.hsy);
-  drawLouHeadAntennae(ctx, louHead.x, louHead.y, louHead.hsx, louHead.hsy, L.louK);
+  // the guest on the left (the same person the hall draws on the lower stool), the guard on the right, both seated
+  const guestLook = { ...CARD_GUEST_LOOK, sit: true };
+  drawPerson(ctx, L.guestSeat.x, L.guestSeat.y, L.guestH, guestLook, 1, 0);
+  flattenSeatedFace(ctx, L.guestSeat.x, L.guestSeat.y, L.guestH, CARD_GUEST_LOOK.skin, false);
+  // his head: centre and radius (party-art.js drawPerson: the head is 12 units across the middle, 84 up, 34 less seated)
+  const guestHead = { x: L.guestSeat.x, y: L.guestSeat.y + L.guestK * (-84 + 34), hr: 12 * L.guestK };
 
   const guardLook = { ...LOOKS.guard, sit: true, torch: false, badge: true };
   drawPerson(ctx, L.guardSeat.x, L.guardSeat.y, L.guardH, guardLook, 1, 0);
-  flattenGuardSmileAndBadges(ctx, L.guardSeat.x, L.guardSeat.y, L.guardH);
+  flattenSeatedFace(ctx, L.guardSeat.x, L.guardSeat.y, L.guardH, LOOKS.guard.skin, true);
 
-  coverDefaultLouArms(ctx, L.louSeat.x, L.louSeat.y, L.louK);
   drawBarAndFelt(ctx, L);
-  coverDefaultGuardArms(ctx, L.guardSeat.x, L.guardSeat.y, L.guardH);
-  drawTableGoods(ctx, L, { start, allin, played: revealed, motion: allin, allinU, bobU, playU });
+  coverDefaultSeatedArms(ctx, L.guestSeat.x, L.guestSeat.y, L.guestH);
+  coverDefaultSeatedArms(ctx, L.guardSeat.x, L.guardSeat.y, L.guardH);
+  drawTableGoods(ctx, L, { start, allin, played: revealed, motion: allin, allinU, seatU, playU });
 
   const fanY = L.feltCY - L.feltH * 0.38;
   const fanK = L.fanK * 0.85;
-  drawOpponentHand(ctx, L.louSeat.x + 8, fanY + 8, 0.08, fanK, ALIEN_WORKERS.lou.skin, AW_SUIT, louShoulders(L.louSeat.x, L.louSeat.y, L.louK));
-  drawGuardHand(ctx, L.guardSeat.x - 8, fanY + 10, -0.06, fanK, guardShoulders(L.guardSeat.x, L.guardSeat.y, L.guardH));
+  drawSeatedHand(ctx, L.guestSeat.x + 8, fanY + 8, 0.08, fanK, seatedShoulders(L.guestSeat.x, L.guestSeat.y, L.guestH), CARD_GUEST_LOOK.shirt);
+  drawSeatedHand(ctx, L.guardSeat.x - 8, fanY + 10, -0.06, fanK, seatedShoulders(L.guardSeat.x, L.guardSeat.y, L.guardH), LOOKS.guard.shirt);
 
-  if (!revealed) drawBobCards(ctx, W, H, L, playU);
+  if (!revealed) drawSeatCards(ctx, W, H, L, playU);
   else if (L.peek) peekBox = null;
 
   // speaker targets: over each head, out toward the side so bubbles sit clear of the lamp and the cards
   speakers = {
-    lou: { x: louHead.x - louHead.hsx * 0.4, y: Math.max(36, louHead.y - louHead.hsy * 0.95) },
-    guard: { x: L.guardSeat.x + 8, y: Math.max(36, louHead.y - louHead.hsy * 0.95) },
+    tourist: { x: guestHead.x - guestHead.hr * 0.4, y: Math.max(36, guestHead.y - guestHead.hr * 0.95) },
+    guard: { x: L.guardSeat.x + 8, y: Math.max(36, guestHead.y - guestHead.hr * 0.95) },
   };
 
   sanitizeYellow(ctx, W, H);
@@ -1050,13 +851,13 @@ export function drawPokerTable(ctx, t) {
     phase: ph,
     awaiting: ph === "wait",
     allIn: allinU,
-    bobU,
+    seatU,
     playU,
     lift: playU,
     faceDown: playU < 0.5,
     revealed,
     royal: revealed,
-    hole: HOLE.bob.slice(),
+    hole: HOLE.seat.slice(),
     board: BOARD.slice(),
     peek: peekBox ? { ...peekBox } : null,
     t,
@@ -1091,21 +892,21 @@ export function openPokerHand(who) {
 
 export function startPokerLift() {
   if (!pokerAwaitingTap()) return false;
-  play = { bobU: 0, playU: 0, revealed: false };
+  play = { seatU: 0, playU: 0, revealed: false };
   return true;
 }
 
 /**
- * Advance Bob's shove, then the flip-and-slide, by `dt` seconds. Returns true on the frame the royal flush
- * lands (the caller should then play the guard's line and Lou's line).
+ * Advance the seat's shove, then the flip-and-slide, by `dt` seconds. Returns true on the frame the royal flush
+ * lands (the caller should then play the guard's line and the guest's line).
  */
 export function pokerLiftTick(dt) {
   if (!play || play.revealed) return false;
-  if ((play.bobU || 0) < 1) {
-    play.bobU = Math.min(1, (play.bobU || 0) + Math.max(0, dt) / POKER_BOB_SHOVE);
+  if ((play.seatU || 0) < 1) {
+    play.seatU = Math.min(1, (play.seatU || 0) + Math.max(0, dt) / POKER_SEAT_SHOVE);
     return false;
   }
-  play.bobU = 1;
+  play.seatU = 1;
   play.playU = Math.min(1, (play.playU || 0) + Math.max(0, dt) / POKER_PLAY);
   if (play.playU < 1) return false;
   play.playU = 1;
@@ -1114,7 +915,7 @@ export function pokerLiftTick(dt) {
 }
 
 export function pokerHandShown() {
-  return !!(play && (play.bobU > 0 || play.playU > 0 || play.revealed));
+  return !!(play && (play.seatU > 0 || play.playU > 0 || play.revealed));
 }
 
 export function pokerHandShownRoyal() {
@@ -1136,7 +937,7 @@ export function lastPokerCutaway() {
 /** Where a speaker's bubble points after the royal flush, or null. Clear of the cards and the lamp. */
 export function pokerSpeakerAt(who) {
   if (!play || !play.revealed || !speakers) return null;
-  if (who === "lou") return speakers.lou;
+  if (who === "tourist") return speakers.tourist;
   if (who === "guard") return speakers.guard;
   return null;
 }

@@ -5,7 +5,7 @@
  * built word for word and stay "pending" until Brian says yes as he watches. Goal lines and buttons the story pass does
  * not word are marked "new" (no words existed; listed for Brian).
  *   id      the line's name in the code and in the tests
- *   who     "card", "chip" (the goal chip), "button" (the big action button), "robot", "lou" (the alien janitor), "mops", "sq" (Squatch; style
+ *   who     "card", "chip" (the goal chip), "button" (the big action button), "robot", "guard" (the security guard by the hallway pen), "mops", "sq" (Squatch; style
  *           "whisper" is a thought), "guest", "switch" (the reason on a "You are MOPS now." card), "paper" (words drawn
  *           on a thing: a sign, a letter, a note, a screen, a tag)
  *   text    the words, exactly as shown
@@ -153,9 +153,10 @@ export const ESCAPE_LINES = Object.freeze(
     kept("chip-ball", "chip", "Squatch: roll into a ball by the vent", "in-game", ES_OLD + " (beat 47); story pass 2026-11-26 (KEEP)"),
     kept("button-ball", "button", "ROLL · ball", "in-game", ES_OLD + "; approved 2026-11-26 (lunch sneak)"),
     // ---- 47 and 50: the hallway's penned robot and the janitor who boxed him in (hallway-pen.js) ----
-    esLine("janitor-tease", "lou", "You can't even find your way out of a few boxes.", "approved", "Brian 2026-11-29, decision spec \"the cornered hallway robot and the teasing janitor\": \"Brian approved that wording\"; said once by the janitor by the pen, on the way back through the hallway"),
+    esLine("janitor-tease", "guard", "You can't even find your way out of a few boxes.", "approved", "Brian 2026-11-29, decision spec \"the cornered hallway robot and the teasing janitor\": \"Brian approved that wording\"; said once by the one who boxed him in, by the pen, on the way back through the hallway. The speaker is the party guard since 2026-12-12 (Brian: \"They all clearly leave. They physically walk off and load on the plane.\"; Lou left on his ship); the words are unchanged"),
     esLine("lockup-hall-robot", "card", "A robot saw him.", "approved", "Brian's short LOCKUP card format, 2026-11-29 (relayed in the review of PR #128, 2026-11-30): the hallway's penned robot saw him"),
-    esLine("lockup-hall-worker", "card", "A worker saw him.", "approved", "Brian's short LOCKUP card format, 2026-11-29 (relayed in the review of PR #128, 2026-11-30): Lou, the janitor, saw him"),
+    esLine("lockup-hall-worker", "card", "A worker saw him.", "removed", "Brian's short LOCKUP card format, 2026-11-29 (relayed in the review of PR #128, 2026-11-30): Lou, the janitor, saw him. Lou left on his ship in the loading bay, so the hallway's watcher is the guard (2026-12-12); replaced by lockup-hall-guard"),
+    esLine("lockup-hall-guard", "card", "The guard saw him.", "pending", "PROPOSED 2026-12-12, needs Brian's yes (the PR body lists it): the hallway pen's watcher is the party guard, not Lou, who left on his ship. Brian's short LOCKUP card format, \"{who} saw him.\" (2026-11-29); the party's own who-guard line says \"A guard\", so \"A guard saw him.\" is the alternative built only from words he has approved"),
     esLine("lockup-cause-office", "card", "A robot saw him.", "approved", "Brian, 2026-11-29, the shorter LOCKUP card (art/ch1-polish, PR #123): \"LOCKUP\", then \"{who} saw him.\", then the picture; here {who} is \"A robot\". When #123 is on main, take main's card and add the office case only as who = \"A robot\""),
     kept("lockup-cause", "card", "A robot saw him.", "approved", "Brian 2026-11-29, \"good, but let's reduce down number of words in jail scene\", his pick A: the LOCKUP card says only who saw him (was \"A robot saw Squatch in the delivery room. Security caught him.\")"),
     // ---- 48: Mops's secret desk (the player is Mops) ----

@@ -102,8 +102,8 @@ import { splitLine } from "./line-split.js";
 import { nightPicture, nightPictureFor, noteNightPicture, isNightNow } from "./night-look.js";
 import { partyLine, lockupCause } from "./party-lines.js";
 import { adultPxFor } from "./room-sizes.js";
-import { PEN, ROBOT_UNITS, newHallPen, penTick, robotAt, penRobotCone, janitorCone, janitorPhase, janitorHead, penSolids, penCrateItems, drawPenRobot, coneOnFloor, penWatch, FLOOR_LINE } from "./hallway-pen.js";
-import { alienWorkerHeadTop, drawAlienWorker } from "./alien-workers.js";
+import { PEN, ROBOT_UNITS, newHallPen, penTick, robotAt, penRobotCone, janitorCone, janitorPhase, janitorHead, janitorHeadTop, penSolids, penCrateItems, drawPenRobot, coneOnFloor, penWatch, FLOOR_LINE } from "./hallway-pen.js";
+import { drawPerson } from "./party-art.js";
 import { sqPawAt } from "./lunch-sneak-art.js";
 import { MORNING_THINGS } from "./home-morning-art.js";
 import { drawNamedGlow } from "./named-glow.js";
@@ -1531,7 +1531,7 @@ export function createEscape(bridge) {
         ks = sqScale("passage");
       [
         [penRobotCone(h, coneFrom, size, adultPxFor("passage") / ROBOT_UNITS.tall), h.rw, "robot"],
-        [jan ? janitorCone(h, coneFrom, size, lookAt) : null, h.jw, "worker"],
+        [jan ? janitorCone(h, coneFrom, size, lookAt) : null, h.jw, "guard"],
       ].forEach(([c, w, who]) => {
         if (!(free && c)) return void (w.seenT = 0);
         if (penWatch(w, c, sq, ks, sqHidden(), dt) === "!" && !h.caught) {
@@ -1949,8 +1949,8 @@ export function createEscape(bridge) {
     return false;
   }
   // ---------- the penned robot and the janitor (hallway-pen.js) ----------
-  // The LOCKUP card's words: the short card, who saw him ("A robot saw him." / "A worker saw him.", escape-lines.js)
-  const hallCause = (who) => escapeWords(who === "worker" ? "lockup-hall-worker" : "lockup-hall-robot");
+  // The LOCKUP card's words: the short card, who saw him ("A robot saw him." / "The guard saw him.", escape-lines.js)
+  const hallCause = (who) => escapeWords(who === "guard" ? "lockup-hall-guard" : "lockup-hall-robot");
   // One floor-line-sorted list: the crates, the robot, the janitor, Squatch (or his ball); the cones over the crates
   // (the crates trap his body, not his eyes); then Squatch again over the cones, unless something stands in front of him.
   function drawHallPen(ctx, l, e, s, t) {
@@ -1969,7 +1969,8 @@ export function createEscape(bridge) {
       glance = jp.phase === "look" || (jp.phase === "turn" && jp.u > PEN.leg + J.gap - J.turn / 2);
     const squatch = () => (hidden ? e.ball && l.pose === "ball" && e.ball.drawOn(ctx, s.x, s.y - 16 * (ks / 1.65), ks / 1.65) : e.drawSquatch(ctx, s.x, s.y, ks, { f: s.f || 1, walk: e.walkPhase() }));
     const list = [...penCrateItems(ctx), { y: r.y, d: () => drawPenRobot(ctx, (c, x, y, m, q) => e.drawRobot(c, x, y, m, q), r, k, t) }];
-    jan && list.push({ y: J.y, d: () => drawAlienWorker(ctx, J.who, J.x, J.y, adult, { f: glance ? -1 : 1, tip: glance ? 0 : 0.1 + Math.sin(t * 13) * 0.025 }) });
+    // the guard (party-art.js drawPerson, as the party draws him): leaning toward the robot as he laughs, upright as he glances down the hall
+    jan && list.push({ y: J.y, d: () => drawPerson(ctx, J.x, J.y, adult * J.tall, { ...J.look, lean: glance ? 0 : 0.1 + Math.sin(t * 13) * 0.025 }, glance ? -1 : 1, 0) });
     list.push({ y: s.y, d: squatch });
     list.sort((p, q) => p.y - q.y).forEach((q) => q.d());
     // the cones as the bay's robot's are drawn (bay-watch.js drawWatchCone): whole, dashed, yellow while the same test that
@@ -1988,7 +1989,7 @@ export function createEscape(bridge) {
     // "?" filling in over whoever is registering him, "!" once he is seen
     const markOf = (w) => (w.seenT >= SIGHT.register ? "!" : w.seenT > 0 ? "?" : "");
     markOf(h.rw) && drawWatchMark(ctx, r.x, r.y - adult * 1.15, markOf(h.rw), h.rw.seenT / SIGHT.register, t);
-    jan && markOf(h.jw) && drawWatchMark(ctx, J.x, J.y - alienWorkerHeadTop(J.who, adult) - 10, markOf(h.jw), h.jw.seenT / SIGHT.register, t);
+    jan && markOf(h.jw) && drawWatchMark(ctx, J.x, J.y - janitorHeadTop(adult) - 10, markOf(h.jw), h.jw.seenT / SIGHT.register, t);
     // Squatch again over the cones, unless a crate, the robot or the janitor is drawn in front of him
     const box = { x0: s.x - 40, x1: s.x + 40, y0: s.y - 150, y1: s.y };
     const hit = (x0, y0, x1, y1) => x1 > box.x0 && x0 < box.x1 && y1 > box.y0 && y0 < box.y1;
@@ -2459,16 +2460,16 @@ export function createEscape(bridge) {
         if (b) return { x: b.x, y: b.y - 80 };
       }
       if (room === "hall" && who === "tourist") return { x: HALL_GUEST.x, y: HALL_GUEST.y - 150 };
-      // the janitor by the pen, on the way back: his bubble over his head
+      // the guard by the pen, on the way back: his bubble over his head
       if (room === "passage" && who === PEN.janitor.who && PEN.backSteps.includes(l.step)) return janitorHead(adultPxFor("passage"));
       // over the crayon plan (45b): the bubbles go under the sheet, clear of its pictures
       if (room === "closet" && l.cu === "plan" && (who === "sq" || who === "mops")) return { x: who === "sq" ? 330 : 630, y: 640 };
       if (room === "hall" && who === "sq" && l.cu === "snacks") return { x: SNACKS.rest.x, y: SNACKS.rest.y };
       return null;
     },
-    /** The name over the janitor's bubble (the game has no name for him). */
+    /** The name over the guard's bubble: none here, the game already has "Guard" for him (src/game/00-core.js). */
     speakerName(who) {
-      return live() && who === PEN.janitor.who ? "Lou" : "";
+      return "";
     },
     tick,
     spots,
