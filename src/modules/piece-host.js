@@ -9,6 +9,8 @@
 import { menuScreen } from "./menu-screen.js";
 import { shipSoundOn } from "./ship-trip.js";
 import { pieceMopsLook, pieceScale, pieceSquatchLook } from "./piece-cast.js";
+import { drawSquatchArt } from "./squatch-art.js";
+import { POSES, SPOTS, SPOT_R } from "./party-dance.js";
 
 /** Pieces the game may open. Later chapters add their pages here. The cast check is the proof that the drawers are the game's. */
 export const PIECES = Object.freeze({
@@ -25,6 +27,7 @@ export const PIECES = Object.freeze({
   "ch4-stand": "pieces/ch4-stand.html",
   "ch4-slip": "pieces/ch4-slip.html",
   "ch4-house": "pieces/ch4-house.html",
+  "ch4-reunion": "pieces/reunion.html",
 });
 
 const LIVE = "squatch.onrender.com";
@@ -58,8 +61,24 @@ export function installPieceCast(win, engine) {
     const look = pieceSquatchLook(mood);
     const k = pieceScale(size, "squatch");
     if (look.ball && engine.ball && engine.ball.drawOn) engine.ball.drawOn(ctx, x, y, k);
-    else engine.drawSquatch(ctx, x, y, k, { f: look.f, walk: look.walk ? performance.now() / 160 : 0, eyes: look.eyes || undefined, horns: false, goatBeard: false });
+    else engine.drawSquatch(ctx, x, y, k, { f: look.f, walk: look.walk ? performance.now() / 160 : 0, eyes: look.eyes || undefined, singing: look.singing || undefined, horns: false, goatBeard: false });
   };
+  // Chapter 1's dance poses (party-dance.js POSES: a paw on a spot of his body, the stumble, the cheer), drawn by the game's
+  // own close-up drawing (squatch-art.js), the way the party dance draws him. `pose` is a POSES id ("ready" for none).
+  // Facing us, as the dance has him. `opts.eyes` "closed" or ""; `opts.rot` leans him a little more.
+  win.drawSquatchPose = function pieceSquatchPose(ctx, x, y, size, pose, opts) {
+    log.push("squatch-pose");
+    const k = pieceScale(size, "squatch");
+    const p = POSES.find((q) => q.id === pose) || POSES.find((q) => q.id === "ready");
+    const o = opts || {};
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((p.rot || 0) + (o.rot || 0));
+    drawSquatchArt(ctx, 0, 0, k, { line: Math.max(2, k * 0.5), arms: p.arms, eyes: o.eyes || "" });
+    ctx.restore();
+  };
+  // Where each dance spot is on him (his own units, feet at 0) and the spots' size: party-dance.js SPOTS and SPOT_R.
+  win.danceSpots = { spots: SPOTS, r: SPOT_R, unit: (size) => pieceScale(size, "squatch") };
   win.drawMops = function pieceCastMops(ctx, x, y, size, mood) {
     log.push("mops");
     const look = pieceMopsLook(mood);
@@ -68,6 +87,7 @@ export function installPieceCast(win, engine) {
       walk: look.walk,
       beardLen: look.beardLen,
       mop: false,
+      noCone: true, // (the engine's lookout cone is for the old rooms; a piece draws only what it means to)
       eyes: look.eyes || undefined,
       headDown: look.headDown,
       sweep: look.headDown ? Math.sin(performance.now() / 1000 * 3.4) * 1.6 : 0,

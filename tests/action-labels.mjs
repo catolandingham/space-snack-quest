@@ -262,6 +262,14 @@ for (const vp of [
       g.check(`line ${row} "${r.words}" is drawn by the van or house piece, word for word`, piece.includes(r.words.replace(" \u00b7 ", " · ")), r);
       continue;
     }
+    // (2026-12-12) Chapter 4's port (M5) is a piece, pieces/reunion.html. It has no action labels: the walk is a tap on Mops
+    // (a yellow band) and the dance's glowing spot needs no word. The old SING, STOP and DANCE labels are not drawn (an
+    // open question for Brian in the draft PR, with the port bot's exchange).
+    if (ch === 4 && /M5/.test(r.where)) {
+      const piece = readFileSync(join(root, "pieces", "reunion.html"), "utf8");
+      g.check(`line ${row} "${r.words}": the port piece draws no action label (open question)`, !piece.includes(r.words.replace(" \u00b7 ", " · ")), r);
+      continue;
+    }
     const [verb, cap] = r.words.split(" \u00b7 ");
     const src = SRC[ch].map((f) => readFileSync(join(root, "src", "game", f), "utf8")).join("");
     const near = objects(src).some((o) => {

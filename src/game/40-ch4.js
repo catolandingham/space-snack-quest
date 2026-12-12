@@ -18,16 +18,12 @@
         bot: null,
         gone: !1,
         hug: 0,
-        dance: 0,
         mom: !1,
         dad: !1,
         momX: 610,
         dadX: 700,
         slip: !1,
         box: !1,
-        follow: !1,
-        met: !1,
-        wook: !1,
         best: 0,
       };
     function g6() {
@@ -40,89 +36,26 @@
         bot: null,
         gone: !1,
         hug: 0,
-        dance: 0,
         mom: !1,
         dad: !1,
         momX: 610,
         dadX: 700,
         slip: !1,
         box: !1,
-        follow: !1,
-        met: !1,
-        wook: !1,
       });
     }
-    function d2() {
-      if (H.follow)
-        return [
-          { x: n.sq.x - 8, y: n.sq.y - 4 },
-          { x: n.sq.x + 8, y: n.sq.y + 4 },
-        ];
-      let l = H.lt;
-      return [
-        { x: 330 + 100 * Math.sin(l * 0.8), y: 530 + 40 * Math.sin(l * 0.7) },
-        { x: 640 + 140 * Math.sin(l * 1.3 + 1), y: 530 + 40 * Math.sin(l * 0.9 + 1) },
-      ];
+    function T6() {
+      n.ctrl && (n.act = S6());
     }
-    function v6(l) {
-      if (((H.lt += l), !n.ctrl)) return;
-      let o = n.sq;
-      if (!H.wook && o.x > 200) {
-        ((H.wook = !0),
-          (H.follow = !0),
-          D.alarm(),
-          TV([
-            v("pbot", "WOOKIE?!"),
-            v("mops", "He's with me."),
-            v("pbot", "...Do you need help?"),
-            v("mops", "No thanks. We're getting my goat."),
-          ]));
-        return;
-      }
-      !H.met && o.x > n.mo.x - 120 && z6();
-    }
-    function T6(l) {
-      (de() ||
-        (H.phase === "m5" && v6(l)),
-        H.phase === "m5" && n.ctrl && !H.met && (n.mo.f = 1),
-        n.ctrl && (n.act = S6()));
-    }
-    // The goal chip for Chapter 4: one table, read every frame from the phase and who is in control.
-    // Every line names who acts. The first time a mechanic appears the chip names the step; after that it
-    // names only the goal (the chip rule, docs/PHASE-1-LINES-FOR-BRIAN.md). Wording waits for Brian's yes
-    // (docs/PHASE-2-LINES-FOR-BRIAN.md). A key with no line shows no new chip.
-    const CH4_CHIPS = {
-      m5: "Squatch: go get Mops",
-      m5d: "Squatch: dance with Mops",
-    };
+    // The goal chip for Chapter 4: one table, read every frame from the phase. Every scene of the chapter is a piece now
+    // (src/modules/ch4-*.js), and each piece shows its own chip, so no phase has a line here.
+    const CH4_CHIPS = {};
     function ch4ChipKey() {
       return H.phase || "";
     }
-    // Chapter 4's spots, in the order the picker tries them (see spot in 00-core.js).
+    // Chapter 4's spots: none. The dock, the stand, the van, the house and the port are pieces (src/modules/ch4-*.js).
     function ch4Spots() {
-      let l = n.sq,
-        i = H.phase,
-        sing = (l, o, i) =>
-          spot({
-            id: "sing",
-            verb: x.sing ? "STOP" : "SING",
-            cap: x.sing ? "singing" : "song",
-            who: "sq",
-            at: [l.x, l.y - o],
-            when: i,
-            hot: !x.sing,
-            f: x.sing
-              ? () => {
-                  x.sing = !1;
-                }
-              : () => {
-                  ((x.sing = !0), D.snore());
-                },
-          });
-      return [
-        sing(l, 150, n.room === "port" && i === "m5"),
-        spot({ id: "dance", verb: "DANCE", cap: "with Mops", who: "sq", at: [l.x, l.y - 150], when: n.room === "port" && i === "m5d", hot: !0, f: D6 }),
-      ];
+      return [];
     }
     function S6() {
       return pick(ch4Spots());
@@ -288,101 +221,74 @@
         b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-house");
       (b && b.open(done)) || done(null);
     }
+    // The port is a piece (story pass 166 to 170): pieces/reunion.html, through the ch4-reunion beat. "No more hiding.",
+    // the walk to Mops, the apology, Mom and Dad, the Reunion Dance (four dances, Chapter 1's party dance) and the song.
+    // After a SKIP, or if the piece cannot open, the story says the lines not yet seen here, so nothing is lost.
     function g2() {
-      let arrive = () => {
-          ((n.scene = "M5"),
-            (n.room = "port"),
-            (H.phase = "m5i"),
-            (H.follow = !1),
-            (H.met = !1),
-            (H.wook = !1),
-            (x.sing = !1),
-            n.pulse.clear(),
-            (n.sq.x = vo.x),
-            (n.sq.y = 575),
-            (n.sq.f = 1),
-            (n.sq.walk = 0),
-            (n.sq.moving = !1),
-            (n.sqPose = "stand"),
-            (n.mo.x = 620),
-            (n.mo.y = 540),
-            (n.mo.f = 1),
-            (n.mo.walk = 0),
-            (n.mo.moving = !1),
-            (n.moPose = "stand"),
-            (H.bot = { x: 860, y: 450, hx: 860, hf: -1, f: -1, look: 0, pause: 0, alert: 0 }));
-        };
-      // The van is a piece now (pieces/ch4-house.html ends there), so the port just arrives.
-      arrive();
-      J([
-        cV(() => !n.roomWalk),
-        v("sq", "No more hiding."),
-        N(() => {
-          ((H.phase = "m5"), chipNow(), (n.ctrl = !0));
-        }),
-      ]);
-    }
-    function z6() {
-      ((H.met = !0),
+      ((n.scene = "M5"),
+        (n.room = "port"),
+        (H.phase = "m5i"),
+        (H.gone = !0),
+        (H.mom = H.dad = !1),
+        (x.sing = !1),
+        n.pulse.clear(),
+        (n.live = []),
         (n.ctrl = !1),
-        (n.act = null),
-        (n.sq.moving = !1),
-        J([
+        switchTo("squatch"),
+        (n.sq = { x: vo.x, y: 575, f: 1, walk: 0, moving: !1 }),
+        (n.sqPose = "stand"),
+        (n.mo = { x: 620, y: 540, f: -1, walk: 0, moving: !1 }),
+        (n.moPose = "stand"),
+        (H.bot = null));
+      let fam = window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes",
+        seq = [
+          v("sq", "No more hiding."),
           v("sq", "MOPS! I'll always come get you."),
-          N(() => {
-            n.mo.f = -1;
-          }),
           v("mops", "You ordered robots, kiddo."),
           v("sq", "I'm sorry. I was scared to go without you."),
           v("sq", "So I made you stay behind."),
           v("sq", "You were my Guardian the whole time."),
           v("mops", "...Brave Sasquatches don't hide. I was wrong about that."),
-          N(() => {
-            ((H.gone = !1), (H.mom = !0), (H.dad = !0), (H.momX = 1e3), (H.dadX = 1060));
-          }),
-          cV((l) => ((H.momX = Math.max(900, H.momX - 160 * l)), (H.dadX = Math.max(960, H.dadX - 160 * l)), H.momX <= 900)),
-          v("dad", "Forget the rules. Any goat who raised our son eats " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " with us."),
+          v("dad", "Forget the rules. Any goat who raised our son eats " + fam + " with us."),
           v("sq", "Harry to my family. Squatch to my goat."),
+          ...[
+            ["sq", "\u266A I'm floating in space... \u266A"],
+            ["mops", "\u266A Baaa! \u266A"],
+            ["sq", "\u266A ...but I'm not alone. \u266A"],
+            ["mops", "\u266A Baaa-aa! \u266A"],
+            ["sq", "\u266A Wherever you mop... \u266A"],
+            ["mops", "\u266A Baaa! \u266A"],
+            ["sq", "\u266A ...is my home. \u266A"],
+          ].map(([l, o]) => v(l, o, "song")),
+        ],
+        done = (res) => {
+          let h = Math.max(0, Math.min(seq.length, (res && res.heard) || 0));
+          ((H.gone = !1), (H.mom = H.dad = !0), (H.momX = 900), (H.dadX = 960), (n.mo.f = 1), J([...seq.slice(h, 9), N(() => (x.sing = !0)), ...seq.slice(Math.max(h, 9)), N(D6)]));
+        },
+        b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-reunion");
+      (b && b.open(done)) || done(null);
+    }
+    // The end of the story, after the dance and the song: the never-caught bonus, the best score, the "Ever since" card,
+    // the tally, THE END and the final score, then the title.
+    function D6() {
+      ((n.ctrl = !1),
+        (n.act = null),
+        J([
           N(() => {
-            ((H.phase = "m5d"), chipNow(), (n.ctrl = !0));
+            ((x.sing = !1), H.caught === 0 && !n.found.has("ghost4") && (n.found.add("ghost4"), (n.stars += 250)), B6());
+          }),
+          {
+            k: "card",
+            id: "ever",
+            text: "Ever since: no more hiding. Squatch sings out loud, Mops mops the " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand (badly), and the menu says, in crayon: GOATS EAT FREE.",
+          },
+          { k: "panel", id: "tally4" },
+          { k: "card", id: "end", text: "THE END" },
+          { k: "panel", id: "final" },
+          N(() => {
+            ((pa.bot = "Security"), Ml(4), (n.on = !1), GV("title"));
           }),
         ]));
-    }
-    let U6 = [
-      ["sq", "\u266A I'm floating in space... \u266A"],
-      ["mops", "\u266A Baaa! \u266A"],
-      ["sq", "\u266A ...but I'm not alone. \u266A"],
-      ["mops", "\u266A Baaa-aa! \u266A"],
-      ["sq", "\u266A Wherever you mop... \u266A"],
-      ["mops", "\u266A Baaa! \u266A"],
-      ["sq", "\u266A ...is my home. \u266A"],
-    ];
-    function D6() {
-      (H.dance++,
-        D.baa(),
-        n.sparks.push({ x: n.mo.x, y: n.mo.y - 150, t: 1, s: "Baaa!" }),
-        !(H.dance < 4) &&
-          ((n.ctrl = !1),
-          (n.act = null),
-          (x.sing = !0),
-          J([
-            uV(1.2),
-            ...U6.map(([l, o]) => v(l, o, "song")),
-            N(() => {
-              ((x.sing = !1), H.caught === 0 && !n.found.has("ghost4") && (n.found.add("ghost4"), (n.stars += 250)), B6());
-            }),
-            {
-              k: "card",
-              id: "ever",
-              text: "Ever since: no more hiding. Squatch sings out loud, Mops mops the " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand (badly), and the menu says, in crayon: GOATS EAT FREE.",
-            },
-            { k: "panel", id: "tally4" },
-            { k: "card", id: "end", text: "THE END" },
-            { k: "panel", id: "final" },
-            N(() => {
-              ((pa.bot = "Security"), Ml(4), (n.on = !1), GV("title"));
-            }),
-          ])));
     }
     function C6() {
       return n.stars >= 2e3 ? 3 : n.stars >= 1200 ? 2 : 1;
@@ -466,7 +372,6 @@
         r("#59657d", 4),
         g("GATE", P0.x, 280, 14, "#ffffff", "center", 900),
         g("\u2192 CRATER ROW", P0.x, 300, 10, "#ffffff", "center", 900));
-      for (let s of d2()) (X(s.x, s.y, 62, 34), (e.fillStyle = "rgba(255,240,150,.45)"), e.fill());
       let o = [];
       xf.forEach((s, q) => o.push({ y: s.y, d: () => L6(s.x, s.y, q) }));
       let i = H.bot;
@@ -478,9 +383,7 @@
           n.sqPose !== "hidden" &&
           o.push({
             y: 999,
-            d: () => {
-              (Pt(n.sq.x + 30, n.sq.y - 170 - ((n.T * 30) % 30)), H.phase === "m5d" && Pt(n.mo.x, n.mo.y - 140));
-            },
+            d: () => Pt(n.sq.x + 30, n.sq.y - 170 - ((n.T * 30) % 30)),
           }),
         o.sort((s, q) => s.y - q.y).forEach((s) => s.d()));
     }

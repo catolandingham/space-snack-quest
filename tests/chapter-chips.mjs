@@ -33,6 +33,7 @@ for (const ch of [1, 3, 4])
 const dockSrc = readFileSync(join(root, "pieces", "searchlight.html"), "utf8");
 const standSrc = readFileSync(join(root, "pieces", "ch4-stand.html"), "utf8");
 const vanHouseSrc = ["ch4-slip.html", "ch4-house.html"].map((f) => readFileSync(join(root, "pieces", f), "utf8")).join("");
+const reunionSrc = readFileSync(join(root, "pieces", "reunion.html"), "utf8");
 for (const [k, r] of Object.entries(chipRows)) {
   const [ch, key] = k.split(":", 2);
   const rest = k.slice(ch.length + 1);
@@ -51,6 +52,11 @@ for (const [k, r] of Object.entries(chipRows)) {
     g.check(`line ${r.row} (chapter 4, ${rest}) is a chip in the van or house piece, word for word`, vanHouseSrc.includes(JSON.stringify(r.words)), r);
     continue;
   }
+  // (2026-12-12) Chapter 4's port chips (m5, m5d) live in its piece, pieces/reunion.html.
+  if (ch === "4" && /^m5d?(:|$)/.test(rest)) {
+    g.check(`line ${r.row} (chapter 4, ${rest}) is a chip in the reunion piece, word for word`, reunionSrc.includes(JSON.stringify(r.words)), r);
+    continue;
+  }
   g.check(`line ${r.row} (chapter ${ch}, ${rest}) is a chip in the game`, tables[ch][rest] === r.words, { row: r, game: tables[ch][rest] });
 }
 
@@ -66,7 +72,7 @@ const WANT = {
   "temple p3 (Mops)": "p3:m1",
   "temple p3, first mirror turned": "p3:m2",
   "pad p4a, singing": "p4a:sing",
-  "port m5d": "m5d",
+  // (2026-12-12) "port m5d" is gone: the port is a piece (pieces/reunion.html) and shows its own chips.
 };
 for (const [chapter, label, setup] of STATES) {
   if (chapter === 2) continue;

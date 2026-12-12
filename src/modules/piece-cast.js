@@ -33,6 +33,8 @@ export function pieceSquatchLook(mood) {
     f: pieceMoodHas(mood, "left") ? -1 : 1,
     walk: pieceMoodHas(mood, "walk") ? 1 : 0,
     eyes: sad ? "closed" : wide ? "wide" : "",
+    // "sing": the game's own singing pose (arms up, mouth open: the engine's `singing`), as he sings at a lure spot.
+    singing: pieceMoodHas(mood, "sing"),
     horns: false,
     goatBeard: false,
   };

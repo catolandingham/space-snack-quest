@@ -3,9 +3,10 @@
 
 | Lines | Heading |
 | --- | --- |
-| 10–23 | # Chapter 4 plan, checked against what Chapter 1 got wrong |
-| 24–37 | ## The stand (story pass 159 to 164) |
-| 38–51 | ## The van and the house (story pass 162, 165 to 167) |
+| 11–24 | # Chapter 4 plan, checked against what Chapter 1 got wrong |
+| 25–38 | ## The stand (story pass 159 to 164) |
+| 39–52 | ## The van and the house (story pass 162, 165 to 167) |
+| 53–68 | ## The port, the apology and the Reunion Dance (story pass 166 to 170) |
 <!-- /section-index -->
 # Chapter 4 plan, checked against what Chapter 1 got wrong
 
@@ -48,3 +49,19 @@ The van plays as `pieces/ch4-slip.html` and the house as `pieces/ch4-house.html`
 | The goal is unclear | One yellow band and label at a time. After 20 seconds idle the old chip shows. |
 | Yellow used for anything else | Yellow only on the band and its label. The searchlight is cool white, the glow soft white. |
 | Text too small, buttons too small | Lines 18 px on a phone, labels 16 px, every tap target at least 44 px, bubbles go above anyone they would cover (checked in `tests/ch4-house.mjs`). |
+
+## The port, the apology and the Reunion Dance (story pass 166 to 170)
+
+The port plays as `pieces/reunion.html`, opened from the house's end. Every line is the old port's, apology's and song's, word for word; story pass 168's new apology line is PROPOSED and not on screen.
+
+| What Chapter 1 got wrong | What this section does |
+| --- | --- |
+| Too much watching | Each line on NEXT. The one watch is Squatch's walk to Mops, about two seconds with no words, started by the kid's tap. Mom and Dad walking in and Mops's hearts take about four seconds together. |
+| An outcome with no cause | Nothing can catch him (Decision 162). In the dance a stumble always follows a miss the kid can see: the ring closed, or the tap landed away from the glowing spot (a grey cross marks it). |
+| A move used before it is taught | The dance is Chapter 1's party dance, already taught there. The leader shows each pose first, and only one spot glows at a time. |
+| A line names something not on screen | Mops is on screen for every apology line and turns to face Squatch before he answers; Mom and Dad are on screen for Dad's line. |
+| The goal is unclear | One yellow band at a time (Mops). In the dance four hearts at the top fill one per dance, and a dot per move shows how many are left. After 20 seconds idle the old chip shows. |
+| Yellow used for anything else | Yellow only on the band. The glowing spot is the party dance's pale glow and its ring is green, orange, red. No yellow while a line is up (checked). |
+| Text too small, buttons too small | Lines 18 px on a phone, every tap target and the glowing spot at least 44 px, bubbles go above anyone they would cover, everyone fits sideways at 844x390 (checked in `tests/ch4-reunion.mjs`). |
+| Losing for a young kid | A miss retries the same move, the ring is slow (5 seconds for Mom's dance, 3.5 for the last), and SKIP is always there. |
+
