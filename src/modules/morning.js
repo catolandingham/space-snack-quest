@@ -401,7 +401,10 @@ export function createMorning(bridge) {
     },
     /** Every frame, paused or not (animations and the music; never a new step). */
     tick(dt) {
-      bridge.frame(dt || 0); // (the SKIP clock, and the lines that move on by themselves: bridge.js)
+      bridge.frame(dt || 0);
+      // (the secret handshake's page is up over his walk-out: he waits where he is, handshake-goodbye.js)
+      const walk = live();
+      walk && (walk.step === "butt" || walk.step === "leave") && bridge.eggState("shake", "holding") && (dt = 0); // (the SKIP clock, and the lines that move on by themselves: bridge.js)
       const m = live(),
         e = E();
       syncHomeBucket(e); // (where the bucket is follows the game state each frame: a chapter reset or ↺ puts it back, bucket-butt.js)
