@@ -25,7 +25,7 @@ const morris = read("morris.html");
 check("Yacht has the 12 classic rows", yacht.includes("'ones'") && yacht.includes("'little'") && yacht.includes("'big'") && yacht.includes("rounds: 12"));
 check("Crazy Eights is a 52-card deck", eights.includes("maxNumber: 13"));
 check("Big Tic-tac-toe is in the file", ttt.includes("BIG ENGINE START") && ttt.includes("BIG · 9 BOARDS"));
-check("each brought-in game has NORMAL and HARD buttons", ["tictactoe.html", "crazyeights.html", "yacht.html", "reversi.html", "morris.html", "hidesnacks.html", "codebreaker.html"].every((n) => read(n).includes("lvl-hard") && read(n).includes("NORMAL")));
+check("each brought-in game has NORMAL and HARD buttons", ["tictactoe.html", "crazyeights.html", "yacht.html", "reversi.html", "morris.html", "hidesnacks.html", "codebreaker.html", "backgammon.html"].every((n) => read(n).includes("lvl-hard") && read(n).includes("NORMAL")));
 
 function loadReversi() {
   const html = reversi;
