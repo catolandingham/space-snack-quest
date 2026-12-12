@@ -177,18 +177,7 @@ const rover = (phase, room, half, len) => ({
 MORE["rover, pad"] = rover("p1", "pad", 0.55, 200);
 MORE["rover, temple"] = rover("p3", "temple", 0.55, 240);
 MORE["rover, ramp"] = rover("p4a", "pad", 0.6, 230);
-MORE["port bot"] = {
-  setup: { kind: "ch4", room: "port", phase: "m1", mops: false, extra: {}, found: [] },
-  prep: () => {
-    const ss = window.__ss, k = ss.ch4;
-    k.lt = 0;
-    ss.op.holdLights = true;
-    k.bot = { x: 600, y: 500, hx: 600, hf: -1, f: -1, look: 0 };
-    return { ox: 600, oy: 460, a: Math.PI - 0.15, half: 0.55, len: 220, eye: 40, avoid: [], light: true };
-  },
-  seen: () => { const k = window.__ss.ch2; const v = !!k.sec; k.sec = null; Object.assign(window.__ss.ch4.bot, { x: 600, f: -1, look: 0 }); return v; },
-  freeze: () => { const ss = window.__ss; ss.op.holdLights = true; ss.ch4.lt = 0; Object.assign(ss.ch4.bot, { x: 600, hx: 600, f: -1, look: 0 }); },
-};
+// (the port bot on the Mars dock is in its piece now, pieces/searchlight.html: tests/ch4-dock.mjs checks its cone)
 // One sample in one page task (see sampleGas): two game updates with Squatch standing there, read "seen";
 // then, with him moved away, draw one frame and read the drawn shapes from that same frame.
 async function judge(geo, x, y, feetY, seenFn, freezeFn) {
@@ -225,7 +214,6 @@ for (const [name, c] of Object.entries(MORE)) {
     if (x < b.x0 + 2 || x > b.x1 - 2 || feetY < b.y0 + 2 || feetY > b.y1 - 2) continue;
     if (solids.some((q) => x > q.x0 && x < q.x1 && feetY > q.y0 && feetY < q.y1)) continue;
     if (geo.avoid.some((v) => Math.hypot(x - v.x, feetY - v.y) < v.r)) continue;
-    if (geo.light && (await page.evaluate(([x, y]) => window.__ss.inLight4(x, y), [x, feetY]))) continue; // the searchlight is its own watcher
     const r = await judge(geo, x, y, feetY, c.seen, c.freeze);
     checked++;
     if (r.drawn !== r.seen) bad.push({ kind: s0.kind, x: Math.round(x), y: Math.round(y), ...r });

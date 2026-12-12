@@ -9,7 +9,7 @@ import { startGame, sleep } from "./game-page.mjs";
 const g = await startGame({ port: 8791, name: "room-walk" });
 
 // Each row is one door. setup() puts the character in the old room, away from the door, and starts the change.
-// M6 (port to stand) walks the real feet; the others draw a roomWalk over the destination.
+// The others draw a roomWalk over the destination (the dock to the stand is a fade after the dock piece now).
 const ROWS = [
   ["20-ch2.js diner to kitchen", "diner", "kitchen", "mo", () => {
     const ss = window.__ss, n = ss.op;
@@ -69,16 +69,6 @@ const ROWS = [
     ss.swapTo(true);
     n.moPose = "stand"; n.mo.x = 240; n.mo.y = 540; n.ctrl = true;
     ss.sceneP4();
-    return "";
-  }],
-  ["40-ch4.js port to stand", "port", "stand", "sq", () => {
-    const ss = window.__ss, n = ss.op;
-    quiet();
-    n.scene = "M1"; n.room = "port"; ss.ch4.phase = "m1"; ss.ch4.miss = 1;
-    ss.ch4.bot = { x: 200, y: 500, hx: 200, hf: -1, f: -1, look: 0, pause: 0, alert: 0 };
-    ss.swapTo(false);
-    n.sqPose = "stand"; n.sq.x = 880; n.sq.y = 500; n.ctrl = true;
-    window.__bodyWatch = "sq";
     return "";
   }],
   ["40-ch4.js stand to van", "stand", "van", "mo", () => {

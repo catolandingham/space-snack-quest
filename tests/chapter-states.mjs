@@ -67,7 +67,6 @@ ch1("S9 singing", "sceneS9", { op: { scene: "S9", room: "hall", sqPose: "hidden"
 ch1("S12 hangar, all snacks", "sceneS12", { op: { scene: "S12", room: "hangar", sqPose: "stand" }, ch: { coolers: [true, true, true], tarp: false, nachos: false, crates: false, icecream: false }, trip: 3 });
 
 const ch4 = (label, room, phase, mops, extra = {}, found = [], pose = null) => STATES.push([4, label, { kind: "ch4", room, phase, mops, extra, found, pose }]);
-ch4("port m1", "port", "m1", false);
 ch4("stand m2", "stand", "m2", true);
 ch4("stand m2, poster read", "stand", "m2", true, {}, ["poster4"]);
 ch4("van m3", "van", "m3", true);
@@ -75,8 +74,6 @@ ch4("van m3, floor mopped", "van", "m3", true, { scrub: 3 });
 ch4("inside m4a", "inside", "m4a", false);
 ch4("inside m4b", "inside", "m4b", false);
 ch4("van m4v", "van", "m4v", false);
-ch4("port m1, in the middle can", "port", "m1", false, {}, [], { sqPose: "hidden", spot: 91, sing: false });
-ch4("port m1, singing", "port", "m1", false, {}, [], { sqPose: "hidden", spot: 91, sing: true });
 ch4("stand m2h", "stand", "m2h", false);
 ch4("inside m4a, searchlight", "inside", "m4a", false, { beam: 0.5 });
 ch4("port m5", "port", "m5", false);
@@ -119,7 +116,8 @@ export function setState(setup) {
     n.room = setup.room; n.sqPose = "stand"; ss.ch.spot = -1; ss.ch.sing = false; ss.swapTo(setup.mops);
     if (setup.pose) { n.sqPose = setup.pose.sqPose || n.sqPose; setup.pose.spot !== undefined && (ss.ch.spot = setup.pose.spot); ss.ch.sing = !!setup.pose.sing; }
   } else if (setup.kind === "ch4") {
-    ss.sceneM0(); ss.drain(); clear();
+    // (ch4Start, not sceneM0: the dock is a piece now, src/modules/ch4-dock.js; these states are the rooms after it)
+    ss.ch4Start(); n.scene = "M1"; clear();
     Object.assign(ss.ch4, { phase: setup.phase, bot: null }, setup.extra);
     for (const f of setup.found) n.found.add(f);
     n.room = setup.room; n.sqPose = "stand"; ss.ch.spot = -1; ss.ch.sing = false; ss.swapTo(setup.mops);

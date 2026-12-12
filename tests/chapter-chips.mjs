@@ -8,7 +8,9 @@
  * the state's key, and a few states show the line they should (the right step for who is playing).
  * Last, moving from a scene with a chip to one without leaves no chip on screen.
  */
-import { startGame, readLines } from "./game-page.mjs";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { startGame, readLines, root } from "./game-page.mjs";
 import { STATES, setState } from "./chapter-states.mjs";
 
 const ROWS = readLines({ where: true });
@@ -27,9 +29,15 @@ for (const ch of [1, 3, 4])
     g.check(`chapter ${ch} chip ${key} names who acts`, /^(Squatch|Mops): \S/.test(words), words);
     g.check(`chapter ${ch} chip ${key} is line ${r ? r.row : "?"} word for word`, !!r && r.words === words, { words, row: r });
   }
+// (2026-12-12) Chapter 4's dock chips (m1, m1:*) live in its piece, pieces/searchlight.html, not in CH4_CHIPS.
+const dockSrc = readFileSync(join(root, "pieces", "searchlight.html"), "utf8");
 for (const [k, r] of Object.entries(chipRows)) {
   const [ch, key] = k.split(":", 2);
   const rest = k.slice(ch.length + 1);
+  if (ch === "4" && /^m1(:|$)/.test(rest)) {
+    g.check(`line ${r.row} (chapter 4, ${rest}) is a chip in the dock piece, word for word`, dockSrc.includes(JSON.stringify(r.words)), r);
+    continue;
+  }
   g.check(`line ${r.row} (chapter ${ch}, ${rest}) is a chip in the game`, tables[ch][rest] === r.words, { row: r, game: tables[ch][rest] });
 }
 
@@ -47,7 +55,6 @@ const WANT = {
   "pad p4a, singing": "p4a:sing",
   "stand m2, poster read": "m2:knock",
   "van m3, floor mopped": "m3:seat",
-  "port m1, singing": "m1:sing",
   "port m5d": "m5d",
 };
 for (const [chapter, label, setup] of STATES) {

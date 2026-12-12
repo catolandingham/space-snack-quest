@@ -27,7 +27,8 @@ const ROWS = {
   lobbyvent: "25.10", lobbykid: "25.11", lobbyexec: "25.12", lobbyclerk: "25.13",
   deck: "19.1", vent: "19.2", hallvent: "19.18", s6: "19.3", hallbot: "19.4", delivery: "28.1", lure9: "19.5", lure11: "19.6",
   pump: "8.1", diner: "8.2", blorp: "8.3", sink: "8.4", rust: "8.5", lure: "19.7", bots3: "19.8",
-  rover1: "19.9", "rover-s": "19.10", lure3: "19.11", rover4: "19.12", light4: "19.13", gate4: "19.14",
+  rover1: "19.9", "rover-s": "19.10", lure3: "19.11", rover4: "19.12",
+  // (light4 and gate4, rows 19.13 and 19.14, are the dock piece's causes now: tests/ch4-dock.mjs checks them word for word)
 };
 // Each catch site, by the words it calls with.
 const SITES = [
@@ -49,8 +50,6 @@ const SITES = [
   ["30-ch3.js", /shoo\(CH3_CHECKPOINTS\.p3/, "Chapter 3 temple shoo (Mops)"],
   ["30-ch3.js", /capture\("lure3"\)/, "Chapter 3 ramp lure"],
   ["30-ch3.js", /sSec\("rover4"\)/, "Chapter 3 ramp rover"],
-  ["40-ch4.js", /sSec\("light4"\)/, "Chapter 4 searchlight"],
-  ["40-ch4.js", /sSec\("gate4"\)/, "Chapter 4 port bot"],
 ];
 for (const [file, re, label] of SITES) g.check(`catch site goes through the rule: ${label}`, re.test(src.find(([f]) => f === file)[1]));
 // The Day 2 lunch sneak (src/modules/lunch-sneak.js) uses the party's own capture rule (party-alarm.js: the witness runs
@@ -73,9 +72,8 @@ const SCENES = {
   "1h": { kind: "ch1", call: "sceneS9", set: { op: { scene: "S9", room: "hall", sqPose: "stand", egg: null }, swap: false } },
   2: { kind: "ch2", steps: [["set", { jar: 12, has: "coins", reg: 4 }], ["reset", "g6"]] },
   3: { kind: "ch3", room: "pad", phase: "p1", mops: false, extra: {} },
-  4: { kind: "ch4", room: "port", phase: "m1", mops: false, extra: {}, found: [] },
 };
-const CHAPTER = { lobbyvent: "1l", lobbykid: "1l", lobbyexec: "1l", lobbyclerk: "1l", deck: 1, vent: 1, s6: "1h", hallbot: "1h", hallvent: "1h", delivery: "1h", lure9: "1h", lure11: "1h", rover1: 3, "rover-s": 3, lure3: 3, rover4: 3, light4: 4, gate4: 4 };
+const CHAPTER = { lobbyvent: "1l", lobbykid: "1l", lobbyexec: "1l", lobbyclerk: "1l", deck: 1, vent: 1, s6: "1h", hallbot: "1h", hallvent: "1h", delivery: "1h", lure9: "1h", lure11: "1h", rover1: 3, "rover-s": 3, lure3: 3, rover4: 3 };
 async function runCapture(key) {
   await page.evaluate(setState, SCENES[CHAPTER[key] || 2]);
   return page.evaluate((key) => {
@@ -161,31 +159,6 @@ seen = await padSighting();
 await page.evaluate(() => { window.__ss.op.sqPose = "hidden"; window.__ss.ch.spot = 70; });
 const lost3 = await frames(() => (!window.__ss.ch2.sec && window.__ss.op.log.some((e) => e.text === "They lost you.") ? true : null), 12000);
 g.check("Chapter 3: hiding after the sighting sends security away and shows \"They lost you.\"", !!seen && lost3 === true && lines["19.16"] === "They lost you.");
-
-// Chapter 4 dock: the port bot sees Squatch. Security comes.
-await page.evaluate(() => {
-  const ss = window.__ss, n = ss.op;
-  ss.sceneM0(); ss.drain();
-});
-await frames(() => (window.__ss.ch4.phase === "m1" && window.__ss.ch4.bot ? true : null), 3000);
-const m1 = await page.evaluate(() => {
-  const ss = window.__ss, n = ss.op, o = ss.ch4.bot;
-  if (!o) return null;
-  n.q = []; n.cur = null; n.live = []; n.ctrl = true;
-  o.look = 0; o.x = o.hx; o.f = -1;
-  const d = { ox: o.x, oy: o.y - 40, a: Math.PI - 0.15 };
-  // Find a floor point in the bot's cone and out of the searchlights.
-  for (let x = o.x - 60; x > o.x - 220; x -= 10) for (let y = 440; y < 600; y += 10)
-    if (ss.inWedge(x, y - 40, d.ox, d.oy, d.a, 0.55, 220) && !ss.inLight4(x, y)) { n.sq.x = x; n.sq.y = y; n.sqPose = "stand"; return { x, y }; }
-  return { none: true };
-});
-const sec4 = await frames(() => (window.__ss.ch2.sec ? { by: window.__ss.ch2.sec.by, ctrl: window.__ss.op.ctrl } : null), 3000);
-g.check("Chapter 4: the port bot's sighting calls security, and the player still has control", !!sec4 && (sec4.by === "gate4" || sec4.by === "light4") && sec4.ctrl, { m1, sec4 });
-const caught4 = await frames(cardNow, 12000);
-g.check("Chapter 4: security reaches Squatch and the LOCKUP card names who saw him", caught4 === causes.gate4 || caught4 === causes.light4, caught4);
-await page.evaluate(() => window.__ss.drain());
-const back4 = await page.evaluate(() => { const ss = window.__ss, n = ss.op, b = ss.ch4.bot; return { x: Math.round(n.sq.x), y: Math.round(n.sq.y), pose: n.sqPose, bot: b && { x: b.x, hx: b.hx, look: b.look }, ctrl: n.ctrl }; });
-g.check("Chapter 4: the dock restarts with Squatch at the van (80, 520) and the port bot home", back4.x === 80 && back4.y === 520 && back4.pose === "stand" && back4.ctrl && !!back4.bot && back4.bot.x === back4.bot.hx && back4.bot.look === 0, back4);
 
 // Chapter 1 deck: a tourist sees Squatch, the guard comes, LOCKUP, the deck restarts, no stars lost.
 await page.evaluate(setState, SCENES[1]);

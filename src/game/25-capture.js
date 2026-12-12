@@ -2434,27 +2434,6 @@
         cause: "The rover saw Squatch by the ramp. Security caught him.",
         joke: () => [v("rover", "Loose rug! ROLL IT UP!"), v("mops", "That's pretzel packing! Back in the barrel, uh, pretzels.")],
       },
-      // Chapter 4
-      light4: {
-        cause: "The searchlight found Squatch on the dock. Security caught him.",
-        joke: () => [
-          v("pbot", "WOOKIE?! IN THE LIGHT!"),
-          N(() => {
-            n.seeHint = { kind: "van", t: 3 };
-          }),
-          v("pbot", "...Must be a big dog. Resuming sweep."),
-        ],
-      },
-      gate4: {
-        cause: "The gate bot saw Squatch on the dock. Security caught him.",
-        joke: () => [
-          v("pbot", "Say CHEESE! Proof of a Wookiee!"),
-          N(() => {
-            ((H.flash = 1), (n.seeHint = { kind: "path", t: 3 }));
-          }),
-          v("pbot", "...Photo is blurry. Back to my gate."),
-        ],
-      },
     };
     // The LOCKUP card's last line, on the card in every chapter.
     function lockupCause(by) {
@@ -2622,8 +2601,5 @@
       },
     };
     const CH4_CHECKPOINTS = {
-      m1: () => {
-        let o = H.bot;
-        ((x.sing = !1), (n.sq.x = vo.x), (n.sq.y = vo.y), (n.sqPose = "stand"), (x.spot = -1), o && ((o.x = o.hx), (o.look = 0), (o.f = o.hf)));
-      },
+      m1: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : nq()), // (a restart on the dock opens its piece again)
     };

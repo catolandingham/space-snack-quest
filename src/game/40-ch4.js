@@ -6,7 +6,6 @@
       ],
       vo = { x: 80, y: 520 },
       P0 = { x: 900, y: 500 },
-      ia = { x: 330, y: 440 },
       Ea = { x: 250, y: 540 },
       In = { x: 430, y: 440 },
       Hl = { x: 800, y: 440 },
@@ -18,14 +17,12 @@
       vf = { x: 260, y: 440 },
       To = { x: 70, y: 560 },
       H = {
-        flash: 0,
         phase: "",
         caught: 0,
         start: 0,
         miss: 0,
         lt: 0,
         bot: null,
-        sock: !1,
         pine: !1,
         scrub: 0,
         gone: !1,
@@ -51,7 +48,6 @@
         miss: 0,
         lt: 0,
         bot: null,
-        sock: !1,
         pine: !1,
         scrub: 0,
         gone: !1,
@@ -81,44 +77,6 @@
         { x: 640 + 140 * Math.sin(l * 1.3 + 1), y: 530 + 40 * Math.sin(l * 0.9 + 1) },
       ];
     }
-    function y2(l, o) {
-      for (let i of d2()) if (((l - i.x) / 62) ** 2 + ((o - i.y) / 34) ** 2 < 1) return !0;
-      return !1;
-    }
-    function x6(l) {
-      n.holdLights || (H.lt += l);
-      let o = H.bot;
-      if (
-        !o ||
-        (x.sing && n.sqPose === "hidden" && x.spot === 91
-          ? ((o.look = 4), (o.f = -1), (o.x = Math.max(xf[1].x + 90, o.x - 70 * l)))
-          : o.look > 0
-            ? (o.look -= l)
-            : Math.abs(o.x - o.hx) > 1
-              ? ((o.f = 1), (o.x = Math.min(o.hx, o.x + 50 * l)))
-              : (o.f = o.hf),
-        !n.ctrl || x.mops)
-      )
-        return;
-      let s = n.sq;
-      if (n.sqPose !== "hidden") {
-        if (s.x > P0.x - 40) {
-          M6();
-          return;
-        }
-        // Seen: security comes (the one capture rule, 25-capture.js).
-        if (ch2.sec) return;
-        if (y2(s.x, s.y)) {
-          sSec("light4");
-          return;
-        }
-        if (o.look <= 0) {
-          let d = go(o);
-          ballOrStand("gate", Math.hypot(s.x - d.ox, s.y - d.oy), l, vt(s.x, s.y - 40, d.ox, d.oy, d.a, 0.55, 220)) &&
-            (bf(o.x, o.y, "pbot"), (H.flash = 1), sSec("gate4"));
-        }
-      }
-    }
     function v6(l) {
       if (((H.lt += l), !n.ctrl)) return;
       let o = n.sq;
@@ -138,8 +96,7 @@
     }
     function T6(l) {
       (de() ||
-        (H.phase === "m1" && (x6(l), qSec(l)),
-        H.phase === "m5" && v6(l),
+        (H.phase === "m5" && v6(l),
         (H.phase === "m4a" || H.phase === "m4") && H.beam >= 0 && ((H.beam += l), H.beam > 3.2 && (H.beam = H.phase === "m4a" ? 0 : -1))),
         H.phase === "m5" && n.ctrl && !H.met && (n.mo.f = 1),
         n.ctrl && (n.act = S6()));
@@ -149,9 +106,6 @@
     // names only the goal (the chip rule, docs/PHASE-1-LINES-FOR-BRIAN.md). Wording waits for Brian's yes
     // (docs/PHASE-2-LINES-FOR-BRIAN.md). A key with no line shows no new chip.
     const CH4_CHIPS = {
-      m1: "Squatch: sneak to the gate",
-      "m1:sing": "Squatch: sneak to the gate",
-      "m1:run": "Squatch: run to the gate",
       m2: "Mops: read the poster on the stand",
       "m2:knock": "Mops: knock on the door",
       m2h: "Squatch: hug Mom and Dad",
@@ -164,15 +118,8 @@
       m5d: "Squatch: dance with Mops",
     };
     function ch4ChipKey() {
-      let l = H.phase || "",
-        o = H.bot;
-      return l === "m1"
-        ? x.sing
-          ? "m1:sing"
-          : o && o.look > 0
-            ? "m1:run"
-            : "m1"
-        : l === "m2"
+      let l = H.phase || "";
+      return l === "m2"
           ? n.found.has("poster4")
             ? "m2:knock"
             : "m2"
@@ -188,7 +135,6 @@
     function ch4Spots() {
       let l = n.sq,
         i = H.phase,
-        port1 = n.room === "port" && i === "m1" && !x.mops,
         stand = n.room === "stand" && i === "m2" && x.mops,
         van = n.room === "van" && i === "m3" && x.mops,
         inside = n.room === "inside" && (i === "m4a" || i === "m4b") && !x.mops,
@@ -210,38 +156,6 @@
                 },
           });
       return [
-        ...xf.map((q, s) =>
-          spot({
-            id: s === 0 ? "can" : "can" + s,
-            verb: "HIDE",
-            cap: "trash can",
-            who: "sq",
-            x: q.x,
-            y: q.y,
-            r: 70,
-            at: [q.x, q.y - 100],
-            when: port1 && n.sqPose !== "hidden",
-            hot: s === 0 && n.pulse.has("can"),
-            f: () => {
-              (dn(q.x, q.y, 90 + s), n.pulse.delete("can"));
-            },
-          }),
-        ),
-        sing(xf[1], 110, port1 && n.sqPose === "hidden" && x.spot === 91),
-        spot({
-          id: "sock",
-          verb: "LIFT",
-          cap: "sock",
-          who: "sq",
-          x: ia.x,
-          y: ia.y,
-          r: 70,
-          at: [ia.x, 320],
-          when: port1 && !H.sock && n.sqPose !== "hidden",
-          f: () => {
-            ((H.sock = !0), ee("funny", "sock", ia.x, 320), TV([v("sq", "One sock. Size... ENORMOUS. Not mine. Probably.", "whisper")]));
-          },
-        }),
         sing(l, 150, n.room === "port" && i === "m5"),
         spot({ id: "dance", verb: "DANCE", cap: "with Mops", who: "sq", at: [l.x, l.y - 150], when: n.room === "port" && i === "m5d", hot: !0, f: D6 }),
         spot({
@@ -335,7 +249,8 @@
     function S6() {
       return pick(ch4Spots());
     }
-    function nq() {
+    // Chapter 4's state, before anything is shown (tests start from here: chapter-states.mjs).
+    function ch4Start() {
       ((Ao = !1),
         Ml(4),
         g6(),
@@ -357,21 +272,26 @@
         (n.mo = { x: 140, y: 590, f: 1, walk: 0, moving: !1 }),
         (n.sqPose = "stand"),
         (n.moPose = "stand"),
-        (H.bot = { x: 860, y: 500, hx: 860, hf: -1, f: -1, look: 0, pause: 0, alert: 0 }),
-        J([
-          { k: "card", id: "ch4", text: "Chapter 4 \xB7 Mars" },
+        (H.bot = { x: 860, y: 500, hx: 860, hf: -1, f: -1, look: 0, pause: 0, alert: 0 }));
+    }
+    // The Mars dock is a piece (src/modules/ch4-dock.js, pieces/searchlight.html): the card, the opening talk, Mops wheels
+    // the crate to the gate, Searchlight Sneak. It reports what happened; catches and the sneaky star count here with the
+    // old rules. After a SKIP before the talk was read, or if the piece cannot open, the talk plays here instead.
+    function nq() {
+      (ch4Start(), (n.scene = "M1"), (H.phase = "m1"));
+      let talk = [
           v("zip", "Mars dock! The " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand's past the gate. Tuesdays. Three dozen."),
           v("mops", "Home doesn't mean safe. Locals are scared of a Squatch. Troopers and searchlights lock you up."),
           v("mops", "I'll walk on ahead. Nobody looks twice at a goat."),
           v("sq", "Trash cans. I'll use them on purpose."),
-          cV((l) => mV(n.mo, 1010, 590, 200, l)),
-          N(() => {
-            ((n.moPose = "hidden"), (n.scene = "M1"), (H.phase = "m1"), n.pulse.add("can"), chipNow(), (n.ctrl = !0));
-          }),
-        ]));
-    }
-    function M6() {
-      ((n.ctrl = !1), (n.act = null), (x.sing = !1), H.miss === 0 && Ta("sneak-m1"), J([He(n.sq, 1e3, P0.y, 170), B2(), N(b2)]));
+        ],
+        done = (res) => {
+          for (let i = 0; i < ((res && res.catches) || 0); i++) countCatch();
+          res && res.played && !res.catches && Ta("sneak-m1");
+          J([...(res && res.heard ? [] : talk), B2(), N(b2)]);
+        },
+        b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-dock");
+      if (!(b && b.open(done))) J([{ k: "card", id: "ch4", text: "Chapter 4 \xB7 Mars" }, ...talk, B2(), N(b2)]);
     }
     function b2() {
       ((n.scene = "M2"),
@@ -721,7 +641,7 @@
     }
     function x2() {
       let l = ["menu", "photo"],
-        o = ["sock", "pine"],
+        o = ["pine"],
         i = ["sneak-m1"],
         s = H.caught;
       return [
@@ -745,11 +665,7 @@
     function So(l, o, i, s, q) {
       (Re(l, o, he * i, { f: s }), q && (X(l - 14, o - 150 * i, 12, 7), r("#ff5fa8", 2), X(l + 6, o - 150 * i, 12, 7), r("#ff5fa8", 2)));
     }
-    function H6(l, o) {
-      if (o && !Ao) {
-        let d = go(l);
-        seenCone(d.ox, d.oy, d.a, 0.55, 220, "rgba(255,207,51,.26)");
-      }
+    function H6(l) {
       let { x: i, y: s, f: q } = l;
       (X(i, s, 30, 8),
         r("rgba(30,36,48,.18)", 0),
@@ -790,25 +706,12 @@
       (m(P0.x - 40, 260, 80, 140, 6),
         r("#59657d", 4),
         g("GATE", P0.x, 280, 14, "#ffffff", "center", 900),
-        g("\u2192 CRATER ROW", P0.x, 300, 10, "#ffcf33", "center", 900),
-        m(ia.x - 40, 380, 80, 60, 6),
-        r(H.sock ? "#fff3d6" : "#3478f6", 3),
-        g("LOST+FOUND", ia.x, 400, 10, H.sock ? y : "#ffffff", "center", 900),
-        H.sock &&
-          (e.beginPath(),
-          e.moveTo(ia.x - 10, 384),
-          e.lineTo(ia.x - 10, 330),
-          e.lineTo(ia.x + 30, 330),
-          e.lineTo(ia.x + 30, 350),
-          e.lineTo(ia.x + 10, 350),
-          e.lineTo(ia.x + 10, 384),
-          e.closePath(),
-          r("#ff5fa8", 3)));
+        g("\u2192 CRATER ROW", P0.x, 300, 10, "#ffffff", "center", 900));
       for (let s of d2()) (X(s.x, s.y, 62, 34), (e.fillStyle = "rgba(255,240,150,.45)"), e.fill());
       let o = [];
       xf.forEach((s, q) => o.push({ y: s.y, d: () => L6(s.x, s.y, q) }));
       let i = H.bot;
-      (i && o.push({ y: i.y, d: () => H6(i, !de() && i.look <= 0 && H.phase === "m1") }),
+      (i && o.push({ y: i.y, d: () => H6(i) }),
         H.mom && o.push({ y: 540, d: () => So(H.momX, 540, 1.15, -1, !0) }),
         H.dad && o.push({ y: 541, d: () => So(H.dadX, 541, 1.25, -1, !1) }),
         yn(o),

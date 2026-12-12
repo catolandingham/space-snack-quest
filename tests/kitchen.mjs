@@ -15,6 +15,8 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromePath } from "./chrome-path.mjs";
+// Chapter 4 opens in its dock piece, so its arrival lines are read from the piece (pieces/searchlight.html).
+const DOCK_PIECE = (await import("node:fs")).readFileSync(new URL("../pieces/searchlight.html", import.meta.url), "utf8");
 
 let puppeteer;
 try {
@@ -544,8 +546,10 @@ const arrivals = await page.evaluate(() => {
   const gas = read();
   ss.sceneP0();
   const phobos = read();
+  // (Chapter 4's opening talk is in its dock piece, pieces/searchlight.html, read below; the queue holds its card)
   ss.sceneM0();
   const mars = read();
+  ss.op.q = []; ss.op.cur = null;
   return { gas, phobos, mars };
 });
 await page.evaluate(() => {
@@ -784,7 +788,7 @@ check(
 
 check(
   "the gas stop arrival says they were put off, and drops the trooper line and the chili line",
-  arrivals.gas.includes("They put us off here. This is the gas stop.") && arrivals.gas.includes("Chapter 2") && !arrivals.gas.includes("Troopers are the greater danger") && !arrivals.gas.includes("chili") && arrivals.phobos.includes("Folks here still jump at a Squatch.") && arrivals.phobos.includes("lock you up") && arrivals.mars.includes("Locals are scared of a Squatch.") && arrivals.mars.includes("I'll use them on purpose.") && !arrivals.gas.includes("Locals and troopers use this stop"),
+  arrivals.gas.includes("They put us off here. This is the gas stop.") && arrivals.gas.includes("Chapter 2") && !arrivals.gas.includes("Troopers are the greater danger") && !arrivals.gas.includes("chili") && arrivals.phobos.includes("Folks here still jump at a Squatch.") && arrivals.phobos.includes("lock you up") && arrivals.mars.includes("Chapter 4") && DOCK_PIECE.includes("Locals are scared of a Squatch.") && DOCK_PIECE.includes("I'll use them on purpose.") && !arrivals.gas.includes("Locals and troopers use this stop"),
   arrivals,
 );
 

@@ -35,7 +35,7 @@
         return k === "g6" ? "g6:" + hid : k;
       }
       if (k === "S11" || k === "S11:hid") return "S11:" + hid;
-      if (k === "p4a" || k === "m1") return k + ":" + hid;
+      if (k === "p4a") return k + ":" + hid;
       return k;
     }
     function methodLine() {

@@ -1394,8 +1394,7 @@
     let sh = 0;
     function xp() {
       let l = Math.min(0.1, Math.max(0, n.T - sh));
-      ((sh = n.T),
-        H.flash > 0 && ((e.fillStyle = "rgba(255,255,255," + Math.min(0.9, H.flash) + ")"), e.fillRect(0, 0, c, b), (H.flash -= l * 1.4)));
+      sh = n.T;
       for (let o of lf) {
         let i = 1 - o.t / 0.8,
           s = 14 + i * 46;
