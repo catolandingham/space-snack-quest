@@ -3,26 +3,26 @@
 
 | Lines | Heading |
 | --- | --- |
-| 48–58 | # Space Snack Quest |
-| 59–70 | ## Hit Balloon (side game, not in Chapter 1) |
-| 71–80 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 81–347 | ## Chapter 1 redesign (on main) |
-| 348–362 | ## Music credits |
-| 363–393 | ## Source and build |
-| 394–405 | ## Debug link |
-| 406–413 | ## Automatic checks |
-| 414–417 | ## Screen fit |
-| 418–443 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 444–455 | ## Scene 1 morning |
-| 456–459 | ## SKIP on the sing-along |
-| 460–463 | ## The morning's new order and lines that move on by themselves |
-| 464–467 | ## Chapter 1 kid robot |
-| 468–484 | ## Phase 1: kitchen and diner clarity |
-| 485–497 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 498–511 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 512–521 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 522–539 | ## Progression tests |
-| 540–566 | ## Left as they were |
+| 49–59 | # Space Snack Quest |
+| 60–71 | ## Hit Balloon (side game, not in Chapter 1) |
+| 72–81 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 82–348 | ## Chapter 1 redesign (on main) |
+| 349–363 | ## Music credits |
+| 364–394 | ## Source and build |
+| 395–406 | ## Debug link |
+| 407–416 | ## Automatic checks |
+| 417–420 | ## Screen fit |
+| 421–446 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 447–458 | ## Scene 1 morning |
+| 459–462 | ## SKIP on the sing-along |
+| 463–466 | ## The morning's new order and lines that move on by themselves |
+| 467–470 | ## Chapter 1 kid robot |
+| 471–487 | ## Phase 1: kitchen and diner clarity |
+| 488–500 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 501–514 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 515–524 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 525–542 | ## Progression tests |
+| 543–569 | ## Left as they were |
 <!-- /section-index -->
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): riddles, then the temple; rope rescue after Mops floats. Zip does not call security. End note: `docs/later/CH3-END-NOTE.md`. Publish this branch and open `index.html?ch=3`. No separate preview was published from here. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): Zip opens the hold and finds them. On a preview, `?ch=3` opens it. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
@@ -408,9 +408,11 @@ For example, `index.html?ch=2&phase=wash1&debug=1` opens the kitchen sink with t
 
 A suite that passes on a Mac and fails on GitHub usually has one of two causes: GitHub's Ubuntu Chrome draws text about 20% wider (so a layout must fit with room to spare: `tests/credits.mjs` checks a 20% and a 30% wider font), or the page is slower and a check read a frame at the wrong moment (a pulse, a fade). Fix the cause; do not loosen the check.
 
-GitHub runs `npm run build`, `npm run check-build`, and `npm test` on every pull request and every push to main (`.github/workflows/pr.yml`). A change counts as passing only when that check is green on GitHub, not when someone says it passed on their machine. The test output (videos and screenshots) is attached to each run for 14 days. The check may run up to 90 minutes (raised from 30 on 2026-11-26, when the full suite began to be cut off before it finished). The test step uses `set -o pipefail`, so a failed suite turns the check red (before 2026-11-15 it did not, and one failure on pull request 51 showed green).
+GitHub runs `npm run build`, `npm run check-build`, and the test suites a change touches (`.github/workflows/pr.yml`). A shared file, such as the walking code or the bridge, runs every suite. A change counts as passing only when that check is green on GitHub, not when someone says it passed on their machine. The test output (videos and screenshots) is attached to each run for 14 days. Each part of the check stops after 20 minutes, so a stuck test cannot run for an hour and a half (the old cap was 90 minutes, raised from 30 on 2026-11-26, and pull request 224 was cut off at that cap while suites were still passing). The test step uses `set -o pipefail`, so a failed suite turns the check red (before 2026-11-15 it did not, and one failure on pull request 51 showed green).
 
-**While GitHub's checks are off (Brian, 2026-11-15):** "Until GitHub's checks run again, run the full test suite before every merge and paste the pass count in the pull request." GitHub stopped running checks on 2026-11-15 because the monthly free minutes ran out or billing needs attention. Until the check runs again, a pull request may be merged only after the full suite (`npm run build && npm run check-build && npm test`) passes on your machine and the result (for example "36 of 36 suites passed") is pasted in a pull request comment, along with Brian's yes.
+A draft pull request does not run the checks. A commit message with `[skip ci]` does not either (GitHub skips those on its own). Paste the results from your own computer in the pull request. Before Brian says yes, run every suite once: Actions, the check workflow, Run workflow. See `CONTRIBUTING.md`.
+
+**While GitHub's checks were off (Brian, 2026-11-15):** the free minutes had run out. Until they ran again, a pull request could be merged only after the full suite passed on a computer and the pass count was pasted in the pull request, along with Brian's yes. The checks run again. Follow the rules above.
 
 ## Screen fit
 
@@ -464,7 +466,7 @@ Brian, 2026-11-29: the Dog Zylan line comes right after "Party?" and the song st
 
 ## Chapter 1 kid robot
 
-`tests/ch1-kid-play.mjs` plays all of Chapter 1 on a phone-size screen by touch, the way a kid would, from waking up to the score card. It runs with `npm test`. `KID_SIZE=390x844` runs it at another phone size (default 375x812); it measures the big button while its finger is on it too. `npm run kid-video` also saves a video in `tests/out/kid-play/chapter-1.mp4`. Problems it meets that are already listed in `docs/CHAPTER-1-PROBLEMS.md` print as KNOWN; anything new fails the run. That file ranks the Chapter 1 problems, each with its cause and the check that proves the fix. `docs/START-HERE.md` is the one-page handbook for whoever works on the game next.
+`tests/ch1-kid-play.mjs` plays all of Chapter 1 on a phone-size screen by touch, the way a kid would, from waking up to the score card. `npm test` runs that same play as four checks (day 1, day 2, the escape, pickup day), each a few minutes. Running the file itself still plays the four in turn. `KID_SIZE=390x844` runs it at another phone size (default 375x812); it measures the big button while its finger is on it too. `npm run kid-video` also saves a video in `tests/out/kid-play/chapter-1.mp4`. Problems it meets that are already listed in `docs/CHAPTER-1-PROBLEMS.md` print as KNOWN; anything new fails the run. That file ranks the Chapter 1 problems, each with its cause and the check that proves the fix. `docs/START-HERE.md` is the one-page handbook for whoever works on the game next.
 
 ## Phase 1: kitchen and diner clarity
 

@@ -18,7 +18,9 @@
  *   KID_URL=?beat=party:P7  start somewhere else (for looking into one place; the run then cannot reach the tally)
  *   KID_CPU_THROTTLE=4  runs the page 4x slower, to prove the limits count game time (the wall cap KID_WALL_CAP_S catches a real hang)
  *   KID_START=evening:37  start from that debug link (localhost): the rest of Chapter 1 from there, to the tally
- *   KID_PART=day1|day2|escape|pickup  play one part (see PARTS below); npm test plays the four in turn
+ *   KID_PART=day1|day2|escape|pickup  play one part (see PARTS below)
+ *   npm test runs each part as its own suite (ch1-kid-play-day1.mjs, day2, escape, pickup),
+ *   the same play and the same checks. Running this file with no KID_PART still plays the four in turn.
  *   KID_SIZE=390x844  the phone's size (default 375x812)
  */
 import { mkdirSync, rmSync, writeFileSync, readFileSync } from "node:fs";
