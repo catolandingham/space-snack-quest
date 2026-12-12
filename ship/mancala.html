@@ -397,7 +397,8 @@ const LINES = {
 /*CORE-START*/
 /* ---------- the rules of the game (no drawing in here) ----------
    Pits 0-5 are Squatch's, 6 is his store. Pits 7-12 are Mops's, 13 is his store.
-   Cakes are sown 0,1,2...6,7,8...13,0... (Squatch sows toward his store; Mops toward his). */
+   Cakes are sown 0,1,2...6,7,8...13,0... (Squatch sows toward his store; Mops toward his).
+   On screen (portrait) that ring runs counter-clockwise and each store is on its owner's right: see layout(). */
 const SQ_STORE = 6, MO_STORE = 13;
 function sideOfPit(i){ return i < 6 ? 0 : (i > 6 && i < 13 ? 1 : -1); }
 function storeOf(p){ return p === 0 ? SQ_STORE : MO_STORE; }
@@ -597,14 +598,35 @@ function startShipGame(canvas, opts){
     const pad = Math.max(8, Math.min(bw, bh) * 0.03), gap = Math.max(6, Math.min(bw, bh) * 0.018);
     R = new Array(14);
     if (portrait){
+      /* REAL-BOARD LAYOUT (Brian, 2026-12-12, "Yeah, thanks, Mancala."). The phone is held upright with a player at each short
+         end, so the board is two tall columns. From a player's own seat: their six pits are the column on THEIR RIGHT, their
+         store is at the far end of that column (also on their right), and sowing runs counter-clockwise: up their column away
+         from them, into their store, across the end, then down the opponent's column. The opponent's store is skipped.
+         Pits across from each other (i and 12-i) share a row, as on a real board, so a capture reaches straight across.
+
+           what is drawn (player 1 sits at the bottom)      what player 2 sees from the top (the same picture turned 180)
+              ........  [ 6 store ]  far end for P1            ........  [13 store ]  far end for P2
+              [ 7 ]     [ 5 ]                                   [ 0 ]     [12 ]
+              [ 8 ]     [ 4 ]                                   [ 1 ]     [11 ]
+              [ 9 ]     [ 3 ]                                   [ 2 ]     [10 ]
+              [10 ]     [ 2 ]                                   [ 3 ]     [ 9 ]
+              [11 ]     [ 1 ]                                   [ 4 ]     [ 8 ]
+              [12 ]     [ 0 ]  nearest P1                       [ 5 ]     [ 7 ]  nearest P2
+              [13 store ]  ........                             [ 6 store ]  ........
+
+         Sowing 0..5 climbs the right column, 6 is the top-right store, 7..12 comes down the left column, 13 is the
+         bottom-left store, then 0 again: counter-clockwise on the screen. The rules code is unchanged (a ring of 14);
+         only these positions moved. Landscape (the else branch) already was a real board and is unchanged. */
       const storeH = Math.max(52, Math.min(80, bh * 0.12));
       const iw = bw - 2 * pad, ix = bx + pad, colW = (iw - gap) / 2;
-      R[13] = { x: ix, y: by + pad, w: iw, h: storeH };
-      R[6] = { x: ix, y: by + bh - pad - storeH, w: iw, h: storeH };
+      const xL = ix, xR = ix + colW + gap;
+      R[6] = { x: xR, y: by + pad, w: colW, h: storeH };                    // player 1's store: top-right
+      R[13] = { x: xL, y: by + bh - pad - storeH, w: colW, h: storeH };     // player 2's store: bottom-left
       const y0 = by + pad + storeH + gap, y1 = by + bh - pad - storeH - gap, rowH = (y1 - y0 - 5 * gap) / 6;
       for (let i = 0; i < 6; i++){
-        R[i] = { x: ix + colW + gap, y: y0 + i * (rowH + gap), w: colW, h: rowH };
-        R[12 - i] = { x: ix, y: y0 + i * (rowH + gap), w: colW, h: rowH };
+        const row = 5 - i;                                                   // pit 0 is the bottom row, pit 5 the top row
+        R[i] = { x: xR, y: y0 + row * (rowH + gap), w: colW, h: rowH };
+        R[12 - i] = { x: xL, y: y0 + row * (rowH + gap), w: colW, h: rowH };
       }
     } else {
       const storeW = Math.max(80, Math.min(150, bw * 0.12));
