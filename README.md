@@ -10,19 +10,19 @@
 | 339–353 | ## Music credits |
 | 354–384 | ## Source and build |
 | 385–395 | ## Debug link |
-| 396–403 | ## Automatic checks |
-| 404–407 | ## Screen fit |
-| 408–433 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 434–445 | ## Scene 1 morning |
-| 446–449 | ## SKIP on the sing-along |
-| 450–453 | ## The morning's new order and lines that move on by themselves |
-| 454–457 | ## Chapter 1 kid robot |
-| 458–474 | ## Phase 1: kitchen and diner clarity |
-| 475–487 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 488–501 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 502–511 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 512–529 | ## Progression tests |
-| 530–556 | ## Left as they were |
+| 396–405 | ## Automatic checks |
+| 406–409 | ## Screen fit |
+| 410–435 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 436–447 | ## Scene 1 morning |
+| 448–451 | ## SKIP on the sing-along |
+| 452–455 | ## The morning's new order and lines that move on by themselves |
+| 456–459 | ## Chapter 1 kid robot |
+| 460–476 | ## Phase 1: kitchen and diner clarity |
+| 477–489 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 490–503 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 504–513 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 514–531 | ## Progression tests |
+| 532–558 | ## Left as they were |
 <!-- /section-index -->
 2026-12-11 (Chapter 2 sight cones, branch `cursor/ch2-cone-look-2bdd`, draft, do not merge until Brian says yes; Brian, Dec 10 2026): every sight cone in Chapter 2 is drawn like a Chapter 1 cone. While Squatch is outside it, it is a dashed pale cone. Once he is in it, it turns the same solid yellow. The kitchen window, Rusty, the pump bots, and Gloop and Blorp at the counter all use Chapter 1's own paint. When a cone shows, and who it catches, are unchanged. Test: `tests/ch2-cone-look.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (Isfred comes by after the Mop-Off, branch `feat/isfred-sees-mopoff`, draft, do not merge until Brian says yes; Brian 2026-11-28, "maybe actually Isfred should come by at that moment, see them, and say, wow, you're really not doing a thorough job. I'm going to post an issue to headquarters", and 2026-12-08, "Do it!"). Back in the bay after the Mop-Off's GO ON, once the robots have said "ROBOTS: 6 SECONDS." and "THE BOSSES ONLY COUNT FAST.", Isfred (his approved drawing, walking as he does in the bay on Day 2) comes in by the left door, stops at the robots' end of the floor facing their side, and says Brian's two lines, "Wow, you're really not doing a thorough job." and "I'm going to post an issue to your bosses." (Brian on PR #217: "your bosses"; each waits for NEXT; the robots' two smeared sticky spots glow soft white during the first). He walks back out, then the robots' news goes on as before. About 7 seconds. Mops turns to watch; Squatch is at home. No other new words, no new art, no yellow. Scene: `src/modules/isfred-mopoff.js`; escape.js has three small hooks. Test: `tests/isfred-mopoff.mjs`. Docs match main: yes. Not yet played by a person.
@@ -397,9 +397,11 @@ For example, `index.html?ch=2&phase=wash1&debug=1` opens the kitchen sink with t
 
 A suite that passes on a Mac and fails on GitHub usually has one of two causes: GitHub's Ubuntu Chrome draws text about 20% wider (so a layout must fit with room to spare: `tests/credits.mjs` checks a 20% and a 30% wider font), or the page is slower and a check read a frame at the wrong moment (a pulse, a fade). Fix the cause; do not loosen the check.
 
-GitHub runs `npm run build`, `npm run check-build`, and `npm test` on every pull request and every push to main (`.github/workflows/pr.yml`). A change counts as passing only when that check is green on GitHub, not when someone says it passed on their machine. The test output (videos and screenshots) is attached to each run for 14 days. The check may run up to 90 minutes (raised from 30 on 2026-11-26, when the full suite began to be cut off before it finished). The test step uses `set -o pipefail`, so a failed suite turns the check red (before 2026-11-15 it did not, and one failure on pull request 51 showed green).
+GitHub runs `npm run build`, `npm run check-build`, and the test suites a change touches (`.github/workflows/pr.yml`). A shared file, such as the walking code or the bridge, runs every suite. A change counts as passing only when that check is green on GitHub, not when someone says it passed on their machine. The test output (videos and screenshots) is attached to each run for 14 days. Each part of the check stops after 20 minutes, so a stuck test cannot run for an hour and a half (the old cap was 90 minutes, raised from 30 on 2026-11-26, and pull request 224 was cut off at that cap while suites were still passing). The test step uses `set -o pipefail`, so a failed suite turns the check red (before 2026-11-15 it did not, and one failure on pull request 51 showed green).
 
-**While GitHub's checks are off (Brian, 2026-11-15):** "Until GitHub's checks run again, run the full test suite before every merge and paste the pass count in the pull request." GitHub stopped running checks on 2026-11-15 because the monthly free minutes ran out or billing needs attention. Until the check runs again, a pull request may be merged only after the full suite (`npm run build && npm run check-build && npm test`) passes on your machine and the result (for example "36 of 36 suites passed") is pasted in a pull request comment, along with Brian's yes.
+A draft pull request does not run the checks. A commit message with `[skip ci]` does not either (GitHub skips those on its own). Paste the results from your own computer in the pull request. Before Brian says yes, run every suite once: Actions, the check workflow, Run workflow. See `CONTRIBUTING.md`.
+
+**While GitHub's checks were off (Brian, 2026-11-15):** the free minutes had run out. Until they ran again, a pull request could be merged only after the full suite passed on a computer and the pass count was pasted in the pull request, along with Brian's yes. The checks run again. Follow the rules above.
 
 ## Screen fit
 
@@ -453,7 +455,7 @@ Brian, 2026-11-29: the Dog Zylan line comes right after "Party?" and the song st
 
 ## Chapter 1 kid robot
 
-`tests/ch1-kid-play.mjs` plays all of Chapter 1 on a phone-size screen by touch, the way a kid would, from waking up to the score card. It runs with `npm test`. `KID_SIZE=390x844` runs it at another phone size (default 375x812); it measures the big button while its finger is on it too. `npm run kid-video` also saves a video in `tests/out/kid-play/chapter-1.mp4`. Problems it meets that are already listed in `docs/CHAPTER-1-PROBLEMS.md` print as KNOWN; anything new fails the run. That file ranks the Chapter 1 problems, each with its cause and the check that proves the fix. `docs/START-HERE.md` is the one-page handbook for whoever works on the game next.
+`tests/ch1-kid-play.mjs` plays all of Chapter 1 on a phone-size screen by touch, the way a kid would, from waking up to the score card. `npm test` runs that same play as four checks (day 1, day 2, the escape, pickup day), each a few minutes. Running the file itself still plays the four in turn. `KID_SIZE=390x844` runs it at another phone size (default 375x812); it measures the big button while its finger is on it too. `npm run kid-video` also saves a video in `tests/out/kid-play/chapter-1.mp4`. Problems it meets that are already listed in `docs/CHAPTER-1-PROBLEMS.md` print as KNOWN; anything new fails the run. That file ranks the Chapter 1 problems, each with its cause and the check that proves the fix. `docs/START-HERE.md` is the one-page handbook for whoever works on the game next.
 
 ## Phase 1: kitchen and diner clarity
 

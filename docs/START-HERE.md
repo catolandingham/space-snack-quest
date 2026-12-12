@@ -29,7 +29,7 @@ The game does not yet play the way the walkthrough says. Closing that gap, one b
 
 Several models each announced a plan, changed many things at once, said it worked, and the game got worse. The causes, so you do not repeat them:
 
-1. "It passed" meant "it passed on my machine". Now GitHub runs every test on every pull request. Only a green check on GitHub counts.
+1. "It passed" meant "it passed on my machine". GitHub runs the suites a change touches once a pull request is ready, and every suite once by hand before Brian says yes. Only a green check on GitHub counts. See `CONTRIBUTING.md`.
 2. The tests checked code, not what a kid meets. Now a robot plays Chapter 1 by touch from start to score card (`tests/ch1-kid-play.mjs`).
 3. Fixes were chosen by whatever was noticed last. Now there is one ranked list: `docs/CHAPTER-1-PROBLEMS.md`.
 4. Big changes mixed fixes with new ideas, so nobody could tell what broke. Now: one problem, one pull request.
@@ -48,7 +48,7 @@ Do this, and only this, until the list is empty or Brian redirects you.
 5. Run `npm run build`, then `node tests/ch1-kid-play.mjs`. It must reach the score card and pass.
 6. Mark the problem fixed in `docs/CHAPTER-1-PROBLEMS.md`. Update `README.md` and `docs/MASTER-BACKLOG.md`.
 7. Picture check. Take a full-size still of every screen you changed (for the party hall: `node tools/hall-still.mjs`; copy it for other rooms). Check it against `docs/BRIAN-LENS.md` and the room sheet, line by line. Put the pass or fail table in the pull request (the template asks for it). Fix any fail you caused. List the others; do not hide them. Brian should never be the first to spot a problem a sheet already names.
-8. Open a pull request. Wait for the green check on GitHub. A red check means not done.
+8. Open a pull request. While it is a draft, put `[skip ci]` in the commit message. GitHub skips the checks on a draft, and also when the latest commit contains `[skip ci]`. When you mark it ready, that latest commit must not contain those words, or the checks still will not start. GitHub then runs the suites this change touches. Before you ask Brian, run every suite once by hand (Actions, check, Run workflow). A red check means not done. See `CONTRIBUTING.md`.
 9. Show Brian in chat: what a kid will notice, in two sentences, plus a picture or `npm run kid-video`. Ask for his yes.
 10. Merge only on his yes, written into the pull request. Then go to step 1.
 
@@ -87,4 +87,4 @@ Plain words, short. No code terms. One numbered question at a time, at the end, 
 
 ## Cost
 
-Reading costs money. Stay inside the files the problem names. Let GitHub run the full test suite; on your own machine run only the robot and the one test you touched.
+Reading costs money. Stay inside the files the problem names. On your own machine run the one test you touched, and paste that result in the pull request. GitHub runs the suites that change touches once the pull request is ready. Run every suite once by hand before asking Brian. A draft skips the checks. See `CONTRIBUTING.md`.
