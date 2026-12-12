@@ -52,9 +52,9 @@ Not yet played by a person.
 
 ## What Chapter 3 still lacks (2026-12-12)
 
-- The pad before the ride (Mops walks to Zip's stand, LIFT · mug, the delivery log, ASK · Zip) is still the old engine room in `src/game/30-ch3.js`, drawn in code shapes. It is not a piece or a module. Moving it needs new drawings (the stand, the mug, the log), which are PROPOSED ART and wait for Brian.
+- The pad before the ride (Mops walks to Zip's stand, LIFT · mug, the delivery log, ASK · Zip) is still the old engine room, now the last block of `src/game/25-capture.js` (from its "Chapter 3, Phobos" comment), drawn in code shapes. It is not a piece or a module. Moving it needs new drawings (the stand, the mug, the log), which are PROPOSED ART and wait for Brian.
 - The pad rover is still drawn at that stand with a cone that sees nothing (since the old hide is gone). Cutting it changes the picture, so it waits for Brian.
 - The tally is Chapter 3's old rows, not a star table like Chapter 1's (rule S6). The rows would need new labels, so they wait for Brian. "Sneaky! n/3" counts the barrel hide (`sneak-p1`), which can no longer be earned: at most 2 of 3 can show.
-- `src/game/30-ch3.js` is not deleted: `40-ch4.js` still uses `go()` (the cone origin) and the `Q.zip` and `Q.rov` resets.
+- `src/game/30-ch3.js` is deleted (2026-12-12, branch `chore/ch3-retire`). Its code is the last block of `25-capture.js`, joined in the same place, so the built game is the same program. `40-ch4.js` and `00-core.js` still use `go()` (the cone origin), `xo()` (the pretzel), `OV` and `Q`, and the pad's closure state cannot move into `src/modules/` without a wider bridge, so no Chapter 3 code moved to a module in that change.
 - Leg 3 is still the old green ship with the barrel tap line (survey Step 5), and there is no `tests/routes/ch3.json` route file: the whole-chapter test plays the pieces directly.
 - Every PROPOSED line and drawing above still waits for Brian's yes.

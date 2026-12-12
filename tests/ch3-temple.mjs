@@ -230,7 +230,8 @@ const yellowCount = (page) =>
 
 // ---------- 4. The old temple room is gone from src/game ----------
 {
-  const src = readFileSync(join(root, "src", "game", "30-ch3.js"), "utf8");
+  // (2026-12-12) 30-ch3.js is gone: Chapter 3's block is the end of 25-capture.js, from its "Chapter 3, Phobos" comment.
+  const src = (() => { const all = readFileSync(join(root, "src", "game", "25-capture.js"), "utf8"); return all.slice(all.indexOf("// Chapter 3, Phobos (scenes P0 to P4)")); })();
   g.check("the old temple room's code is gone (no b6 room, no mirror spots, no rover listening rule)", !/function b6\(/.test(src) && !/id: "m1"/.test(src) && !/id: "alcove"/.test(src) && !/function n6\(/.test(src) && !/function q6\(/.test(src));
   g.check("the old scene opens the temple beat with a fallback", /window\.SSQ\.beat\("ch3-temple"\)/.test(src) && /if \(!\(b && b\.open\(done\)\)\) lines\(\);/.test(src));
 }
