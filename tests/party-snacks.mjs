@@ -16,7 +16,7 @@
  *   - loose snacks jiggle, snacks stood on are pressed; an edge pull is a settle drawn as a slide; a pull two
  *     snacks stand on shows the pile going, then the hall's topple (a piece knocked off, the 4 second stare),
  *     with no stars for that pull;
- *   - her two catches are unchanged, and a snack tapped as she starts to turn is still safe;
+ *   - her two catches are the same with or without fur, and a snack tapped as she starts to turn is still safe;
  *   - every snack taken: the record for Day 2, TALK · bartender no longer offered, and "Snack Bandit" on the Chapter 1 tally, with
  *     no extra points; nothing sounds with sound off;
  *   - after the merge with party round four: TALK · bartender on the action button alone opens the close-up (no paw
@@ -580,32 +580,50 @@ const backTurned = (page, need = 1.2) => runUntil(page, `(c) => c && c.phase ===
   await next(page);
   await runUntil(page, '(c) => c.phase === "back"', 6);
   g.check("after a catch she turns back to her shelf", (await st(page)).snack.phase === "back");
-  // In his whole costume her second catch is the first again, and no alarm (Brian 2026-11-30: "you're not going to get
-  // captured"): "...Nice gloves." once more, her count stays at one, still the party (P6).
+  // Her second catch is "fur!" and the alarm, whole costume or not (Brian 2026-12-11: "Second catch always raises the
+  // alarm"). He has not lost a piece, so no fur shows: the old rule made this catch "...Nice gloves." again.
   const whole = await page.evaluate(() => !(window.__ss.op.ch1PartyNow.lostPieces || []).length && !window.SSQ.beat("ch1-party").now().furShows);
-  g.check("(the catches start in his whole costume: no fur shows)", whole === true, whole);
+  g.check("(the catches are in his whole costume: no fur shows)", whole === true, whole);
   await runUntil(page, '(c) => c.phase === "face" && c.t > 0.3', 14);
   await tapSlot(page, 1);
   await run(page, BAR.seen + 0.1);
   s = await st(page);
-  g.check("in his whole costume, the second time is \"...Nice gloves.\" again, not \"fur!\"", s.cur === "bub" && s.text === "...Nice gloves." && s.snack.catches === 1, [s.cur, s.text, s.snack.catches]);
-  await next(page);
-  await run(page, 3);
-  s = await st(page);
-  g.check("in his whole costume no alarm follows her catch (still the party, P6)", s.scene === "P6" && !s.now.alarm, [s.scene, !!s.now.alarm]);
-  await runUntil(page, '(c) => c.phase === "back"', 6);
-  // a piece is gone (as the vent or the pyramid takes one): fur shows, and her next catch is "fur!"
-  await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces = ["head"]));
-  await runUntil(page, '(c) => c.phase === "face" && c.t > 0.3', 14);
-  await tapSlot(page, 1);
-  await run(page, BAR.seen + 0.1);
-  s = await st(page);
-  g.check("with fur showing, the next time: \"Wait a second... fur!\"", s.cur === "bub" && s.text === "Wait a second... fur!", [s.cur, s.text, s.snack, s.scene]);
+  g.check("in his whole costume, the second catch is \"Wait a second... fur!\" (count 2), not \"Nice gloves.\" again", s.cur === "bub" && s.text === "Wait a second... fur!" && s.snack.catches === 2, [s.cur, s.text, s.snack.catches]);
   await next(page);
   await runUntil(page, '(c, s, p) => p.scene === "P7"', 4);
   s = await st(page);
-  g.check("and she runs to the alarm (P7), the close-up closed", s.scene === "P7" && !s.snack && !!s.now.alarm, [s.scene, !!s.snack]);
+  g.check("and she runs to the alarm (P7), the close-up closed, in his whole costume", s.scene === "P7" && !s.snack && !!s.now.alarm, [s.scene, !!s.snack]);
   g.check("no page errors in the catches", errors.length === 0, errors);
+  await page.close();
+}
+
+// ---------- the count of catches carries across leaving and reopening the bar (Brian 2026-12-11) ----------
+{
+  const { page, errors } = await open();
+  await toBar(page);
+  await runUntil(page, '(c) => c.phase === "face" && c.t > 0.3', 14);
+  await tapSlot(page, 1);
+  await run(page, BAR.seen + 0.1);
+  let s = await st(page);
+  g.check("whole costume, first catch: \"...Nice gloves.\"", s.text === "...Nice gloves." && s.snack.catches === 1, [s.text, s.snack.catches]);
+  await next(page);
+  await tap(page, CUT.close.x, CUT.close.y);
+  await draw(page);
+  s = await st(page);
+  g.check("LEAVE · bar keeps the count (1) in the party's snacks", !s.snack && s.snacks.catches === 1, [!!s.snack, s.snacks.catches]);
+  await toBar(page);
+  s = await st(page);
+  g.check("reopening the bar: the count is still 1", !!s.snack && s.snack.catches === 1, s.snack && s.snack.catches);
+  await runUntil(page, '(c) => c.phase === "face" && c.t > 0.3', 14);
+  await tapSlot(page, 1);
+  await run(page, BAR.seen + 0.1);
+  s = await st(page);
+  g.check("whole costume, first catch before leaving, second after reopening: \"Wait a second... fur!\"", s.text === "Wait a second... fur!" && s.snack.catches === 2, [s.text, s.snack.catches]);
+  await next(page);
+  await runUntil(page, '(c, s, p) => p.scene === "P7"', 4);
+  s = await st(page);
+  g.check("and the alarm starts (P7)", s.scene === "P7" && !!s.now.alarm, [s.scene, !!s.now.alarm]);
+  g.check("no page errors (count carries)", errors.length === 0, errors);
   await page.close();
 }
 

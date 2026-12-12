@@ -196,8 +196,6 @@
       "p4a:sing": "Squatch: get the rover off the ramp",
       "p4a:run": "Squatch: run to the ship",
       "p4a:board": "Squatch: get on board",
-      p4b: "Squatch: grab the rope from the cart",
-      "p4b:rope": "Squatch: throw the rope to Mops",
     };
     function ch3ChipKey() {
       let l = Q.phase || "",
@@ -221,9 +219,7 @@
               ? "p4a:run"
               : "p4a"
           : l === "p4b"
-            ? Q.rope === "held"
-              ? "p4b:rope"
-              : "p4b"
+            ? ""
             : l;
     }
     // Chapter 3's spots, in the order the picker tries them (see spot in 00-core.js).
@@ -282,22 +278,6 @@
         }),
         sing(OV, 110, padSq && i === "p4a" && n.sqPose === "hidden" && x.spot === 70),
         spot({ id: "ramp", verb: "BOARD", cap: "ship", who: "sq", x: Pe.x, y: Pe.y, r: 80, at: [Pe.x, 360], when: padSq && i === "p4a" && n.sqPose !== "hidden", hot: !0, f: r6 }),
-        spot({
-          id: "cart",
-          verb: "GRAB",
-          cap: "rope",
-          who: "sq",
-          x: Ne.x,
-          y: Ne.y,
-          r: 80,
-          at: [Ne.x, Ne.y - 90],
-          when: padSq && i === "p4b" && !Q.rope,
-          hot: !0,
-          f: () => {
-            ((Q.rope = "held"), D.grab(), n.pulse.delete("cart"), n.pulse.add("edge"));
-          },
-        }),
-        spot({ id: "edge", verb: "THROW", cap: "rope", who: "sq", x: Qn.x + 40, y: Qn.y, r: 100, at: [Qn.x + 40, 340], when: padSq && i === "p4b" && Q.rope === "held", hot: !0, f: c6 }),
         spot({
           id: "mug",
           verb: "LIFT",
@@ -603,7 +583,7 @@
           v("mops", "Whoa. Low gravity."),
           v("sq", "MOPS?!"),
           N(() => {
-            let after = () =>
+            let after = (res) =>
               J([
                 v("zip", "Rovers, cargo hold!"),
                 cV((l) => {
@@ -611,26 +591,19 @@
                   return o ? ((o.f = 1), (o.x += 160 * l), o.x > 1010) : !0;
                 }),
                 N(() => {
-                  ((Q.rov = []),
-                    (n.sqPose = "stand"),
-                    (x.spot = -1),
-                    (n.sq.x = Pe.x - 30),
-                    (n.sq.y = 520),
-                    (n.sq.f = -1),
-                    n.pulse.add("cart"),
-                    (n.ctrl = !0));
+                  ((Q.rov = []), (n.sqPose = "stand"), (x.spot = -1), (n.sq.x = Pe.x - 30), (n.sq.y = 520), (n.sq.f = -1), c6(res && res.won));
                 }),
               ]);
             if (!(window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-rope") && window.SSQ.beat("ch3-rope").open(after))) after();
           }),
         ]));
     }
-    function c6() {
+    // After the Rope Rescue piece (src/modules/ch3-rope.js): Mops comes down to Squatch, they board, Chapter 3 ends.
+    // The piece plays Squatch's and Mops's catch lines on a win, so they are here only after a SKIP.
+    function c6(won) {
       ((n.ctrl = !1),
         (n.act = null),
-        (Q.rope = "thrown"),
         n.pulse.clear(),
-        D.grab(),
         J([
           uV(0.6),
           N(() => {
@@ -638,10 +611,9 @@
           }),
           cV((l) => mV(n.mo, n.sq.x - 60, n.sq.y, 140, l)),
           N(() => {
-            ((Q.rope = ""), (n.mo.f = 1), (n.sq.f = -1));
+            ((n.mo.f = 1), (n.sq.f = -1));
           }),
-          v("sq", "I'll always come get you."),
-          v("mops", "...I know, kiddo."),
+          ...(won ? [] : [v("sq", "I'll always come get you."), v("mops", "...I know, kiddo.")]),
           He(n.sq, Pe.x, Pe.y, 170),
           N(() => {
             ((n.sqPose = "hidden"), (n.sq.x = -300));

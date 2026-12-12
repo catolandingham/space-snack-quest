@@ -2,6 +2,7 @@
 
 Decisions made without waiting for Brian. One line each, with the reason.
 
+- 2026-12-11 fixes: the old GRAB and THROW rope rescue no longer plays after the new piece, Zip's first line no longer plays a second time as the riddles piece's first card, and a lost riddle round asks again instead of moving the story on. See DECISIONS, "Chapter 3's rope rescue plays once".
 - Zip finds them when he opens the hold. Reason: they rode in his ship, so the barrel hide is the wrong cause.
 - "Whoa! A Squatch! ...Pretzel?" Reason: that is the line in the story pass. The pretzel is in his hand.
 - Mops's warning is shorter: "Folks here jump at a Squatch. Keep your head down." Reason: the long line named searchlights that were not on screen. A person in a coat runs off and drops a pretzel, so the jump is shown.
@@ -10,7 +11,7 @@ Decisions made without waiting for Brian. One line each, with the reason.
 - Zip does not call security. Reason: he is the ride, not the danger. Rovers still are.
 - Squatch sings to the rovers. He says "I'll sing to the rovers." Mops says "You sing, I turn." Reason: the old lines disagreed, and the pump bell replaced the gas-stop song.
 - Mops floats off after a walk, then Rope Rescue. Reason: the walk shows he is hurt, and the piece is the catch. A miss that scored points tries again. SKIP lets the story go on.
-- After the catch, the old lines stay: "I'll always come get you." and "...I know, kiddo." Reason: they are already in the game.
+- After the catch, the old lines stay: "I'll always come get you." and "...I know, kiddo." Reason: they are already in the game. (2026-12-11: they play once. The piece plays them on a win. The story plays them only after SKIP.)
 
 ## PROPOSED words
 

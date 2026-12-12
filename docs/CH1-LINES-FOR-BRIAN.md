@@ -435,8 +435,8 @@ Words the game already had, and the one you already approved, are not in this li
 | 90 | The dress-up meter. NEEDS BRIAN | Disguised enough | |
 | 91 | The dress-up button. NEEDS BRIAN | Shuffle | |
 | 92 | The dress-up button. NEEDS BRIAN | Go! | |
-| 93 | The bartender, first catch. NEEDS BRIAN | ...Nice gloves. | |
-| 94 | The bartender, second catch. NEEDS BRIAN | Wait a second... fur! | |
+| 93 | The bartender, first catch at the snack bar. NEEDS BRIAN | ...Nice gloves. | |
+| 94 | The bartender, second catch, whole costume or not; then she runs to the alarm (Brian 2026-12-11: "Second catch always raises the alarm"). NEEDS BRIAN | Wait a second... fur! | |
 | 95 | Dress-up piece. NEEDS BRIAN | top hat | |
 | 96 | Dress-up piece. NEEDS BRIAN | sunglasses | |
 | 97 | Dress-up piece. NEEDS BRIAN | shirt | |
