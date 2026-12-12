@@ -1251,6 +1251,8 @@
           cV(() => !n.roomWalk),
           v("sq", "Dishes! I'm GREAT at dishes."),
           N(() => {
+            let beat = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch2-diner");
+            if (beat && beat.open(() => ((ch2.phase = "wash1"), (ch2.done = 3), (ch2.held = -1), (ch2.jar = 30), J([v("blorp", "*sniff* ...It's SPOTLESS!"), v("gloop", "That goat washes FAST."), v("sq", "She thinks the goat did it.", "whisper"), N(e2)])))) return;
             ((ch2.phase = "wash1"), (ch2.peekT = 7), n.pulse.add("rail"), (n.ctrl = !0));
           }),
         ]));
@@ -2069,7 +2071,7 @@
         r("#2c3544", 5),
         m(514, 58, 272, 180, 4),
         r("#ffd7a0", 3),
-        g("ORDERS", 650, 72, 16, "#fffaf0", "center", 900),
+        g("ORDERS", 650, 72, 16, "#1e2430", "center", 900),
         e.save(),
         e.beginPath(),
         e.rect(514, 58, 272, 180),
@@ -2152,26 +2154,13 @@
           r("#fffaf0", 3),
           C([tx, 96, tx, 104], y, 3),
           g("#" + num, tx, 132, 30, y, "center", 900),
-          d === 0 && g("NEXT", tx, 160, 16, "#b45309", "center", 900));
+          d === 0 && (m(tx - 14, 156, 28, 8, 4), r("#1e2430", 0)));
       }
       if (shown > 0) {
-        let hx = right,
-          hy = 108,
-          sx = 732,
-          sy = 168,
-          ex = 710,
-          ey = 136;
-        (C([sx, sy, ex, ey], "#4e8a32", 14),
-          C([sx, sy, ex, ey], "#7ad35a", 8),
-          C([ex, ey, hx, hy], "#4e8a32", 12),
-          C([ex, ey, hx, hy], "#7ad35a", 7),
-          L(hx + 6, hy + 4, 7),
-          r("#fffaf0", 2),
-          L(hx, hy, 9),
-          r("#e7b08a", 3));
+        let hx = right - (shown - 1) * pitch - cardW / 2 - 18, hy = 148;
+        (C([hx + 36, 188, hx, hy], "#7ad35a", 8), L(hx, hy, 8), r("#e7b08a", 3));
       }
       (n.act && n.act.verb === "GRAB" && (m(400, 248, 88, 28, 10), r("#2bc48a", 3), g("GRAB", 444, 262, 16, "#ffffff", "center", 900)),
-        n.act && n.act.verb === "COOK" && (m(868, 332, 70, 26, 10), r("#2bc48a", 3), g("COOK", 903, 345, 14, "#ffffff", "center", 900)),
         ch2.rumbleT > 0 && (X(n.sq.x, n.sq.y - 18, 22, 10), r("#f2b84b", 2)));
       (ringOf("sink"),
         ringOf("rail"),

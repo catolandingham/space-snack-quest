@@ -14,6 +14,7 @@ import { pieceMopsLook, pieceScale, pieceSquatchLook } from "./piece-cast.js";
 export const PIECES = Object.freeze({
   "cast-check": "pieces/cast-check.html",
   dodgerusty: "pieces/dodgerusty.html",
+  dishrush: "pieces/dishrush.html",
 });
 
 const LIVE = "squatch.onrender.com";
@@ -108,9 +109,10 @@ function beginPiece(api, id, opts) {
     }
     installPieceCast(w, engine);
     w.SSQ_EMBEDDED = true;
+    w.DISH_RUSH_EMBEDDED = true;
     started = true;
     try {
-      w.startPiece(canvas, { onEnd: finish, sound: shipSoundOn });
+      canvas.__pieceApi = w.startPiece(canvas, { onEnd: finish, sound: shipSoundOn });
     } catch (e) {
       console.error(e);
       finish({ won: false, passed: true, points: 0 });

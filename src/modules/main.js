@@ -24,6 +24,7 @@ import { createHomeLooks } from "./home-looks.js";
 import { createHallJokes } from "./hall-jokes.js";
 import { installPartyBalloon } from "./party-balloon.js";
 import { createCh2Lot } from "./ch2-lot.js";
+import { createCh2Diner } from "./ch2-diner.js";
 
 const bridge = createBridge();
 installPartyBalloon(document, window, () => bridge.engine());
@@ -60,5 +61,6 @@ bridge.addEgg(homeLooks.tap);
 // Hall jokes (Brian 2026-11-30 "Let's try them all", reworked 2026-12-04): Hypo-Alien-Genic after the TV story, and the memorial plaque with LOOK · plaque on the Day 2 hallway's wall (hall-jokes.js). No GANITOR on Day 1, no wanted poster.
 createHallJokes(bridge);
 bridge.registerBeat("ch2-lot", createCh2Lot(bridge));
+bridge.registerBeat("ch2-diner", createCh2Diner(bridge));
 // Not writable or replaceable: the older program and every module see the same bridge.
 Object.defineProperty(window, "SSQ", { value: bridge, writable: false, configurable: false, enumerable: true });
