@@ -307,7 +307,9 @@ for (const [beat, times, what] of [
   g.check("3: the title plays Joe's tune at once; a half-second gap is not a new visit", title[0] === "music/main-theme-from-brian.mp3" && blip === "title", r);
   g.check("3: at home the first rotation track (Carefree) starts from its top, plays, fades over its last 0.8 s, then stays quiet for the rest of that visit (a moment's gap and the gift are the same visit)", home1 === 0 && swapped && Math.abs(mid - m) < 1e-9 && fading > 0 && fading < 0.5 * m && over === 0 && after === 0, r);
   g.check("3: a one-frame flicker to the TV cue is not a new visit; the TV story plays Odyssey", flick === "home" && tv === "music/odyssey.mp3", r);
-  g.check("3: each new visit home takes the next track: Carefree, Rainbows, then Carefree again (Morning is the Day 2 speaker only); with no music place the element is quiet (nothing old heard again)", home2 === "music/rainbows.mp3" && home3 === "music/carefree.mp3" && home4 === "music/rainbows.mp3" && none === 0, r);
+  // (Brian 2026-11-30, "Yes" 2026-12-04, music-picks.js PLAYS_ON: when the first visit's Carefree ends, the speaker goes on to Rainbows, which takes
+  // that rotation turn, so the next visits are Carefree, Rainbows, Carefree: no song plays twice in a row.)
+  g.check("3: each new visit home takes the next track: after Carefree played out and the speaker went on to Rainbows, the visits are Carefree, Rainbows, then Carefree again (Morning is the Day 2 speaker only); with no music place the element is quiet (nothing old heard again)", home2 === "music/carefree.mp3" && home3 === "music/rainbows.mp3" && home4 === "music/carefree.mp3" && none === 0, r);
   g.check("3: bedtime (the bedtime story's cue, bridge.js) plays Joe's theme with its singing (Brian 2026-11-26, #37; it was Reawakening)", picks.fileFor("bedtime") === "music/main-theme-from-brian.mp3" && picks.spanFor("bedtime").words === true);
   // in the game: the theme cue on the title is kept in the tune
   const { page, errors } = await open("party:P6", { width: 1100, height: 800 });

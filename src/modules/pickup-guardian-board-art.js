@@ -89,7 +89,7 @@ function render(engine, U, room, opts) {
   g.restore();
   return c;
 }
-function build(engine, room) {
+function buildBoardArt(engine, room) {
   const U = room * Q,
     W = Math.ceil(UW * U),
     H = Math.ceil(UH * U),
@@ -151,7 +151,7 @@ export function gbParts(engine, room) {
   if (typeof document === "undefined" || !engine || !engine.drawMopsOn) return null;
   if (parts && Math.abs(parts.room - room) < 1e-6) return parts;
   try {
-    parts = build(engine, room);
+    parts = buildBoardArt(engine, room);
   } catch (err) {
     parts = null;
   }

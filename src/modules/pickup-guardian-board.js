@@ -78,16 +78,16 @@ const POSE = Object.freeze({
   nod: { tilt: 0, cock: -14, front: [0, 0], knee: [0, 0], lift: 0 },
 });
 
-const clamp = (v) => Math.max(0, Math.min(1, v));
-const ease = (u) => u * u * (3 - 2 * u);
-const easeOut = (u) => 1 - (1 - u) * (1 - u);
-const lerp = (a, b, u) => a + (b - a) * u;
-function mix(a, b, u) {
+const gb_clamp = (v) => Math.max(0, Math.min(1, v));
+const gb_ease = (u) => u * u * (3 - 2 * u);
+const gb_easeOut = (u) => 1 - (1 - u) * (1 - u);
+const gb_lerp = (a, b, u) => a + (b - a) * u;
+function gb_mix(a, b, u) {
   const out = {};
-  for (const k of Object.keys(a)) out[k] = Array.isArray(a[k]) ? a[k].map((v, i) => lerp(v, b[k][i], u)) : lerp(a[k], b[k], u);
+  for (const k of Object.keys(a)) out[k] = Array.isArray(a[k]) ? a[k].map((v, i) => gb_lerp(v, b[k][i], u)) : gb_lerp(a[k], b[k], u);
   return out;
 }
-const span = (t, t0, t1) => clamp((t - t0) / (t1 - t0));
+const gb_span = (t, t0, t1) => gb_clamp((t - t0) / (t1 - t0));
 
 /**
  * The scene at `t` seconds into the headbutt (t < 0: before it, the board on the wall; t >= GB_PACE.end: after it).
@@ -104,19 +104,19 @@ export function gbFrame(t) {
   const out = { t, mops: { x: H.x, f: 1, walk: 0, pose: null, beard: 0 }, board: null, notes: [], marks: [], shake: 0 };
   // ---- Mops ----
   if (t < 0) out.mops = { x: from.x, f: -1, walk: 0, pose: null, beard: 0 };
-  else if (t < P.run) out.mops = { x: lerp(from.x, H.x, ease(t / P.run)), f: 1, walk: t * 16, pose: null, beard: 0 };
+  else if (t < P.run) out.mops = { x: gb_lerp(from.x, H.x, gb_ease(t / P.run)), f: 1, walk: t * 16, pose: null, beard: 0 };
   else {
     let pose;
-    if (t < P.rear) pose = mix(POSE.stand, POSE.R2, easeOut(span(t, P.run, P.rear)));
+    if (t < P.rear) pose = gb_mix(POSE.stand, POSE.R2, gb_easeOut(gb_span(t, P.run, P.rear)));
     else if (t < P.pounds[1] + P.pound * 2) {
       // two quick strikes, each out and back
       const k = P.pounds.map((p) => (t >= p - P.pound && t < p + P.pound ? 1 - Math.abs(t - p) / P.pound : 0)).reduce((a, b) => Math.max(a, b), 0);
-      pose = mix(POSE.R2, POSE.pound, ease(k));
-    } else if (t < P.windup) pose = mix(POSE.R2, POSE.windup, ease(span(t, P.pounds[1] + P.pound * 2, P.windup)));
-    else if (t < P.hit) pose = mix(POSE.windup, POSE.snap, Math.pow(span(t, P.windup, P.hit), 0.6));
+      pose = gb_mix(POSE.R2, POSE.pound, gb_ease(k));
+    } else if (t < P.windup) pose = gb_mix(POSE.R2, POSE.windup, gb_ease(gb_span(t, P.pounds[1] + P.pound * 2, P.windup)));
+    else if (t < P.hit) pose = gb_mix(POSE.windup, POSE.snap, Math.pow(gb_span(t, P.windup, P.hit), 0.6));
     else if (t < P.hit + P.stop) pose = { ...POSE.snap }; // the hard stop
-    else if (t < P.down) pose = mix(POSE.snap, POSE.stand, ease(span(t, P.hit + P.stop, P.down)));
-    else if (t < P.proud) pose = mix(POSE.stand, POSE.proud, ease(span(t, P.down + 0.2, P.proud)));
+    else if (t < P.down) pose = gb_mix(POSE.snap, POSE.stand, gb_ease(gb_span(t, P.hit + P.stop, P.down)));
+    else if (t < P.proud) pose = gb_mix(POSE.stand, POSE.proud, gb_ease(gb_span(t, P.down + 0.2, P.proud)));
     else pose = { ...POSE.proud };
     // the beard swings: thrown back on the snap, then a slight sway that dies away
     const sway = t < P.hit ? 6 * Math.sin(t * 7) : 22 * Math.exp(-(t - P.hit) * 3) * Math.cos((t - P.hit) * 14) + 3 * Math.sin(t * 5);
@@ -134,16 +134,16 @@ export function gbFrame(t) {
   if (t < P.hit) out.board = { cx: M.x, cy: M.y, rot: 0, gone, where: "wall" };
   else if (t < P.hit + P.stop) {
     // the jolt: knocked up and twisted on the wall
-    const u = easeOut(span(t, P.hit, P.hit + 0.06));
+    const u = gb_easeOut(gb_span(t, P.hit, P.hit + 0.06));
     out.board = { cx: M.x + 4 * u, cy: M.y - 12 * u, rot: -0.07 * u, gone, where: "jolt" };
   } else if (t < P.land) {
     // off the wall: up a little, over and down, tumbling once and a half to land upside down
-    const u = span(t, P.hit + P.stop, P.land),
+    const u = gb_span(t, P.hit + P.stop, P.land),
       x0 = M.x + 4,
       y0 = M.y - 12;
     const r0 = -0.07,
       r1 = E.rot + 2 * Math.PI;
-    out.board = { cx: lerp(x0, E.x, u) + 70 * Math.sin(Math.PI * u), cy: y0 - 90 * u + (E.y - y0 + 90) * u * u, rot: lerp(r0, r1, easeOut(u)), gone, where: "air" };
+    out.board = { cx: gb_lerp(x0, E.x, u) + 70 * Math.sin(Math.PI * u), cy: y0 - 90 * u + (E.y - y0 + 90) * u * u, rot: gb_lerp(r0, r1, gb_easeOut(u)), gone, where: "air" };
   } else {
     // landed: a small settle
     const s = t - P.land,
@@ -157,9 +157,9 @@ export function gbFrame(t) {
     const N = GB_NOTES[q.i],
       x0 = (N.x0 + N.x1) / 2,
       y0 = (N.y0 + N.y1) / 2,
-      u = span(t, t0, t0 + P.noteFall);
+      u = gb_span(t, t0, t0 + P.noteFall);
     if (u >= 1) return out.notes.push({ i: q.i, x: q.x, y: q.y, rot: q.rot, squash: 0.45, where: "floor" });
-    out.notes.push({ i: q.i, x: lerp(x0, q.x, ease(u)) + 26 * Math.sin(u * 9) * (1 - u), y: lerp(y0, q.y, u * u * 0.4 + u * 0.6), rot: lerp(0, q.rot, u) + 0.7 * Math.sin(u * 8) * (1 - u), squash: lerp(1, 0.45, u * u), where: "air" });
+    out.notes.push({ i: q.i, x: gb_lerp(x0, q.x, gb_ease(u)) + 26 * Math.sin(u * 9) * (1 - u), y: gb_lerp(y0, q.y, u * u * 0.4 + u * 0.6), rot: gb_lerp(0, q.rot, u) + 0.7 * Math.sin(u * 8) * (1 - u), squash: gb_lerp(1, 0.45, u * u), where: "air" });
   });
   return out;
 }
@@ -313,9 +313,9 @@ export function createGuardianBoard({ E, L, go, sayP, sfx, pick, wait, bridgeWal
     if (!l.gb) return false;
     const e = E();
     if (l.step === "nod") {
-      const u = clamp(l.gb.nodT / GB_PACE.nod),
+      const u = gb_clamp(l.gb.nodT / GB_PACE.nod),
         k = Math.sin(Math.PI * u);
-      return (posed = gbMopsPose(ctx, e, { x: m.x, y: m.y, k: km, f: m.f || -1, ...mix(POSE.proud, POSE.nod, k), beard: 4 * k }));
+      return (posed = gbMopsPose(ctx, e, { x: m.x, y: m.y, k: km, f: m.f || -1, ...gb_mix(POSE.proud, POSE.nod, k), beard: 4 * k }));
     }
     if (l.step !== "headbutt" && l.step !== "marswall") return false;
     const f = frameOf(l);

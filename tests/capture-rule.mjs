@@ -138,10 +138,13 @@ const cardNow = () => {
 const logHas = (text) => window.__ss.op.log.some((e) => e.text === text);
 
 // Chapter 3 pad: the rover sees Squatch. Security comes and control stays on (no instant catch).
+// The story no longer goes through the pad's hide (P0 now plays Zip's piece and ends at p2), so the pad's phase p1 is set the way the
+// "pad p1" checkpoint in tests/chapter-states.mjs sets it.
 async function padSighting() {
   await page.evaluate(() => {
     const ss = window.__ss, n = ss.op;
     ss.sceneP0(); ss.drain();
+    ss.ch3.phase = "p1"; ss.swapTo(false);
     n.q = []; n.cur = null; n.live = []; n.ctrl = true; n.stars = 300;
     const o = ss.ch3.rov[0];
     Object.assign(o, { x: 600, f: -1, pause: 5, alert: 0 });

@@ -217,6 +217,27 @@ export async function startGame({ port: asked, name }) {
 // sing-along goal. Returns the goal chip. For suites that start at the song step.
 // With sound on, Mops's song line waits until the recording has really played a moment (src/modules/home-music.js,
 // audible()), which takes real time, not game ticks: while the game waits on its own, real time is let pass.
+// A piece (Dodge Rusty, the soup note) is open in its own frame: tap its SKIP button with a real click, the way
+// tests/ch2-playthrough.mjs does (each piece keeps its layout in its own place); a phone test passes its own touch tap as `click`. True while a piece is up.
+export const skipPiece = async (page, click = (x, y) => page.mouse.click(x, y)) => {
+  const hit = await page.evaluate(() => {
+    const f = document.getElementById("ssq-piece");
+    if (!f) return null;
+    const c = f.contentWindow.document.querySelector("canvas");
+    if (!c) return { up: true };
+    const fr = f.getBoundingClientRect();
+    const at = (r) => ({ up: true, x: fr.x + r.x + r.w / 2, y: fr.y + r.y + r.h / 2 });
+    const st = c.__dr && c.__dr._S;
+    const sk = st && st.buttons && st.buttons.find((b) => b.id === "skip");
+    if (sk) return at(sk);
+    const L = (c.__sn && c.__sn.L) || (c.__pieceApi && c.__pieceApi.layout && c.__pieceApi.layout());
+    if (L && L.skip && L.skip.w) return at(L.skip);
+    return { up: true };
+  });
+  if (hit && hit.x != null) await click(hit.x, hit.y);
+  return !!hit;
+};
+
 export async function toMorningSong(page) {
   return page.evaluate(async () => {
     const ss = window.__ss,
