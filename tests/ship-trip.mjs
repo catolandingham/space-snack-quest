@@ -203,8 +203,8 @@ try {
         const scene = await page.evaluate(() => window.__ss.op.scene);
         g.check(`${name} leg ${leg.n} plays from the tally through a shelf game and lands in chapter ${leg.scene === "G" ? 2 : leg.scene === "P" ? 3 : 4}`, scene.startsWith(leg.scene), { scene, heard });
         const lk = heard.look;
-        if (leg.n === 1) g.check(`${name} leg 1's shelf game draws Squatch dressed (the games come before the rip)`, lk.dressed && lk.jacket > 40, lk);
-        else g.check(`${name} leg ${leg.n}'s shelf game draws Squatch plain, never fidget, lap or scratch`, !lk.dressed && lk.jacket === 0 && lk.beard === 0 && lk.fidgetDiff === 0, lk);
+        // (Brian 2026-12-11: the rip is in Chapter 1's hold, so Leg 1's games draw him plain too)
+        g.check(`${name} leg ${leg.n}'s shelf game draws Squatch plain, never fidget, lap or scratch`, !lk.dressed && lk.jacket === 0 && lk.beard === 0 && lk.fidgetDiff === 0, lk);
         const want = { 1: 5, 2: 8, 3: 11 }[leg.n];
         g.check(`${name} leg ${leg.n} shelf shows ${want} games (no backgammon)`, heard.shelfCount === want, heard.shelfCount);
         g.check(`${name} leg ${leg.n} stays quiet while the speaker is off`, heard.audio === 0 && heard.audioAfter === 0, heard);
@@ -235,7 +235,8 @@ try {
     await ctx.close();
   }
 
-  // The hold cutscene: the rip sits between "Nice try." and the new "Found him." line.
+  // Leg 1 no longer replays the search (Brian 2026-12-11, "go ahead"): the rip plays once, in Chapter 1's hold. Every line
+  // of Leg 1's cutscene, read one by one: none of the hold's lines, and no hold, cockpit or bathroom shot.
   {
     const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
     try {
@@ -245,28 +246,29 @@ try {
         window.SHIP_DEBUG = true;
         window.__shipLeg = startLeg(document.querySelector("canvas"), { leg: 1, onEnd() {}, onSecret() {} });
       });
-      const line = async (i) => {
+      const lines = [];
+      for (let i = 0; i < 40; i++) {
         await page.evaluate((i) => window.__shipLeg.jumpCut(i), i);
-        await sleep(250);
-        return page.evaluate(() => window.__shipLeg.debug().cut);
-      };
-      const before = await line(21);
-      const rip = await line(22);
-      await sleep(500);
-      const mine = await line(23);
-      const found = await line(24);
+        await sleep(40);
+        const c = await page.evaluate(() => window.__shipLeg.debug().cut);
+        if (lines.length && c.i === lines[lines.length - 1].i) break;
+        lines.push(c);
+      }
+      const HOLD = ["Call from Stormtop.", "A Wookiee snuck on board.", "We are stopping to search.", "Out of the way, goat.", "Nice try.", "Hold still, goat.", "My disguise!", "That is no goat. Found him.", "Found him.", "He's with me.", "Then you're both off."];
+      const texts = lines.map((c) => c.text), places = [...new Set(lines.map((c) => c.place))];
       g.check(
-        "the hold cutscene rips the disguise off between Nice try and Found him",
-        before.text === "Nice try." && rip.text === "Hold still, goat." && rip.who === "crew" && mine.text === "My disguise!" && mine.who === "sq" && found.text === "That is no goat. Found him.",
-        { before, rip, mine, found },
+        "Leg 1 has no hold cutscene: none of the search's lines and no hold, cockpit or bathroom shot",
+        lines.length > 0 && !texts.some((t) => HOLD.includes(t)) && !places.some((p) => ["hold", "cockpit", "bath"].includes(p)),
+        { texts, places },
       );
     } catch (e) {
-      g.check("the hold cutscene rips the disguise off between Nice try and Found him", false, String(e && e.message ? e.message : e));
+      g.check("Leg 1 has no hold cutscene: none of the search's lines and no hold, cockpit or bathroom shot", false, String(e && e.message ? e.message : e));
     }
     await ctx.close();
   }
 
-  // Chapter 2 draws him plain: the rip turns the disguise off, and so does skipping the ride.
+  // Chapter 2 draws him plain: the rip in Chapter 1's hold turns the disguise off, and so does arriving in Chapter 2 (an old save
+  // that reaches the ride still dressed, or a skipped ride).
   async function dressedDraw(page) {
     return page.evaluate(() => {
       const n = window.__ss.op;
@@ -303,17 +305,11 @@ try {
       await openFromTally(page, LEGS[0]);
       await legReady(page);
       await page.evaluate(() => { window.__ss.op.costumeOn = true; });
-      await page.evaluate(() => document.getElementById("ssq-ship-leg").contentWindow.__shipLeg.jumpCut(21));
-      await sleep(80);
-      const nice = await page.evaluate(() => !!window.__ss.op.costumeOn);
-      await page.evaluate(() => document.getElementById("ssq-ship-leg").contentWindow.__shipLeg.jumpCut(22));
-      await sleep(80);
-      const ripped = await page.evaluate(() => !!window.__ss.op.costumeOn);
-      g.check("the rip turns the costume off, and Nice try has not", nice === true && ripped === false, { nice, ripped });
+      await page.evaluate(() => document.getElementById("ssq-ship-leg").contentWindow.__shipLeg.jumpCut(0));
       const readySkip = await until(page, (s) => s && s.phase === "cut" && (s.buttons || []).some((b) => b.id === "skip"), 8000, "skip the cutscene");
       const skip = readySkip.buttons.find((b) => b.id === "skip");
       await tap(page, "ssq-ship-leg", skip.x + skip.w / 2, skip.y + skip.h / 2);
-      const landed = await until(page, (s) => s && s.phase === "arrived" && (s.buttons || []).some((b) => b.id === "next"), 12000, "next after rip");
+      const landed = await until(page, (s) => s && s.phase === "arrived" && (s.buttons || []).some((b) => b.id === "next"), 12000, "next after the cutscene");
       const next = landed.buttons.find((b) => b.id === "next");
       await tap(page, "ssq-ship-leg", next.x + next.w / 2, next.y + next.h / 2);
       await page.waitForFunction(() => String(window.__ss.op.scene || "").startsWith("G"), { timeout: 8000 });
@@ -405,9 +401,10 @@ try {
     await ctx.close();
   }
 
-  // Legs 2 and 3: Squatch is plain (his goat disguise came off in Leg 1's hold, Brian 2026-12-11).
-  // No lap-beard: drawSquatch's "plain" stops it, the talk never puts him in his lap, and a tap on him does nothing.
-  for (const n of [2, 3]) {
+  // Every leg: Squatch is plain (his goat disguise came off in Chapter 1's hold, Brian 2026-12-11; Legs 2 and 3 since the
+  // same day, Leg 1 now too). No lap-beard: drawSquatch's "plain" stops it, the talk never puts him in his lap, and a tap on
+  // him does nothing.
+  for (const n of [1, 2, 3]) {
     const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
     try {
       const origin = page.url().split("/").slice(0, 3).join("/");
@@ -493,6 +490,24 @@ try {
         moods.add(d.sq.mood);
       }
       const paws = await pawWhite(d.rects.squatch, d.rects.mops);
+      // In the cabin, on the ride's own canvas: none of the disguise's colours over his whole drawing (the jacket's blue, the
+      // two boomerangs' red and blue), Mops (whose shirt is the same blue) left out.
+      const worn = await page.evaluate((sq, mo) => {
+        const cv = document.querySelector("canvas");
+        const k = cv.width / cv.getBoundingClientRect().width;
+        const x0 = Math.round(sq.x * k), y0 = Math.round(sq.y * k), w = Math.round(sq.w * k), h = Math.round(sq.h * k);
+        const data = cv.getContext("2d").getImageData(x0, y0, w, h).data;
+        const want = [[52, 120, 246], [226, 59, 59], [61, 140, 240]];
+        let hits = 0;
+        for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+          const cx = (x0 + xx) / k, cy = (y0 + yy) / k;
+          if (mo && cx >= mo.x && cx <= mo.x + mo.w && cy >= mo.y && cy <= mo.y + mo.h) continue;
+          const i = (yy * w + xx) * 4;
+          if (want.some(([r, g2, b]) => Math.abs(data[i] - r) <= 3 && Math.abs(data[i + 1] - g2) <= 3 && Math.abs(data[i + 2] - b) <= 3)) hits++;
+        }
+        return hits;
+      }, d.rects.squatch, d.rects.mops);
+      g.check(`leg ${n}: in the cabin, Squatch wears no jacket and no boomerangs`, worn === 0, { worn, sq: d.rects.squatch });
       const list = [...moods];
       g.check(`leg ${n}: Squatch never reaches the lap or scratch pose (talk and a tap on him)`, !list.some((m) => /lap|scratch|fidget/.test(m)) && !("beard" in d.sq), { list, sq: d.sq });
       g.check(`leg ${n}: no beard white round Squatch's paws after the talk and after a tap`, pawsAfterTalk === 0 && paws === 0, { pawsAfterTalk, paws });

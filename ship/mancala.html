@@ -341,9 +341,10 @@ function ssPauser() {
    =================================================================== */
 const TUNING = {
   // ---- how hard Mops plays ----
-  mopsLevel: 'easy',            // 'easy' (default, kid wins about 6 in 10) or 'hard' (Mops plays smart)
+  mopsLevel: 'normal',          // 'normal' or 'hard'
   levels: {
     easy: { depth: 2, missChance: 0.62 },   // looks ahead this many moves; this share of turns he just grabs a random pit
+    normal: { depth: 2, missChance: 0.62 },
     hard: { depth: 7, missChance: 0.0 }
   },
   // ---- the rules ----
@@ -474,9 +475,9 @@ function mopsChoose(b, p, level, rnd){
    =================================================================== */
 /* drawSquatch and drawMops: ship/characters.js */
 
-/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip in Leg 1's hold takes his goat disguise off, and Leg 1's games
-   are played before it, so the host sets window.SHIP_SQUATCH_DRESSED only on Leg 1. Everywhere else (Legs 2 and 3, or this
-   page opened on its own) he is drawn plain, and never in fidget, lap or scratch: those poses show the beard that is gone. */
+/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip is in Chapter 1's hold, before every leg, so the host never
+   sets window.SHIP_SQUATCH_DRESSED any more. On every leg (and this page opened on its own) he is drawn plain, and never in
+   fidget, lap or scratch: those poses show the beard that is gone. */
 drawSquatch = (function (dressedDraw) {
   return function (ctx, x, y, size, mood) {
     if (window.SHIP_SQUATCH_DRESSED) return dressedDraw(ctx, x, y, size, mood);
@@ -1092,6 +1093,12 @@ function startShipGame(canvas, opts){
       { label: 'VS MOPS', color: '#3a8fe0', mode: 'vs' },
       { label: '2 PLAYERS', color: '#e0508e', mode: 'two' }
     ];
+    const lh = 48, lgap = 10, lw = Math.max(120, Math.min(150, (W - 36) / 2));
+    const ly = H - 112, lx0 = (W - (lw * 2 + lgap)) / 2;
+    [['NORMAL', 'normal'], ['HARD', 'hard']].forEach(([label, lv], i) => {
+      const on = TUNING.mopsLevel === lv;
+      button((on ? '\u2713 ' : '') + label, lx0 + i * (lw + lgap), ly, lw, lh, on ? '#ffffff' : '#3478f6', () => { TUNING.mopsLevel = lv; }, { id: 'lvl-' + lv, size: 16 });
+    });
     defs.forEach((d, i) => {
       const x = portrait ? (W - bw) / 2 : (W - 2 * bw - 30) / 2 + i * (bw + 30), y = portrait ? y0 + i * (bh + 16) : y0;
       const press = downBtn && downBtn.label === d.label && now - downBtn.downAt < 160;

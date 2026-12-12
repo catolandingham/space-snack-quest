@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Words on this page are PROPOSED. Classic rules, Dec 12, 2026. NORMAL and HARD are PROPOSED. -->
+<!-- Words on this page are PROPOSED, except NORMAL, HARD, HIDE A CODE FOR MOPS, NOT CRACKED · n RIGHT SPOT(S), and the first three rules lines, which are APPROVED (Dec 11, 2026). Classic rules, Dec 12, 2026. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -314,7 +314,7 @@ const TUNING = {
   // His guessing: smart = the real thing (only guesses that fit every clue, picked by Knuth's minimax: he always cracks it in 5 or fewer);
   //   otherwise he guesses like a kid: full = how often he checks EVERY clue (else only the last `mem` rows), fuzzy = how often
   //   "off by one dot" is close enough, slip = how often he ignores the clues, noRepeat = how often he won't use a light twice.
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
+  mopsLevel: 'normal',
   mops: {
     easy:   { noRepeatChance: 1.0, minRepeats: 0, maxRepeats: 0, smart: false, full: 0.05, mem: 1, fuzzy: 0.8, slip: 0.2, noRepeat: 0.8 },
     normal: { noRepeatChance: 0.0, minRepeats: 0, maxRepeats: 3, smart: false, full: 0.20, mem: 1, fuzzy: 0.6, slip: 0.10, noRepeat: 0.7 },
@@ -394,8 +394,8 @@ const WORDS = {
   cracked: 'CRACKED IT!',
   inGuesses: (n) => n === 1 ? 'IN 1 GUESS' : 'IN ' + n + ' GUESSES',
   notCracked: 'NOT CRACKED',
-  notCrackedBest: (n) => 'NOT CRACKED · ' + n + (n === 1 ? ' RIGHT SPOT' : ' RIGHT SPOTS'), // PROPOSED: the tie-break when nobody cracks it
-  hideForMops: 'HIDE A CODE FOR MOPS',  // PROPOSED: vs Mops, round 2 (Dec 11, 2026)
+  notCrackedBest: (n) => 'NOT CRACKED · ' + n + (n === 1 ? ' RIGHT SPOT' : ' RIGHT SPOTS'), // APPROVED (Dec 11, 2026): the tie-break when nobody cracks it
+  hideForMops: 'HIDE A CODE FOR MOPS',  // APPROVED (Dec 11, 2026): vs Mops, round 2
   squatchName: 'SQUATCH',
   mopsName: 'MOPS',
   // Mops's lines (all under 8 words)
@@ -418,9 +418,9 @@ const WORDS = {
    ===================================================================== */
 /* drawSquatch and drawMops: ship/characters.js */
 
-/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip in Leg 1's hold takes his goat disguise off, and Leg 1's games
-   are played before it, so the host sets window.SHIP_SQUATCH_DRESSED only on Leg 1. Everywhere else (Legs 2 and 3, or this
-   page opened on its own) he is drawn plain, and never in fidget, lap or scratch: those poses show the beard that is gone. */
+/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip is in Chapter 1's hold, before every leg, so the host never
+   sets window.SHIP_SQUATCH_DRESSED any more. On every leg (and this page opened on its own) he is drawn plain, and never in
+   fidget, lap or scratch: those poses show the beard that is gone. */
 drawSquatch = (function (dressedDraw) {
   return function (ctx, x, y, size, mood) {
     if (window.SHIP_SQUATCH_DRESSED) return dressedDraw(ctx, x, y, size, mood);
@@ -1067,7 +1067,7 @@ function startShipGame(canvas, opts) {
     }
   }
 
-  // PROPOSED: NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  // APPROVED (Dec 11, 2026): NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
   function drawLevelPick() {
     const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
     const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;

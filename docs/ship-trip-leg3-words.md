@@ -1,4 +1,19 @@
-# Leg 3: every word on screen (all PROPOSED, waiting for Brian's yes)
+<!-- section-index -->
+**Section index.** Read this index, then only the section you need. Do not read this file whole.
+
+| Lines | Heading |
+| --- | --- |
+| 16–20 | # Leg 3: every word on screen (PROPOSED, waiting for Brian's yes, except "Will they know me?" / "You're hard to miss.", APPROVED 2026-12-11) |
+| 21–24 | ## The card (after take-off) |
+| 25–33 | ## The talk (tap Mops; each bubble waits for a tap). The beat: nearly home, nerves and hope about meeting his family |
+| 34–41 | ## Things to tap (Mops answers; these bubbles fade on their own or at the next tap) |
+| 42–55 | ## The game shelf (newest first; one column on a phone, two sideways) |
+| 56–59 | ## Stub game screen (only for a game whose file isn't built in yet) |
+| 60–63 | ## Always on screen |
+| 64–66 | ## Arrival (last frame) |
+| 67–72 | ## Only when leg3.html is opened on its own (not inside the main game) |
+<!-- /section-index -->
+# Leg 3: every word on screen (PROPOSED, waiting for Brian's yes, except "Will they know me?" / "You're hard to miss.", APPROVED 2026-12-11)
 
 All words live in one place in the file: the `WORDS` object near the top of leg3.html (plus the game names in `SHIP_GAME_SLOTS`).
 (repo) = the game repo's own words. Every Mops line is under 8 words. No em dashes. Squatch only ever talks to Mops.
@@ -10,9 +25,11 @@ OK
 ## The talk (tap Mops; each bubble waits for a tap). The beat: nearly home, nerves and hope about meeting his family
 Squatch: Mops, what if they don't like me? (PROPOSED; nervous)
 Mops: Who wouldn't, kiddo? (PROPOSED, 3 words)
+Squatch: Will they know me? (APPROVED, Brian, 2026-12-11, Snack Quest Chat: "yes to the leg 3 lines". In the place of the removed "Will they think I'm a goat?")
+Mops: You're hard to miss. (APPROVED, Brian, 2026-12-11, Snack Quest Chat: "yes to the leg 3 lines". In the place of the removed "Only if you bleat.")
 Squatch: A whole family. Like ME. (repo, 30-ch3.js: his whisper after Zip's star map)
 Mops: ...Like you, kiddo. (PROPOSED, 3 words; quiet, glad for him and a little sad, like Chapter 3's "...It's still our song. For now.")
-(2026-12-11, removed because Squatch is plain on Leg 3, new words are Brian's to choose: Squatch "Will they think I'm a goat?" and Mops "Only if you bleat.")
+(2026-12-11, removed because Squatch is plain on Leg 3: Squatch "Will they think I'm a goat?" and Mops "Only if you bleat." The two APPROVED lines above sit in their place.)
 
 ## Things to tap (Mops answers; these bubbles fade on their own or at the next tap)
 Mops (Zip's star map on the wall): Zip's star map. Mars, dead ahead. (PROPOSED, 6 words; Chapter 3: Zip gets his star map back)
