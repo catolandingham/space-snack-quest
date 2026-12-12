@@ -317,7 +317,9 @@ function vanPicture(ctx, W, H, id) {
   ctx.restore();
   return k;
 }
-const V_SIZE = { mops: 58 };
+// Mops is drawn MK times the first size (Dec 12: he stood about 7.5 percent of the screen tall, with a lot of empty room).
+const MK = 1.75;
+const V_SIZE = { mops: 58 * MK };
 
 /* =====================================================================
    THE RULES (no drawing): a step machine.
@@ -471,7 +473,7 @@ function startPiece(canvas, opts) {
   // What a label must never cover: Mops.
   function keepClear() {
     const k = U.k, box = (x, y, w, h) => ({ x: sx(x), y: sy(y), w: w * k, h: h * k });
-    return S.mo.gone ? [] : [box(S.mo.x - 38, S.mo.y - 78, 76, 82)];
+    return S.mo.gone ? [] : [box(S.mo.x - 38 * MK, S.mo.y - 78 * MK, 76 * MK, 82 * MK)];
   }
   const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   function goalRect(id) {

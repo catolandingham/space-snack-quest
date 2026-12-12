@@ -96,6 +96,17 @@ async function tap(page, id, i = 0) {
 const yellowCount = (page) =>
   pc(page, `(() => { const c = f.contentDocument.querySelector("canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (Math.abs(d[i] - 255) < 14 && Math.abs(d[i + 1] - 207) < 18 && Math.abs(d[i + 2] - 51) < 30) n++; return n; })()`);
 const labelHits = (page) => pc(page, `(() => { const L = a.labels(), K = a.keepClear(); let n = 0; for (const id in L) for (const b of K) { const l = L[id]; const w = Math.min(l.x + l.w, b.x + b.w) - Math.max(l.x, b.x), h = Math.min(l.y + l.h, b.y + b.h) - Math.max(l.y, b.y); if (w > 0 && h > 0) n++; } return { n, labels: Object.keys(L).length }; })()`);
+// How tall each main character is drawn, as a share of the screen's height (Dec 12: Squatch, Mops and the family were 7 to 9
+// percent, a lot of empty room; the stand's and the reunion's cast read well at 12 percent and more). The piece's drawers are
+// wrapped to note each call; each call is then redrawn alone on a scratch canvas and its pixels measured. A ball is not measured.
+const MIN_SHARE = 0.12;
+async function castShares(page) {
+  await pc(page, `(() => { if (!w.__hooked) { w.__hooked = 1; for (const nm of ["drawSquatch", "drawMops"]) { const o = w[nm]; w["__o" + nm] = o; w[nm] = function (ctx, x, y, size, mood) { w.__calls.push({ nm, size, mood: String(mood || "") }); return o.apply(this, arguments); }; } } w.__calls = []; })()`);
+  await sleep(150);
+  return pc(page, `(() => { const seen = new Map(); for (const c of w.__calls) seen.set(c.nm + c.size.toFixed(1), c); const out = [];
+    for (const c of seen.values()) { if (/ball/.test(c.mood)) continue; const cv = document.createElement("canvas"); cv.width = 700; cv.height = 700; const x = cv.getContext("2d"); w["__o" + c.nm](x, 350, 600, c.size, c.mood); const d = x.getImageData(0, 0, 700, 700).data; let t = 700, b = -1; for (let j = 0; j < 700; j++) for (let i = 0; i < 700; i++) if (d[(j * 700 + i) * 4 + 3] > 20) { if (j < t) t = j; if (j > b) b = j; } out.push({ who: c.nm, size: Math.round(c.size), share: +(((b - t + 1) / window.innerHeight)).toFixed(3) }); }
+    return out; })()`);
+}
 const lineUp = (page) => pc(page, "a.core.lineUp() && [a.core.lineUp().who, a.core.lineUp().text]");
 const panelUp = (page) => pc(page, "a.S.panel");
 // Read one line or picture: it must still be up after a wait (never moves on by itself), then NEXT.
@@ -143,6 +154,7 @@ async function openAt(scene, beforeGoto) {
   const got = [];
   g.check("Mops walks in and waits: the floor is the goal, and nothing is mopped by itself", await waitFor(page, "a.S.step === 'mop' && !a.S.mo.walk", 6000) && (await sleep(1500), await pc(page, "a.S.step === 'mop' && a.S.cleaned === 0 && a.core.goal() === 'dirt' && a.core.taps().includes('pine')")));
   g.check("the goal shows yellow (its band and label)", (await yellowCount(page)) > 50);
+  { const c = await castShares(page); g.check(`Mops in the van is drawn at least ${MIN_SHARE * 100} percent of the screen tall`, c.length === 1 && c[0].who === "drawMops" && c[0].share >= MIN_SHARE, c); }
   await shot(page, "van-mop-goal");
   const hits = [await labelHits(page)];
   g.check("every tap target in the van is at least 44 px", await targetsOk(page), await pc(page, "a.rects()"));
@@ -194,6 +206,7 @@ async function openAt(scene, beforeGoto) {
   hgot.push(await readOne(page, 600, "house-eat-up"));
   g.check("then the searchlight comes in through the window; ROLL · ball is the goal", await waitFor(page, "a.S.step === 'roll' && a.S.beam >= 0 && a.core.goal() === 'roll'", 4000));
   hits.push(await labelHits(page));
+  { const c = await castShares(page); g.check(`Squatch, Mom and Dad in the house are each drawn at least ${MIN_SHARE * 100} percent of the screen tall, and Mom and Dad stay taller than him (1.15 and 1.25)`, c.length === 3 && (c.sort((a, b) => a.size - b.size), true) && c.every((q) => q.who === "drawSquatch" && q.share >= MIN_SHARE) && c[0].size < c[1].size && c[1].size < c[2].size && Math.abs(c[1].size / c[0].size - 1.15) < 0.02 && Math.abs(c[2].size / c[0].size - 1.25) < 0.02, c.sort((a, b) => a.size - b.size)); }
   g.check("every tap target in the house is at least 44 px", await targetsOk(page), await pc(page, "a.rects()"));
   // the searchlight never catches him: two sweeps over him and nothing happens
   const sweep = [];
