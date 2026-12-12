@@ -36,9 +36,9 @@
 | 821–854 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
 | 855–874 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
 | 875–885 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
-| 886–938 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 939–964 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
-| 965–983 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
+| 886–939 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 940–965 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 966–984 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
 <!-- /section-index -->
 ## Pickup day's hold: the rip plays here (Brian 2026-12-11, Snack Quest Chat, "go ahead")
 
@@ -894,6 +894,7 @@ The board is page text (`src/modules/scoreboard.js`, `egg-lines.js`, `egg-hint-c
 | Scoreboard row 2 | hud | Sneaking (earned / 350) | approved, Brian 2026-11-29: "Yes to both" | same |
 | Scoreboard row 3 | hud | Mop-Off (earned / 100) | approved, Brian 2026-11-29: "Yes to both" | same |
 | Scoreboard row 4 | hud | Secrets n / 7 (earned / 175) | approved, Brian 2026-11-29: "Yes to both" | same; 25 for each secret found |
+| Party, TALK button (group photo) | button | TALK · camera tourist | approved, Brian 2026-12-11: "Yes, photo back - trigger idea is perfect" | the old photo words (Group photo!, Say cheese!, JOIN · photo, the chip Squatch: join the group photo) are back as they were; the photo pays no stars; party sheet line 144 |
 | Party, parts | hud | Stealing snacks (n / 50), Dancing (n / 250), Group photo (n / 25), Cleaning up (n / 20) | approved, Brian 2026-11-29: "Yes to both" | same |
 | Party, how to get the rest | hint | Take every snack from the party bar. / Hit every spot, then dance faster. / Get everyone into the party photo. / Clean every bit of fur off the hall. | approved, Brian 2026-11-29: "Yes to both" | shown only for a part that is not full |
 | Sneaking, parts | hud | Never seen at night (n / 100), Never caught! (250 / 250 or 0 / 250) | approved, Brian 2026-11-29: "Yes to both" | the old "Never caught! +250" |

@@ -126,7 +126,7 @@ export const GLANCE_TIMES = Object.freeze({ stage: 3.5, warn: 0.5, look: 2, back
 
 // Where feet cannot go in the party hall (one list for every scene; from P6 on the strip to the hallway opens): the stage, the
 // snack bar with the wall past it, its two stools, and the two plant pots. People's feet are added by whoever stands
-// there. (The camera's tripod is not in the hall until the group photo, Brian 2026-11-25.)
+// there. (The camera's tripod stands beside the camera tourist from P6 on, since 2026-12-11; before P6 it is not in the hall.)
 export const HALL_SOLIDS = Object.freeze([
   Object.freeze({ x0: 240, x1: 490, y0: 0, y1: 304 }),
   Object.freeze({ x0: 806, x1: 960, y0: 0, y1: 606, bar: true }),

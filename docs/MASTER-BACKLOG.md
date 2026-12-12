@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 111–117 | # Master backlog |
-| 118–402 | ## Where main is (Chapter 1 redesign) |
-| 403–417 | ## Register |
-| 418–439 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 440–460 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 461–473 | ## Phase 2 (plan section 4, T13 to T18) |
-| 474–496 | ## Phase 1 (plan section 3, T5 to T12) |
-| 497–510 | ## SS40–SS44 |
-| 511–528 | ## Story rows |
-| 529–547 | ## Reset section |
-| 548–561 | ## Still open |
-| 562–565 | ## Chapter 1 replot, recorded and not built |
-| 566–814 | ## Changelog |
+| 112–118 | # Master backlog |
+| 119–403 | ## Where main is (Chapter 1 redesign) |
+| 404–418 | ## Register |
+| 419–440 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 441–461 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 462–474 | ## Phase 2 (plan section 4, T13 to T18) |
+| 475–497 | ## Phase 1 (plan section 3, T5 to T12) |
+| 498–511 | ## SS40–SS44 |
+| 512–529 | ## Story rows |
+| 530–548 | ## Reset section |
+| 549–562 | ## Still open |
+| 563–566 | ## Chapter 1 replot, recorded and not built |
+| 567–815 | ## Changelog |
 <!-- /section-index -->
+2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): `src/modules/ch3-found.js` opens `pieces/ch3-found.html`. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): `ship/leg2.html` is Zip's hold. Test: `tests/leg2-hold.mjs`. Docs match main: yes. Not yet played by a person.
