@@ -3,27 +3,29 @@
 
 | Lines | Heading |
 | --- | --- |
-| 84–94 | # Space Snack Quest |
-| 95–107 | ## Hit Balloon (side game, not in Chapter 1) |
-| 108–117 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 118–384 | ## Chapter 1 redesign (on main) |
-| 385–399 | ## Music credits |
-| 400–430 | ## Source and build |
-| 431–442 | ## Debug link |
-| 443–452 | ## Automatic checks |
-| 453–456 | ## Screen fit |
-| 457–482 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 483–494 | ## Scene 1 morning |
-| 495–498 | ## SKIP on the sing-along |
-| 499–502 | ## The morning's new order and lines that move on by themselves |
-| 503–506 | ## Chapter 1 kid robot |
-| 507–523 | ## Phase 1: kitchen and diner clarity |
-| 524–536 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 537–550 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 551–560 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 561–578 | ## Progression tests |
-| 579–605 | ## Left as they were |
+| 90–100 | # Space Snack Quest |
+| 101–113 | ## Hit Balloon (side game, not in Chapter 1) |
+| 114–123 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 124–390 | ## Chapter 1 redesign (on main) |
+| 391–405 | ## Music credits |
+| 406–436 | ## Source and build |
+| 437–448 | ## Debug link |
+| 449–458 | ## Automatic checks |
+| 459–462 | ## Screen fit |
+| 463–488 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 489–500 | ## Scene 1 morning |
+| 501–504 | ## SKIP on the sing-along |
+| 505–508 | ## The morning's new order and lines that move on by themselves |
+| 509–512 | ## Chapter 1 kid robot |
+| 513–529 | ## Phase 1: kitchen and diner clarity |
+| 530–542 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 543–556 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 557–566 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 567–584 | ## Progression tests |
+| 585–611 | ## Left as they were |
 <!-- /section-index -->
+2026-12-12 (`fix/ch2-bubble-placement`, draft, do not merge until Brian says yes): Chapter 2's speech bubbles keep off faces, signs and the goal outline, from Brian's bubble audit (his words: "one of the things we need to do is just an overall audit on speech bubbles ... when you actually look at what we did in chapter 1 and how things are set up now"). The gas stop, diner and kitchen use Chapter 1's own placement (`src/modules/bubble-place.js`) with a list of what to keep off: `src/modules/ch2-bubbles.js` names each room's readable signs and the faces and bodies of Gloop, Blorp, Rusty, the cook, the pump bots, Squatch and Mops, and heard-through-a-door lines now end their tail at the door. Chapter 1 is unchanged (the new rules start only when a face is marked hard, and only Chapter 2 does that). The four Chapter 2 pieces (`dishrush`, `dodgerusty`, `pumpbell`, `soupnote`) each have one more copy of the same small helper, `ssClear`, beside their copied `ssBubble`, which takes a list of boxes to keep off (`o.avoid`). In `dishrush` and `dodgerusty` Mops's head box was on the wrong side, so his tail pointed at nobody; both are fixed. No words, art or bubble style changed. Tests: `tests/ch2-bubble-placement.mjs` (1388 scene placements and 24 piece lines; it fails on main and passes here), `tests/module-build.mjs` (the new `ch2-bubbles` beat), and `tests/bubble-anchor.mjs` (a bubble may now sit up to 160 px, was 120, from a speaker's feet in a crowded room). Docs match main: yes.
+
 2026-12-12 (`feat/ship-sounds`, draft, do not merge until Brian says yes): sound effects for the ship board and card games (Brian: "we should be able to have sound effects for all the games. Think about what sound effects would look like. Probably no music necessary."). One shared file, `ship/sounds.js`, makes every effect with Web Audio; it follows the main game's speaker button and starts at the first tap. Wired: tictactoe, connect4, dots, checkers, codebreaker, crazyeights, hidesnacks, morris, reversi, yacht. Mancala and backgammon come in a follow-up. No music. No new words. Test: `tests/ship-sounds.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-12 (`feat/codebreaker-undo`, draft, do not merge until Brian says yes): Code Breaker has an undo (Brian: "In Code Breaker, we want to be able to hit back and undo after you click one into place."). Tap a filled slot in the current guess to empty it, or tap the wordless back-arrow button beside CHECK to take back the last peg; it also works while a player sets the code in 2 PLAYER, and a scored row can never be undone. No new words. Test: `tests/codebreaker-undo.mjs`. Docs match main: yes. Not yet played by a person.

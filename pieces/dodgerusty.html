@@ -301,6 +301,28 @@ function ssWrap(ctx, text, maxW) { const words = String(text).split(" "), lines 
    speaker's head box { x0, y0, x1, y1 } (the tail ends in it); o.W, o.H the screen; o.px the words' size; o.maxW;
    o.small (outline 3); o.alpha; o.minY (keep its top below this); o.ear (an overheard line: the repo's ear icon, 30 wider); o.at(w, h) -> { x, y } to place it yourself (beside someone, say); o.minX/o.maxX to keep
    it in part of the screen. Returns { x, y, w, h }. */
+// PLACEMENT (Chapter 2 bubble audit, Dec 12; the same copy sits in every piece that has the copied ssBubble): o.avoid is a list of
+// boxes { x0, y0, x1, y1 } the bubble, its name tag and its tail keep off: another face, a sign, the goal outline, the thing the line
+// is about. The place ssBubble chose stays when it is clear; otherwise the nearest clear place, as short a tail as it can be.
+// (Chapter 1's engine does the same with its list in src/modules/bubble-place.js.)
+function ssClear(x, y, w, h, tag, hd, o, avoid) {
+  const W = o.W || 960, H = o.H || 640, lo = Math.max(6, o.minX != null ? o.minX : 6), hi = Math.min(W - 6, o.maxX != null ? o.maxX : W - 6) - w, top = Math.max(6, (o.minY != null ? o.minY : 6)), bot = H - h - 6;
+  const hit = (ax0, ay0, ax1, ay1, b) => ax0 < b.x1 && ax1 > b.x0 && ay0 < b.y1 && ay1 > b.y0, cx = (hd.x0 + hd.x1) / 2, cy = (hd.y0 + hd.y1) / 2;
+  avoid = avoid.filter((b) => !(cx > b.x0 && cx < b.x1 && cy > b.y0 && cy < b.y1)); // (a box that holds the speaker's head is the speaker himself)
+  const cost = (px, py) => {
+    let c = 0;
+    for (const b of avoid) if (hit(px, py - tag, px + w, py + h, b)) c += 1e5;
+    if (hit(px, py, px + w, py + h, { x0: hd.x0 + 2, y0: hd.y0 + 2, x1: hd.x1 - 2, y1: hd.y1 - 2 })) return c + 1e7; // (never on its own speaker)
+    const ex = Math.max(px, Math.min(cx, px + w)), ey = Math.max(py, Math.min(cy, py + h)); // the bubble's edge nearest the head: where the tail starts
+    for (let i = 1; i <= 12; i++) { const t = i / 12, sx = ex + (cx - ex) * t, sy = ey + (cy - ey) * t; if (avoid.some((b) => sx > b.x0 - 3 && sx < b.x1 + 3 && sy > b.y0 - 3 && sy < b.y1 + 3 && !(sx > hd.x0 && sx < hd.x1 && sy > hd.y0 && sy < hd.y1))) c += 3e4; }
+    return c + Math.hypot(ex - cx, ey - cy) + Math.hypot(px - x, py - y) * 0.3;
+  };
+  const x0 = Math.max(lo, Math.min(Math.max(lo, hi), x)), y0 = Math.max(top, Math.min(Math.max(top, bot), y));
+  if (cost(x0, y0) < 1e4) return { x: x0, y: y0 };
+  let best = { x: x0, y: y0, c: cost(x0, y0) };
+  for (let py = top; py <= Math.max(top, bot); py += 6) for (let px = lo; px <= Math.max(lo, hi); px += 6) { const c = cost(px, py); if (c < best.c) best = { x: px, y: py, c }; }
+  return best;
+}
 function ssBubble(ctx, o) {
   const px = o.px || 20, lw = o.small ? 3 : 4, nm = o.who && SS_NAMES[o.who], name = o.name != null ? o.name : nm ? nm[0] : "";
   const color = o.color || (nm ? nm[1] : "#59657d"), nameInk = o.nameInk || (nm ? nm[2] : "#ffffff");
@@ -314,6 +336,7 @@ function ssBubble(ctx, o) {
   const hd = o.head, cx = (hd.x0 + hd.x1) / 2, lo = o.minX != null ? o.minX : 10, hi = (o.maxX != null ? o.maxX : (o.W || 960) - 10) - w;
   let x = ssClamp(cx - w / 2, lo, Math.max(lo, hi)), y = Math.max(o.minY != null ? o.minY : name ? 34 : 10, hd.y0 - h - 24);
   if (o.at) { const p = o.at(w, h, nw); x = p.x; y = p.y; }
+  if (o.avoid && o.avoid.length) { const p = ssClear(x, y, w, h, name ? 24 : 0, hd, o, o.avoid); x = p.x; y = p.y; } // (placement: see ssClear)
   if (o.W) x = ssClamp(x, 6, Math.max(6, o.W - 6 - w)); // (audit) never past the screen's edge
   if (o.H) y = Math.min(y, o.H - h - 6);
   ssRR(ctx, x, y, w, h, 18); ssPaint(ctx, "#ffffff", lw);
@@ -1451,9 +1474,17 @@ function startPiece(canvas, opts) {
     ctx.bezierCurveTo(-r * 1.4, -r * 0.1, -r * 0.7, -r * 1.2, 0, -r * 0.45); ctx.bezierCurveTo(r * 0.7, -r * 1.2, r * 1.4, -r * 0.1, 0, r * 0.9);
     ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke(); ctx.restore();
   }
+  // (Mops is drawn facing LEFT here, so his head is 21 px left of his middle and its box is 49 tall; the box was on his back)
   function bubbleOver(who, wx, wy, headH, textS, avoid) {
     const a = toScreen(wx - 16, wy - headH), b = toScreen(wx + 16, wy - headH * 0.55);
     const o = { text: textS, who: who === "rusty" ? null : who, name: who === "rusty" ? WORDS.rustyName : undefined, color: who === "rusty" ? "#e07b00" : undefined, nameInk: who === "rusty" ? "#ffffff" : undefined, head: { x0: a.x, y0: a.y, x1: b.x, y1: b.y }, W: L.W, H: L.H, px: TUNING.bubblePx, maxW: Math.min(340, L.W - 24), minY: TUNING.hudH + 34 };
+    // what the bubble keeps off (Dec 12 audit): Squatch, Rusty (unless he speaks), the goal box and the crate stack
+    { const D2 = LOT[S.stretch], tb = (x0, y0, x1, y1) => { const p = toScreen(x0, y0), q = toScreen(x1, y1); return { x0: p.x, y0: p.y, x1: q.x, y1: q.y }; }, av = [];
+      if (S.sq) av.push(tb(S.sq.x - 20, S.sq.y - TUNING.squatchSize - 6, S.sq.x + 20, S.sq.y + 4));
+      if (who !== "rusty" && S.rusty) av.push(tb(S.rusty.x - 22, S.rusty.y - TUNING.rustySize - 6, S.rusty.x + 22, S.rusty.y + 4));
+      if (D2 && D2.exit) av.push(tb(D2.exit.x, D2.exit.y, D2.exit.x + D2.exit.w, D2.exit.y + D2.exit.h));
+      if (S.crateRect) av.push(tb(S.crateRect.x, S.crateRect.y, S.crateRect.x + S.crateRect.w, S.crateRect.y + S.crateRect.h));
+      o.avoid = av; }
     if (avoid) { // keep the bubble off Squatch: if he is where it would go (over the speaker's head), put it under the speaker's feet
       const s0 = toScreen(avoid.x - 20, avoid.y - TUNING.squatchSize - 6), s1 = toScreen(avoid.x + 20, avoid.y + 4), feet = toScreen(wx, wy + 8);
       o.at = (w, h) => {
@@ -1479,7 +1510,7 @@ function startPiece(canvas, opts) {
     if (S.state === "play" && S.lostT > 0) ssToast(ctx, L.W, TUNING.hudH + 10, WORDS.lostYou, Math.min(1, S.lostT));
     // the bubble moments
     if (S.state === "intro") {
-      const st = D.start; bubbleOver("mops", st[0] + (st[0] > 250 ? -66 : 66) + 16, st[1] - 2, TUNING.squatchSize * 1.25, S.introStep === 0 ? WORDS.mopsIntro1 : WORDS.mopsIntro2);
+      const st = D.start; bubbleOver("mops", st[0] + (st[0] > 250 ? -66 : 66) - 21, st[1] - 2, TUNING.squatchSize * 0.85, S.introStep === 0 ? WORDS.mopsIntro1 : WORDS.mopsIntro2);
       const r = nextRect(); btn(S.introStep === 0 ? "next" : "go", r, S.introStep === 0 ? WORDS.next : WORDS.go, "go", 20, () => {
         if (S.introStep === 0) S.introStep = 1; else { S.state = "play"; S.mopsLeaveT = 0; }
       });
@@ -1490,7 +1521,7 @@ function startPiece(canvas, opts) {
       S.buttons.push({ id: "again", x: r.x, y: r.y, w: r.w, h: r.h, fn: () => { S.rusty.alarm = false; resetPlayers(); S.state = "play"; } });
       pulseIfWaiting(r);
     } else if (S.state === "won" && (S.endStep === 0 || S.endStep === 2)) {
-      const m = D.mops; bubbleOver("mops", m[0] + 10, m[1], TUNING.squatchSize * 1.25, S.endStep === 0 ? WORDS.mopsWin : WORDS.mopsMars);
+      const m = D.mops; bubbleOver("mops", m[0] - 21, m[1], TUNING.squatchSize * 0.85, S.endStep === 0 ? WORDS.mopsWin : WORDS.mopsMars);
       const r = nextRect(); btn("next", r, WORDS.next, "go", 20, () => { S.endStep = S.endStep === 0 ? 2 : 1; }); pulseIfWaiting(r);
     }
     // the controls

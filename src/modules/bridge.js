@@ -549,6 +549,18 @@ export function createBridge() {
       if (who === "speaker" && engine.room() === "closet") return { x: SPEAKER.x0, y: SPEAKER.y0, w: SPEAKER.x1 - SPEAKER.x0, h: SPEAKER.y1 - SPEAKER.y0 };
       return own || null;
     },
+    /**
+     * The small box a heard-through-a-door line points its tail to (Chapter 2's gas stop, diner and kitchen: the older
+     * program's door point `at`), so the line is placed by the one rule like any other; null elsewhere, where it keeps
+     * its old place (ch2-bubbles.js earBox).
+     */
+    earHead(at) {
+      for (const b of beats.values()) {
+        const q = b.earBox && (!b.active || b.active()) ? b.earBox(at) : null;
+        if (q) return q;
+      }
+      return null;
+    },
     /** The boxes a bubble keeps clear of now: the goal's thing (its yellow line this frame) and each live beat's bubbleThings(). */
     bubbleThingsNow() {
       if (!engine) return [];
