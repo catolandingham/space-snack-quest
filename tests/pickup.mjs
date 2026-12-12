@@ -61,15 +61,36 @@ const run = await page.evaluate(
       W = Object.fromEntries(L.map((l) => [l.id, l.text]));
     const out = { said: [], acts: [], steps: [], marks: {}, cu: {} };
     const tick = (s = 0.05) => ss.tick(s);
+    // the boomerangs' red (disguise-art.js DG_RED, #e23b3b) on the game's canvas: only the rip's flying boomerangs paint it once he is plain
+    const redNow = () => {
+      const cv = [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+      const data = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+      let k = 0;
+      for (let i = 0; i < data.length; i += 4) if (Math.abs(data[i] - 226) <= 4 && Math.abs(data[i + 1] - 59) <= 4 && Math.abs(data[i + 2] - 59) <= 4) k++;
+      return k;
+    };
     const say = () => (n.cur && n.cur.k === "bub" ? n.cur.b.text : n.cur && n.cur.k === "card" ? n.cur.text : "");
     // NEXT on whatever is up, until control comes back or the step changes to `until`
     const nextAll = (stopStep, max = 400) => {
       for (let i = 0; i < max; i++) {
         if (stopStep && S() && S().step === stopStep && n.ctrl && !n.cur) return true;
+        // the rip's pieces in the air (pickup-rip.js), drawn by the hold between "Hold still, goat." and "My disguise!"
+        const sl = S();
+        if (sl && sl.place === "hold" && sl.ripAt >= 0 && sl.ripAt != null) {
+          ss.drawFrame();
+          const r = d().drew || {};
+          r.rip != null && (out.ripSeen = out.ripSeen || []).push({ crew: r.crew, sq: { x: Math.round(n.sq.x), y: Math.round(n.sq.y) }, k: r.rip, costume: !!n.costumeOn, drawn: r.costume, said: out.said[out.said.length - 1], red: redNow() });
+        }
         if (n.cur) {
           n.cur.k === "panel" && n.cur.id === "tally" && (out.tally = true);
           const s = say();
           !out.tally && s && out.said[out.said.length - 1] !== s && out.said.push(s);
+          // (Brian 2026-12-11) the rip in the hold: the costume switch, and whether the hold draws him dressed, at each of its lines
+          if ([W["crew-hold-still"], W["sq-my-disguise"], W["crew-no-goat"], W["crew-both-off"]].includes(s) && S() && S().place === "hold") {
+            ss.drawFrame();
+            (out.ripLines = out.ripLines || {})[s] = { costume: !!n.costumeOn, drawn: (d().drew || {}).costume, red: redNow() };
+          }
+          n.cur.k === "panel" && n.cur.id === "tally" && out.tallyCostume == null && (out.tallyCostume = !!n.costumeOn);
           s === W["robot-ars-gross"] && S() && (out.grossBy = (S().bots[S().talker] || {}).id);
           S() && S().mirrorOn && n.room === "duct" && !(out.panel && out.panel.show) && (ss.drawFrame(), (out.panel = d().drew && d().drew.panel));
           ss.drawFrame();
@@ -250,6 +271,7 @@ const run = await page.evaluate(
     for (let i = 0; i < 3000; i++) {
       if (n.cur && n.cur.k === "panel" && n.cur.id === "tally") {
         out.tally = true;
+        out.tallyCostume == null && (out.tallyCostume = !!n.costumeOn);
         break;
       }
       const sl = S();
@@ -286,7 +308,7 @@ const run = await page.evaluate(
     }
     out.seen = seen;
     out.costume = n.costumeOn;
-    out.stripped = !!(S() && S().stripped);
+    out.costumeAfter = !!n.costumeOn;
     out.end = { step: S() && S().step, scene: n.scene, room: n.room, ch1Step: n.ch1Step, active: B.active(), cur: n.cur && (n.cur.id || n.cur.k) };
     out.allSaid = out.said;
     out.steps = d().steps;
@@ -333,7 +355,7 @@ g.check("56 (fix 79): no SNIP button in the playthrough; \"Take it. You need it 
 g.check("56 (Brian 2026-12-08): the dress-up is the party closet's drag and drop, no PUT ON buttons: the beard, the boomerangs and the jacket dragged on; PRACTICE · bleat three times", ["DRESS beard · chin", "DRESS horns · head", "DRESS jacket · body", "PRACTICE · bleat"].every((a) => run.acts.includes(a)) && !run.acts.some((a) => /^PUT ON · (beard|boomerangs|jacket)/.test(a)) && run.acts.filter((a) => a === "PRACTICE · bleat").length === 3 && run.seen.dress && run.seen.dress.chip === "", run.acts);
 g.check("56: \"More bleat. Less roar.\" answers his roar; the shiny panel: \"Two goats.\"", [W["sq-bleat-1"], W["sq-bleat-2"], W["mops-less-roar"], W["sq-cant-bleat"], W["mops-goat-today"], W["mops-close-enough"], W["mops-two-goats"], W["mops-not-one"]].every((w) => run.said.includes(w)));
 g.check("74 (round 9): after the mailbox Mops leads the robots to the bay's far left; they face him (backs to the big vent); then \"Squatch: sneak into the big vent\", the robots solid", run.lead.step === "tovent" && run.lead.chip === W["chip-to-vent"] && run.lead.mops < 400 && run.lead.bots.every((b) => b.x < 520 && Math.abs(b.a - Math.PI) < 0.01) && run.lead.robotsSolid === run.lead.bots.length, run.lead);
-g.check("76 (round 9): through the big vent into the vent room; the three lines and the snip there; PICK UP · boomerangs at the toy box, PICK UP · jacket at Mops's things, the dress-up; \"Two goats.\" in the shiny panel (the two of them in it); out by the big vent to the bay as two goats; no beat 57 (no last walk, no guests, no plate)", run.ventRoom.room === "duct" && run.ventRoom.place === "vent" && run.acts.indexOf("PICK UP · boomerangs") >= 0 && run.acts.indexOf("PICK UP · jacket") > run.acts.indexOf("PICK UP · boomerangs") && run.acts.indexOf("DRESS beard · chin") > run.acts.indexOf("PICK UP · jacket") && run.panel && run.panel.show && run.seen.ventout && run.seen.ventout.room === "duct" && run.seen.pickbox && run.seen.pickbox.room === "hangar" && run.costume === true && !run.seen.lastwalk && !run.acts.includes("LOOK · plate") && ![W["guest-hi-57"], W["guest-other-mops"], W["sq-came"], W["mops-good-wall"]].some((w) => run.said.includes(w)), { vent: run.ventRoom, panel: run.panel, out: run.seen.ventout, acts: run.acts });
+g.check("76 (round 9): through the big vent into the vent room; the three lines and the snip there; PICK UP · boomerangs at the toy box, PICK UP · jacket at Mops's things, the dress-up; \"Two goats.\" in the shiny panel (the two of them in it); out by the big vent to the bay as two goats; no beat 57 (no last walk, no guests, no plate)", run.ventRoom.room === "duct" && run.ventRoom.place === "vent" && run.acts.indexOf("PICK UP · boomerangs") >= 0 && run.acts.indexOf("PICK UP · jacket") > run.acts.indexOf("PICK UP · boomerangs") && run.acts.indexOf("DRESS beard · chin") > run.acts.indexOf("PICK UP · jacket") && run.panel && run.panel.show && run.seen.ventout && run.seen.ventout.room === "duct" && run.seen.pickbox && run.seen.pickbox.room === "hangar" && ((run.ripLines || {})[W["crew-hold-still"]] || {}).costume === true && !run.seen.lastwalk && !run.acts.includes("LOOK · plate") && ![W["guest-hi-57"], W["guest-other-mops"], W["sq-came"], W["mops-good-wall"]].some((w) => run.said.includes(w)), { vent: run.ventRoom, panel: run.panel, out: run.seen.ventout, acts: run.acts });
 g.check("58 (outside play check): once the scan says PROCEED., the goal line moves to the ramp with the button (\"Squatch: climb the ramp\")", run.seen.ramp && run.seen.ramp.chip === W["chip-ramp"], run.seen.ramp);
 g.check("58: PICK UP · box, the robot's \"TWO GOATS?\", BLEAT · robot, PRESS · beard, CLIMB · ramp", ["PICK UP · box", "BLEAT · robot", "PRESS · beard", "CLIMB · ramp"].every((a) => run.acts.includes(a)) && run.said.includes(W["bot-two-goats"]), run.acts);
 g.check("58 (fixes 81, 82): Mops walks into the arch (no GO · ship): \"GOAT. PROCEED.\", the robot's \"WE WILL NOTE...\", his \"My beard is not company equipment.\"; none of the removed lines; then the scanner in three bubbles", run.acts.includes("WALK · pk-go-ship") && !run.acts.includes("GO · ship") && [W["scan-goat"], W["bot-company-equipment"], W["mops-beard-not-equipment"], W["scan-hair-58"], W["scan-probably"], W["scan-proceed"], W["sq-weent"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["scan-goat"]) < run.said.indexOf(W["bot-company-equipment"]) && !["HAND OVER YOUR TOOL.", "It's attached.", "A BEARD IS NOT A MOP."].some((w) => run.said.includes(w)), run.acts);
@@ -345,9 +367,26 @@ g.check("59: Isfred's five lines, word for word, then \"Later that evening...\""
 g.check("60 (#123, #130): one tape: PLAY · tape, \"My best worker.\", ZOOM · in; \"That is not a goat.\" / \"A Wookiee!\"; no NEXT, no star", ["PLAY · tape", "ZOOM · in"].every((a) => run.acts.includes(a)) && !run.acts.includes("NEXT · tape") && [W["isfred-best"], W["isfred-not-goat"], W["isfred-wookiee"], W["isfred-ship"]].every((w) => run.said.includes(w)) && !run.allSaid.some((w) => /Star Ganitor|STARS DO NOT/.test(w)), run.acts);
 g.check("60 (round 9, fix 53): the tape shows the Mop-Off first: \"They went over it once. Mops got every spot.\", \"That's the difference of someone who cares.\", then \"My best worker.\"", ((i) => i[0] >= 0 && i[0] < i[1] && i[1] < i[2])(["isfred-tape-once", "isfred-tape-cares", "isfred-best"].map((id) => run.said.indexOf(W[id]))), run.said.filter((w) => /once|cares|best/.test(w)));
 g.check("58 (r6 7:46): the beard slips off in the room, no close-up", run.slipSeen === true && !run.slipCu, { slip: run.slipSeen, cu: run.slipCu });
-g.check("61: OPEN · box, BITE · cake, \"No fizz.\", the call, HIDE · crate, \"Found him.\", \"He's with me.\"", ["OPEN · box", "BITE · cake", "HIDE · crate"].every((a) => run.acts.includes(a)) && [W["sq-no-fizz"], W["ship-call"], W["ship-wookiee"], W["sq-sasquatch"], W["crew-found"], W["mops-with-me"], W["crew-both-off"]].every((w) => run.said.includes(w)), run.acts);
-g.check("61 (r6 9:15, F): the crew member walks down the stairs (\"Out of the way, goat.\"); the player is Mops: BLEAT · crew, \"Nice try.\", then the lid", run.acts.includes("BLEAT · crew") && run.seen.crewbleat && run.seen.crewbleat.chip === W["chip-crew"] && [W["crew-out-of-way"], W["crew-nice-try"], W["crew-found"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["crew-nice-try"]) < run.said.indexOf(W["crew-found"]), run.seen.crewbleat);
-g.check("Chapter 2 plants (pending): PACK · snacks after the bucket; the snipped beard drawn at half length in the vent room; the crew takes the beard and horns (the jacket stays)", run.bagOnFloor && run.snacksPacked && run.snipVent === true && run.stripped === true, { bag: run.bagOnFloor, packed: run.snacksPacked, snip: run.snipVent, stripped: run.stripped });
+g.check("61: OPEN · box, BITE · cake, \"No fizz.\", the call, HIDE · crate, \"That is no goat. Found him.\", \"He's with me.\"", ["OPEN · box", "BITE · cake", "HIDE · crate"].every((a) => run.acts.includes(a)) && [W["sq-no-fizz"], W["ship-call"], W["ship-wookiee"], W["sq-sasquatch"], W["crew-no-goat"], W["mops-with-me"], W["crew-both-off"]].every((w) => run.said.includes(w)), run.acts);
+g.check("61 (r6 9:15, F): the crew member walks down the stairs (\"Out of the way, goat.\"); the player is Mops: BLEAT · crew, \"Nice try.\", then the lid", run.acts.includes("BLEAT · crew") && run.seen.crewbleat && run.seen.crewbleat.chip === W["chip-crew"] && [W["crew-out-of-way"], W["crew-nice-try"], W["crew-no-goat"]].every((w) => run.said.includes(w)) && run.said.indexOf(W["crew-nice-try"]) < run.said.indexOf(W["crew-no-goat"]), run.seen.crewbleat);
+{
+  // The rip (Brian 2026-12-11, "go ahead"): where the plain "Found him." was, in this order and by these speakers (the lines
+  // file): "Nice try." / "Hold still, goat." (crew) / "My disguise!" (Squatch) / "That is no goat. Found him." (crew), then
+  // "You can stay, goat." and "He's with me." as before. The plain "Found him." is never said.
+  const at = ["crew-nice-try", "crew-hold-still", "sq-my-disguise", "crew-no-goat", "crew-stay", "mops-with-me", "crew-both-off"].map((id) => run.said.indexOf(W[id]));
+  const by = Object.fromEntries(PICKUP_LINES.filter((l) => ["crew-hold-still", "sq-my-disguise", "crew-no-goat"].includes(l.id)).map((l) => [l.id, l.who]));
+  g.check("61 (the rip, Brian 2026-12-11): \"Nice try.\", \"Hold still, goat.\", \"My disguise!\", \"That is no goat. Found him.\", then \"You can stay, goat.\" and \"He's with me.\", each its own line, in order; no plain \"Found him.\"", at.every((i, k) => i >= 0 && (k === 0 || i === at[k - 1] + 1)) && !run.said.includes("Found him.") && by["crew-hold-still"] === "ups" && by["sq-my-disguise"] === "sq" && by["crew-no-goat"] === "ups", { at, by });
+  const rs = run.ripSeen || [], rl0 = run.ripLines || {};
+  g.check("61 (the rip): after \"Hold still, goat.\" the hold draws the jacket, boomerangs and beard in the air (the game's own pieces, pickup-rip.js), flying off over several frames", rs.length >= 3 && rs.some((r) => r.k > 0.2 && r.k < 0.9) && rs.some((r) => r.k < 0.6 && r.red > ((rl0[W["sq-my-disguise"]] || {}).red || 0) + 15) && rs.every((r) => r.said === W["crew-hold-still"]) && /drawSquatchJacket/.test(readFileSync(M("pickup-rip.js"), "utf8")) && /drawBoomerang/.test(readFileSync(M("pickup-rip.js"), "utf8")) && /drawGoatBeard/.test(readFileSync(M("pickup-rip.js"), "utf8")), rs);
+  // (Brian 2026-12-11) the crew walks to Squatch's side first, stays within about 90 px of him through the rip, and no piece flies toward him
+  const { RIP_PIECES, drawRipPieces } = await import(M("pickup-rip.js"));
+  const near = rs.length > 0 && rs.every((r) => r.crew && Math.hypot(r.crew.x - r.sq.x, r.crew.y - r.sq.y) <= 90 && r.crew.x < r.sq.x);
+  g.check("61 (the rip): the crew stands beside Squatch (within 90 px, on his left) during the rip, and every piece flies up and away from him (to the right), none toward him", near && RIP_PIECES.every((p) => p.to.x > 0 && p.to.y < 0) && RIP_PIECES[0].id === "beard", { near, last: rs[rs.length - 1] });
+  const rl = run.ripLines || {};
+  const line = (id) => rl[W[id]] || {};
+  g.check("61 (the rip): dressed at \"Hold still, goat.\"; from the rip on the costume is off and the hold draws him plain (\"My disguise!\", \"Found him.\", \"Then you're both off.\"), and it stays off through the tally card", line("crew-hold-still").costume === true && line("crew-hold-still").drawn === true && rs.length > 0 && rs.every((r) => r.costume === false && r.drawn === false) && ["sq-my-disguise", "crew-no-goat", "crew-both-off"].every((id) => line(id).costume === false && line(id).drawn === false) && run.tallyCostume === false && run.costumeAfter === false, { rl, tally: run.tallyCostume, after: run.costumeAfter });
+}
+g.check("Chapter 2 plants (pending): PACK · snacks after the bucket; the snipped beard drawn at half length in the vent room", run.bagOnFloor && run.snacksPacked && run.snipVent === true, { bag: run.bagOnFloor, packed: run.snacksPacked, snip: run.snipVent });
 g.check("the end of Chapter 1: the tally card", run.tally === true, run.end);
 // every bubble and card shown is a pickup line (or a piece of one), the Guardian note's or the frame's words
 // (escape-lines.js), a switch card, or the chapter's own end; nothing else is said

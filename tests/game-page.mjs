@@ -65,6 +65,46 @@ export async function startGame({ port: asked, name }) {
       res.end(readFileSync(join(root, "hit-balloon.html")));
       return;
     }
+    // A side piece hosted by the game (pieces/*.html). Same rule as the ship pages.
+    if (pathname.startsWith("/pieces/") && pathname.endsWith(".html")) {
+      const rel = decodeURIComponent(pathname.slice(1));
+      const file = join(root, rel);
+      if (!file.startsWith(join(root, "pieces")) || !existsSync(file)) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(readFileSync(file));
+      return;
+    }
+    // The ship pages' shared scripts (characters.js) and the game modules they import.
+    if ((pathname.startsWith("/ship/") || pathname.startsWith("/src/modules/")) && pathname.endsWith(".js")) {
+      const rel = decodeURIComponent(pathname.slice(1));
+      const file = join(root, rel);
+      const home = pathname.startsWith("/ship/") ? join(root, "ship") : join(root, "src/modules");
+      if (!file.startsWith(home) || !existsSync(file)) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" });
+      res.end(readFileSync(file));
+      return;
+    }
+    // The ship between chapters, and the games on its shelf (ship/*.html).
+    if (pathname.startsWith("/ship/") && pathname.endsWith(".html")) {
+      const rel = decodeURIComponent(pathname.slice(1));
+      const file = join(root, rel);
+      if (!file.startsWith(join(root, "ship")) || !existsSync(file)) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(readFileSync(file));
+      return;
+    }
     // Pictures the game loads: the locked rooms, and approved art (the party guests).
     const picDir = ["docs/locked-rooms/", "docs/approved-art/", "docs/picture-candidates/", "docs/continue-tiles/"].find((d) => pathname.startsWith("/" + d));
     if (picDir) {

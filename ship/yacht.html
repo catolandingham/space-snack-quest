@@ -1,0 +1,1297 @@
+<!doctype html>
+<!-- Words on this page are PROPOSED, except NORMAL, HARD, and "1 TO 5 or 2 TO 6: those five in a row is 30.", which are APPROVED (Dec 11, 2026). Classic rules, Dec 12, 2026. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Yacht - Space Snack Quest</title>
+<style>
+  html,body{margin:0;height:100%;background:#151a2c;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #game{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script src="characters.js"></script>
+<script>
+/* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
+   The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
+   src/modules/outline.js (OUTLINE, bandPoints, bandOutline, hull, shrink) as it is really drawn by src/modules/bridge.js
+   drawGoalOutline (DECISIONS.md "The yellow highlight is a rubber band round the thing", Brian 2026-12-05, picked "Band"):
+     - the shape: a RUBBER BAND, the convex hull of the thing's own drawn pixels (read from the drawing, never a typed box),
+       padded 4 px, cut down to at most 12 straight sides, corners slightly rounded (radius 7). Never wavy, never a circle or arrow.
+     - the line: gold #ffcf33, 7.5 px wide on the game's 960-wide picture, dashes 12 on / 8.4 off, ROUND dash ends and
+       round corners (what the game really draws: probed in the running game, lineCap and lineJoin "round"), no glow.
+     - the motion: none but a gentle fade in and out (alpha 0.85 + 0.15 sin 4t). The dashes do not march.
+     - whoever stands in front of the thing covers its line (draw it before the people).
+   Our screens are smaller than 960, so width, dashes and padding scale with the screen (same ratios), never under 3 px wide. */
+const GO_YELLOW = "#ffcf33";
+function goScale(screenW) { return Math.max(0.4, Math.min(1, (screenW || 960) / 960)); }
+function goLine(ctx, tSec, screenW) {
+  const k = goScale(screenW);
+  ctx.globalAlpha = 0.85 + 0.15 * Math.sin((tSec || 0) * 4);
+  ctx.setLineDash([12 * k, 12 * 0.7 * k]); ctx.lineDashOffset = 0;
+  ctx.lineWidth = 7.5 * k; ctx.strokeStyle = GO_YELLOW; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.shadowBlur = 0;
+}
+const goCross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+function goHull(p) { // (outline.js hull)
+  p = [...p].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length > 1 && goCross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of [...p].reverse()) { while (up.length > 1 && goCross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function goShrink(p, n) { // (outline.js shrink: cut a convex polygon down to n corners, only ever growing it)
+  p = [...p];
+  while (p.length > n) {
+    const L = p.length; let best = -1, bq = null, ba = Infinity;
+    for (let i = 0; i < L; i++) {
+      const a = p[(i + L - 1) % L], b = p[i], c = p[(i + 1) % L], d = p[(i + 2) % L];
+      const r = [b[0] - a[0], b[1] - a[1]], t = [c[0] - d[0], c[1] - d[1]], den = r[0] * t[1] - r[1] * t[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const u = ((d[0] - a[0]) * t[1] - (d[1] - a[1]) * t[0]) / den, v = ((d[0] - a[0]) * r[1] - (d[1] - a[1]) * r[0]) / den;
+      if (u < 1 || v < 1) continue;
+      const q = [a[0] + r[0] * u, a[1] + r[1] * u], area = Math.abs(goCross(b, q, c)) / 2;
+      if (area < ba) { ba = area; best = i; bq = q; }
+    }
+    if (best < 0) break;
+    p[best] = bq; p.splice((best + 1) % L, 1);
+  }
+  return p;
+}
+// the band's corners round a set of points (the thing's edge pixels or its corners): hull, padded, at most 12 corners (outline.js bandPoints)
+function goBandPoints(pts, screenW) {
+  if (!pts.length) return [];
+  const pad = Math.max(2, 4 * goScale(screenW)), pp = [];
+  for (const [x, y] of goHull(pts)) for (let k = 0; k < 16; k++) pp.push([x + pad * Math.cos((k * Math.PI) / 8), y + pad * Math.sin((k * Math.PI) / 8)]);
+  return goShrink(goHull(pp), 12);
+}
+// strokes the band round P (outline.js bandOutline: straight dashed sides, corners rounded with radius 7)
+function goBand(ctx, P, tSec, screenW) {
+  const n = P.length; if (n < 3) return;
+  const r = 7 * goScale(screenW);
+  ctx.save(); goLine(ctx, tSec, screenW); ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = P[(i + n - 1) % n], b = P[i], d = P[(i + 1) % n];
+    const q = (o, f) => [b[0] + (o[0] - b[0]) * f, b[1] + (o[1] - b[1]) * f];
+    const la = Math.hypot(a[0] - b[0], a[1] - b[1]), ld = Math.hypot(d[0] - b[0], d[1] - b[1]);
+    const p1 = q(a, Math.min(0.4, r / la)), p2 = q(d, Math.min(0.4, r / ld));
+    i ? ctx.lineTo(p1[0], p1[1]) : ctx.moveTo(p1[0], p1[1]);
+    ctx.quadraticCurveTo(b[0], b[1], p2[0], p2[1]);
+  }
+  ctx.closePath(); ctx.stroke(); ctx.restore();
+}
+// a flat box (a square, a button): the band round its corners (round dash ends, like the game)
+function goBox(ctx, x, y, w, h, tSec, screenW) { goBand(ctx, goBandPoints([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], screenW), tSec, screenW); }
+// a round thing: the band round its circle
+function goRound(ctx, cx, cy, rad, tSec, screenW) { const P = []; for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; P.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]); } goBand(ctx, goBandPoints(P, screenW), tSec, screenW); }
+// a pill-shaped thing (a rounded rect of corner radius rr): the band round its real outline
+function goPill(ctx, x, y, w, h, rr, tSec, screenW) {
+  rr = Math.min(rr, w / 2, h / 2); const P = [];
+  for (const [cx, cy, a0] of [[x + w - rr, y + rr, -Math.PI / 2], [x + w - rr, y + h - rr, 0], [x + rr, y + h - rr, Math.PI / 2], [x + rr, y + rr, Math.PI]])
+    for (let k = 0; k <= 6; k++) { const a = a0 + (k / 6) * (Math.PI / 2); P.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); }
+  goBand(ctx, goBandPoints(P, screenW), tSec, screenW);
+}
+// a line between two points (the dots game): the band round the line as it is drawn (halfWidth thick)
+function goSegment(ctx, ax, ay, bx, by, halfWidth, tSec, screenW) {
+  const P = []; for (const [cx, cy] of [[ax, ay], [bx, by]]) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; P.push([cx + halfWidth * Math.cos(a), cy + halfWidth * Math.sin(a)]); }
+  goBand(ctx, goBandPoints(P, screenW), tSec, screenW);
+}
+// The thing's own pixels -> its band. `draw(c)` draws just the thing (in screen units) on a spare canvas; its set pixels are the thing.
+// `key` says when to read them again (the thing moved or changed).
+const GO_CACHE = new Map();
+function goThingDrawn(ctx, key, box, draw, tSec, screenW) {
+  let P = GO_CACHE.get(key);
+  if (!P) {
+    const dpr = (ctx.getTransform && ctx.getTransform().a) || 1, s = Math.min(dpr, 2);
+    const w = Math.max(1, Math.ceil(box.w * s)), h = Math.max(1, Math.ceil(box.h * s));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const c = cv.getContext("2d", { willReadFrequently: true }); c.setTransform(s, 0, 0, s, -box.x * s, -box.y * s); draw(c);
+    const d = c.getImageData(0, 0, w, h).data, pts = [];
+    const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 24;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y) && !(on(x + 1, y) && on(x - 1, y) && on(x, y + 1) && on(x, y - 1))) pts.push([box.x + x / s, box.y + y / s], [box.x + (x + 1) / s, box.y + (y + 1) / s]);
+    P = goBandPoints(pts, screenW);
+    if (GO_CACHE.size > 60) GO_CACHE.clear();
+    GO_CACHE.set(key, P);
+  }
+  goBand(ctx, P, tSec, screenW);
+}
+// The thing as it is on screen right now (drawn before the people): reads the canvas inside `box` (a little bigger than the thing),
+// takes the colours on the box's edge as the floor and wall, and the rest as the thing (outline.js thingMask, without gap closing).
+function goThingOnScreen(ctx, key, box, tSec, screenW) {
+  let P = GO_CACHE.get(key);
+  if (!P) {
+    const m = ctx.getTransform(), X = Math.round(box.x * m.a + m.e), Y = Math.round(box.y * m.d + m.f), w = Math.max(1, Math.round(box.w * m.a)), h = Math.max(1, Math.round(box.h * m.d));
+    let d; try { d = ctx.getImageData(X, Y, w, h).data; } catch (e) { return goBox(ctx, box.x, box.y, box.w, box.h, tSec, screenW); }
+    const at = (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; }, near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= 38;
+    const bg = []; const addBg = (c) => { if (!bg.some((b) => near(b, c))) bg.push(c); };
+    for (let x = 0; x < w; x++) (addBg(at(x, 0)), addBg(at(x, h - 1))); for (let y = 0; y < h; y++) (addBg(at(0, y)), addBg(at(w - 1, y)));
+    const out = new Uint8Array(w * h), st = [];
+    const push = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const k = y * w + x; if (out[k] || !bg.some((b) => near(b, at(x, y)))) return; out[k] = 1; st.push(k); };
+    for (let x = 0; x < w; x++) (push(x, 0), push(x, h - 1)); for (let y = 0; y < h; y++) (push(0, y), push(w - 1, y));
+    while (st.length) { const k = st.pop(), x = k % w, y = (k - x) / w; push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1); }
+    const pts = [], on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && !out[y * w + x];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y) && !(on(x + 1, y) && on(x - 1, y) && on(x, y + 1) && on(x, y - 1))) pts.push([box.x + x / m.a, box.y + y / m.d], [box.x + (x + 1) / m.a, box.y + (y + 1) / m.d]);
+    P = pts.length ? goBandPoints(pts, screenW) : goBandPoints([[box.x, box.y], [box.x + box.w, box.y + box.h], [box.x, box.y + box.h], [box.x + box.w, box.y]], screenW);
+    if (GO_CACHE.size > 60) GO_CACHE.clear();
+    GO_CACHE.set(key, P);
+  }
+  goBand(ctx, P, tSec, screenW);
+}
+/* ===== APPROVED YELLOW END ===== */
+/* ===== SHIP UI START (Dec 10: approved speech bubble, approved SKIP, rules card, pause; same in all seven ship files) =====
+   Ported from github.com/catolandingham/space-snack-quest:
+   - Speech bubble: src/game/60-frame-draw.js (the bubble: white, dark outline 4 (3 when small), corners 18, width
+     max(110, text + 44), height lines x (size + 6) + 32 with a name tag (18 without), 24 above the speaker's head, never
+     above y 24; the name tag on its top edge at (x + 16, y - 24), 30 high, corners 12, outline 3, 17 px 800, colours from
+     the engine's Ds table (00-core.js): Squatch #b5562a, Mops #2bc48a (dark words), Isfred #e5533d, UPS #2b3a67) and
+     src/modules/bubble-tail.js (the tail: a thin wedge, half width 10, from the bubble's edge facing the speaker to his
+     head box, drawn AFTER the bubble, with a patch over the seam so the tail opens into it; no line across it).
+     No "more" dots (docs/MORNING-LINES-FOR-BRIAN.md line 18: removed; the button is the only cue). No pop/scale.
+   - SKIP: src/modules/skip.js (SKIP_BUTTON_CSS): 44 px high, at least 44 wide, padding 14, white #fff, words #1e2430,
+     2 px #1e2430 border, corners 14, 14 px weight 800, top right 6 px in, words "SKIP · thing", never yellow; on a
+     watch-only stretch it comes up 3 s in (DECISIONS.md "SKIP at 3 seconds"; CLAUDE.md "up 3 s in, white, top right"),
+     a tap jumps to where the stretch would have ended. No tap-anywhere skip.
+   - Rules card: the repo's card look (60-frame-draw.js switch card: #1e2430, white title 800, light-blue #8fdcff lines
+     700); it waits for its button, like every card. The "?" button uses the SKIP button's look. PROPOSED. */
+const SS_INK = "#1e2430";
+const SS_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+const SS_NAMES = { sq: ["Squatch", "#b5562a", "#ffffff"], mops: ["Mops", "#2bc48a", "#1e2430"], official: ["Isfred Bar Neshuman", "#e5533d", "#ffffff"], ups: ["UPS", "#2b3a67", "#ffffff"], pilot: ["Pilot", "#2b3a67", "#ffffff"] };
+const SS_TAIL = { half: 10, inset: 3, edgeKeep: 24, sideKeep: 16 };
+const SS_SKIP = { after: 3, target: 44 };
+function ssClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function ssRR(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function ssPaint(ctx, fill, lw) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } }
+// bubble-tail.js tailPlan + drawBubbleTail (speech), as-is
+function ssTail(ctx, b, t, fill, lw) {
+  const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, below = t.y0 >= b.y + b.h - 4, above = t.y1 <= b.y + 4;
+  const side = below ? "bottom" : above ? "top" : cx > b.x + b.w ? "right" : cx < b.x ? "left" : "bottom";
+  const ek = Math.min(SS_TAIL.edgeKeep, b.w / 2), sk = Math.min(SS_TAIL.sideKeep, b.h / 2);
+  const base = side === "bottom" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y + b.h } : side === "top" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y }
+    : side === "right" ? { x: b.x + b.w, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) } : { x: b.x, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) };
+  const i = SS_TAIL.inset, tip = { x: ssClamp(base.x, Math.min(t.x0 + i, cx), Math.max(t.x1 - i, cx)), y: ssClamp(base.y, Math.min(t.y0 + i, cy), Math.max(t.y1 - i, cy)) };
+  const out = side === "bottom" ? { x: 0, y: 1 } : side === "top" ? { x: 0, y: -1 } : side === "right" ? { x: 1, y: 0 } : { x: -1, y: 0 }, along = { x: Math.abs(out.y), y: Math.abs(out.x) };
+  const h = SS_TAIL.half;
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
+  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
+  ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  return { side, base, tip };
+}
+function ssWrap(ctx, text, maxW) { const words = String(text).split(" "), lines = []; let cur = ""; for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } cur && lines.push(cur); return lines; }
+/* ssBubble(ctx, o): o.text; o.who ("sq", "mops", "official", "ups", "pilot") or o.name/o.color/o.nameInk; o.head = the
+   speaker's head box { x0, y0, x1, y1 } (the tail ends in it); o.W, o.H the screen; o.px the words' size; o.maxW;
+   o.small (outline 3); o.alpha; o.minY (keep its top below this); o.ear (an overheard line: the repo's ear icon, 30 wider); o.at(w, h) -> { x, y } to place it yourself (beside someone, say); o.minX/o.maxX to keep
+   it in part of the screen. Returns { x, y, w, h }. */
+function ssBubble(ctx, o) {
+  const px = o.px || 20, lw = o.small ? 3 : 4, nm = o.who && SS_NAMES[o.who], name = o.name != null ? o.name : nm ? nm[0] : "";
+  const color = o.color || (nm ? nm[1] : "#59657d"), nameInk = o.nameInk || (nm ? nm[2] : "#ffffff");
+  ctx.save(); ctx.globalAlpha *= o.alpha == null ? 1 : Math.max(0, Math.min(1, o.alpha));
+  ctx.font = "800 " + px + "px " + SS_FONT;
+  const maxW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
+  const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
+  const EAR = o.ear ? 30 : 0, w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
+  // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
+  const hd = o.head, cx = (hd.x0 + hd.x1) / 2, lo = o.minX != null ? o.minX : 10, hi = (o.maxX != null ? o.maxX : (o.W || 960) - 10) - w;
+  let x = ssClamp(cx - w / 2, lo, Math.max(lo, hi)), y = Math.max(o.minY != null ? o.minY : name ? 34 : 10, hd.y0 - h - 24);
+  if (o.at) { const p = o.at(w, h, nw); x = p.x; y = p.y; }
+  if (o.W) x = ssClamp(x, 6, Math.max(6, o.W - 6 - w)); // (audit) never past the screen's edge
+  if (o.H) y = Math.min(y, o.H - h - 6);
+  ssRR(ctx, x, y, w, h, 18); ssPaint(ctx, "#ffffff", lw);
+  const bx = { x, y, w, h };
+  const overlaps = hd.x1 > x && hd.x0 < x + w && hd.y1 > y && hd.y0 < y + h;
+  // a tail out of the top must clear the name tag (Brian, Dec 10: "a line ... cuts through red talk box"): aim it at the part of
+  // the head box right of the tag
+  let th = hd; if (name && hd.y1 <= y + 4) { const k = x + 16 + nw + SS_TAIL.half + 8; if (k > (hd.x0 + hd.x1) / 2 - SS_TAIL.half && k <= hd.x1 - SS_TAIL.inset && k <= x + w - SS_TAIL.edgeKeep) th = { x0: k, y0: hd.y0, x1: Math.max(k, Math.min(hd.x1, 2 * k - hd.x0)), y1: hd.y1 }; }
+  if (!overlaps) ssTail(ctx, bx, th, "#ffffff", lw);
+  if (name) {
+    ssRR(ctx, x + 16, y - 24, nw, 30, 12); ssPaint(ctx, color, 3);
+    ctx.font = "800 17px " + SS_FONT; ctx.fillStyle = nameInk; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(name, x + 16 + nw / 2, y - 9);
+  }
+  ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (EAR) { ctx.beginPath(); ctx.arc(x + 22, y + h / 2 - 2, 9, Math.PI * 0.9, Math.PI * 2.3); ctx.strokeStyle = SS_INK; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke(); } // the repo's ear icon (60-frame-draw.js ~1279)
+  lines.forEach((l, i) => ctx.fillText(l, x + EAR + (w - EAR) / 2, y + (name ? 16 : 9) + (px + 6) / 2 + i * (px + 6)));
+  ctx.restore();
+  return bx;
+}
+// SKIP: skip.js's button, drawn in the canvas. label "SKIP · thing".
+function ssSkipRect(ctx, W, label) { ctx.save(); ctx.font = "800 14px " + SS_FONT; const w = Math.max(SS_SKIP.target, Math.ceil(ctx.measureText(label).width) + 32); ctx.restore(); return { x: W - w - 6, y: 6, w, h: SS_SKIP.target }; }
+function ssDrawSkip(ctx, r, label) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// the "?" (rules) button: the same look, left of SKIP
+function ssHelpRect(skipR) { return { x: skipR.x - SS_SKIP.target - 8, y: skipR.y, w: SS_SKIP.target, h: SS_SKIP.target }; }
+function ssDrawHelp(ctx, r) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// a menu button in the same white look (HOW TO PLAY on the start screens)
+function ssDrawWhiteButton(ctx, r, label, px) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 " + (px || 16) + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// ---- buttons, as the real game draws them (repo: 90-input-shell.js big button, scoreboard.js NEXT, continue.js, spacesuit-parkour.js) ----
+// "go": the green go-on button (OK, NEXT, PLAY AGAIN, GOT IT): flat #2bc48a, 3px dark border, white 800 words, a pill; pressed = darker (#1f9a6c), never smaller, no drop shadow.
+// "plain": every other button (a choice, BACK, a mode): flat white, 2px dark border, corner 14, dark 800 words (the SKIP look).
+// A button is never outlined in yellow. The one yellow thing on a button is the soft pulsing ring the real big button gets when
+// it has waited 3 s for a tap ("!NEXT": box-shadow 0 to 14px of rgba(255,207,51,.9) fading, 0.9 s, ease-in-out).
+function ssDrawBtn(ctx, r, label, o) {
+  o = o || {}; const go = o.kind === "go", px = o.px || 18, rad = go ? r.h / 2 : (o.rad || 14), bw = go ? 3 : (o.bw || 2);
+  ctx.save(); if (o.dim) ctx.globalAlpha = 0.4;
+  ssRR(ctx, r.x + bw / 2, r.y + bw / 2, r.w - bw, r.h - bw, rad);
+  ctx.fillStyle = go ? (o.pressed ? "#1f9a6c" : "#2bc48a") : (o.pressed ? "#dfe5ef" : (o.fill || "#ffffff")); ctx.fill();
+  ctx.lineWidth = bw; ctx.strokeStyle = go ? SS_INK : SS_INK; ctx.stroke();
+  if (label) { ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = go ? "#ffffff" : SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); }
+  ctx.restore();
+}
+function ssPulseRing(ctx, r, tSec, rad) {
+  const p = (tSec % 0.9) / 0.9, h = p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5, k = h * h * (3 - 2 * h), sp = 14 * k;
+  if (sp < 0.5) return; rad = rad == null ? r.h / 2 : rad;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - sp, r.y - sp, r.w + 2 * sp, r.h + 2 * sp, rad + sp); ctx.roundRect(r.x, r.y, r.w, r.h, rad);
+  ctx.fillStyle = "rgba(255,207,51," + (0.9 * (1 - k)).toFixed(3) + ")"; ctx.fill("evenodd"); ctx.restore();
+}
+/* The rules card. R = { open, title, lines, button, diagram(ctx, x, y, w, h) }. Draws it over everything; returns the
+   close button's rect (also kept in R.closeRect). Nothing moves on while it is open (the game is paused: ssPauser). */
+function ssDrawRules(ctx, W, H, R) {
+  if (!R.open) return null;
+  ctx.save();
+  ctx.fillStyle = "rgba(10,14,30,0.72)"; ctx.fillRect(0, 0, W, H);
+  const cw = Math.min(W - 24, 560), pad = 22, tp = 26, lp = W < 500 ? 17 : 19, lh = lp * 1.35;
+  ctx.font = "700 " + lp + "px " + SS_FONT;
+  const rows = []; R.lines.forEach((l, i) => ssWrap(ctx, (i + 1) + ". " + l, cw - pad * 2).forEach((r, k) => rows.push({ r, first: k === 0 })));
+  const dh = R.diagram ? Math.min(130, H * 0.16) : 0, bh = 52;
+  const ch = Math.min(H - 24, pad + tp + 18 + rows.length * lh + (dh ? dh + 16 : 0) + 16 + bh + pad);
+  const cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2);
+  ssRR(ctx, cx, cy, cw, ch, 22); ssPaint(ctx, "#1e2430", 0); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "800 " + tp + "px " + SS_FONT;
+  ctx.fillText(R.title, W / 2, cy + pad + tp / 2);
+  let y = cy + pad + tp + 18;
+  if (dh) { R.diagram(ctx, cx + pad, y, cw - pad * 2, dh); y += dh + 16; }
+  ctx.font = "700 " + lp + "px " + SS_FONT; ctx.fillStyle = "#8fdcff"; ctx.textAlign = "left";
+  for (const row of rows) { ctx.fillText(row.r, cx + pad + (row.first ? 0 : 22), y + lh / 2); y += lh; }
+  const bw = Math.min(200, cw - pad * 2), br = { x: W / 2 - bw / 2, y: cy + ch - pad - bh, w: bw, h: bh };
+  ssDrawBtn(ctx, br, R.button || "GOT IT", { kind: "go", px: 20, pressed: R.pressed });
+  ctx.restore();
+  R.closeRect = br; R.cardRect = { x: cx, y: cy, w: cw, h: ch }; R.linePx = lp; return br;
+}
+// a tap while the card is open: only its button does anything. Returns true if the tap belonged to the card.
+function ssRulesTap(R, x, y, onClose) {
+  if (!R.open) return false;
+  const b = R.closeRect; if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { R.open = false; onClose && onClose(); }
+  return true;
+}
+/* A pausable clock for one game: inside startShipGame, `performance`, `setTimeout`, `clearTimeout` and
+   `requestAnimationFrame` are this pauser's, so nothing in the game moves on while the rules card is open. */
+function ssPauser() {
+  let paused = false, off = 0, at = 0, n = 0, frames = 0; const ids = new Map(), held = [];
+  const real = () => window.performance.now();
+  const P = {
+    now: () => (paused ? at : real()) - off,
+    get paused() { return paused; },
+    get frames() { return frames; },
+    pause() { if (!paused) { paused = true; at = real(); } },
+    resume() { if (!paused) return; off += real() - at; paused = false; held.splice(0).forEach(([id, fire]) => { if (ids.has(id)) ids.set(id, window.setTimeout(fire, 250)); }); },
+  };
+  P.perf = { now: P.now };
+  P.setTimeout = (fn, ms, ...a) => { const id = ++n; const fire = () => { if (!ids.has(id)) return; if (paused) { held.push([id, fire]); return; } ids.delete(id); fn(...a); }; ids.set(id, window.setTimeout(fire, ms)); return id; };
+  P.clearTimeout = (id) => { const r = ids.get(id); if (r !== undefined) window.clearTimeout(r); ids.delete(id); };
+  P.raf = (cb) => window.requestAnimationFrame(() => { frames++; cb(P.now()); });
+  return P;
+}
+/* ===== SHIP UI END ===== */
+
+/* =====================================================================
+   SHIP GAME 12: YACHT  (Space Snack Quest)       (the number 12 is PROPOSED)
+   The old public-domain dice game: 5 dice, up to 3 rolls a turn, keep the
+   dice you like, then fill one row of the score sheet. Most points wins.
+   Every number you might want to change is in TUNING.
+   ===================================================================== */
+const TUNING = {
+  // ---- rules ----
+  // the rows on the score sheet, top to bottom. Pick any of:
+  //   'ones' 'twos' 'threes' 'fours' 'fives' 'sixes'  (add up that number)
+  //   'full' (3 + 2: add all), 'four' (4 the same: add those 4), 'run' (5 in a row: 30),
+  //   'little' (1 to 5: 30), 'big' (2 to 6: 30), 'choice' (ANY: add all), 'yacht' (5 the same: 50)
+  // The classic 12 rows (Brian, Dec 11, 2026: "the classic versions"). More than 8 rows: the sheet splits into two halves side by side
+  // (1s to 6s on the left, the rest on the right) so every row stays a 44 px tap target.
+  categories: ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes', 'full', 'four', 'little', 'big', 'choice', 'yacht'],
+  rounds: 12,                 // turns each (classic: one per row). Must not be more than the rows
+  rollsPerTurn: 3,
+  runPoints: 30,
+  yachtPoints: 50,
+  firstTurn: 'squatch',       // vs Mops: who rolls first ('squatch' | 'mops')
+
+  // ---- how hard Mops is ----
+  // smartKeep = chance he thinks ahead about which dice to keep (otherwise he keeps his most common number);
+  // smartPick = chance he saves a row for later instead of taking the biggest number now; slip = chance of a silly move;
+  // ev = real expected-value play: with 2 rolls left he works out the average score of every keep over both rolls still to come.
+  mopsLevel: 'normal',
+  mops: {
+    easy:   { smartKeep: 0.0, smartPick: 0.0, slip: 0.45 },
+    normal: { smartKeep: 0.3, smartPick: 0.3, slip: 0.1 },
+    hard:   { smartKeep: 1.0, smartPick: 1.0, slip: 0.0, ev: true },
+  },
+
+  // ---- speed (milliseconds) ----
+  rollMs: 650,                // the dice tumble
+  mopsLookMs: 750,            // Mops looks at his dice before he keeps some
+  mopsKeepMs: 260,            // between each die Mops keeps
+  mopsPickMs: 900,            // Mops leans in before he picks a row
+  afterScoreMs: 900,          // the new score glows, then the next turn
+  endCardDelayMs: 1300,       // after the last row is filled, then the end card
+  endCardTapGuardMs: 450,     // end-card buttons ignore taps this soon after showing
+  bubbleMs: 2400,             // how long a speech bubble stays
+  squatchReactMs: 1500,
+  mopsReactMs: 1600,
+  fidgetAfterMs: 6000,        // Squatch fidgets with his beard if the player waits this long
+  pulseAfterMs: 3000,         // ROLL gets the real game's soft ring after waiting this long
+  bigScore: 25,               // a score this big makes the other one groan
+  smugRoundsLeft: 2,          // Mops gets smug when he leads with this many rounds left
+
+  // ---- points reported to the main game ----
+  pointsWinBonus: 0,          // when Squatch wins: his sheet total plus this
+
+  // ---- sizes (CSS pixels) ----
+  boardMargin: 10,
+  maxBoardW: 460,
+  rowH: 46,                   // a score-sheet row (squeezed to 44 if needed; never less on purpose)
+  rowHMin: 44,
+  die: 60,                    // one die (phone); bigger on an iPad
+  sidePanelMin: 250,
+  sidePanelMax: 360,
+  bubbleFont: 18,
+  buttonFont: 20,
+  titleFont: 34,
+
+  // ---- sound ----
+  sound: false,               // off by default (rule: sound starts off). PROPOSED: no sound switch on screen yet; set true to hear it
+  volume: 0.22,
+};
+
+/* The snack dice: marshmallow cubes with chocolate-chip spots. No yellow or gold (yellow means "go here"). PROPOSED ART */
+const DICE_LOOK = { fill: '#fff3f7', shade: '#f4cddb', chip: '#6b3a22', chipShine: '#a0674a', plate: '#4fa3ff', plateDark: '#2f6fd0' };
+
+/* ---------------------- words (all on-screen text; every one PROPOSED, see WORDS.md) ---------------------- */
+const WORDS = {
+  title: 'YACHT',
+  playMops: 'PLAY MOPS',
+  twoPlayers: '2 PLAYERS',
+  playAgain: 'PLAY AGAIN',
+  backToShip: 'BACK TO SHIP',
+  roll: 'ROLL',
+  keep: 'KEEP',
+  total: 'TOTAL',
+  round: (n, of) => 'ROUND ' + n + '/' + of,
+  squatchTurn: "SQUATCH'S TURN",
+  mopsTurn: "MOPS'S TURN",
+  youWin: 'YOU WIN!',
+  squatchWins: 'SQUATCH WINS!',
+  mopsWins: 'MOPS WINS!',
+  tie: 'TIE!',
+  squatchName: 'SQUATCH',
+  mopsName: 'MOPS',
+  // the score-sheet rows (the number rows also show a die)
+  cat: { ones: '1s', twos: '2s', threes: '3s', fours: '4s', fives: '5s', sixes: '6s', full: '3 + 2', four: '4 SAME', run: 'RUN',
+    little: '1 TO 5', big: '2 TO 6', choice: 'ANY', yacht: 'YACHT!' },
+  // Mops's lines (all under 8 words)
+  mStart: "Roll 'em, kiddo. Weeee-eenn-nnttt!",
+  mYacht: 'Five the same?! Kiddo, how?!',
+  mBig: 'Baaa! Lucky dice, kiddo.',
+  mZero: 'A zero! Baaa-ha-ha!',
+  mGood: 'Goat luck! Watch and learn.',
+  mOops: 'Baaa. My dice hate me.',
+  mSmug: 'Last rounds, kiddo. I smell victory.',
+  mWin: 'Weeee-eenn-nnttt! Goat dice rule!',
+  mLose: 'You won! Good game, kiddo.',
+  mTie: 'A tie? Rematch, kiddo!',
+};
+
+/* =====================================================================
+   CHARACTERS: all drawing of Squatch is in drawSquatch, all drawing of
+   Mops is in drawMops. (x, y) = point between the feet, size = height.
+   ===================================================================== */
+/* drawSquatch and drawMops: ship/characters.js */
+
+/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip is in Chapter 1's hold, before every leg, so the host never
+   sets window.SHIP_SQUATCH_DRESSED any more. On every leg (and this page opened on its own) he is drawn plain, and never in
+   fidget, lap or scratch: those poses show the beard that is gone. */
+drawSquatch = (function (dressedDraw) {
+  return function (ctx, x, y, size, mood) {
+    if (window.SHIP_SQUATCH_DRESSED) return dressedDraw(ctx, x, y, size, mood);
+    const words = String(mood || "idle").split(/\s+/).filter((w) => w && w !== "fidget" && w !== "lap" && w !== "scratch");
+    if (words.indexOf("plain") < 0) words.push("plain");
+    return dressedDraw(ctx, x, y, size, words.join(" "));
+  };
+})(drawSquatch);
+
+/* ===== ENGINE START (rules and Mops's brain only, no drawing) =====
+   Dice are numbers 1..6. A category id is a key of YA.CATS. score(cat, dice) -> points.
+   These are the classic public-domain Yacht rules: 12 rows, no bonus, no extra boxes. */
+const YA = (() => {
+  const CATS = {
+    ones:   { face: 1 }, twos: { face: 2 }, threes: { face: 3 }, fours: { face: 4 }, fives: { face: 5 }, sixes: { face: 6 },
+    full:   {},   // three the same and two the same: add all five
+    four:   {},   // four (or five) the same: add those four
+    run:    {},   // five in a row (1-2-3-4-5 or 2-3-4-5-6): 30   (PROPOSED kid-sized merge of the two straights)
+    little: {},   // 1-2-3-4-5: 30
+    big:    {},   // 2-3-4-5-6: 30
+    choice: {},   // anything: add all five
+    yacht:  {},   // all five the same: 50
+  };
+  // what a category is "usually worth" when you play it sensibly; Mops's smart pick saves a category if today's roll is well under it
+  const PAR = { ones: 2, twos: 5, threes: 8, fours: 11, fives: 14, sixes: 17, full: 14, four: 12, run: 15, little: 9, big: 9, choice: 22, yacht: 10 };
+  function counts(d) { const c = [0, 0, 0, 0, 0, 0, 0]; for (const v of d) c[v]++; return c; }
+  const sum = d => d.reduce((a, b) => a + b, 0);
+  function score(cat, d, T) {
+    T = T || {}; const c = counts(d), C = CATS[cat];
+    if (C && C.face) return C.face * c[C.face];
+    const has = (a) => a.every(v => c[v] === 1);
+    switch (cat) {
+      case 'full': { const k = c.filter(x => x > 0).sort(); return k.length === 2 && k[0] === 2 && k[1] === 3 ? sum(d) : 0; }
+      case 'four': { for (let f = 1; f <= 6; f++) if (c[f] >= 4) return 4 * f; return 0; }
+      case 'run': return has([1, 2, 3, 4, 5]) || has([2, 3, 4, 5, 6]) ? (T.runPoints || 30) : 0;
+      case 'little': return has([1, 2, 3, 4, 5]) ? (T.runPoints || 30) : 0;
+      case 'big': return has([2, 3, 4, 5, 6]) ? (T.runPoints || 30) : 0;
+      case 'choice': return sum(d);
+      case 'yacht': return c.some(x => x === 5) ? (T.yachtPoints || 50) : 0;
+    }
+    return 0;
+  }
+  // every way k fresh dice can land, as sorted lists with their chance (k = 0..5)
+  const OUT = [];
+  for (let k = 0; k <= 5; k++) {
+    const m = new Map();
+    const rec = (a) => { if (a.length === k) { const key = a.slice().sort().join(''); m.set(key, (m.get(key) || 0) + 1); return; } for (let f = 1; f <= 6; f++) { a.push(f); rec(a); a.pop(); } };
+    rec([]); const n = Math.pow(6, k);
+    OUT.push([...m].map(([key, w]) => [key === '' ? [] : key.split('').map(Number), w / n]));
+  }
+  // the best category for these dice: raw = highest points now; smart = points minus what the category is usually worth
+  function pickCat(d, open, smart, T) {
+    let best = null, bv = -1e9;
+    for (const cat of open) {
+      const s = score(cat, d, T), v = smart && open.length > 1 ? s - PAR[cat] * (cat === 'yacht' && s === 0 ? 1.4 : 1) : s;
+      if (v > bv || (v === bv && PAR[cat] < PAR[best])) { bv = v; best = cat; }
+    }
+    return best;
+  }
+  // every finished roll (252 of them, sorted) gets a number; every set of kept dice knows where the next roll can take it
+  const FIN = [], FIX = new Map();
+  (function rec(a, lo) { if (a.length === 5) { FIX.set(a.join(''), FIN.length); FIN.push(a.slice()); return; } for (let f = lo; f <= 6; f++) { a.push(f); rec(a, f); a.pop(); } })([], 1);
+  const NEXT = new Map(); // kept (sorted string) -> [[finished index, chance], ...]
+  function nextOf(key) {
+    let r = NEXT.get(key); if (r) return r;
+    const kept = key === '' ? [] : key.split('').map(Number), m = new Map();
+    for (const [o, p] of OUT[5 - kept.length]) { const i = FIX.get(kept.concat(o).sort().join('')); m.set(i, (m.get(i) || 0) + p); }
+    NEXT.set(key, r = [...m]); return r;
+  }
+  // smart keep: try every set of dice to keep and look ahead. Returns a mask (true = keep).
+  // Each finished roll is worth its best row now minus what that row is usually worth (PAR), so he doesn't waste good rows.
+  // ev (hard): with 2 rolls left he looks 2 rolls ahead (expected value over every way both rolls can land, choosing his best keep
+  // in between); otherwise 1 roll ahead.
+  function smartKeep(d, open, T, rollsLeft, ev) {
+    const V = new Float64Array(FIN.length), last = open.length === 1;
+    for (let i = 0; i < FIN.length; i++) { let v = -1e9; for (const cat of open) v = Math.max(v, score(cat, FIN[i], T) - (last ? 0 : PAR[cat])); V[i] = v; }
+    const keepsOf = (dice) => { const seen = new Set(), out = []; for (let m = 0; m < 32; m++) { const kept = [], mask = []; for (let i = 0; i < 5; i++) { const k = !!(m & (1 << i)); mask.push(k); if (k) kept.push(dice[i]); } const key = kept.sort().join(''); if (!seen.has(key)) { seen.add(key); out.push([key, mask]); } } return out; };
+    const evOf = (key, Vt) => { let v = 0; for (const [i, p] of nextOf(key)) v += p * Vt[i]; return v; };
+    let Vnext = V;
+    if (ev && rollsLeft >= 2) { // the value of each finished roll when one more roll is still to come: best keep, then the last roll
+      const V1 = new Float64Array(FIN.length), memo = new Map();
+      for (let i = 0; i < FIN.length; i++) { let b = V[i]; for (const [key] of keepsOf(FIN[i])) { let e = memo.get(key); if (e == null) { e = evOf(key, V); memo.set(key, e); } if (e > b) b = e; } V1[i] = b; }
+      Vnext = V1;
+    }
+    let best = null, bv = -1e9;
+    for (const [key, mask] of keepsOf(d)) { const v = evOf(key, Vnext); if (v > bv + 1e-9) { bv = v; best = mask; } }
+    // keeping all five is right if what he has now is worth more than any re-roll
+    let now = -1e9; for (const cat of open) now = Math.max(now, score(cat, d, T) - (last ? 0 : PAR[cat]));
+    if (ev && now >= bv - 1e-9) return d.map(() => true);
+    return best;
+  }
+  // the simple keep a kid (or a careless goat) uses: chase a run if one is open and 4 are in a row, else keep the most common face (higher on ties)
+  function simpleKeep(d, open) {
+    const c = counts(d);
+    const runOpen = open.some(x => x === 'run' || x === 'little' || x === 'big');
+    if (runOpen) for (const seq of [[2, 3, 4, 5], [1, 2, 3, 4], [3, 4, 5, 6]]) if (seq.every(v => c[v] >= 1)) { const used = {}; return d.map(v => seq.includes(v) && !used[v] ? (used[v] = 1) : false).map(Boolean); }
+    let face = 6; for (let f = 6; f >= 1; f--) if (c[f] > c[face]) face = f;
+    if (c[face] === 1) { // nothing doubled: keep the big ones for ANY / 6s / 5s
+      const hi = open.includes('sixes') ? 6 : open.includes('fives') ? 5 : 0;
+      return d.map(v => hi ? v === hi : v >= 5);
+    }
+    return d.map(v => v === face);
+  }
+  /* One player's decisions, step by step (the game uses these for Mops; the simulation uses them for everyone).
+     lv = { smartKeep: chance of the look-ahead keep, smartPick: chance of the careful pick, slip: chance of a silly move } */
+  function decideKeep(d, open, lv, rnd, T, rollsLeft) {
+    if (rnd() < (lv.slip || 0)) { const m = d.map(() => rnd() < 0.5); return m; }   // a silly keep
+    const m = rnd() < (lv.smartKeep || 0) ? smartKeep(d, open, T, rollsLeft == null ? 1 : rollsLeft, !!lv.ev) : simpleKeep(d, open);
+    return m;
+  }
+  function decideStop(d, open, mask, lv, T) { // stop rolling when he would keep everything, or a great score is already there
+    if (mask.every(Boolean)) return true;
+    return open.some(c => (c === 'yacht' && score(c, d, T) > 0) || ((c === 'run' || c === 'little' || c === 'big') && score(c, d, T) > 0));
+  }
+  function decidePick(d, open, lv, rnd, T) {
+    if (rnd() < (lv.slip || 0) * 0.5) return open[Math.floor(rnd() * open.length)];
+    return pickCat(d, open, rnd() < (lv.smartPick || 0), T);
+  }
+  // a whole turn for a model player (simulation)
+  function playTurn(open, lv, rnd, T) {
+    let d = [1, 2, 3, 4, 5].map(() => 1 + Math.floor(rnd() * 6)), rolls = 1;
+    while (rolls < 3) {
+      const mask = decideKeep(d, open, lv, rnd, T, 3 - rolls);
+      if (decideStop(d, open, mask, lv, T)) break;
+      d = d.map((v, i) => mask[i] ? v : 1 + Math.floor(rnd() * 6)); rolls++;
+    }
+    const cat = decidePick(d, open, lv, rnd, T);
+    return { cat, pts: score(cat, d, T), dice: d, rolls };
+  }
+  return { CATS, PAR, counts, score, pickCat, smartKeep, simpleKeep, decideKeep, decideStop, decidePick, playTurn };
+})();
+/* ===== ENGINE END ===== */
+
+/* =====================================================================
+   THE GAME
+   ===================================================================== */
+/* ---------- the rules card. All words PROPOSED (WORDS.md). Only the rows in TUNING.categories get a line. ---------- */
+const SHIP_RULES = (() => {
+  const has = (c) => TUNING.categories.includes(c), lines = ['Tap ROLL to roll the 5 dice.', 'Tap dice to KEEP them. Roll the rest. ' + TUNING.rollsPerTurn + ' rolls a turn.',
+    'Then tap a row to score it. Blue numbers show what you get.', 'Each row only once.'];
+  const faces = TUNING.categories.filter(c => YA.CATS[c] && YA.CATS[c].face).map(c => WORDS.cat[c]);
+  if (faces.length) lines.push(faces.join(', ') + ': add up just those dice.');
+  if (has('full')) lines.push('3 + 2: three the same and two the same. Add them all.');
+  if (has('four')) lines.push('4 SAME: add up those four.');
+  if (has('run')) lines.push('RUN: 1 2 3 4 5 or 2 3 4 5 6 is ' + TUNING.runPoints + '.');
+  if (has('little') && has('big')) lines.push('1 TO 5 or 2 TO 6: those five in a row is ' + TUNING.runPoints + '.');
+  else if (has('little')) lines.push('1 TO 5: 1 2 3 4 5 is ' + TUNING.runPoints + '.');
+  else if (has('big')) lines.push('2 TO 6: 2 3 4 5 6 is ' + TUNING.runPoints + '.');
+  if (has('choice')) lines.push('ANY: add them all.');
+  if (has('yacht')) lines.push('YACHT!: all five the same is ' + TUNING.yachtPoints + '.');
+  lines.push('Most points after ' + TUNING.rounds + ' rounds wins!');
+  return { title: 'HOW TO PLAY', button: 'GOT IT', how: 'HOW TO PLAY', skip: 'SKIP · game', lines };
+})();
+// the card's little picture: five dice, two of them kept on their plates
+const SHIP_RULES_DIAGRAM = (ctx, x, y, w, h) => {
+  const s = Math.min(h * 0.6, (w - 40) / 5.6), gap = s * 0.15, tw = 5 * s + 4 * gap, ox = x + (w - tw) / 2, oy = y + (h - s) / 2 - 8;
+  [5, 5, 2, 6, 1].forEach((v, i) => yaDrawDie(ctx, ox + i * (s + gap), oy + (i < 2 ? -4 : 0), s, v, { held: i < 2 }));
+};
+/* ---------- the snack dice (PROPOSED ART). Plain functions: the rules card uses them too. ---------- */
+const YA_PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+  5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+// one die, top-left (x, y), side s, showing v (1..6; 0 = an empty spot). o.held: sitting on its blue plate; o.rot: tumbling
+function yaDrawDie(ctx, x, y, s, v, o) {
+  o = o || {}; const D = DICE_LOOK, cx = x + s / 2, cy = y + s / 2, lw = Math.max(2, s * 0.05);
+  ctx.save();
+  if (o.alpha != null) ctx.globalAlpha *= o.alpha;
+  if (o.held) { // the blue plate under a kept die
+    ctx.beginPath(); ctx.ellipse(cx, y + s + s * 0.05, s * 0.62, s * 0.17, 0, 0, Math.PI * 2); ctx.fillStyle = D.plate; ctx.fill();
+    ctx.lineWidth = lw; ctx.strokeStyle = '#1e2430'; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx, y + s + s * 0.03, s * 0.44, s * 0.09, 0, 0, Math.PI * 2); ctx.fillStyle = D.plateDark; ctx.fill();
+  }
+  if (!v) { ssRR(ctx, x, y, s, s, s * 0.2); ctx.fillStyle = '#161b38'; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = '#1e2430'; ctx.stroke(); ctx.restore(); return; }
+  if (o.rot) { ctx.translate(cx, cy); ctx.rotate(o.rot); ctx.translate(-cx, -cy); }
+  ssRR(ctx, x, y, s, s, s * 0.22); ctx.fillStyle = D.fill; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = D.shade; ctx.fillRect(x, y + s * 0.78, s, s * 0.3); ctx.restore(); // the soft bottom of the marshmallow
+  ssRR(ctx, x, y, s, s, s * 0.22); ctx.lineWidth = Math.max(2.5, s * 0.06); ctx.strokeStyle = '#1e2430'; ctx.stroke();
+  const r = s * 0.095, d = s * 0.25;
+  for (const [px, py] of YA_PIPS[v]) { // chocolate chips
+    ctx.beginPath(); ctx.arc(cx + px * d, cy + py * d, r, 0, Math.PI * 2); ctx.fillStyle = D.chip; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + px * d - r * 0.3, cy + py * d - r * 0.3, r * 0.3, 0, Math.PI * 2); ctx.fillStyle = D.chipShine; ctx.fill();
+  }
+  ctx.restore();
+}
+function ssqMulberry(a) { a = a >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+function startShipGame(canvas, opts) {
+  const SSP = ssPauser(), performance = SSP.perf, setTimeout = SSP.setTimeout, clearTimeout = SSP.clearTimeout, requestAnimationFrame = SSP.raf; // (paused while the rules card is open)
+  const RULES = { open: false, title: SHIP_RULES.title, lines: SHIP_RULES.lines, button: SHIP_RULES.button, diagram: SHIP_RULES_DIAGRAM };
+  function openRules() { RULES.open = true; SSP.pause(); }
+  function closeRules() { SSP.resume(); }
+  canvas.__shipRules = { R: RULES, P: SSP }; // (for the automatic tests)
+  opts = opts || {};
+  const onEnd = typeof opts.onEnd === 'function' ? opts.onEnd : function () {};
+  // dice luck: Math.random, or a seeded one (opts.seed or window.SSQ_SEED) so a test can replay the same game
+  const seed = opts.seed != null ? opts.seed : window.SSQ_SEED;
+  let rng = seed != null ? ssqMulberry(seed) : Math.random;
+  const ctx = canvas.getContext('2d');
+  const OL = '#1e2430';
+  // Yellow means only "go here and act". It is drawn ONLY through the APPROVED YELLOW block (goBox) and the shared soft ring.
+  const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  let W = 0, H = 0, dpr = 1, L = {};
+  let alive = true, rafId = 0;
+  const now = () => performance.now();
+  const level = () => TUNING.mops[TUNING.mopsLevel] || TUNING.mops.normal;
+  const CATS = TUNING.categories.filter(c => YA.CATS[c]), ROUNDS = Math.max(1, Math.min(TUNING.rounds, CATS.length));
+  const S = {
+    screen: 'start', mode: 'mops', turn: 1, first: 1, done: { s: 0, m: 0 }, sheet: { s: {}, m: {} },
+    dice: [0, 0, 0, 0, 0], held: [false, false, false, false, false], rollsLeft: TUNING.rollsPerTurn, rolled: false, rolling: 0, busy: false,
+    lastFill: null, said: {}, saidN: {}, timers: [], buttons: [], result: null, bubble: null, press: null, preview: null,
+    sMood: 'idle', sMoodUntil: 0, mMood: 'idle', mMoodUntil: 0, lastInput: now(), readyAt: 0, endShownAt: 0,
+  };
+  const dimCanvas = {};
+  const stars = []; for (let i = 0; i < 70; i++) stars.push([Math.random(), Math.random(), Math.random() * 1.4 + 0.5, Math.random() * 6]);
+  const who = () => S.turn === 1 ? 's' : 'm';
+  const human = () => S.mode === 'two' || S.turn === 1;
+  const total = (k) => Object.values(S.sheet[k]).reduce((a, b) => a + b, 0);
+  const openCats = (k) => CATS.filter(c => S.sheet[k][c] == null);
+
+  /* ---------- sound (Web Audio, starts after first tap) ---------- */
+  let AC = null;
+  function audioOn() {
+    if (!TUNING.sound) return;
+    try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; }
+  }
+  function blip(freq, dur, type, vol, slideTo, delay) {
+    if (!AC || !TUNING.sound) return;
+    const t = AC.currentTime + (delay || 0);
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(TUNING.volume * (vol || 1), t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.03);
+  }
+  const SFX = {
+    tap: () => blip(880, 0.05, 'triangle', 0.6),
+    rattle: () => { const n = Math.max(4, Math.round(TUNING.rollMs / 70)); for (let i = 0; i < n; i++) blip(260 + Math.random() * 380, 0.035, 'square', 0.28, 0, i * TUNING.rollMs / 1000 / n); },
+    land: () => { blip(180, 0.06, 'square', 0.4, 120); blip(240, 0.05, 'triangle', 0.4, 0, 0.04); },
+    keep: () => { blip(620, 0.06, 'triangle', 0.7); blip(930, 0.06, 'triangle', 0.5, 0, 0.05); },
+    unkeep: () => blip(520, 0.08, 'triangle', 0.6, 330),
+    score: () => { blip(660, 0.08, 'triangle', 0.8); blip(990, 0.12, 'triangle', 0.7, 0, 0.08); },
+    zero: () => blip(170, 0.2, 'square', 0.35, 120),
+    yacht: () => { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => blip(f, 0.12, 'triangle', 0.9, 0, i * 0.08)); },
+    nope: () => blip(160, 0.12, 'square', 0.35),
+    bleat: () => { blip(420, 0.12, 'sawtooth', 0.3, 380); blip(400, 0.12, 'sawtooth', 0.3, 440, 0.11); blip(430, 0.18, 'sawtooth', 0.3, 300, 0.22); },
+    win: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => blip(f, 0.16, 'triangle', 0.9, 0, i * 0.1)); },
+    lose: () => { blip(392, 0.25, 'triangle', 0.8, 330); blip(330, 0.25, 'triangle', 0.8, 262, 0.25); blip(262, 0.45, 'triangle', 0.8, 196, 0.5); },
+  };
+
+  /* ---------- timers driven by the frame loop (stop() kills them all) ---------- */
+  function after(ms, fn) { S.timers.push({ at: now() + ms, fn }); }
+
+  /* ---------- layout ---------- */
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    W = Math.max(200, r.width || canvas.clientWidth || 390);
+    H = Math.max(200, r.height || canvas.clientHeight || 844);
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    layout();
+  }
+  function layout() {
+    const m = TUNING.boardMargin, n0 = CATS.length, hdrH = 36, totH = 42, rollH = 60;
+    // more than 8 rows (the classic 12): the sheet splits into two halves side by side, so every row stays a 44 px tap target
+    L.split = n0 > 8 ? 2 : 1; L.per = Math.ceil(n0 / L.split); const n = L.per;
+    L.skip = ssSkipRect(ctx, W, SHIP_RULES.skip); // the repo's SKIP: top right (skip.js)
+    L.hdrH = hdrH; L.totH = totH; L.short = false;
+    if (W / H < 1.05) {           // phone held upright: Mops on top, the score sheet, the dice, Squatch and ROLL at the bottom
+      L.portrait = true;
+      const topH = Math.round(clamp(H * 0.19, 118, 170)), die = TUNING.die, trayH = die + 34, botMin = 128;
+      L.bw = Math.min(W - 2 * m, TUNING.maxBoardW); L.bx = Math.round((W - L.bw) / 2);
+      L.rowH = Math.floor(clamp((H - topH - 6 - hdrH - totH - 8 - trayH - 8 - botMin) / n, TUNING.rowHMin, TUNING.rowH));
+      const sheetH = hdrH + n * L.rowH + totH, extra = Math.max(0, H - topH - 6 - sheetH - 8 - trayH - 8 - botMin);
+      let y = topH + 6 + extra * 0.25;
+      L.sheet = { x: L.bx, y, w: L.bw, h: sheetH }; y += sheetH + 8 + extra * 0.15;
+      L.tray = { x: L.bx, y, w: L.bw, h: trayH }; y += trayH + 8;
+      L.die = Math.min(die, (L.bw - 24 - 4 * 10) / 5);
+      const ms = Math.max(76, Math.min(topH - 16, 132)), mx = ms * 0.58 + 6;
+      L.mops = { x: mx, y: topH - 2, size: ms };
+      L.bubble = { x: mx + ms * 0.5 + 6, cy: Math.max(L.skip.y + L.skip.h + 40, topH * 0.55), tail: 'left' };
+      L.bubble.w = Math.max(150, W - L.bubble.x - 10);
+      const sSize = Math.max(80, Math.min(170, H - 6 - y)), sx = Math.max(48, L.bx + sSize * 0.36);
+      L.squatch = { x: sx, y: H - 6, size: sSize };
+      const cx = sx + sSize * 0.42 + 10, cw = Math.min(L.bx + L.bw - cx, 240);
+      L.roll = { x: L.bx + L.bw - cw, y: y + Math.max(0, (H - y - rollH - 26) / 2), w: cw, h: rollH };
+    } else if (H < 560) {         // a phone on its side (844x390): the sheet down the left, Mops and his bubble top right, the dice, then Squatch and ROLL
+      L.portrait = false; L.short = true;
+      L.rowH = Math.floor(clamp((H - 2 * m - hdrH - totH) / n, TUNING.rowHMin, TUNING.rowH));
+      const sheetH = hdrH + n * L.rowH + totH;
+      L.bw = Math.round(Math.min(TUNING.maxBoardW, W * 0.52)); L.bx = m;
+      L.sheet = { x: L.bx, y: Math.max(m, Math.round((H - sheetH) / 2)), w: L.bw, h: sheetH };
+      const rx = L.bx + L.bw + m + 4, rw = W - rx - m, botH = rollH + 26;
+      L.die = Math.min(TUNING.die, (rw - 24 - 4 * 10) / 5); const trayH = L.die + 34;
+      const ty = H - m - botH - 8 - trayH;
+      L.tray = { x: rx, y: ty, w: rw, h: trayH };
+      const ms = Math.max(70, Math.min(ty - 14, 120)), mx = rx + ms * 0.5;
+      L.mops = { x: mx, y: ty - 6, size: ms };
+      L.bubble = { x: mx + ms * 0.5 + 6, cy: Math.max(L.skip.y + L.skip.h + 40, (ty - 6) - ms * 0.7), tail: 'left' };
+      L.bubble.w = Math.max(150, W - L.bubble.x - 10);
+      const sSize = Math.min(botH + 4, 90), sx = rx + sSize * 0.42;
+      L.squatch = { x: sx, y: H - 4, size: sSize };
+      const cx = sx + sSize * 0.5 + 10, cw = Math.min(rx + rw - cx, 240);
+      L.roll = { x: rx + rw - cw, y: H - m - botH, w: cw, h: rollH };
+    } else {                      // iPad sideways / desktop: the sheet and dice on the left, Mops and Squatch beside them
+      L.portrait = false;
+      const die = TUNING.die + 12, trayH = die + 34;
+      L.rowH = Math.floor(clamp((H - 2 * m - hdrH - totH - 10 - trayH - 12 - rollH - 26) / n, TUNING.rowHMin, TUNING.rowH + 8));
+      const sheetH = hdrH + n * L.rowH + totH, bh = sheetH + 10 + trayH + 12 + rollH + 26;
+      L.bw = Math.min(TUNING.maxBoardW + 80, W - 3 * m - TUNING.sidePanelMin);
+      const pw = Math.min(TUNING.sidePanelMax, W - L.bw - 3 * m);
+      L.bx = Math.round((W - (L.bw + m + pw)) / 2);
+      let y = Math.max(m, Math.round((H - bh) / 2));
+      L.sheet = { x: L.bx, y, w: L.bw, h: sheetH }; y += sheetH + 10;
+      L.tray = { x: L.bx, y, w: L.bw, h: trayH }; y += trayH + 12;
+      L.die = Math.min(die, (L.bw - 24 - 4 * 12) / 5);
+      const cw = Math.min(L.bw, 300); L.roll = { x: L.bx + (L.bw - cw) / 2, y, w: cw, h: rollH };
+      const px = L.bx + L.bw + m, pcx = px + pw / 2, cs = Math.min(H * 0.29, pw * 0.85);
+      L.mops = { x: pcx, y: H * 0.5, size: cs };
+      L.squatch = { x: pcx - 18, y: H - 16, size: cs };
+      L.bubble = { x: px, w: pw, bottom: H * 0.5 - cs * 1.02, tail: 'down' };
+    }
+    // the sheet's columns, in each half: the row names, then Squatch, then Mops
+    const hw = L.bw / L.split;
+    L.halves = [];
+    for (let j = 0; j < L.split; j++) {
+      const hx = L.sheet.x + j * hw, labW = Math.round(hw * (L.split > 1 ? 0.42 : 0.4)), colW = (hw - labW) / 2;
+      L.halves.push({ x: hx, hw, lab: hx, s: hx + labW, m: hx + labW + colW, w: colW, labW });
+    }
+    L.col = L.halves[0];
+    // the five dice in the tray
+    const g = (L.tray.w - 5 * L.die) / 6;
+    L.dice = []; for (let i = 0; i < 5; i++) L.dice.push({ x: L.tray.x + g + i * (L.die + g), y: L.tray.y + 8, w: L.die, h: L.die });
+  }
+  const rowY = (i) => L.sheet.y + L.hdrH + (i % L.per) * L.rowH;
+  const halfOf = (i) => L.halves[Math.min(L.halves.length - 1, Math.floor(i / L.per))];
+
+  /* ---------- talk and moods ---------- */
+  function say(line, prio) {
+    prio = prio || 1;
+    const b = S.bubble;
+    if (b && now() < b.until && (b.prio || 0) > prio) return;
+    S.bubble = { text: line, until: now() + TUNING.bubbleMs, at: now(), prio };
+    if (line.indexOf('Weeee') >= 0) SFX.bleat();
+  }
+  function sayOnce(key, line, prio) { if (S.said[key]) return false; S.said[key] = 1; say(line, prio); return true; }
+  function sayUpTo(key, n, line, prio) { if ((S.saidN[key] || 0) >= n) return false; S.saidN[key] = (S.saidN[key] || 0) + 1; say(line, prio); return true; }
+  function sMood(m, ms) { S.sMood = m; S.sMoodUntil = ms ? now() + ms : Infinity; }
+  function mMood(m, ms) { S.mMood = m; S.mMoodUntil = ms ? now() + ms : Infinity; }
+
+  /* ---------- game flow ---------- */
+  function newGame(first) {
+    S.result = null; S.first = first || 1; S.done = { s: 0, m: 0 }; S.sheet = { s: {}, m: {} };
+    S.timers = []; S.said = {}; S.saidN = {}; S.bubble = null; S.lastFill = null; sMood('idle'); mMood('idle');
+    S.screen = 'play'; layout();
+    if (S.mode === 'mops') say(WORDS.mStart, 2); mMood('gloat', TUNING.mopsReactMs);
+    startTurn(S.first);
+  }
+  function startTurn(turn) {
+    S.turn = turn; S.dice = [0, 0, 0, 0, 0]; S.held = [false, false, false, false, false];
+    S.rollsLeft = TUNING.rollsPerTurn; S.rolled = false; S.rolling = 0; S.busy = false; S.lastInput = now(); S.readyAt = now();
+    if (!human()) { S.busy = true; mopsTurn(); }
+  }
+  function doRoll() {
+    if (S.rollsLeft <= 0 || S.rolling) return false;
+    if (S.held.every(Boolean) && S.rolled) return false;
+    S.rolling = now(); S.rollsLeft--; SFX.rattle();
+    const next = S.dice.map((v, i) => S.rolled && S.held[i] ? v : 1 + Math.floor(rng() * 6));
+    S.rollTo = next; S.tumble = S.dice.map((v, i) => !(S.rolled && S.held[i]));
+    after(TUNING.rollMs, () => {
+      S.dice = next; S.rolling = 0; S.rolled = true; SFX.land(); S.lastInput = now(); S.readyAt = now();
+      if (S.rollsLeft === 0) S.held = [false, false, false, false, false];
+      if (human()) afterHumanRoll();
+    });
+    return true;
+  }
+  function afterHumanRoll() { // a little face from Squatch when the dice land well (only Squatch's player)
+    if (S.turn !== 1) return;
+    const c = YA.counts(S.dice);
+    if (c.some(x => x === 5)) sMood('cheer', TUNING.squatchReactMs);
+    else if (c.some(x => x >= 4) || openCats('s').some(k => YA.score(k, S.dice, TUNING) >= TUNING.bigScore)) sMood('happy', TUNING.squatchReactMs);
+  }
+  function toggleDie(i) {
+    if (!human() || S.busy || !S.rolled || S.rolling || S.rollsLeft <= 0) { SFX.nope(); return; }
+    S.held[i] = !S.held[i]; S.held[i] ? SFX.keep() : SFX.unkeep();
+  }
+  function pressRoll() { if (!human() || S.busy) return; if (doRoll()) S.lastInput = now(); else SFX.nope(); }
+  function fill(cat) {
+    const k = who();
+    if (S.sheet[k][cat] != null || !S.rolled || S.rolling) return false;
+    const pts = YA.score(cat, S.dice, TUNING);
+    S.sheet[k][cat] = pts; S.lastFill = { k, cat, at: now(), pts }; S.busy = true; S.held = [false, false, false, false, false];
+    if (cat === 'yacht' && pts > 0) SFX.yacht(); else if (pts === 0) SFX.zero(); else SFX.score();
+    react(k, cat, pts);
+    S.done[k]++;
+    after(TUNING.afterScoreMs, nextTurn);
+    return true;
+  }
+  function react(k, cat, pts) {
+    const big = pts >= TUNING.bigScore || (cat === 'yacht' && pts > 0);
+    if (k === 's') {
+      if (cat === 'yacht' && pts > 0) { sMood('cheer', TUNING.squatchReactMs); mMood('groan', TUNING.mopsReactMs); say(WORDS.mYacht, 3); }
+      else if (pts === 0) { sMood('facepalm', TUNING.squatchReactMs); mMood('gloat', TUNING.mopsReactMs); sayUpTo('zero', 2, WORDS.mZero, 2); }
+      else if (big) { sMood('cheer', TUNING.squatchReactMs); mMood('groan', TUNING.mopsReactMs); sayUpTo('big', 2, WORDS.mBig, 2); }
+      else if (pts >= YA.PAR[cat]) sMood('happy', TUNING.squatchReactMs);
+    } else {
+      if (pts === 0) { mMood('groan', TUNING.mopsReactMs); sMood('happy', TUNING.squatchReactMs); sayUpTo('oops', 2, WORDS.mOops, 2); }
+      else if (big) { mMood('gloat', TUNING.mopsReactMs); sMood('worry', TUNING.squatchReactMs); sayUpTo('good', 2, WORDS.mGood, 2); if (cat === 'yacht') SFX.bleat(); }
+    }
+  }
+  function nextTurn() {
+    if (S.screen !== 'play') return;
+    if (S.done.s >= ROUNDS && S.done.m >= ROUNDS) return finish();
+    const nt = -S.turn;
+    // Mops gets smug when he leads near the end
+    const left = ROUNDS - Math.min(S.done.s, S.done.m);
+    if (left <= TUNING.smugRoundsLeft && total('m') > total('s')) sayOnce('smug', WORDS.mSmug, 1);
+    startTurn(nt);
+  }
+  // the computer's turn: roll, look, keep some dice (one at a time, so a kid can follow), roll again, then pick a row
+  function mopsTurn() {
+    mMood('think');
+    after(450, mopsRoll);
+  }
+  function mopsRoll() { if (S.screen !== 'play') return; doRoll(); after(TUNING.rollMs + TUNING.mopsLookMs, mopsDecide); }
+  function mopsDecide() {
+    if (S.screen !== 'play') return;
+    const open = openCats('m'), lv = level();
+    if (S.rollsLeft > 0) {
+      const mask = YA.decideKeep(S.dice, open, lv, rng, TUNING, S.rollsLeft);
+      if (!YA.decideStop(S.dice, open, mask, lv, TUNING)) {
+        const change = [0, 1, 2, 3, 4].filter(i => S.held[i] !== mask[i]);
+        change.forEach((i, n) => after(TUNING.mopsKeepMs * (n + 1), () => { S.held[i] = mask[i]; mask[i] ? SFX.keep() : SFX.unkeep(); }));
+        after(TUNING.mopsKeepMs * (change.length + 1) + 150, mopsRoll);
+        return;
+      }
+    }
+    S.held = [false, false, false, false, false];
+    mMood('think');
+    after(TUNING.mopsPickMs, () => { if (S.screen !== 'play') return; fill(YA.decidePick(S.dice, open, lv, rng, TUNING)); });
+  }
+  function finish() {
+    S.busy = true; S.screen = 'over';
+    const a = total('s'), b = total('m'), winner = a > b ? 1 : b > a ? -1 : 0;
+    S.result = { won: winner === 1, winner, mode: S.mode, points: winner === 1 ? a + TUNING.pointsWinBonus : 0, s: a, m: b };
+    if (winner === 1) { say(WORDS.mLose, 9); mMood('bow'); sMood('cheer'); SFX.win(); }
+    else if (winner === -1) { say(WORDS.mWin, 9); mMood('rear'); sMood('facepalm'); SFX.lose(); }
+    else { say(WORDS.mTie, 9); mMood('shrug'); sMood('think'); }
+    S.bubble.until = Infinity;
+    after(TUNING.endCardDelayMs, () => { S.screen = 'end'; S.endShownAt = now(); });
+  }
+  function exit(result) {
+    if (!alive) return;
+    stop();
+    onEnd(result);
+  }
+
+  /* ---------- pointer ---------- */
+  function pos(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) };
+  }
+  function hitButton(p) {
+    for (let i = S.buttons.length - 1; i >= 0; i--) {
+      const b = S.buttons[i];
+      if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return b.id;
+    }
+    return null;
+  }
+  function onDown(e) {
+    if (!alive) return;
+    e.preventDefault();
+    audioOn();
+    const p = pos(e);
+    if (ssRulesTap(RULES, p.x, p.y, closeRules)) { SFX.tap(); S.press = null; return; }
+    const id = hitButton(p);
+    if (id) { S.press = id; return; }
+  }
+  function onUp(e) {
+    if (!alive) return;
+    if (RULES.open) { S.press = null; return; }
+    const p = pos(e);
+    const id = hitButton(p);
+    const pressed = S.press; S.press = null;
+    if (pressed && id === pressed) pressButton(id);
+  }
+  function pressButton(id) {
+    S.lastInput = now(); if (S.sMood === 'fidget') sMood('idle');
+    if (id.startsWith('die-')) { toggleDie(+id.slice(4)); return; }
+    if (id.startsWith('cat-')) { if (human() && !S.busy) fill(id.slice(4)); return; }
+    SFX.tap();
+    if (id === 'skip') { exit({ won: false, passed: true, points: 0 }); return; }
+    if (id === 'rules' || id === 'help') { openRules(); return; }
+    if (id === 'lvl-normal' || id === 'lvl-hard') { TUNING.mopsLevel = id === 'lvl-hard' ? 'hard' : 'normal'; return; }
+    if (id === 'mode-mops') { S.mode = 'mops'; newGame(TUNING.firstTurn === 'mops' ? -1 : 1); return; }
+    if (id === 'mode-two') { S.mode = 'two'; newGame(1); return; }
+    if (id === 'roll') { pressRoll(); return; }
+    if (S.screen === 'end') {
+      if (now() - S.endShownAt < TUNING.endCardTapGuardMs) return;
+      if (id === 'again') {
+        if (S.mode === 'two') newGame(S.result && S.result.winner === 1 ? -1 : S.result && S.result.winner === -1 ? 1 : -S.first); // whoever lost goes first
+        else newGame(TUNING.firstTurn === 'mops' ? -1 : 1);
+      } else if (id === 'switch') {
+        S.mode = S.mode === 'two' ? 'mops' : 'two';
+        newGame(S.mode === 'mops' && TUNING.firstTurn === 'mops' ? -1 : 1);
+      } else if (id === 'back') {
+        const r = S.result || { won: false, points: 0 };
+        exit({ won: !!r.won, passed: true, points: r.points || 0 });
+      }
+    }
+  }
+  // Space / Enter never skip anything: swallow them while the game runs.
+  function onKey(e) { if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); }
+
+  /* ---------- helpers ---------- */
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+  function text(s, x, y, size, color, align, weight) {
+    ctx.font = `${weight || 800} ${Math.max(14, size)}px ${FONT}`;
+    ctx.fillStyle = color; ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(s, x, y);
+  }
+  function wrap(s, maxW, size) {
+    ctx.font = `800 ${size}px ${FONT}`;
+    const words = s.split(' '), lines = []; let line = '';
+    for (const w of words) {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+  function button(id, x, y, w, h, label, color, opt) { // the real game's button: flat, 3px dark border, pressed = darker (never smaller), no shadow
+    opt = opt || {};
+    w = Math.max(44, w); h = Math.max(44, h);
+    const pressed = S.press === id, white = color === '#ffffff', rad = h > 72 ? 16 : h / 2;
+    ctx.save();
+    if (opt.alpha !== undefined) ctx.globalAlpha = opt.alpha;
+    rr(x, y, w, h, rad); ctx.fillStyle = color; ctx.fill();
+    if (pressed) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fill(); }
+    ctx.lineWidth = 3; ctx.strokeStyle = OL; ctx.stroke();
+    if (label) text(label, x + w / 2, y + h / 2, opt.font || TUNING.buttonFont, white ? OL : '#ffffff', 'center', 800);
+    ctx.restore();
+    if (!opt.inert) S.buttons.push({ id, x, y, w, h });
+  }
+  function goButton(id, r, label, enabled, readySince) { // green go-on button (ssDrawBtn "go"); the real game's soft ring after 3 s of waiting
+    if (enabled && readySince && now() - readySince > TUNING.pulseAfterMs) ssPulseRing(ctx, r, now() / 1000);
+    if (!enabled) { ssRR(ctx, r.x, r.y, r.w, r.h, r.h / 2); ctx.fillStyle = '#1e2430'; ctx.fill(); } // (a dimmed button is solid, not see-through)
+    ssDrawBtn(ctx, r, label, { kind: 'go', px: TUNING.buttonFont, pressed: S.press === id, dim: !enabled });
+    if (enabled) S.buttons.push({ id, ...r });
+  }
+  // a dark card in the repo's style (#1e2430, white border)
+  function card(x, y, w, h) { rr(x, y, w, h, 22); ctx.fillStyle = '#1e2430'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
+
+  /* ---------- drawing ---------- */
+  function drawBackground(t) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#1b2140'); g.addColorStop(1, '#2a2350');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (const [sx, sy, r, ph] of stars) {
+      ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 1.5 + ph);
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx * W, sy * H, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const fy = H - Math.min(70, H * 0.08);
+    ctx.fillStyle = '#3a3366'; ctx.fillRect(0, fy, W, H);
+    ctx.strokeStyle = OL; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(W, fy); ctx.stroke();
+  }
+  // a little die picture in a row name (the number rows)
+  function miniDie(x, y, s, v) { yaDrawDie(ctx, x, y, s, v); }
+  // the score sheet (PROPOSED ART): a dark card, the row names on the left, then a column for Squatch and one for Mops.
+  // The column whose turn it is is lit; the other is dimmed. After a roll, every open row shows (in blue) what it would score.
+  function drawSheet(t) {
+    const R = L.sheet, n = CATS.length, k = who(), play = S.screen === 'play';
+    card(R.x, R.y, R.w, R.h);
+    const live = play && S.rolled && !S.rolling && !S.busy && human();
+    S.preview = live ? {} : null;
+    const colH = L.hdrH + L.per * L.rowH;
+    // the lit column (in each half)
+    if (play) for (const Hf of L.halves) { const cx = Hf[k]; ctx.save(); rr(cx + 3, R.y + 4, Hf.w - 6, (L.split > 1 ? colH : R.h) - 8, 14); ctx.fillStyle = 'rgba(143,220,255,0.16)'; ctx.fill(); ctx.restore(); }
+    // header: the round (left half), then the two names over each half (name-tag colours from the repo's bubble)
+    const hy = R.y + L.hdrH / 2 + 2, rd = Math.min(ROUNDS, Math.min(S.done.s, S.done.m) + 1);
+    // (split sheet: the round goes in the TOTAL row, under the left half's columns, where there is room for it)
+    if (L.split === 1) text(WORDS.round(rd, ROUNDS), L.halves[0].lab + L.halves[0].labW / 2, hy, 14, '#8fdcff', 'center', 800);
+    ctx.font = `800 15px ${FONT}`;
+    const fits = L.halves[0].w - 6 >= Math.max(ctx.measureText(WORDS.squatchName).width, ctx.measureText(WORDS.mopsName).width) + 14;
+    for (const Hf of L.halves) for (const [c, nm, fill, ink] of [['s', WORDS.squatchName, '#b5562a', '#ffffff'], ['m', WORDS.mopsName, '#2bc48a', '#1e2430']]) {
+      ctx.save(); if (play && c !== k) ctx.globalAlpha = 0.45;
+      const tw = Hf.w - 6;
+      rr(Hf[c] + (Hf.w - tw) / 2, hy - 13, tw, 26, 10); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OL; ctx.stroke();
+      // a narrow half: the tag shows the first letter big enough to read (S / M); wide enough: the whole name
+      fitText(fits ? nm : nm.slice(0, 1), Hf[c] + Hf.w / 2, hy, 15, tw - 6, ink, 'center', 800);
+      ctx.restore();
+    }
+    if (L.split > 1) for (let j = 1; j < L.split; j++) { const x = L.halves[j].x; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, R.y + 8); ctx.lineTo(x, R.y + colH); ctx.stroke(); }
+    for (let i = 0; i < n; i++) {
+      const cat = CATS[i], Hf = halfOf(i), y = rowY(i), h = L.rowH, open = S.sheet[k][cat] == null;
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(Hf.x + 10, y); ctx.lineTo(Hf.x + Hf.hw - 10, y); ctx.stroke();
+      const tappable = live && open;
+      if (tappable && S.press === 'cat-' + cat) { rr(Hf.x + 4, y + 2, Hf.hw - 8, h - 4, 10); ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fill(); }
+      // the row name (a die picture for the number rows)
+      const face = YA.CATS[cat].face, ds = Math.min(28, h - 14), pad = L.split > 1 ? 8 : 14;
+      if (face) { miniDie(Hf.lab + pad, y + (h - ds) / 2, ds, face); fitText(WORDS.cat[cat], Hf.lab + pad + 8 + ds, y + h / 2 + 1, 18, Hf.labW - pad - 10 - ds, '#ffffff', 'left', 900); }
+      else fitText(WORDS.cat[cat], Hf.lab + pad, y + h / 2 + 1, 18, Hf.labW - pad - 4, '#ffffff', 'left', 900);
+      for (const c of ['s', 'm']) {
+        const v = S.sheet[c][cat], cx = Hf[c] + Hf.w / 2, cy = y + h / 2 + 1;
+        const fresh = S.lastFill && S.lastFill.k === c && S.lastFill.cat === cat && now() - S.lastFill.at < TUNING.afterScoreMs + 400;
+        if (fresh) { const a = 1 - (now() - S.lastFill.at) / (TUNING.afterScoreMs + 400); rr(Hf[c] + 4, y + 4, Hf.w - 8, h - 8, 10); ctx.fillStyle = `rgba(255,255,255,${(0.35 * a).toFixed(3)})`; ctx.fill(); }
+        if (v != null) text(String(v), cx, cy, 22, v === 0 ? 'rgba(255,255,255,0.55)' : '#ffffff', 'center', 900);
+        else if (live && c === k) { const p = YA.score(cat, S.dice, TUNING); S.preview[cat] = p; text(String(p), cx, cy, 19, p ? '#8fdcff' : 'rgba(143,220,255,0.5)', 'center', 800); }
+        else { ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 8, cy); ctx.lineTo(cx + 8, cy); ctx.stroke(); }
+      }
+      if (tappable) S.buttons.push({ id: 'cat-' + cat, x: Hf.x + 4, y, w: Hf.hw - 8, h });
+    }
+    // totals (under the last half's two columns, so they line up with the names above them)
+    const ty = R.y + colH, Hl = L.halves[L.halves.length - 1];
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(R.x + 10, ty); ctx.lineTo(R.x + R.w - 10, ty); ctx.stroke();
+    text(WORDS.total, L.halves[0].lab + 14, ty + L.totH / 2, 18, '#8fdcff', 'left', 900);
+    for (const c of ['s', 'm']) text(String(total(c)), Hl[c] + Hl.w / 2, ty + L.totH / 2, 22, '#ffffff', 'center', 900);
+    if (L.split > 1) { const H0 = L.halves[0]; fitText(WORDS.round(rd, ROUNDS), H0.s + H0.w, ty + L.totH / 2, 14, 2 * H0.w + H0.labW * 0.4, '#8fdcff', 'center', 800); }
+    // where to act: once the rolls are used up, the approved band round the open rows of whoever's turn it is (in each half)
+    if (live && S.rollsLeft === 0) {
+      L.halves.forEach((Hf, j) => {
+        const ids = CATS.map((c, i) => S.sheet[k][c] == null && halfOf(i) === Hf ? i : -1).filter(i => i >= 0);
+        if (ids.length) { const y0 = rowY(ids[0]) + 3, y1 = rowY(ids[ids.length - 1]) + L.rowH - 3; goBox(ctx, Hf[k] + 4, y0, Hf.w - 8, y1 - y0, t, W); }
+      });
+    }
+  }
+  // text squeezed to fit maxW (never under 14 px)
+  function fitText(s, x, y, size, maxW, color, align, weight) {
+    let px = size; ctx.font = `${weight || 800} ${px}px ${FONT}`;
+    while (px > 14 && ctx.measureText(s).width > maxW) { px--; ctx.font = `${weight || 800} ${px}px ${FONT}`; }
+    text(s, x, y, px, color, align, weight);
+  }
+  // the dice tray (PROPOSED ART): a purple snack tray; kept dice sit on blue plates with KEEP under them
+  function drawTray(t) {
+    const R = L.tray, play = S.screen === 'play';
+    rr(R.x, R.y, R.w, R.h, 18); ctx.fillStyle = '#4b3b8f'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = OL; ctx.stroke();
+    rr(R.x + 6, R.y + 6, R.w - 12, R.h - 12, 13); ctx.fillStyle = '#3e3178'; ctx.fill();
+    const rolling = S.rolling && play, canTap = play && human() && !S.busy && S.rolled && !rolling && S.rollsLeft > 0;
+    for (let i = 0; i < 5; i++) {
+      const d = L.dice[i], held = S.held[i] && S.rolled && !rolling ? true : S.held[i] && rolling && !S.tumble[i];
+      let v = S.dice[i], rot = 0, dy = held ? -5 : 0, dx = 0;
+      if (rolling && S.tumble && S.tumble[i]) { // tumbling: faces flick, the die wobbles and hops
+        const e = (now() - S.rolling) / TUNING.rollMs, f = Math.floor((now() - S.rolling) / 70 + i * 3);
+        v = 1 + ((f * 7 + i * 5) % 6); rot = Math.sin(e * 18 + i) * 0.35 * (1 - e); dy = -Math.abs(Math.sin(e * Math.PI * 3 + i)) * 10 * (1 - e); dx = Math.sin(e * 11 + i * 2) * 4 * (1 - e);
+      }
+      yaDrawDie(ctx, d.x + dx, d.y + dy, d.w, v, { held, rot });
+      if (held) text(WORDS.keep, d.x + d.w / 2, d.y + d.h + 17, 14, '#8fdcff', 'center', 900);
+      if (canTap) S.buttons.push({ id: 'die-' + i, x: d.x - 4, y: d.y - 6, w: d.w + 8, h: Math.max(44, R.y + R.h - d.y + 2) });
+    }
+    if (play && !S.rolled && !rolling) { // before the first roll: whose turn it is, over the empty spots
+      rr(R.x + R.w / 2 - 110, R.y + R.h / 2 - 18, 220, 36, 18); ctx.fillStyle = 'rgba(30,36,48,0.85)'; ctx.fill();
+      text(S.turn === 1 ? WORDS.squatchTurn : WORDS.mopsTurn, R.x + R.w / 2, R.y + R.h / 2 + 1, 17, '#ffffff', 'center', 900);
+    }
+  }
+  function drawControls(t) {
+    const play = S.screen === 'play';
+    const can = play && human() && !S.busy && !S.rolling && S.rollsLeft > 0 && !(S.rolled && S.held.every(Boolean));
+    goButton('roll', L.roll, WORDS.roll, can, !S.rolled ? S.readyAt : 0);
+    // rolls left: three little dice-dots under ROLL (filled = a roll left). Pictures only.
+    const n = TUNING.rollsPerTurn, r = 7, cy = L.roll.y + L.roll.h + 15, cx0 = L.roll.x + L.roll.w / 2 - (n - 1) * 11;
+    for (let i = 0; i < n; i++) {
+      ctx.beginPath(); ctx.arc(cx0 + i * 22, cy, r, 0, Math.PI * 2);
+      if (play && i < S.rollsLeft) { ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OL; ctx.stroke(); }
+      else { ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.stroke(); }
+    }
+  }
+  function drawBubble() { // the repo's speech bubble (SHIP UI ssBubble): Mops's name tag, the tail to his head
+    const b = S.bubble;
+    if (!b || now() > b.until) return;
+    const B = L.bubble, appear = Math.min(1, (now() - b.at) / 120), M = L.mops;
+    if (B.tail === 'left') { // upright: beside him, on his right, level with his head (under the SKIP row)
+      const hx = B.x - 22, hy = B.cy;
+      ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hx - 14, y0: hy - 12, x1: hx + 6, y1: hy + 12 }, W, H, px: TUNING.bubbleFont, maxW: B.w, alpha: appear, small: true,
+        at: (w, h) => ({ x: B.x + 10, y: Math.max(L.skip.y + L.skip.h + 34, B.cy - h / 2) }) });
+    } else { // sideways: over him, in the side panel
+      ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: M.x - 16, y0: B.bottom + 6, x1: M.x + 16, y1: B.bottom + 30 }, W, H, px: TUNING.bubbleFont, maxW: B.w, alpha: appear, minX: B.x, maxX: B.x + B.w, minY: L.skip.y + L.skip.h + 34 });
+    }
+  }
+  function drawFigure(who_, P, mood, dim) {
+    ctx.save();
+    if (dim) {
+      ctx.globalAlpha = 0.5;
+      const w = P.size * 1.5, h = P.size * 1.35, foot = P.size * 0.12;
+      const oc = dimCanvas[who_] || (dimCanvas[who_] = document.createElement('canvas'));
+      const pw = Math.ceil(w * dpr), ph = Math.ceil(h * dpr);
+      if (oc.width !== pw || oc.height !== ph) { oc.width = pw; oc.height = ph; }
+      const o = oc.getContext('2d');
+      o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, pw, ph); o.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (who_ === 'mops') drawMops(o, w / 2, h - foot, P.size, mood); else drawSquatch(o, w / 2, h - foot, P.size, mood);
+      ctx.drawImage(oc, P.x - w / 2, P.y - h + foot, w, h);
+    } else if (who_ === 'mops') drawMops(ctx, P.x, P.y, P.size, mood);
+    else drawSquatch(ctx, P.x, P.y, P.size, mood);
+    ctx.restore();
+  }
+  function drawFigures(t) {
+    const play = S.screen === 'play';
+    if (now() > S.sMoodUntil) sMood('idle');
+    if (now() > S.mMoodUntil) mMood(play && S.turn === -1 && S.mode === 'mops' ? 'think' : 'idle');
+    if (play && S.turn === 1 && !S.busy && S.sMood === 'idle' && now() - S.lastInput > TUNING.fidgetAfterMs) S.sMood = 'fidget';
+    for (const w_ of ['mops', 'squatch']) {
+      const P = L[w_], side = w_ === 'mops' ? -1 : 1, turn = play && S.turn === side;
+      // turn marker: whoever's turn it is gets a soft blue glow; the other one is dimmed
+      if (turn) {
+        const g = ctx.createRadialGradient(P.x, P.y - P.size * 0.45, 4, P.x, P.y - P.size * 0.45, P.size * 0.7);
+        g.addColorStop(0, 'rgba(140,200,255,0.55)'); g.addColorStop(1, 'rgba(140,200,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y - P.size * 0.45, P.size * 0.7, 0, Math.PI * 2); ctx.fill();
+      }
+      const dim = play && !turn;
+      let mood = w_ === 'mops' ? (S.bubble && now() < S.bubble.until && S.mMood === 'idle' ? 'talk' : S.mMood) : S.sMood;
+      if (w_ === 'mops' && (L.portrait || L.short)) mood += ' right'; // on the phone he stands top left, facing his bubble and the sheet
+      drawFigure(w_, P, mood, dim);
+    }
+  }
+  function drawPeople(x, y, n, s) { // tiny "how many players" icon (plain shapes)
+    for (let i = 0; i < n; i++) {
+      const px = x + (i - (n - 1) / 2) * s * 1.1;
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = OL; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(px, y - s * 0.35, s * 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(px - s * 0.3, y - s * 0.08, s * 0.6, s * 0.48, s * 0.2); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  // APPROVED (Dec 11, 2026): NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  function drawLevelPick() {
+    const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
+    const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;
+    [['lvl-normal', 'NORMAL', 'normal'], ['lvl-hard', 'HARD', 'hard']].forEach(([id, label, lv], i) => {
+      const on = TUNING.mopsLevel === lv;
+      button(id, x0 + i * (w + gap), y, w, h, (on ? '\u2713 ' : '') + label, on ? '#ffffff' : '#3478f6');
+    });
+  }
+  function drawStart(t) {
+    const ty = L.portrait ? Math.max(78, H * 0.09) : Math.max(40, H * 0.09); // (upright: under the SKIP row)
+    text(WORDS.title, W / 2, ty, TUNING.titleFont + 2, '#ffffff', 'center', 900);
+    // five snack dice under the title: what the game is about, at a glance
+    const ds = 30; [6, 6, 6, 2, 5].forEach((v, i) => yaDrawDie(ctx, W / 2 + (i - 2.5) * (ds + 8) + 4, ty + 26, ds, v, { held: i < 3 }));
+    const ty2 = ty + 44;
+    const cards = [['mode-mops', WORDS.playMops, '#3478f6', 1], ['mode-two', WORDS.twoPlayers, '#2bc48a', 2]];
+    if (L.portrait) {
+      const w = Math.min(W - 32, 460), h = Math.min(230, (H - ty2 - 150) / 2 - 10), x = (W - w) / 2;
+      cards.forEach(([id, label, col, n], i) => {
+        const y = ty2 + 40 + i * (h + 22);
+        button(id, x, y, w, h, '', col);
+        const fs = Math.min(h * 0.72, 130), sx = x + w * 0.16;
+        drawMops(ctx, sx + fs * 0.85, y + h - 12, fs * 0.9, i === 1 ? 'gloat' : 'think');
+        drawSquatch(ctx, sx, y + h - 12, fs, i === 1 ? 'cheer' : 'idle');
+        text(label, x + w * 0.8, y + h * 0.38, 22, '#ffffff', 'center', 900);
+        drawPeople(x + w * 0.78, y + h * 0.7, n, Math.min(36, h * 0.2));
+      });
+    } else {
+      const w = Math.min((W - 60) / 2, 400), h = Math.min(H - ty2 - 130, 360), gap = 24;
+      cards.forEach(([id, label, col, n], i) => {
+        const x = W / 2 - w - gap / 2 + i * (w + gap), y = ty2 + 46;
+        button(id, x, y, w, h, '', col);
+        const fs = Math.min(h * 0.55, w * 0.45);
+        drawSquatch(ctx, x + w * 0.27, y + h * 0.68, fs, i === 1 ? 'cheer' : 'idle');
+        drawMops(ctx, x + w * 0.72, y + h * 0.68, fs * 0.9, i === 1 ? 'gloat' : 'think');
+        text(label, x + w / 2, y + h * 0.8, 24, '#ffffff', 'center', 900);
+        drawPeople(x + w / 2, y + h * 0.93, n, Math.min(28, h * 0.08));
+      });
+    }
+  }
+  function drawEnd() {
+    ctx.fillStyle = 'rgba(15,18,36,0.72)'; ctx.fillRect(0, 0, W, H);
+    const r = S.result, px = TUNING.bubbleFont, say1 = S.bubble ? S.bubble.text : '', bh = 58, gap = 12, infoH = 44;
+    // a short, wide screen (a phone on its side, 844x390): the buttons go in a column on the right so the whole card fits
+    const wideOK = W > H && H < 560, w = wideOK ? Math.min(W - 24, 760) : Math.min(W - 24, 460), cw = wideOK ? Math.round(w * 0.58) : w;
+    const nl = wrap(say1, cw - 32 - 44, px).length, bubH = nl * (px + 6) + 32; // the repo's bubble (ssBubble), name tag 24 above it
+    const top = 16 + 24 + bubH + 22;
+    const figH = wideOK ? Math.max(70, Math.min(120, H - 20 - top - 56 - infoH - 24)) : Math.min(160, H * 0.2, w * 0.38);
+    const h = wideOK ? Math.max(top + figH + 56 + infoH + 24, 3 * bh + 2 * gap + 40) : top + figH + 56 + infoH + 3 * bh + 2 * gap + 24;
+    const x = (W - w) / 2, y = Math.max(10, (H - h) / 2 - 10), ccx = x + cw / 2;
+    card(x, y, w, h);
+    const mx = x + cw * 0.72, sx = x + cw * 0.24, fy = y + top + figH;
+    drawSquatch(ctx, sx, fy, figH, S.sMood);
+    drawMops(ctx, mx, fy, figH, S.mMood);
+    if (say1) ssBubble(ctx, { text: say1, who: 'mops', head: { x0: mx - 18, y0: fy - figH * 0.92, x1: mx + 18, y1: fy - figH * 0.6 }, W, H, px, maxW: cw - 32, small: true,
+      at: (bw2) => ({ x: clamp(mx - bw2 / 2, x + 16, x + cw - 16 - bw2), y: y + 16 + 24 }) });
+    const title = r.winner === 1 ? (r.mode === 'two' ? WORDS.squatchWins : WORDS.youWin) : r.winner === -1 ? WORDS.mopsWins : WORDS.tie;
+    text(title, ccx, fy + 32, TUNING.titleFont, '#ffffff', 'center', 900);
+    // the two totals
+    text(WORDS.squatchName + ' ' + r.s, x + cw * 0.27, fy + 64 + 10, 20, '#8fdcff', 'center', 900);
+    text(WORDS.mopsName + ' ' + r.m, x + cw * 0.73, fy + 64 + 10, 20, '#8fdcff', 'center', 900);
+    const ready = now() - S.endShownAt >= TUNING.endCardTapGuardMs;
+    const bx = wideOK ? x + cw + 4 : x + 24, bw = wideOK ? w - cw - 28 : w - 48;
+    const by0 = wideOK ? y + (h - (3 * bh + 2 * gap)) / 2 : fy + 56 + infoH;
+    button('again', bx, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
+    button('switch', bx, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
+    button('back', bx, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
+  }
+  function frame() {
+    if (!alive) return;
+    rafId = requestAnimationFrame(frame);
+    const t = now() / 1000;
+    const due = S.timers.filter(x => now() >= x.at);
+    if (due.length) { S.timers = S.timers.filter(x => now() < x.at); due.forEach(x => x.fn()); }
+    if (!alive) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    S.buttons = [];
+    drawBackground(t);
+    if (S.screen === 'start') { drawStart(t); drawLevelPick(); }
+    else {
+      drawSheet(t);
+      drawTray(t);
+      drawControls(t);
+      drawFigures(t);
+      if (S.screen !== 'end') drawBubble();
+      if (S.screen === 'end') { S.buttons = []; drawEnd(); }
+    }
+    // SKIP: the repo's button (skip.js): white, top right, "SKIP · thing"; HOW TO PLAY on the start screen, "?" in the game; the rules card on top
+    if (S.screen !== 'end') { ssDrawSkip(ctx, L.skip, SHIP_RULES.skip); S.buttons.push({ id: 'skip', ...L.skip }); } // (no SKIP on the end card; it has PLAY AGAIN, the mode switch and BACK TO SHIP)
+    if (S.screen === 'start') { ctx.font = '800 16px ' + SS_FONT; const r = { x: 10, y: H - 56, w: Math.ceil(ctx.measureText(SHIP_RULES.how).width) + 36, h: 48 }; ssDrawWhiteButton(ctx, r, SHIP_RULES.how, 16); S.buttons.push({ id: 'rules', ...r }); }
+    else { const hr = S.screen === 'end' ? { x: W - 50, y: 6, w: 44, h: 44 } : ssHelpRect(L.skip); ssDrawHelp(ctx, hr); S.buttons.push({ id: 'help', ...hr }); }
+    ssDrawRules(ctx, W, H, RULES);
+  }
+  function stop() {
+    alive = false;
+    cancelAnimationFrame(rafId);
+    canvas.removeEventListener('pointerdown', onDown);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+    window.removeEventListener('resize', resize);
+    window.removeEventListener('keydown', onKey);
+    S.timers = [];
+    if (AC) { const a = AC; AC = null; window.setTimeout(() => { try { a.close(); } catch (e) {} }, 400); } // (audit: let go of this game's sound; phones allow only a few at once)
+  }
+  canvas.style.touchAction = 'none';
+  { // a canvas sized only by its width/height attributes: pin its CSS size so the sharp (retina) backing size doesn't grow it
+    const r0 = canvas.getBoundingClientRect();
+    if (Math.round(r0.width) === canvas.width && Math.round(r0.height) === canvas.height) { canvas.style.width = r0.width + 'px'; canvas.style.height = r0.height + 'px'; }
+  }
+  canvas.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+  window.addEventListener('resize', resize);
+  window.addEventListener('keydown', onKey);
+  resize();
+  rafId = requestAnimationFrame(frame);
+  // small hook for automated tests (read-only use, plus a way to load the dice for a test)
+  const api = { stop, _S: S, _L: () => L, _cats: CATS, _rounds: ROUNDS, _total: total,
+    _newGame: (mode, first) => { S.mode = mode; newGame(first || 1); }, _setRng: (f) => { rng = f; } };
+  canvas.__ya = api;
+  return api;
+}
+
+/* ---------- opened on its own: start the game; our own onEnd shows a card ---------- */
+(function standalone() {
+  const canvas = document.getElementById('game');
+  if (!canvas || window.SSQ_EMBEDDED) return;
+  function run() {
+    startShipGame(canvas, {
+      onEnd: function (result) {
+        window.__lastResult = result;
+        showDone(result);
+      },
+    });
+  }
+  function showDone(result) {
+    const ctx = canvas.getContext('2d');
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
+    const W = r.width, H = r.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#1b2140'; ctx.fillRect(0, 0, W, H);
+    ctx.font = '900 28px system-ui, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('BACK ON THE SHIP', W / 2, H / 2 - 70);
+    const bw = 300, bh = 60, bx = (W - bw) / 2, by = H / 2 - 10;
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fillStyle = '#2bc48a'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1e2430'; ctx.stroke();
+    ctx.font = '800 20px system-ui, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('PLAY YACHT', W / 2, by + bh / 2);
+    function tap(e) {
+      const p = canvas.getBoundingClientRect(), x = e.clientX - p.left, y = e.clientY - p.top;
+      if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) { canvas.removeEventListener('pointerdown', tap); run(); }
+    }
+    canvas.addEventListener('pointerdown', tap);
+  }
+  run();
+})();
+</script>
+</body>
+</html>

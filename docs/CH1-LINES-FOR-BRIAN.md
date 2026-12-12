@@ -3,42 +3,57 @@
 
 | Lines | Heading |
 | --- | --- |
-| 42–49 | ## Opening card: why fur is not allowed (Brian 2026-12-08, branch feat/opening-fur-card), approved |
-| 50–63 | ## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out) |
-| 64–72 | ## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap) |
-| 73–96 | ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged) |
-| 97–109 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
-| 110–116 | # Chapter 1 lines for Brian |
-| 117–226 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
-| 227–279 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
-| 280–289 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
-| 290–302 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
-| 303–319 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
-| 320–335 | ## Calendar revision, Nov 16 (PR 58, not live) |
-| 336–343 | ## Earlier chapter lines |
-| 344–358 | ## Goal chips |
-| 359–442 | ## What people say |
-| 443–454 | ## The snack's name (2026-11-26, question 86) |
-| 455–468 | ## Words painted on things |
-| 469–492 | ## Buttons |
-| 493–579 | ## Day 2 onward (beats 22–61), pending |
-| 580–587 | ## Ball hiding |
-| 588–595 | ## Off-screen lines, for Brian (playtest 12) |
-| 596–605 | ## Homework desk, approved Nov 16 |
-| 606–644 | ## Questions still open |
-| 645–682 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
-| 683–702 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
-| 703–728 | ## Day 1 stand-ins, pending |
-| 729–741 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
-| 742–771 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
-| 772–805 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
-| 806–839 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
-| 840–859 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 860–870 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
-| 871–923 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 924–949 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
-| 950–968 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
+| 43–56 | ## Pickup day's hold: the rip plays here (Brian 2026-12-11, Snack Quest Chat, "go ahead") |
+| 57–64 | ## Opening card: why fur is not allowed (Brian 2026-12-08, branch feat/opening-fur-card), approved |
+| 65–78 | ## The Mars letter is out (Brian 2026-12-05, branch fix/mars-letter-out) |
+| 79–87 | ## Retired: the LIFT · photo button (2026-11-30, branch fix/photo-secret-tap) |
+| 88–111 | ## Home looks: Squatch's things at home (2026-11-30, branch feat/home-looks, not merged) |
+| 112–124 | ## Office close-ups: approved (Brian 2026-11-29, art/office-robot) |
+| 125–131 | # Chapter 1 lines for Brian |
+| 132–241 | ## Loading bay (beats 28 to 36, and 36b), 2026-11-26 rebuild (branch feat/ch1-loading-bay, not merged) |
+| 242–294 | ## Round 7: night one, the Mop-Off, the plan, the vent desk and the office (2026-11-27, branch feat/ch1-r7-bay, not merged) |
+| 295–304 | ## Home morning (beats 22 to 24), 2026-11-26 round D (branch feat/ch1-day2-morning, not merged) |
+| 305–317 | ## Bedtime story (beat 21), 2026-11-26 (branch feat/ch1-bedtime-story, not merged) |
+| 318–334 | ## Lunch sneak and Ganitor, 2026-11-26 (branch feat/ch1-lunch-sneak, not merged) |
+| 335–350 | ## Calendar revision, Nov 16 (PR 58, not live) |
+| 351–358 | ## Earlier chapter lines |
+| 359–373 | ## Goal chips |
+| 374–457 | ## What people say |
+| 458–469 | ## The snack's name (2026-11-26, question 86) |
+| 470–483 | ## Words painted on things |
+| 484–507 | ## Buttons |
+| 508–594 | ## Day 2 onward (beats 22–61), pending |
+| 595–602 | ## Ball hiding |
+| 603–610 | ## Off-screen lines, for Brian (playtest 12) |
+| 611–620 | ## Homework desk, approved Nov 16 |
+| 621–659 | ## Questions still open |
+| 660–697 | ## After the party: the cleanup and truth or fib (story pass 28-52, E2), pending |
+| 698–717 | ## Bedtime additions and the chart over his bed (story pass 28-52, E4), pending |
+| 718–743 | ## Day 1 stand-ins, pending |
+| 744–756 | ## Round 9, fixes 42 and 45 (Brian 2026-11-28, Snack Quest Chat), all approved |
+| 757–786 | ## Round 9, Group B: pickup day and the vent room (Brian 2026-11-28, Snack Quest Chat) |
+| 787–820 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
+| 821–854 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
+| 855–874 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
+| 875–885 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
+| 886–938 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 939–964 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 965–983 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
 <!-- /section-index -->
+## Pickup day's hold: the rip plays here (Brian 2026-12-11, Snack Quest Chat, "go ahead")
+
+Beat 61, in `src/modules/pickup-lines.js`. The rip moved here from Leg 1 of the ship trip, which no longer replays the search. The words are the ones Brian approved for Leg 1's hold on 2026-12-11, in the same order and by the same speakers; no other new words. After "Hold still, goat." the jacket, the two boomerangs and the beard fly off him (the game's own drawings, `src/modules/pickup-rip.js`) and he is plain to the end of the chapter, the tally card included.
+
+| Where | Who | Words | Status |
+| --- | --- | --- | --- |
+| The hold, after "Nice try." and the lid | UPS crew | Hold still, goat. | Approved (Brian 2026-12-11) |
+| Next, the disguise flies off | Squatch | My disguise! | Approved (Brian 2026-12-11) |
+| Next | UPS crew | That is no goat. Found him. | Approved (Brian 2026-12-11), replaces "Found him." |
+| (was, after the lid) | UPS crew | Found him. | Removed (Brian 2026-12-11) |
+| (was, the crew takes the beard and the horns; the jacket stayed on him) | (no words) | | Removed (Brian 2026-12-11): everything flies off in the rip |
+
+"You can stay, goat.", "He's with me." and "Then you're both off." follow as before.
+
 ## Opening card: why fur is not allowed (Brian 2026-12-08, branch feat/opening-fur-card), approved
 
 Brian, 2026-11-30: "make it clearer upfront why squatch needs to hide". On 2026-12-08 he picked "Opening card" and approved the words word for word. Today the reason only comes in the Day 1 evening TV story ("We rely on the air scrubbers to keep us breathing. NO FUR.").

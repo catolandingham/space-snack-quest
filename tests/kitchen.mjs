@@ -783,8 +783,8 @@ check(
 );
 
 check(
-  "arrivals separate local fear from the trooper danger",
-  arrivals.gas.includes("Locals still fear Sasquatches. Troopers are the greater danger. Neither is safe.") && arrivals.gas.includes("Not the scrubbers?") && arrivals.phobos.includes("Folks here still jump at a Squatch.") && arrivals.phobos.includes("lock you up") && arrivals.mars.includes("Locals are scared of a Squatch.") && arrivals.mars.includes("I'll use them on purpose.") && !arrivals.gas.includes("Locals and troopers use this stop"),
+  "the gas stop arrival says they were put off, and drops the trooper line and the chili line",
+  arrivals.gas.includes("They put us off here. This is the gas stop.") && arrivals.gas.includes("Chapter 2") && !arrivals.gas.includes("Troopers are the greater danger") && !arrivals.gas.includes("chili") && arrivals.phobos.includes("Folks here still jump at a Squatch.") && arrivals.phobos.includes("lock you up") && arrivals.mars.includes("Locals are scared of a Squatch.") && arrivals.mars.includes("I'll use them on purpose.") && !arrivals.gas.includes("Locals and troopers use this stop"),
   arrivals,
 );
 

@@ -417,22 +417,20 @@
         (n.mo = { x: 900, y: 500, f: -1, walk: 0, moving: !1 }),
         (n.sqPose = "stand"),
         (n.moPose = "stand"),
-        (Q.rov = [{ x: 600, y: 500, hx: 640, hf: -1, f: -1, look: 0, pause: 0, alert: 0 }]),
+        (Q.rov = [{ x: 600, y: 500, hx: 640, hf: -1, f: -1, look: 0, pause: 0, alert: 0 }]));
+      let go = () =>
         J([
-          { k: "card", id: "ch3", text: "Chapter 3 \xB7 Phobos" },
-          { k: "panel", id: "route" },
           v("sq", "Phobos! Mars is RIGHT next door!"),
-          v("mops", "Folks here still jump at a Squatch. Searchlights and gate bots lock you up. Keep your head down."),
+          v("mops", "Folks here jump at a Squatch. Keep your head down."),
           v("sq", "Which way to the " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand?"),
           { k: "panel", id: "brochure" },
           v("mops", "The address is under the coffee."),
-          v("mops", "We need someone who knows the way."),
-          v("mops", "Pretzels to Mars every day. That raccoon knows the way."),
-          v("mops", "Hide in a barrel. I'll do the talking."),
           N(() => {
-            ((n.scene = "P1"), (Q.phase = "p1"), n.pulse.add("barrel"), (n.ctrl = !0));
+            ((n.scene = "P2"), (Q.phase = "p2"), (Q.zip = !0), (Q.zipX = 230), switchTo("mops"), (n.mo.f = -1), n.pulse.clear(), n.pulse.add("zip"), (n.ctrl = !0));
           }),
-        ]));
+        ]);
+      let found = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-found");
+      if (!(found && found.open(go))) go();
     }
     function f6() {
       ((n.ctrl = !1),
@@ -452,23 +450,19 @@
       ((n.scene = "P2"), (Q.phase = "p2"), switchTo("mops"), (n.mo.f = -1), n.pulse.clear(), n.pulse.add("zip"), (n.ctrl = !0));
     }
     function s6() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        n.pulse.clear(),
+      ((n.ctrl = !1), (n.act = null), n.pulse.clear());
+      let go = () =>
         J([
           v("mops", "Could you take us to the " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand?"),
-          v("zip", "Sure, if you help me first. My star map's locked in the old temple."),
+          v("zip", "My star map's locked in the old temple."),
           v("zip", "Door only opens for sunlight. Rovers guard the mirrors."),
-          v("sq", "Mops! Sing to the rovers. Like at the gas stop!", "whisper"),
-          v("zip", "...Did that barrel just talk?"),
-          v("mops", "...Baaa."),
-          v("zip", "Huh. Talking barrels. Phobos, man."),
+          v("sq", "I'll sing to the rovers.", "whisper"),
+          v("mops", "You sing, I turn."),
           N(s2),
-        ]));
+        ]);
+      if (!(window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-riddles") && window.SSQ.beat("ch3-riddles").open(go))) go();
     }
     function s2() {
-      // From the pad, after Zip's deal: Mops walks off the landing and in through the temple's left door.
-      // A scene jump (sceneP3) just arrives.
       let live = n.room === "pad" && n.scene === "P2",
         arrive = () => {
           ((n.scene = "P3"),
@@ -608,20 +602,26 @@
           uV(1.6),
           v("mops", "Whoa. Low gravity."),
           v("sq", "MOPS?!"),
-          v("zip", "Rovers, cargo hold!"),
-          cV((l) => {
-            let o = Q.rov[0];
-            return o ? ((o.f = 1), (o.x += 160 * l), o.x > 1010) : !0;
-          }),
           N(() => {
-            ((Q.rov = []),
-              (n.sqPose = "stand"),
-              (x.spot = -1),
-              (n.sq.x = Pe.x - 30),
-              (n.sq.y = 520),
-              (n.sq.f = -1),
-              n.pulse.add("cart"),
-              (n.ctrl = !0));
+            let after = () =>
+              J([
+                v("zip", "Rovers, cargo hold!"),
+                cV((l) => {
+                  let o = Q.rov[0];
+                  return o ? ((o.f = 1), (o.x += 160 * l), o.x > 1010) : !0;
+                }),
+                N(() => {
+                  ((Q.rov = []),
+                    (n.sqPose = "stand"),
+                    (x.spot = -1),
+                    (n.sq.x = Pe.x - 30),
+                    (n.sq.y = 520),
+                    (n.sq.f = -1),
+                    n.pulse.add("cart"),
+                    (n.ctrl = !0));
+                }),
+              ]);
+            if (!(window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-rope") && window.SSQ.beat("ch3-rope").open(after))) after();
           }),
         ]));
     }

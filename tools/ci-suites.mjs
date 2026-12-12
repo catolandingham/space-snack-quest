@@ -42,7 +42,7 @@ export const CORE_FILES = new Set([
   "docs/TUNING-PINS.json",
   "src/vendor-react.js",
   "src/game/00-core.js",
-  "src/game/20-ch2.js",
+  "src/game/25-capture.js",
   "src/game/25-capture.js",
   "src/game/50-story-frame.js",
   "src/game/60-frame-draw.js",

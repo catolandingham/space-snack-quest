@@ -14,6 +14,8 @@ import { eggWobble } from "./egg-run.js";
 import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, hookEggFound } from "./egg-found.js";
 import { syncScoreboard, hookScoreboard, boardLines, awardMopOff, awardSneak, chapterScoreStart, keepScore, putScore, clearScore, holdPlaythrough } from "./scoreboard.js";
 import { menuScreen } from "./menu-screen.js";
+import { watchShipTrip } from "./ship-trip.js";
+import { installPieceHost } from "./piece-host.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { bandPoints, bandOutline, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
@@ -814,6 +816,8 @@ export function createBridge() {
     registerHitBalloon,
   };
   api.ch1Continue = createCh1Continue(api);
+  watchShipTrip(api); // the ship between chapters (ship-trip.js): onShipOstrichSecret, and a watch on the music tick
+  installPieceHost(api); // side pieces (piece-host.js): startPiece, drawn by the game's Squatch and Mops
   return Object.freeze(api);
 }
 
