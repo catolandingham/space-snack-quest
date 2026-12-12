@@ -685,19 +685,22 @@ function startShipGame(canvas, opts) {
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     const m = TUNING.boardMargin, fr = TUNING.frame, barH = TUNING.barH, trayH = TUNING.trayH;
     if (W / H < 1.05) {           // phone held upright / tall screens: Mops above the board, Squatch below
-      const topH = Math.round(clamp(H * 0.125, 96, 170)), botH = Math.round(clamp(H * 0.115, 90, 190));
-      const availH = H - topH - botH - trayH - 6;
+      // The band under the SKIP row beside Mops is kept clear for his speech (Z tall: name tag and two lines), so a bubble never lands on the board.
+      // Each player's home tray sits at their own edge: Mops's above the board, Squatch's below it (Brian, 2026-12-12).
+      const Z = Math.round(clamp(H * 0.123, 78, 104));
+      const topH = 58 + Z + 4, botH = Math.round(clamp(H * 0.115, 90, 190));
+      const availH = H - topH - botH - 2 * trayH - 16;
       const bw = Math.min(W - 2 * m, TUNING.maxBoardW);
       const ph = Math.floor(clamp((availH - 2 * fr - barH) / 12, 20, TUNING.maxPoint));
       const bh = 2 * fr + barH + 12 * ph;
-      const bx = Math.round((W - bw) / 2), by = topH + Math.max(0, Math.round((availH - bh) / 2));
-      const ms = Math.max(70, topH - 12);
+      const bx = Math.round((W - bw) / 2), by = topH + trayH + 10 + Math.max(0, Math.round((availH - bh) / 2));
+      const ms = Math.min(100, Math.max(70, topH - 62));
       const mx = Math.max(ms * 0.7 + 6, Math.min(W * 0.2, 140));
       const bubX = mx + ms * 0.52 + 8;
       L = { portrait: true, bx, by, bw, bh, ph,
-        mops: { x: mx, y: topH - 4, size: ms },
+        mops: { x: mx, y: topH - 6, size: ms },
         squatch: { x: Math.max(60, W * 0.17), y: H - 6, size: Math.max(70, H - (by + bh + 4 + trayH) - 16) },
-        bubble: { x: bubX, w: Math.max(150, W - bubX - 10), cy: Math.max(36, (topH - 4) * 0.42), tail: 'left' } };
+        bubble: { x: bubX, w: Math.max(150, W - bubX - 10), cy: topH - 6 - ms * 0.62, tail: 'left', top: 58 + 24, bottom: topH - 4 } };
     } else {                      // iPad sideways / desktop: the board on the left, Mops and Squatch beside it
       const bh = Math.min(H - 2 * m - trayH - 4, 900);
       const ph = Math.floor(clamp((bh - 2 * fr - barH) / 12, 20, TUNING.maxPoint));
@@ -722,8 +725,8 @@ function startShipGame(canvas, opts) {
     L.barS = { x: L.bx + fr, y: L.barY, w: barCW, h: barH };
     L.barM = { x: L.bx + L.bw - fr - barCW, y: L.barY, w: barCW, h: barH };
     L.diceR = { x: L.barS.x + barCW, y: L.barY, w: L.barM.x - (L.barS.x + barCW), h: barH };
-    const ty = L.by + L.bh + 4;
-    L.trayM = { x: L.bx, y: ty, w: L.bw / 2 - 3, h: trayH };       // Mops's home tray: under the left column (he goes home there)
+    const ty = L.by + L.bh + (L.portrait ? 9 : 4); // (upright: clear of the board rim)
+    L.trayM = { x: L.bx, y: L.portrait ? L.by - 10 - trayH : ty, w: L.bw / 2 - 3, h: trayH };       // Mops's home tray: above the left column when upright (his edge), under it sideways
     L.trayS = { x: L.cx + 3, y: ty, w: L.bw / 2 - 3, h: trayH };   // Squatch's home tray: under the right column
     L.skip = ssSkipRect(ctx, W, SHIP_RULES.skip); // the repo's SKIP: top right (skip.js)
   }
@@ -863,8 +866,8 @@ function startShipGame(canvas, opts) {
   // the roll / pass target: in the bar's middle when playing Mops; in 2 PLAYERS at the edge of whoever's turn it is (turned for the top player)
   function diceBox() {
     if (!twoNow()) return L.diceR;
-    const h = 44, w = 150, x = W - 10 - w;
-    return S.turn === 1 ? { x, y: L.by + L.bh + 4 + L.trayH + 6, w, h } : { x, y: L.by - 4 - h, w, h };
+    const w = L.bw / 2 - 3, h = L.trayH; // in the row of the home trays: Squatch's under the left column, Mops's above the right column
+    return S.turn === 1 ? { x: L.bx, y: L.trayS.y, w, h } : { x: L.cx + 3, y: L.trayM.y, w, h };
   }
   function say(line, prio) {
     prio = prio || 1;
@@ -1185,8 +1188,10 @@ function startShipGame(canvas, opts) {
     if (!twoNow()) { rr(L.diceR.x + 4, L.diceR.y + 4, L.diceR.w - 8, L.diceR.h - 8, 10); ctx.fillStyle = '#3a2f78'; ctx.fill(); }
     ctx.lineWidth = 4; ctx.strokeStyle = OL; ctx.strokeRect(bx + fr, by + fr, bw - 2 * fr, bh - 2 * fr);
     ctx.beginPath(); ctx.moveTo(L.cx, by + fr); ctx.lineTo(L.cx, L.barY); ctx.moveTo(L.cx, L.barY + L.barH); ctx.lineTo(L.cx, by + bh - fr); ctx.lineWidth = 3; ctx.stroke();
-    trayBox(L.trayM, -1, S.view.m[0]);
-    trayBox(L.trayS, 1, S.view.s[0]);
+    for (const [r, side] of [[L.trayM, -1], [L.trayS, 1]]) { // (each tray is its owner's: Mops's is turned 180 in 2 PLAYERS)
+      const n = side === 1 ? S.view.s[0] : S.view.m[0];
+      SEATS.draw(ctx, seatOf(side), r.x + r.w / 2, r.y + r.h / 2, () => trayBox(r, side, n), 'tray-' + seatOf(side));
+    }
   }
   function drawPieces(t) {
     const human = S.screen === 'play' && isHuman(S.turn) && S.phase === 'move' && !S.busy && !S.anims.length;
@@ -1272,24 +1277,35 @@ function startShipGame(canvas, opts) {
     const act = S.screen === 'play' && isHuman(S.turn) && !S.busy && !S.anims.length && (S.phase === 'roll' || S.phase === 'nomove');
     if (act) goRect({ x: x0 - s / 2, y: cy - s / 2, w: tw, h: s + 3 }, t);
   }
+  function bubbleFit(text, maxW, maxH) { // the biggest words (18 down to 12) whose bubble fits the clear band
+    let px = TUNING.bubbleFont;
+    for (; px > 12; px -= 2) { ctx.save(); ctx.font = '800 ' + px + 'px ' + SS_FONT; const n = ssWrap(ctx, text, Math.max(150, maxW) - 44).length; ctx.restore(); if (n * (px + 6) + 32 <= maxH) break; }
+    return px;
+  }
   function drawBubble() { // the repo's speech bubble (SHIP UI ssBubble): Mops's name tag, the tail to his head
     const b = S.bubble;
+    S.bubbleRect = null;
     if (!b || now() > b.until) return;
     const B = L.bubble, appear = Math.min(1, (now() - b.at) / 120), M = L.mops;
-    if (twoNow()) { // 2 PLAYERS: Mops stands on the top edge facing the top player, so his words are drawn turned 180 about the middle of the screen
+    if (twoNow()) { // 2 PLAYERS: Mops stands on the top edge facing the top player, so his words are drawn turned 180 about the middle of the screen, in the clear band beside him
       const P = mopsAt(), sx = P.x + P.size * 0.4, sy = P.y + P.size * 0.62;   // his head on the screen (he is turned about his feet)
       const hb = SEATS.rect(W, H, { x: sx - 14, y: sy - 12, w: 20, h: 24 });
-      const bx = P.x + P.size * 0.62, maxW = Math.max(150, W - bx - 10);
-      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: TUNING.bubbleFont, maxW, alpha: appear, small: true,
-        at: (w, h) => { const x = Math.min(W - 10 - w, bx), y = S.turn === 1 ? L.skip.y + L.skip.h + 4 : L.by + 6; /* (the top dice sit in that band on Mops's turn, so his words go over the board's top edge then) */ const q = SEATS.rect(W, H, { x, y, w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
+      const bx = P.x + P.size * 0.62, maxW = Math.max(150, W - bx - 10), px = bubbleFit(b.text, maxW, B.bottom - 58 - 24);
+      SEATS.frame(ctx, 1, W, H, () => {
+        const r = ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px, maxW, alpha: appear, small: true,
+          at: (w, h) => { const x = Math.min(W - 10 - w, bx), y = 58; const q = SEATS.rect(W, H, { x, y, w, h }); return { x: q.x, y: q.y }; } }); // (on screen: the box from y 58, his name tag hangs below it, the right way up for the top player)
+        S.bubbleRect = SEATS.rect(W, H, { x: r.x, y: r.y - 24, w: r.w, h: r.h + 24 });
+      }, 'bubble');
       return;
     }
-    if (B.tail === 'left') { // upright: beside him, on his right, level with his head (under the SKIP row)
-      const hx = B.x - 22, hy = B.cy;
-      ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hx - 14, y0: hy - 12, x1: hx + 6, y1: hy + 12 }, W, H, px: TUNING.bubbleFont, maxW: B.w, alpha: appear, small: true,
-        at: (w, h) => ({ x: B.x + 10, y: Math.max(L.skip.y + L.skip.h + 34, B.cy - h / 2) }) });
+    if (B.tail === 'left') { // upright: beside him, on his right, in the band under the SKIP row (nothing of the board is under it)
+      const hx = B.x - 22, hy = B.cy, px = bubbleFit(b.text, B.w, B.bottom - B.top);
+      const r = ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hx - 14, y0: hy - 12, x1: hx + 6, y1: hy + 12 }, W, H, px, maxW: B.w, alpha: appear, small: true,
+        at: (w, h) => ({ x: B.x + 10, y: B.top }) });
+      S.bubbleRect = { x: r.x, y: r.y - 24, w: r.w, h: r.h + 24 };
     } else { // sideways: over him, in the side panel
-      ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: M.x - 16, y0: B.bottom + 6, x1: M.x + 16, y1: B.bottom + 30 }, W, H, px: TUNING.bubbleFont, maxW: B.w, alpha: appear, minX: B.x, maxX: B.x + B.w, minY: L.skip.y + L.skip.h + 34 });
+      const r = ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: M.x - 16, y0: B.bottom + 6, x1: M.x + 16, y1: B.bottom + 30 }, W, H, px: TUNING.bubbleFont, maxW: B.w, alpha: appear, minX: B.x, maxX: B.x + B.w, minY: L.skip.y + L.skip.h + 34 });
+      S.bubbleRect = { x: r.x, y: r.y - 24, w: r.w, h: r.h + 24 };
     }
   }
   function drawFigures(t) {
@@ -1361,7 +1377,7 @@ function startShipGame(canvas, opts) {
         drawPeople(x + w * 0.78, y + h * 0.7, n, Math.min(36, h * 0.2));
       });
     } else {
-      const w = Math.min((W - 60) / 2, 400), h = Math.min(H - ty - 120, 360), gap = 24;
+      const w = Math.min((W - 60) / 2, 400), h = Math.min(H - ty - 166, 360), gap = 24; // (166: the NORMAL / HARD row under the cards)
       cards.forEach(([id, label, col, n], i) => {
         const x = W / 2 - w - gap / 2 + i * (w + gap), y = ty + 46;
         button(id, x, y, w, h, '', col);
@@ -1474,7 +1490,7 @@ function startShipGame(canvas, opts) {
   resize();
   rafId = requestAnimationFrame(frame);
   // small hook for automated tests (read-only use)
-  const api = { stop, _S: S, _tuning: TUNING, _diceBox: diceBox, _bg: BG, _L: () => L, _spot: spotCenter, _spotFor: spotFor, _spotAt: spotAt,
+  const api = { stop, _S: S, _tuning: TUNING, _diceBox: diceBox, _words: WORDS, _bg: BG, _L: () => L, _spot: spotCenter, _spotFor: spotFor, _spotAt: spotAt,
     _newGame: (mode, first) => { S.mode = mode; newGame(first || 1); },
     _setPos: (p, turn) => { S.pos = BG.clone(p); S.view = BG.clone(p); S.turn = turn; S.anims = []; S.timers = []; S.busy = false; S.screen = 'play'; beginTurn(); },
     _forceRoll: (a, b) => { S.forceRoll = [a, b]; } };
