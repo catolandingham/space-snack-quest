@@ -1556,28 +1556,34 @@
         ]));
     }
     function YA() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        n.pulse.clear(),
-        (x.sing = !1),
-        Ta("sneak-g6"),
+      ((n.ctrl = !1), (n.act = null), n.pulse.clear(), (x.sing = !1), Ta("sneak-g6"));
+      let go = () =>
         J([
-          He(n.sq, C0.x - 40, 470, 170),
-          v("sq", "Next stop: Phobos!"),
-          N(() => {
-            ((n.sqPose = "hidden"), (n.sq.x = C0.x - 40));
-          }),
-          He(n.mo, C0.x, 480, 170),
-          v("mops", "The board says Phobos. Then Mars."),
-          N(() => {
-            n.moPose = "hidden";
-          }),
           N(() => {
             (ch2.caught === 0 && !n.found.has("ghost2") && (n.found.add("ghost2"), (n.stars += 250)), (B.nextBeat = "Ch3"));
           }),
           { k: "panel", id: "tally2" },
           N(aq),
-        ]));
+        ]);
+      let ride = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch2-ride");
+      if (ride && ride.open(go)) return;
+      J([
+        He(n.sq, C0.x - 40, 470, 170),
+        v("sq", "Next stop: Phobos!"),
+        N(() => {
+          ((n.sqPose = "hidden"), (n.sq.x = C0.x - 40));
+        }),
+        He(n.mo, C0.x, 480, 170),
+        v("mops", "The board says Phobos. Then Mars."),
+        N(() => {
+          n.moPose = "hidden";
+        }),
+        N(() => {
+          (ch2.caught === 0 && !n.found.has("ghost2") && (n.found.add("ghost2"), (n.stars += 250)), (B.nextBeat = "Ch3"));
+        }),
+        { k: "panel", id: "tally2" },
+        N(aq),
+      ]);
     }
     function o2() {
       let l = ["postcard", "recipe"],

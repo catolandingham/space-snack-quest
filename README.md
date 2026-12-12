@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 43–53 | # Space Snack Quest |
-| 54–65 | ## Hit Balloon (side game, not in Chapter 1) |
-| 66–75 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 76–342 | ## Chapter 1 redesign (on main) |
-| 343–357 | ## Music credits |
-| 358–388 | ## Source and build |
-| 389–400 | ## Debug link |
-| 401–408 | ## Automatic checks |
-| 409–412 | ## Screen fit |
-| 413–438 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 439–450 | ## Scene 1 morning |
-| 451–454 | ## SKIP on the sing-along |
-| 455–458 | ## The morning's new order and lines that move on by themselves |
-| 459–462 | ## Chapter 1 kid robot |
-| 463–479 | ## Phase 1: kitchen and diner clarity |
-| 480–492 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 493–506 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 507–516 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 517–534 | ## Progression tests |
-| 535–561 | ## Left as they were |
+| 44–54 | # Space Snack Quest |
+| 55–66 | ## Hit Balloon (side game, not in Chapter 1) |
+| 67–76 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 77–343 | ## Chapter 1 redesign (on main) |
+| 344–358 | ## Music credits |
+| 359–389 | ## Source and build |
+| 390–401 | ## Debug link |
+| 402–409 | ## Automatic checks |
+| 410–413 | ## Screen fit |
+| 414–439 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 440–451 | ## Scene 1 morning |
+| 452–455 | ## SKIP on the sing-along |
+| 456–459 | ## The morning's new order and lines that move on by themselves |
+| 460–463 | ## Chapter 1 kid robot |
+| 464–480 | ## Phase 1: kitchen and diner clarity |
+| 481–493 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 494–507 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 508–517 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 518–535 | ## Progression tests |
+| 536–562 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (Chapter 2 ride, branch `cursor/ch2-ride-40b0`, draft, do not merge until Brian says yes; stacked on the note and the bell): they board Zip's pretzel ship, then the Chapter 2 tally starts Leg 2. The new line is PROPOSED: "Zip's pretzel ship. That's our ride." Publish `index.html` from this branch. Test: `tests/ch2-ride.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 search and soup note, branch `cursor/ch2-search-40b0`, draft, do not merge until Brian says yes; stacked on the diner): Mops writes the soup note before Squatch finds it. The song lure is the pump bell. A win on the bell still boards the old ship, which the next step replaces. Test: `tests/ch2-search.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 diner and kitchen, branch `cursor/ch2-diner-40b0`, draft, do not merge until Brian says yes; stacked on the lot): once Squatch is in the kitchen, Dish Rush plays. He washes. Mops cooks. Gloop looks in. ORDERS is dark ink. The orange NEXT on a ticket is a dark mark (PROPOSED). The extra COOK button on the picture is gone, and the cook's hand no longer covers the tickets. On a preview, get Squatch into the kitchen, or the wash starts the piece. Test: `tests/ch2-diner.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 lot, branch `cursor/ch2-lot-40b0`, draft, do not merge until Brian says yes; stacked on the shared-pieces draft): Chapter 2 starts at the gas stop. Mops says they were put off. Then Dodge Rusty: sneak across the lot, and roll up if he looks. The roll-up line comes before the sneak. Squatch and Mops in it are the game's drawings. The first sneak line does not name the crate, because it is not on screen yet (PROPOSED: "Past Rusty. Stay hidden, kiddo."). The crate at the end of the sneak says MARS, and Mops says it goes on without them (PROPOSED). After the sneak he says that again on the lot. Then Gloop still calls Rusty, and the old diner follows. The trooper line and the chili line are gone. On a preview, `?ch=2` opens it. Test: `tests/ch2-lot.mjs`. Docs match main: yes. Not yet played by a person.
