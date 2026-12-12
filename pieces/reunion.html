@@ -79,7 +79,7 @@ const WORDS = {
     { who: "sq", text: "♪ I'm floating in space! ♪", song: true },
   ],
   danceAfter: 8,                                   // the dance comes after this line
-  baa: "Weeee-eenn-nnttt!",                        // the dance's cheer over Mops (Brian, 2026-12-12: not "Baaa")
+  baa: "Weeee-eenn-nnttt!",                        // the dance's cheer over Mops (Brian, 2026-12-12: Chapter 1's goat word)
   chips: { mops: "Squatch: go get Mops", dance: "Squatch: dance with Mops" },     // CH4_CHIPS m5 and m5d
   signs: { gate: "GATE", row: "→ CRATER ROW", ship: "ZIP" },               // the old port's painted words (P6)
   next: "NEXT", skip: "SKIP",
@@ -584,6 +584,7 @@ function startPiece(canvas, opts) {
     const X = (fx) => lerp(fx, fx * 0.86 + 0.02, cam) * W; // the camera eases out: everyone closes up a little
     P.mops = { x: X(S.mo.x), y: feet, k };
     P.sq = { x: X(S.sq.x), y: feet, k };
+    if (S.layout === "song") { S.mom.on = true; S.dad.on = true; } // the family is always there for the song
     if (S.mom.on) P.mom = { x: X(S.mom.x), y: back, k: k * RU_K.mom };
     if (S.dad.on) P.dad = { x: X(S.dad.x), y: back, k: k * RU_K.dad };
     if (S.layout === "song") { P.mops.x = W * 0.2; P.sq.x = W * 0.62; P.mom.x = W * 0.36; P.dad.x = W * 0.84; }
@@ -726,8 +727,10 @@ function startPiece(canvas, opts) {
     }
     // music notes over the singers
     // (on the last line Mom and Dad join in, and their notes rise too; Brian, 2026-12-12)
+    U.singers = [];
     if (S.layout === "song" && S.cur) {
       const last = S.cur.idx === WORDS.seq.length - 1, who = last ? ["sq", "mom", "dad"] : [S.cur.who === "mops" ? "mops" : "sq"];
+      U.singers = who.filter((w) => P[w]);
       for (const w of who) { const p = P[w]; if (!p) continue; const top = (RU_TALL * (RU_K[w] || 1) + 6) * p.k; for (let i = 0; i < 3; i++) { const k = ((t * 0.6 + i / 3) % 1); ruNote(ctx, p.x - 12 + i * 10, p.y - top - k * 60, 1.2, 1 - k); } }
     }
     // what just happened in the dance, where it happened: a burst on a hit, a grey cross on a miss (party-dance-art.js)
@@ -793,6 +796,7 @@ function startPiece(canvas, opts) {
     rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },
     keepClear: () => keepClear(U.last || stage()),
     people: () => Object.assign({}, U.people),
+    singers: () => (U.singers || []).slice(),
     bubbleBox: () => U.bubble,
     tick: (dt) => { core.tick(dt); draw(); },
     stop: () => finish(true),
