@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 45–55 | # Space Snack Quest |
-| 56–67 | ## Hit Balloon (side game, not in Chapter 1) |
-| 68–77 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 78–344 | ## Chapter 1 redesign (on main) |
-| 345–359 | ## Music credits |
-| 360–390 | ## Source and build |
-| 391–402 | ## Debug link |
-| 403–410 | ## Automatic checks |
-| 411–414 | ## Screen fit |
-| 415–440 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 441–452 | ## Scene 1 morning |
-| 453–456 | ## SKIP on the sing-along |
-| 457–460 | ## The morning's new order and lines that move on by themselves |
-| 461–464 | ## Chapter 1 kid robot |
-| 465–481 | ## Phase 1: kitchen and diner clarity |
-| 482–494 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 495–508 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 509–518 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 519–536 | ## Progression tests |
-| 537–563 | ## Left as they were |
+| 46–56 | # Space Snack Quest |
+| 57–68 | ## Hit Balloon (side game, not in Chapter 1) |
+| 69–78 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 79–345 | ## Chapter 1 redesign (on main) |
+| 346–360 | ## Music credits |
+| 361–391 | ## Source and build |
+| 392–403 | ## Debug link |
+| 404–411 | ## Automatic checks |
+| 412–415 | ## Screen fit |
+| 416–441 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 442–453 | ## Scene 1 morning |
+| 454–457 | ## SKIP on the sing-along |
+| 458–461 | ## The morning's new order and lines that move on by themselves |
+| 462–465 | ## Chapter 1 kid robot |
+| 466–482 | ## Phase 1: kitchen and diner clarity |
+| 483–495 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 496–509 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 510–519 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 520–537 | ## Progression tests |
+| 538–564 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): the ride after Chapter 2 is Zip's pretzel-ship hold. Warm cabin, orange ship, no goat line. On a preview, `?ship=2` opens it. Test: `tests/leg2-hold.mjs`. Story decisions: `docs/later/story/CH3-CH4-STORY-PASS.md`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 file removed, branch `cursor/ch2-retire-40b0`, draft, do not merge until Brian says yes; stacked on the ride): `src/game/20-ch2.js` is gone. Its world and the shared cones and restarts are in `src/game/25-capture.js`. Nothing a player sees changes. End note: `docs/later/CH2-END-NOTE.md`. The soup-price pin's file path moved. The prices are still 30 and 30. Publish this branch and open `index.html`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 ride, branch `cursor/ch2-ride-40b0`, draft, do not merge until Brian says yes; stacked on the note and the bell): they board Zip's pretzel ship, then the Chapter 2 tally starts Leg 2. The new line is PROPOSED: "Zip's pretzel ship. That's our ride." Publish `index.html` from this branch. Test: `tests/ch2-ride.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 search and soup note, branch `cursor/ch2-search-40b0`, draft, do not merge until Brian says yes; stacked on the diner): Mops writes the soup note before Squatch finds it. The song lure is the pump bell. A win on the bell still boards the old ship, which the next step replaces. Test: `tests/ch2-search.mjs`. Docs match main: yes. Not yet played by a person.

@@ -52,7 +52,7 @@
 
 "use strict";
 /* =====================================================================================================
-   Space Snack Quest: the ship trip, Leg 2 (the gas stop to Phobos). Built from Leg 1's file (same cabin, window, shelf, rules).
+   Space Snack Quest: the ship trip, Leg 2 (Zip's pretzel-ship hold, the gas stop to Phobos).
    Start it with startLeg(canvas, { leg, onEnd, onSecret }). Every number worth changing is in TUNING.
    All drawing of Squatch is in drawSquatch() and all drawing of Mops is in drawMops(); nothing else draws them.
    Every word on screen is in WORDS (one place), so lines can be changed without touching code.
@@ -98,7 +98,7 @@ const WORDS = {
     ["sq", "Mops! The Guardians found me in space!", "cheer"],
     ["mops", "...Imagine that, kiddo.", "think"],            // (he wrote that note himself; the repo's "...Eat up, kiddo." tone)
     ["sq", "But Mars is SO big.", "worry"],
-    ["mops", "One stop at a time.", "talk", "beardoff"],   // Squatch takes the itchy beard off and holds it
+    ["mops", "One stop at a time.", "talk"],   // he is already plain; the disguise came off on Leg 1
     ["sq", "My paws still smell like dish soap.", "facepalm"],
     ["mops", "My beard smells like pots.", "gloat"],       // (Chapter 2: he scrubbed the greasy pot with his beard)
   ],
@@ -107,7 +107,7 @@ const WORDS = {
   spot: "Old habits, kiddo.",                      // PROPOSED: he scrubs a soup spill with his beard
   bleat: "Weeee-eenn-nnttt!",                      // his bleat, as on Leg 1
   gameWon: "Beginner's luck again, kiddo.",        // PROPOSED
-  gameLost: "The goat stays champion!",            // PROPOSED (same as Leg 1)
+  gameLost: "I win this one, kiddo.",              // PROPOSED. He is plain now.
   donePlaying: "DONE PLAYING",
   standaloneEnd: "Leg 2 is done.",
   playAgain: "PLAY AGAIN",
@@ -862,11 +862,8 @@ function drawGasLot(ctx, s, t, fontFn) {
   ctx.restore();
 }
 /* ---- Leg 2 scenery (Dec 10) ----
-   - The ride: the ship that waits on its pedestal at Gloop's Gas & Grub in Chapter 2 (20-ch2.js function JA, at C0 = 820,250):
-     a pale grey rounded hull (#dfe4ea, 260 x 120, corners 50), three round sky-blue portholes (#8fdcff), the grey pedestal
-     (#b5bcc8) and the FUEL box with its light (green once the tank is full). This is the ship Mops fills up and they BOARD at
-     the end of Chapter 2 ("Next stop: Phobos!" / "The board says Phobos. Then Mars."). Drawn as the repo draws it.
-     PROPOSED (not in the repo): its flames, its door, its little landing legs, and the ship in flight.
+   - The ride: Zip's pretzel ship leaving Gloop's lot. Orange hull (#e8943a), one blue window, a pretzel on the side.
+     The grey pedestal and the FUEL box stay on the lot, because that is what they leave behind.
    - Phobos from space: PROPOSED. The repo draws Phobos only as a plain dot on Zip's star map (30-ch3.js "starmap", #9c8f80) and
      from the ground (the pad, m6). Here: a lumpy grey moon in the pad's own ground colours (#8a8378, craters #766f65).
    - The Phobos landing pad: Chapter 3's first room (30-ch3.js function m6): sky #151a2c with white dots, Mars up high
@@ -894,8 +891,14 @@ function drawRideShip(ctx, x, y, k, o) {
     ctx.lineWidth = lw(3.5); ctx.strokeStyle = "#b5bcc8"; ctx.stroke();
     rrPath(ctx, sx * (84 + 20 * o.legs) - 16, 16 + L2, 32, 10, 4); fillStroke(ctx, "#b5bcc8", lw(3));
   }
-  rrPath(ctx, -130, -90, 260, 120, 50); fillStroke(ctx, "#dfe4ea", lw(5)); // JA's hull
-  for (const A of [-60, 0, 60]) { ctx.beginPath(); ctx.arc(A, -40, 14, 0, Math.PI * 2); fillStroke(ctx, "#8fdcff", lw(3)); }
+  rrPath(ctx, -130, -90, 260, 120, 50); fillStroke(ctx, "#e8943a", lw(5)); // Zip's pretzel ship: orange hull, not the grey gas-stop ride
+  ctx.beginPath(); ctx.arc(40, -40, 16, 0, Math.PI * 2); fillStroke(ctx, "#8fdcff", lw(3));
+  ctx.save(); ctx.translate(-40, -48); ctx.scale(2.6, 2.6); ctx.lineCap = "round"; ctx.lineWidth = lw(4); ctx.strokeStyle = "#7a4a2a";
+  ctx.beginPath(); ctx.moveTo(-2, 8); ctx.bezierCurveTo(-16, 10, -16, -12, 0, -2); ctx.bezierCurveTo(6, 8, 14, -2, 2, -12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(2, 8); ctx.bezierCurveTo(16, 10, 16, -8, 0, 0); ctx.stroke();
+  ctx.fillStyle = "#fffaf0";
+  for (const [dx, dy] of [[-6, -2], [6, -3], [0, 3], [-2, 6]]) { ctx.beginPath(); ctx.arc(dx, dy, 1.3, 0, 7); ctx.fill(); }
+  ctx.restore();
   if (o.door != null) { // PROPOSED: the door under the middle porthole (it slides open on Phobos)
     rrPath(ctx, -20, -18, 40, 46, 6); fillStroke(ctx, "#b5bcc8", lw(3));
     if (o.door > 0) { rrPath(ctx, -20, -18, 40 * o.door, 46, 6); ctx.fillStyle = "#28303a"; ctx.fill(); rrPath(ctx, -20, -18, 40, 46, 6); ctx.lineWidth = lw(3); ctx.strokeStyle = SC_INK; ctx.stroke(); }
@@ -1055,7 +1058,7 @@ function makeSound() {
 function startLeg(canvas, opts) {
   opts = opts || {};
   const leg = opts.leg || 2;
-  if (leg !== 2) console.warn("startLeg: this file is Leg 2 (the gas stop to Phobos); playing Leg 2.");
+  if (leg !== 2) console.warn("startLeg: this file is Leg 2 (Zip's hold, the gas stop to Phobos); playing Leg 2.");
   const onEnd = typeof opts.onEnd === "function" ? opts.onEnd : () => {};
   const onSecret = typeof opts.onSecret === "function" ? opts.onSecret : () => {};
   const ctx = canvas.getContext("2d");
@@ -1063,7 +1066,7 @@ function startLeg(canvas, opts) {
   let L = null, dpr = 1, raf = 0, last = performance.now(), stopped = false;
   const st = {
     phase: "takeoff", t: 0, cabinT: 0, trip: 0,
-    sq: { nx: 0.3, ny: 0.55, tx: 0.3, ty: 0.55, moving: false, mood: "stand", moodT: 0, beard: true, after: null, stepT: 0 },
+    sq: { nx: 0.3, ny: 0.55, tx: 0.3, ty: 0.55, moving: false, mood: "stand", moodT: 0, beard: false, after: null, stepT: 0 },
     mo: { nx: 0.68, ny: 0.6, tx: 0.68, ty: 0.6, moving: false, mood: "stand", moodT: 0, face: "left", after: null },
     bubble: null, talkI: -1, talked: false, shelfSeen: false, gamesPlayed: 0, sitT: 0, spot: { clean: false, t: -1, sparkle: -1 },
     ostrich: { got: [], dir: 0, done: false, runT: -1, fade: 0 },
@@ -1449,13 +1452,13 @@ function startLeg(canvas, opts) {
   function drawRoom(t) {
     const { W, H } = L;
     // back wall
-    ctx.fillStyle = "#a7c4bd"; ctx.fillRect(0, 0, W, L.floorTop); // PROPOSED: a different ship, so a sea-green cabin (Leg 1's was blue)
+    ctx.fillStyle = "#e6c49a"; ctx.fillRect(0, 0, W, L.floorTop); // Zip's hold: warm tan, not the sea-green gas-stop cabin
     ctx.strokeStyle = "rgba(30,36,48,0.18)"; ctx.lineWidth = 2;
     for (let x = W * 0.125; x < W; x += W * 0.25) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, L.floorTop); ctx.stroke(); }
-    ctx.fillStyle = "#86a69e"; ctx.fillRect(0, L.floorTop - 14, W, 14);
+    ctx.fillStyle = "#c4a06a"; ctx.fillRect(0, L.floorTop - 14, W, 14);
     ctx.beginPath(); ctx.moveTo(0, L.floorTop - 14); ctx.lineTo(W, L.floorTop - 14); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
     // floor
-    const g = ctx.createLinearGradient(0, L.floorTop, 0, H); g.addColorStop(0, "#5b6876"); g.addColorStop(1, "#3f4955"); ctx.fillStyle = g; ctx.fillRect(0, L.floorTop, W, H - L.floorTop);
+    const g = ctx.createLinearGradient(0, L.floorTop, 0, H); g.addColorStop(0, "#a8743a"); g.addColorStop(1, "#6b4428"); ctx.fillStyle = g; ctx.fillRect(0, L.floorTop, W, H - L.floorTop);
     ctx.beginPath(); ctx.moveTo(0, L.floorTop); ctx.lineTo(W, L.floorTop); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
     ctx.strokeStyle = "rgba(20,25,40,0.25)"; ctx.lineWidth = 2;
     for (let i = 1; i < 4; i++) { const y = L.floorTop + (H - L.floorTop) * (i / 4) ** 1.3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
@@ -1506,8 +1509,8 @@ function startLeg(canvas, opts) {
       ctx.beginPath(); ctx.moveTo(dx, dy - dr * 1.4); ctx.quadraticCurveTo(dx + dr * 1.1, dy, dx, dy + dr); ctx.quadraticCurveTo(dx - dr * 1.1, dy, dx, dy - dr * 1.4); ctx.closePath(); fillStroke(ctx, "#59657d", 2.5); }
     // bench with two seat belts
     const b = L.bench;
-    rrPath(ctx, b.x, b.y - b.h * 1.15, b.w, b.h * 0.85, 12); fillStroke(ctx, "#3d7be0", 4);
-    rrPath(ctx, b.x - 4, b.y - b.h * 0.5, b.w + 8, b.h * 0.7, 10); fillStroke(ctx, "#2f62b8", 4);
+    rrPath(ctx, b.x, b.y - b.h * 1.15, b.w, b.h * 0.85, 12); fillStroke(ctx, "#a8743a", 4);
+    rrPath(ctx, b.x - 4, b.y - b.h * 0.5, b.w + 8, b.h * 0.7, 10); fillStroke(ctx, "#8a5a32", 4);
     ctx.fillStyle = INK; ctx.fillRect(b.x + 12, b.y + b.h * 0.2, 8, b.h * 0.5); ctx.fillRect(b.x + b.w - 20, b.y + b.h * 0.2, 8, b.h * 0.5);
     ctx.strokeStyle = "#2b3448"; ctx.lineWidth = 4;
     for (const k of [0.3, 0.78]) { ctx.beginPath(); ctx.moveTo(b.x + b.w * k - 14, b.y - b.h * 1.0); ctx.lineTo(b.x + b.w * k - 14, b.y - b.h * 0.4); ctx.stroke(); }
@@ -1642,6 +1645,7 @@ function startLeg(canvas, opts) {
     ctx.save(); ctx.translate(ox, oy); ctx.scale(s, s);
     if (!L.port) drawBandedPlanet(ctx, "mars", 560, 120, 70, Math.max(3, 1.6 / s)); // (m6: Ut("mars", 560, 120, 70))
     drawPhobosPad(ctx, s);
+    // Arriving: Squatch is plain. The disguise came off on Leg 1.
     // the ship: C0 point (690, 378) puts its feet on the pad's landing ring
     const land = ease(clamp(k / 0.78, 0, 1)), topY = -oy / s - 160;
     const shipX = lerp(470, 690, ease(clamp(k / 0.6, 0, 1))), shipY = lerp(topY, 378, land);
@@ -1714,6 +1718,7 @@ function startLeg(canvas, opts) {
     raf = requestAnimationFrame(frame);
   }
 
+  canvas.__leg = st;
   canvas.addEventListener("pointerdown", onDown);
   window.addEventListener("resize", onResize);
   fit();

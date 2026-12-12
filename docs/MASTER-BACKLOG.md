@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 107–113 | # Master backlog |
-| 114–398 | ## Where main is (Chapter 1 redesign) |
-| 399–413 | ## Register |
-| 414–435 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 436–456 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 457–469 | ## Phase 2 (plan section 4, T13 to T18) |
-| 470–492 | ## Phase 1 (plan section 3, T5 to T12) |
-| 493–506 | ## SS40–SS44 |
-| 507–524 | ## Story rows |
-| 525–543 | ## Reset section |
-| 544–557 | ## Still open |
-| 558–561 | ## Chapter 1 replot, recorded and not built |
-| 562–808 | ## Changelog |
+| 108–114 | # Master backlog |
+| 115–399 | ## Where main is (Chapter 1 redesign) |
+| 400–414 | ## Register |
+| 415–436 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 437–457 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 458–470 | ## Phase 2 (plan section 4, T13 to T18) |
+| 471–493 | ## Phase 1 (plan section 3, T5 to T12) |
+| 494–507 | ## SS40–SS44 |
+| 508–525 | ## Story rows |
+| 526–544 | ## Reset section |
+| 545–558 | ## Still open |
+| 559–562 | ## Chapter 1 replot, recorded and not built |
+| 563–809 | ## Changelog |
 <!-- /section-index -->
+2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): `ship/leg2.html` is Zip's hold. Test: `tests/leg2-hold.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 file removed, branch `cursor/ch2-retire-40b0`, draft, do not merge until Brian says yes; stacked on the ride): `src/game/20-ch2.js` deleted. The gas stop, diner, kitchen, cones and section restart are in `src/game/25-capture.js`. End note: `docs/later/CH2-END-NOTE.md`. Soup and the tank stay 30. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 ride, branch `cursor/ch2-ride-40b0`, draft, do not merge until Brian says yes; stacked on the note and the bell): `src/modules/ch2-ride.js` opens `pieces/zip-ride.html` instead of the old walk onto the gas ship. A win still reaches the tally that starts Leg 2. Test: `tests/ch2-ride.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 search and soup note, branch `cursor/ch2-search-40b0`, draft, do not merge until Brian says yes; stacked on the diner): `src/modules/ch2-search.js` opens the soup note from the soup hand-off and the pump bell from SING · lure song. Test: `tests/ch2-search.mjs`. Docs match main: yes. Not yet played by a person.

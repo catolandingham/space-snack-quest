@@ -21,7 +21,7 @@ Mops (the fuel gauge): We filled the tank. That's our ticket. (PROPOSED, 7 words
 Mops (after scrubbing the soup spill with his beard): Old habits, kiddo. (PROPOSED, 3 words)
 Mops (tap him after the talk): Weeee-eenn-nnttt! (his bleat, same as Leg 1)
 Mops (after a game Squatch won): Beginner's luck again, kiddo. (PROPOSED, 4 words; Leg 1 says "Beginner's luck, kiddo.")
-Mops (after a game Squatch lost, or the game's SKIP, or a stub's DONE): The goat stays champion! (PROPOSED, same as Leg 1)
+Mops (after a game Squatch lost, or the game's SKIP, or a stub's DONE): I win this one, kiddo. (PROPOSED. He is plain. The old line was "The goat stays champion!")
 
 ## The game shelf (newest first)
 CRAZY EIGHTS (PROPOSED, new)
