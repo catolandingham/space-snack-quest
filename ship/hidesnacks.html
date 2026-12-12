@@ -13,6 +13,7 @@
 <body>
 <canvas id="game"></canvas>
 <script src="characters.js"></script>
+<script src="sounds.js"></script>
 <script>
 /* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
    The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
@@ -354,7 +355,7 @@ const TUNING = {
   labelFont: 16,
 
   // ---- sound ----
-  sound: false,               // off by default (rule: sound starts off). PROPOSED: no sound switch on screen yet; set true to hear it
+  sound: true,                // (not read any more: sounds.js follows the main game's speaker button)
   volume: 0.22,
 };
 
@@ -570,39 +571,8 @@ function startShipGame(canvas, opts) {
   const dimCanvas = {};
   const rivets = []; for (let i = 0; i < 40; i++) rivets.push([Math.random(), Math.random()]);
 
-  /* ---------- sound (Web Audio, starts after first tap) ---------- */
-  let AC = null;
-  function audioOn() {
-    if (!TUNING.sound) return;
-    try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; }
-  }
-  function blip(freq, dur, type, vol, slideTo, delay) {
-    if (!AC || !TUNING.sound) return;
-    const t = AC.currentTime + (delay || 0);
-    const o = AC.createOscillator(), g = AC.createGain();
-    o.type = type || 'triangle';
-    o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(TUNING.volume * (vol || 1), t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.03);
-  }
-  function thud(delay) { if (!AC) return; for (let i = 0; i < 4; i++) blip(90 + Math.random() * 60, 0.09, 'square', 0.35, 50, (delay || 0) + i * 0.035); }
-  const SFX = {
-    tap: () => blip(880, 0.05, 'triangle', 0.6),
-    select: () => blip(620, 0.07, 'triangle', 0.8),
-    move: () => { blip(300, 0.07, 'triangle', 0.9); blip(380, 0.06, 'triangle', 0.6, 0, 0.05); },
-    turn: () => { blip(500, 0.06, 'triangle', 0.7); blip(700, 0.06, 'triangle', 0.6, 0, 0.06); },
-    drop: () => blip(1200, TUNING.shotMs / 1000, 'sine', 0.35, 300),
-    hit: () => { thud(0); blip(520, 0.08, 'square', 0.4); blip(260, 0.18, 'square', 0.35, 110, 0.05); },
-    miss: () => { blip(240, 0.08, 'sine', 0.6, 160); blip(180, 0.1, 'sine', 0.4, 120, 0.07); },
-    sunk: () => { thud(0); [392, 523, 659, 523, 784].forEach((f, i) => blip(f, 0.09, 'triangle', 0.8, 0, 0.12 + i * 0.08)); },
-    nope: () => blip(160, 0.12, 'square', 0.35),
-    bleat: () => { blip(420, 0.12, 'sawtooth', 0.3, 380); blip(400, 0.12, 'sawtooth', 0.3, 440, 0.11); blip(430, 0.18, 'sawtooth', 0.3, 300, 0.22); },
-    win: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => blip(f, 0.16, 'triangle', 0.9, 0, i * 0.1)); },
-    lose: () => { blip(392, 0.25, 'triangle', 0.8, 330); blip(330, 0.25, 'triangle', 0.8, 262, 0.25); blip(262, 0.45, 'triangle', 0.8, 196, 0.5); },
-  };
+  /* ---------- sound: the one shared ship/sounds.js (window.SFX); it follows the main game's speaker button and starts at the first tap ---------- */
+  const SFX = new Proxy({}, { get: (_, n) => (...a) => { try { const w = window.SFX; return w && w[n] ? w[n](...a) : undefined; } catch (e) {} } }); // the shared sounds (ship/sounds.js); a missing file just means silence
 
   /* ---------- timers driven by the frame loop (stop() kills them all; they wait while the rules card is open) ---------- */
   function after(ms, fn) { S.timers.push({ at: now() + ms, fn }); }
@@ -731,7 +701,7 @@ function startShipGame(canvas, opts) {
     if (mode === 'mops') { S.viewer = 1; S.placing = 1; S.screen = 'place'; S.waitSince = now(); say(WORDS.mHide, 1); mMood('talk', 1400); }
     else showPass(first, 'place');
   }
-  function showPass(who, kind) { S.screen = 'pass'; S.pass = { who, kind }; S.waitSince = now(); S.bubble = null; S.sel = null; S.busy = false; }
+  function showPass(who, kind) { SFX.turn(); S.screen = 'pass'; S.pass = { who, kind }; S.waitSince = now(); S.bubble = null; S.sel = null; S.busy = false; }
   function passReady() {
     const p = S.pass; S.pass = null;
     if (p.kind === 'place') { S.placing = p.who; S.viewer = p.who; S.screen = 'place'; S.waitSince = now(); say(WORDS.mHide, 1); return; }
@@ -756,7 +726,7 @@ function startShipGame(canvas, opts) {
   function fireAt(side, k, done) { // `side` taps square k of the other side's hold
     S.busy = true;
     const target = -side, g = gridOf(target);
-    SFX.drop();
+    SFX.fall();
     S.anims.push({ kind: 'drop', board: target, k, t0: now(), dur: TUNING.shotMs, done: () => {
       const res = HS.fire(S.boards[target], k); if (!res) { S.busy = false; return; }
       S.shots[side]++; S.lastShot = { board: target, k }; S.marks[target + ':' + k] = now();
@@ -769,8 +739,8 @@ function startShipGame(canvas, opts) {
     } });
   }
   function react(side, res) {
-    if (!res.hit) { SFX.miss(); if (side === -1) mMood('shrug', 900); return; }
-    if (res.sunk >= 0) SFX.sunk(); else SFX.hit();
+    if (!res.hit) { SFX.tap(); if (side === -1) mMood('shrug', 900); return; }
+    if (res.sunk >= 0) { SFX.capture(); setTimeout(() => alive && SFX.good(), 150); } else SFX.capture();
     if (side === 1) { say(res.sunk >= 0 ? WORDS.mYouSank : WORDS.mOw, res.sunk >= 0 ? 3 : 2); mMood('groan', TUNING.mopsReactMs); sMood('cheer', TUNING.squatchReactMs); }
     else {
       const smug = !S.saidSmug && !res.all && cratesLeft(1) <= TUNING.smugWhenCratesLeft && cratesLeft(-1) > cratesLeft(1);
@@ -833,13 +803,13 @@ function startShipGame(canvas, opts) {
       const cur = lay[i], other = cur.dir === 'h' ? 'v' : 'h';
       const same = { ...cur, dir: other };
       const cr = HS.fits(lay, i, same, N) ? same : tryPlace(lay, i, k, [other]);
-      if (cr) { lay[i] = cr; SFX.turn(); } else { S.wiggle = { crate: i, t0: now() }; SFX.nope(); }
+      if (cr) { lay[i] = cr; SFX.card(); } else { S.wiggle = { crate: i, t0: now() }; SFX.nope(); }
       return;
     }
-    if (i >= 0) { S.sel = i; SFX.select(); return; }
+    if (i >= 0) { S.sel = i; SFX.tap(); return; }
     if (S.sel === null) { S.wiggle = { all: true, t0: now() }; SFX.nope(); return; }
     const cr = tryPlace(lay, S.sel, k, [lay[S.sel].dir, lay[S.sel].dir === 'h' ? 'v' : 'h']);
-    if (cr) { lay[S.sel] = cr; SFX.move(); } else { S.wiggle = { crate: S.sel, t0: now() }; SFX.nope(); }
+    if (cr) { lay[S.sel] = cr; SFX.place(); } else { S.wiggle = { crate: S.sel, t0: now() }; SFX.nope(); }
   }
 
   /* ---------- player input ---------- */
@@ -865,7 +835,6 @@ function startShipGame(canvas, opts) {
   function onDown(e) {
     if (!alive) return;
     e.preventDefault();
-    audioOn();
     const p = pos(e);
     if (ssRulesTap(RULES, p.x, p.y, closeRules)) { SFX.tap(); S.press = null; return; }
     const id = hitButton(p);
@@ -887,7 +856,7 @@ function startShipGame(canvas, opts) {
     if (id === 'lvl-normal' || id === 'lvl-hard') { TUNING.mopsLevel = id === 'lvl-hard' ? 'hard' : 'normal'; return; }
     if (id === 'mode-mops') { newGame('mops', TUNING.firstTurn === 'mops' ? -1 : 1); return; }
     if (id === 'mode-two') { newGame('two', 1); return; }
-    if (id === 'shuffle' && S.screen === 'place') { S.layouts[S.placing] = HS.randomLayout(N, TUNING.crates); S.sel = null; S.waitSince = now(); SFX.move(); return; }
+    if (id === 'shuffle' && S.screen === 'place') { S.layouts[S.placing] = HS.randomLayout(N, TUNING.crates); S.sel = null; S.waitSince = now(); SFX.card(); return; }
     if (id === 'ready' && S.screen === 'place') { placeReady(); return; }
     if (id === 'imready' && S.screen === 'pass') { passReady(); return; }
     if (id === 'done' && S.screen === 'play' && S.shotDone) { twoDone(); return; }
@@ -1230,7 +1199,6 @@ function startShipGame(canvas, opts) {
     window.removeEventListener('resize', resize);
     window.removeEventListener('keydown', onKey);
     S.timers = [];
-    if (AC) { const a = AC; AC = null; window.setTimeout(() => { try { a.close(); } catch (e) {} }, 400); } // (audit: let go of this game's sound; phones allow only a few at once)
   }
   canvas.style.touchAction = 'none';
   { // a canvas sized only by its width/height attributes: pin its CSS size so the sharp (retina) backing size doesn't grow it
