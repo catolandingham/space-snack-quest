@@ -684,6 +684,18 @@ function drawSquatch(ctx, x, y, size, mood) {
   ctx.restore();
 }
 
+/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip in Leg 1's hold takes his goat disguise off, and Leg 1's games
+   are played before it, so the host sets window.SHIP_SQUATCH_DRESSED only on Leg 1. Everywhere else (Legs 2 and 3, or this
+   page opened on its own) he is drawn plain, and never in fidget, lap or scratch: those poses show the beard that is gone. */
+drawSquatch = (function (dressedDraw) {
+  return function (ctx, x, y, size, mood) {
+    if (window.SHIP_SQUATCH_DRESSED) return dressedDraw(ctx, x, y, size, mood);
+    const words = String(mood || "idle").split(/\s+/).filter((w) => w && w !== "fidget" && w !== "lap" && w !== "scratch");
+    if (words.indexOf("plain") < 0) words.push("plain");
+    return dressedDraw(ctx, x, y, size, words.join(" "));
+  };
+})(drawSquatch);
+
 function drawMops(ctx, x, y, size, mood) {
   const INK = "#1e2430";
   const w = " " + String(mood || "idle").toLowerCase() + " ", has = (s) => w.indexOf(" " + s + " ") >= 0;

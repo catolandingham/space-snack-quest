@@ -88,6 +88,31 @@ async function openFromTally(page, leg) {
   await sleep(300);
 }
 
+// How a shelf game page draws Squatch: jacket blue in his idle drawing, beard white in "fidget", and whether "fidget" differs from idle.
+async function gameLook(page, frameId) {
+  return page.evaluate((frameId) => {
+    const w = frameId ? document.getElementById(frameId).contentWindow : window;
+    const c = w.document.createElement("canvas");
+    c.width = 300;
+    c.height = 300;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    const px = (mood) => {
+      x.clearRect(0, 0, 300, 300);
+      w.drawSquatch(x, 150, 260, 200, mood);
+      return x.getImageData(0, 0, 300, 300).data;
+    };
+    const count = (d, r, g, b) => {
+      let k = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] === r && d[i + 1] === g && d[i + 2] === b) k++;
+      return k;
+    };
+    const idle = px("idle"), fid = px("fidget"), lap = px("lap"), scr = px("scratch");
+    let fidgetDiff = 0;
+    for (let i = 0; i < idle.length; i++) if (idle[i] !== fid[i] || idle[i] !== lap[i] || idle[i] !== scr[i]) fidgetDiff++;
+    return { dressed: !!w.SHIP_SQUATCH_DRESSED, jacket: count(idle, 52, 120, 246), beard: count(fid, 244, 245, 248) + count(lap, 244, 245, 248), fidgetDiff };
+  }, frameId);
+}
+
 async function playLeg(page, leg) {
   await openFromTally(page, leg);
   await legReady(page);
@@ -143,6 +168,7 @@ async function playLeg(page, leg) {
     { timeout: 8000 },
   );
   await sleep(300);
+  const look = await gameLook(page, "ssq-ship-game");
   const size = await page.evaluate(() => {
     const r = document.getElementById("ssq-ship-game").contentWindow.document.querySelector("canvas").getBoundingClientRect();
     return { w: r.width, h: r.height };
@@ -163,7 +189,7 @@ async function playLeg(page, leg) {
   await tap(page, "ssq-ship-leg", next.x + next.w / 2, next.y + next.h / 2);
   await page.waitForFunction((letter) => String(window.__ss.op.scene || "").startsWith(letter), { timeout: 8000 }, leg.scene);
   await page.waitForFunction(() => !document.getElementById("ssq-ship-leg"), { timeout: 4000 });
-  return { audio, audioAfter, started, quietAgain, shelfCount };
+  return { audio, audioAfter, started, quietAgain, shelfCount, look };
 }
 
 try {
@@ -176,6 +202,9 @@ try {
         const heard = await playLeg(page, leg);
         const scene = await page.evaluate(() => window.__ss.op.scene);
         g.check(`${name} leg ${leg.n} plays from the tally through a shelf game and lands in chapter ${leg.scene === "G" ? 2 : leg.scene === "P" ? 3 : 4}`, scene.startsWith(leg.scene), { scene, heard });
+        const lk = heard.look;
+        if (leg.n === 1) g.check(`${name} leg 1's shelf game draws Squatch dressed (the games come before the rip)`, lk.dressed && lk.jacket > 40, lk);
+        else g.check(`${name} leg ${leg.n}'s shelf game draws Squatch plain, never fidget, lap or scratch`, !lk.dressed && lk.jacket === 0 && lk.beard === 0 && lk.fidgetDiff === 0, lk);
         const want = { 1: 5, 2: 8, 3: 11 }[leg.n];
         g.check(`${name} leg ${leg.n} shelf shows ${want} games (no backgammon)`, heard.shelfCount === want, heard.shelfCount);
         g.check(`${name} leg ${leg.n} stays quiet while the speaker is off`, heard.audio === 0 && heard.audioAfter === 0, heard);
@@ -338,6 +367,7 @@ try {
   {
     const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
     const origin = page.url().split("/").slice(0, 3).join("/");
+    const plainBad = [];
     for (const viewport of [PHONE, IPAD]) {
       const name = viewport.width === 390 ? "phone" : "iPad";
       await page.setViewport(viewport);
@@ -352,6 +382,10 @@ try {
           window.startShipGame(document.querySelector("canvas"), { onEnd: (r) => (window.__shipTestEnd = r) });
         });
         await sleep(400);
+        if (viewport === PHONE) {
+          const lk = await gameLook(page, null);
+          if (lk.dressed || lk.jacket !== 0 || lk.beard !== 0 || lk.fidgetDiff !== 0) plainBad.push({ id, lk });
+        }
         const size = await page.evaluate(() => {
           const r = document.querySelector("canvas").getBoundingClientRect();
           return { w: r.width, h: r.height };
@@ -367,6 +401,7 @@ try {
       }
       g.check(`${name}: all 11 shelf games start and SKIP returns to the ship`, bad.length === 0, bad);
     }
+    g.check("every shelf game opened with no leg draws Squatch plain, never fidget, lap or scratch", plainBad.length === 0, plainBad);
     await ctx.close();
   }
 
