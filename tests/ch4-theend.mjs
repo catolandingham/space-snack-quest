@@ -28,7 +28,7 @@ const NAMES = ["no-more-hiding", "sings-out-loud", "mops-mops-the-stand", "goats
 const OLD = ["GOATS EAT FREE", "CHAPTER 4 · MARS", "THE END", "Thanks for playing!", "FINAL SCORE", "Sneaky enough!", "Very sneaky!", "Ghost-level sneaky!", "Best on this device: ★ "];
 // The old ending, before the piece (the port's commit, 90339c53), read from git so the words cannot drift.
 const gitShow = (f) => { try { return execFileSync("git", ["show", "90339c53:" + f], { cwd: root, encoding: "utf8" }); } catch (e) { return ""; } };
-const old4 = gitShow("src/game/40-ch4.js"), oldFrame = gitShow("src/game/60-frame-draw.js"), now4 = readFileSync(join(root, "src", "game", "40-ch4.js"), "utf8");
+const old4 = gitShow("src/game/40-ch4.js"), oldFrame = gitShow("src/game/60-frame-draw.js"), now4 = ["ch4-game", "ch4-rooms", "ch4-pictures"].map((f) => readFileSync(join(root, "src", "modules", f + ".js"), "utf8")).join("\n");
 
 const pc = (page, expr) => page.evaluate(new Function(`const f = document.getElementById("ssq-piece"); const w = f && f.contentWindow; const a = w && f.title === "ch4-end" ? w.__te : null; return (${expr});`));
 const pieceNow = (page) => page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; });
@@ -91,7 +91,7 @@ async function openAtEnding(viewport, beforeGoto) {
   g.check("the tally's rows all show, inside the screen, none overlapping (390x844)", t.n >= 6 && t.out.length === 0, t);
   const drawn = await page.evaluate(() => window.top.__teText || []);
   const rows = await pc(page, "a.data.rows");
-  g.check("the tally rows are the game's own (40-ch4.js x2), word for word", rows.length >= 6 && rows.every((r) => drawn.some((d) => r === d || r.startsWith(d) || r.includes(d))) && rows[0].startsWith("Secrets found"), rows);
+  g.check("the tally rows are the game's own (src/modules/ch4-game.js tally), word for word", rows.length >= 6 && rows.every((r) => drawn.some((d) => r === d || r.startsWith(d) || r.includes(d))) && rows[0].startsWith("Secrets found"), rows);
   const creds = CREDITS_LINES.filter((l) => l.who !== "button").map((l) => l.text);
   g.check("the credits are src/modules/credits-lines.js, every line", creds.every((c) => drawn.includes(c) || c.split(" ").every((w) => drawn.some((d) => (" " + d + " ").includes(" " + w + " ")))), creds.filter((c) => !drawn.includes(c)));
   const oldOk = (s) => [s, s.replace("\u00B7", "\\xB7"), s.replace("\u2605", "\\u2605")].some((q) => old4.includes(q) || oldFrame.includes(q)) || (s === "Thanks for playing!" && oldFrame.includes('"Thanks for playing, Nick!".replace(", Nick", "")'));
@@ -146,7 +146,7 @@ async function openAtEnding(viewport, beforeGoto) {
 
 // ---------- 4. The old ending code is gone ----------
 {
-  g.check("the old tally and final panels and the ending's \"Ever since\" card are gone from 40-ch4.js", !/l === "tally4"|l === "final"|id: "ever"/.test(now4));
+  g.check("the old tally and final panels and the ending's \"Ever since\" card are gone from the Chapter 4 modules", !/l === "tally4"|l === "final"|id: "ever"/.test(now4));
   g.check("the ending opens its piece with the fallback pattern", /window\.SSQ\.beat\("ch4-end"\)/.test(now4));
 }
 

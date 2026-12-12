@@ -232,7 +232,7 @@ for (const vp of [
     const cap = (head.match(/cap: ([^\n]+?),(?:\n| [a-z]+:)/) || [])[1] || "";
     return { verb, cap };
   };
-  const SRC = { 1: ["10-ch1.js", "11-ch1-hall.js"], 3: ["30-ch3.js"], 4: ["40-ch4.js"] };
+  const SRC = { 1: ["10-ch1.js", "11-ch1-hall.js"], 3: ["30-ch3.js"], 4: ["../modules/ch4-game.js"] };
   const sourceOnly = [];
   for (const [row, r] of capRows) {
     const ch = Number(r.where.match(/^Chapter (\d)/)[1]);

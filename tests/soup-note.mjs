@@ -8,7 +8,7 @@ import { startGame } from "./game-page.mjs";
 
 const g = await startGame({ port: 8792, name: "soup-note" });
 const src = readFileSync(new URL("../src/game/25-capture.js", import.meta.url), "utf8");
-const ch4 = readFileSync(new URL("../src/game/40-ch4.js", import.meta.url), "utf8");
+const ch4 = readFileSync(new URL("../src/modules/ch4-game.js", import.meta.url), "utf8");
 g.check("the spoiler line is gone from Chapter 2", !src.includes("A hoof stamp. Mops signed it."));
 g.check("Chapter 4 still asks who the Guardians were", ch4.includes("...Then who were the Guardians?"));
 

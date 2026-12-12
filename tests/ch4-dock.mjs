@@ -265,13 +265,13 @@ async function openDock(beforeGoto) {
 
 // ---------- 5. The old dock code is gone ----------
 {
-  const src = readFileSync(join(root, "src", "game", "40-ch4.js"), "utf8");
+  const src = ["ch4-game", "ch4-rooms", "ch4-pictures"].map((f) => readFileSync(join(root, "src", "modules", f + ".js"), "utf8")).join("\n");
   const cap = readFileSync(join(root, "src", "game", "25-capture.js"), "utf8");
   const shell = readFileSync(join(root, "src", "game", "90-input-shell.js"), "utf8");
-  g.check("the old dock sneak is gone from 40-ch4.js (its tick, its light test, its cans, the sock, its chips)",
+  g.check("the old dock sneak is gone from the Chapter 4 modules (its tick, its light test, its cans, the sock, its chips)",
     !/function x6\(/.test(src) && !/function y2\(/.test(src) && !/sSec\("light4"\)|sSec\("gate4"\)/.test(src) && !/LOST\+FOUND/.test(src) && !/"m1:sing"/.test(src) && !/xf\.map/.test(src));
   g.check("the old dock captures are gone from 25-capture.js and inLight4 from the shell", !/light4:\s*\{/.test(cap) && !/gate4:\s*\{/.test(cap) && !/inLight4/.test(shell));
-  g.check("40-ch4.js opens the beat with the fallback pattern", /window\.SSQ\.beat\("ch4-dock"\)/.test(src) && /if \(!\(b && b\.open\(done\)\)\)/.test(src));
+  g.check("the Chapter 4 modules open the beat with the fallback pattern", /window\.SSQ\.beat\("ch4-dock"\)/.test(src) && /if \(!\(b && b\.open\(done\)\)\)/.test(src));
 }
 
 await g.finish("ch4-dock");

@@ -401,7 +401,7 @@ The game's source is in `src/`. `index.html` is build output: never edit it by h
 
 - `src/game/` is the game, in pieces the build joins in name order. Each piece starts with one comment line saying what it holds:
   `00-core.js` (sound, title, drawing helpers, the story queue, spots), `10-ch1.js` and `11-ch1-hall.js` (Chapter 1, in two parts), `15-ch1-scene1.js` (Chapter 1's reset, the hand-overs to the morning and party modules, the calendar close-up, and the older free play's cones; the morning is `src/modules/morning.js`, the party night `src/modules/party.js`),
-  `20` is gone: Chapter 2's gas stop, diner and kitchen, and the cones and restarts every chapter uses, now live in `25-capture.js`. The lot, the dishes, the note, the bell and the ride are modules. `30-ch3.js`, `40-ch4.js` (one per chapter),
+  `20` is gone: Chapter 2's gas stop, diner and kitchen, and the cones and restarts every chapter uses, now live in `25-capture.js`. The lot, the dishes, the note, the bell and the ride are modules. `30-ch3.js` (Chapter 3), and `40` is gone: every Chapter 4 scene is a piece, and what the older program still asked of that file now lives in `src/modules/ch4-game.js` (state, the thin openers, the final score), `ch4-rooms.js` (the old stand and port the story shows after a SKIP), `ch4-pictures.js` (the old full-screen pictures) and, for Chapter 1's hall alarm, `hall-alarm.js`; `90-input-shell.js` hands them what they use,
   `50-story-frame.js` (the story update every chapter shares), `60-frame-draw.js` (the frame update and the main draw),
   `90-input-shell.js` (keys, taps, the debug link, `window.__ss`, the page and touch controls). The pieces are cut from one function,
   so no piece runs on its own; read them as one file in that order.
