@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Words on this page are PROPOSED. Classic rules, Dec 12, 2026. NORMAL and HARD are PROPOSED. -->
+<!-- Words on this page are PROPOSED, except NORMAL, HARD, PASS, and the two draw-and-pass rules lines, which are APPROVED (Dec 11, 2026). Classic rules, Dec 12, 2026. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -370,7 +370,7 @@ const WORDS = {
   playMops: 'PLAY MOPS',
   twoPlayers: '2 PLAYERS',
   playAgain: 'PLAY AGAIN',
-  pass: 'PASS',               // PROPOSED: on the empty deck when nothing fits (classic: the deck is gone, you pass)
+  pass: 'PASS',               // APPROVED (Dec 11, 2026): on the empty deck when nothing fits (classic: the deck is gone, you pass)
   backToShip: 'BACK TO SHIP',
   youWin: 'YOU WIN!',
   squatchWins: 'SQUATCH WINS!',
@@ -1175,7 +1175,7 @@ function startShipGame(canvas, opts) {
     }
   }
 
-  // PROPOSED: NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  // APPROVED (Dec 11, 2026): NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
   function drawLevelPick() {
     const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
     const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Words on this page are PROPOSED. Classic rules, Dec 12, 2026. NORMAL and HARD are PROPOSED. -->
+<!-- Words on this page are PROPOSED, except NORMAL, HARD, HIDE A CODE FOR MOPS, NOT CRACKED · n RIGHT SPOT(S), and the first three rules lines, which are APPROVED (Dec 11, 2026). Classic rules, Dec 12, 2026. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -394,8 +394,8 @@ const WORDS = {
   cracked: 'CRACKED IT!',
   inGuesses: (n) => n === 1 ? 'IN 1 GUESS' : 'IN ' + n + ' GUESSES',
   notCracked: 'NOT CRACKED',
-  notCrackedBest: (n) => 'NOT CRACKED · ' + n + (n === 1 ? ' RIGHT SPOT' : ' RIGHT SPOTS'), // PROPOSED: the tie-break when nobody cracks it
-  hideForMops: 'HIDE A CODE FOR MOPS',  // PROPOSED: vs Mops, round 2 (Dec 11, 2026)
+  notCrackedBest: (n) => 'NOT CRACKED · ' + n + (n === 1 ? ' RIGHT SPOT' : ' RIGHT SPOTS'), // APPROVED (Dec 11, 2026): the tie-break when nobody cracks it
+  hideForMops: 'HIDE A CODE FOR MOPS',  // APPROVED (Dec 11, 2026): vs Mops, round 2
   squatchName: 'SQUATCH',
   mopsName: 'MOPS',
   // Mops's lines (all under 8 words)
@@ -1067,7 +1067,7 @@ function startShipGame(canvas, opts) {
     }
   }
 
-  // PROPOSED: NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  // APPROVED (Dec 11, 2026): NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
   function drawLevelPick() {
     const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
     const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;

@@ -1,8 +1,8 @@
 # Ship trip words
 
-Every word on the three rides, copied from the pages in `ship/`. A line marked **PROPOSED** is waiting for Brian's yes. The three hold lines and the rip picture are APPROVED (Dec 11, 2026). Nothing else here is approved just because it is in the game.
+Every word on the three rides, copied from the pages in `ship/`. A line marked **PROPOSED** is waiting for Brian's yes. The three hold lines, the rip picture, and the new shelf words below are APPROVED (Dec 11, 2026). Nothing else here is approved just because it is in the game.
 
-The games' own lines stay in each game file (`ship/tictactoe.html` and the rest), each one marked PROPOSED in that file. They are not repeated here.
+The games' own lines stay in each game file (`ship/tictactoe.html` and the rest). The new shelf words listed below are APPROVED (Dec 11, 2026). The other lines in those files stay PROPOSED. They are not repeated here.
 
 | Ride | Words |
 | --- | --- |
@@ -35,9 +35,9 @@ Brian approved these lines and the picture on Dec 11, 2026: in the crate, betwee
 Squatch is plain after that line, including on Leg 2 and Leg 3, and in Chapters 2, 3 and 4. Skipping the ride or the cutscene, or opening Chapter 2 without the ride, still leaves the costume off once Chapter 2 starts. Chapter 1 and pickup day still dress him. Mops keeps the snipped beard.
 
 2026-12-11 (Brian said "go" to these fixes in the Snack Quest Chat): on Legs 2 and 3 nothing shows or mentions the fake beard. Leg 2's "beardoff" step is gone (its line "One stop at a time." stays; it is about Mars, not the disguise). Tapping Squatch on Legs 2 and 3 no longer scratches and lays the beard in his lap. Leg 3's exchange Squatch "Will they think I'm a goat?" / Mops "Only if you bleat." is removed; new words are Brian's to choose. Backgammon is off every shelf (5, 8 and 11 games; `ship/backgammon.html` stays, unlinked). Leg 1's card now reads "Heading for the gas stop, to find Squatch's family." (was "Heading for Mars, to find Squatch's family.").
-## New shelf words (PROPOSED)
+## New shelf words (APPROVED Dec 11, 2026)
 
-Every one of these is on screen and still waiting for Brian's yes.
+Brian said "go ahead" in the Snack Quest Chat on Dec 11, 2026. These words are APPROVED as written.
 
 - NORMAL
 - HARD
@@ -59,11 +59,11 @@ Every one of these is on screen and still waiting for Brian's yes.
 - Tap lights to make a guess. Then tap CHECK.
 - Filled dot: right light, right spot.
 
-NORMAL and HARD are on every shelf game that is still offered (not Backgammon). A full chapter reset forgets the ostrich find. ↺ keeps it. Whether the chapter reset should forget it is still open.
+NORMAL and HARD are on every shelf game that is still offered (not Backgammon). A full chapter reset forgets the ostrich find. ↺ keeps it. Brian, Dec 11, 2026, left that as it is.
 
 ## Classic shelf rules (PROPOSED, Dec 12, 2026)
 
-Seven shelf games use the classic rules, and the start screen has NORMAL and HARD beside the mode buttons. HARD is a real search and does not move at random. The words, including NORMAL and HARD, are PROPOSED.
+Seven shelf games use the classic rules, and the start screen has NORMAL and HARD beside the mode buttons. HARD is a real search and does not move at random. NORMAL, HARD, and the rules lines in the list above are APPROVED (Dec 11, 2026).
 
 - Tic-tac-toe, and Big Tic-tac-toe (nine small boards).
 - Crazy Eights, a 52-card deck.

@@ -644,7 +644,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
    ========================================================================== */
 /* ---------- the rules card (Dec 10, Brian: "simple rules for all the games that can be clicked on"). All words PROPOSED (WORDS.md). ---------- */
 const SHIP_RULES = {"title": "HOW TO PLAY", "button": "GOT IT", "how": "HOW TO PLAY", "skip": "SKIP · game", "lines": ["Take turns putting your mark in a square.", "Get 3 in a row to win.", "Rows go across, up and down, or corner to corner.", "Board full and no 3 in a row? It's a tie."]};
-// Big Tic-tac-toe's rules card (Dec 11, 2026). All words PROPOSED (WORDS.md).
+// Big Tic-tac-toe's rules card (Dec 11, 2026). These five lines, and CLASSIC, BIG · 9 BOARDS, ALL BOARDS, are APPROVED (Dec 11, 2026).
 const SHIP_RULES_BIG = ["9 small boards make one big board.", "Get 3 in a row in a small board to win it.", "The square you pick sends the other player to that board.", "Sent to a finished board? Play in any open board.", "Win 3 small boards in a row to win!"];
 const SHIP_RULES_DIAGRAM = (ctx, x, y, w, h) => { const s = Math.min(h, w) , ox = x + w / 2 - s / 2, c = s / 3; ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round";
    ctx.beginPath(); for (const k of [1, 2]) { ctx.moveTo(ox + k * c, y + 4); ctx.lineTo(ox + k * c, y + s - 4); ctx.moveTo(ox + 4, y + k * c); ctx.lineTo(ox + s - 4, y + k * c); } ctx.stroke();
@@ -1082,7 +1082,7 @@ function startShipGame(canvas, opts) {
       ctx.fillText((on ? '\u2713 ' : '') + label, x + tgW / 2, tgTop + tgH / 2 + 1); ctx.restore();
     });
 
-    // PROPOSED: NORMAL or HARD, under the classic/big switch and beside the mode buttons. 44 px or more.
+    // APPROVED (Dec 11, 2026): NORMAL or HARD, under the classic/big switch and beside the mode buttons. 44 px or more.
     const lvH = 48, lvGap = 10, lvW = Math.max(120, Math.min(150, (W - 36) / 2));
     const lvY = (short ? 52 : tgTop + tgH + 8), lvX = (W - (lvW * 2 + lvGap)) / 2;
     [['lvl-normal', 'NORMAL', 'normal'], ['lvl-hard', 'HARD', 'hard']].forEach(([id, label, lv], i) => {
