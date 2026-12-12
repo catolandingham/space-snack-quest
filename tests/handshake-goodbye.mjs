@@ -85,6 +85,15 @@ const realDoubleTap = async (page) => {
   await frame.waitForFunction(() => window.HS.state.phase === "line", { timeout: 20000 });
   await sleep(600);
   await shot(page, "3-grok-page-they-say-the-line.png");
+  const x = await page.evaluate(() => {
+    const b = [...document.querySelectorAll("button")].find((el) => el.getAttribute("aria-label") === "close");
+    if (!b) return null;
+    const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+    return { w: r.width, h: r.height, top: r.top, bottom: r.bottom, left: r.left, right: r.right, bg: cs.backgroundColor, color: cs.color, H: innerHeight, W: innerWidth };
+  });
+  // Grok's line buttons sit below the middle of the screen (#pick, top: 50% + 10 px); its heart pops over the two of them
+  const yellow = (c) => { const m = (c || "").match(/\d+/g) || []; return +m[0] > 200 && +m[1] > 180 && +m[2] < 120; };
+  g.check("the ✕ is at least 44 px, in the top corner above Grok's line buttons and heart, and not yellow", x && x.w >= 44 && x.h >= 44 && x.bottom < x.H * 0.25 && x.left > x.W * 0.75 && !yellow(x.bg) && !yellow(x.color), x);
   await page.waitForFunction(() => !document.getElementById("ssq-handshake"), { timeout: 20000 });
   await sleep(200);
   await page.evaluate(() => (window.__ss.tick(0.05), window.__ss.drawFrame()));
@@ -125,6 +134,57 @@ const realDoubleTap = async (page) => {
   });
   g.check("a goodbye with no double tap: that morning's handshake is missed", miss && miss.day1 && miss.day1.st === "missed", miss);
   g.check("single tap: no page errors", errors.length === 0, errors);
+  await page.close();
+}
+
+// ---- pickup day, real touch: double tap during "Out of sight...", the page opens and finishes, the goodbye and "Not a sound." follow ----
+{
+  const BYEP = goodbyeBubbles("pickup").map(([, t]) => t);
+  // (move 12, the karate, has its own long dance; the pick here is any of 1 to 11)
+  const { page, errors } = await g.open("?beat=pickup", PHONE, (p) => p.evaluateOnNewDocument(() => localStorage.setItem("ssq-handshakes-found", "12")));
+  await page.evaluate(() => window.__ss.lockedReady);
+  const r = await page.evaluate((stop) => {
+    const ss = window.__ss, n = ss.op, B = window.SSQ.beat("ch1-pickup");
+    for (let i = 0; i < 40; i++) ss.tick(0.1);
+    (n.q = []), (n.cur = null);
+    B.jump("getin");
+    for (let i = 0; i < 10; i++) ss.tick(0.05), ss.drawFrame();
+    const sp = (ss.spotsNow() || []).find((s) => s.id === "pk-get-in");
+    sp && sp.f();
+    for (let i = 0; i < 4000; i++) {
+      if (n.cur && n.cur.b && n.cur.b.text === stop) return { spot: !!sp, reached: true };
+      if (n.cur && ["card", "bub", "wait", "cutaway"].includes(n.cur.k)) ((n.bt = 1), ss.opTap());
+      ss.tick(0.05), ss.drawFrame();
+    }
+    return { spot: !!sp, reached: false };
+  }, BYEP[0]);
+  g.check("pickup day: the goodbye comes (\"Out of sight...\" is up)", r.spot && r.reached, r);
+  await sleep(500);
+  await realDoubleTap(page);
+  await sleep(300);
+  const src = await page.evaluate(() => (document.getElementById("ssq-handshake") || { getAttribute: () => "" }).getAttribute("src"));
+  g.check("pickup day, real touch: a double tap on Mops opens Grok's game", /^side-games\/handshake\.html\?embed=1&move=\d+$/.test(src || ""), src);
+  const frame = await (await page.$("#ssq-handshake")).contentFrame();
+  await frame.waitForFunction(() => window.HS && window.HS.state && window.HS.state.phase !== "idle", { timeout: 20000 });
+  await frame.evaluate(() => {
+    window.copyTurn = async () => true;
+    window.pickOnce = async () => true;
+  });
+  await page.waitForFunction(() => !document.getElementById("ssq-handshake"), { timeout: 40000 });
+  await sleep(200);
+  const after = await page.evaluate(() => {
+    const ss = window.__ss, n = ss.op, said = [];
+    for (let i = 0; i < 5 && !(n.cur && n.cur.b); i++) ss.tick(0.05), ss.drawFrame();
+    for (let i = 0; i < 80; i++) {
+      const t = n.cur && n.cur.b ? n.cur.b.text : "";
+      t && said[said.length - 1] !== t && said.push(t);
+      if (n.cur) ((n.bt = 1), ss.opTap());
+      ss.tick(0.05), ss.drawFrame();
+    }
+    return { said, shake: n.ch1Shake };
+  });
+  g.check("pickup day: after the page, the goodbye goes on (Mops's half, Squatch's answer, then \"Not a sound.\") and the handshake counts", after.said[0] === BYEP[0] && after.said[1] === BYEP[1] && after.said[2] === "Not a sound." && after.shake.pickup.st === "played", after);
+  g.check("pickup day: no page errors", errors.length === 0, errors);
   await page.close();
 }
 

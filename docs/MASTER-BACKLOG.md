@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 111–117 | # Master backlog |
-| 118–402 | ## Where main is (Chapter 1 redesign) |
-| 403–417 | ## Register |
-| 418–439 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 440–460 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 461–473 | ## Phase 2 (plan section 4, T13 to T18) |
-| 474–496 | ## Phase 1 (plan section 3, T5 to T12) |
-| 497–510 | ## SS40–SS44 |
-| 511–528 | ## Story rows |
-| 529–547 | ## Reset section |
-| 548–561 | ## Still open |
-| 562–565 | ## Chapter 1 replot, recorded and not built |
-| 566–814 | ## Changelog |
+| 112–118 | # Master backlog |
+| 119–403 | ## Where main is (Chapter 1 redesign) |
+| 404–418 | ## Register |
+| 419–440 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 441–461 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 462–474 | ## Phase 2 (plan section 4, T13 to T18) |
+| 475–497 | ## Phase 1 (plan section 3, T5 to T12) |
+| 498–511 | ## SS40–SS44 |
+| 512–529 | ## Story rows |
+| 530–548 | ## Reset section |
+| 549–564 | ## Still open |
+| 565–568 | ## Chapter 1 replot, recorded and not built |
+| 569–817 | ## Changelog |
 <!-- /section-index -->
+2026-12-11 (the secret handshake, PR #240 merged, then branch `feat/handshake-grok`, PR #241, draft, do not merge until Brian says yes): a double tap on Mops during Day 1's or pickup day's goodbye opens Grok's handshake game full screen on the morning's random not-yet-found move; when it is done the goodbye goes on. #240 had only played the moves back ("You didn't actually make it what grok built"). Also: ↺ during the Day 1 goodbye now replays its lines. Test: `tests/handshake-goodbye.mjs`. Docs match main: yes.
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): `src/modules/ch3-found.js` opens `pieces/ch3-found.html`. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): `ship/leg2.html` is Zip's hold. Test: `tests/leg2-hold.mjs`. Docs match main: yes. Not yet played by a person.
@@ -549,6 +550,8 @@ The pass drove wash 5, wash 1, `g1`, and unknown `g5`. The other checkpoint rows
 
 Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The leftovers from this older page:
 
+- The secret handshake, version 2 (open, not built): when every one of the 12 handshakes is found on a device, Grok's Forever mode (Simon Says, `playForever()` in `side-games/handshake.html`) becomes a mini-game that can be played anytime. Brian, 2026-12-11: "if someone gets all of them then it becomes a mini game that can be played anytime (would require multiple play through on same device)". The seam is `allHandshakesFound()` in `src/modules/handshake-goodbye.js`.
+- The secret handshake, asks for Brian (2026-12-11): Day 2 has no handshake (Squatch answers asleep in bed); on pickup day Squatch is in the crate during the goodbye while Grok's page shows him standing; the 16 px tap margin round Mops and the ✕ that closes the page early are Claude's additions, for his yes.
 - The lobby's fur tuft (`lobbyTuft` in `src/game/10-ch1.js`, scene O4) still has the old brown look; every other tuft is the dark soft dust bunny Brian picked 2026-12-06 (C3). Redrawing it needs a module that takes over that scene's tuft, since `src/game/` may only shrink.
 
 - Boarding caption. A g3 shot in the story capture is the dock line, not an explicit boarding caption.
