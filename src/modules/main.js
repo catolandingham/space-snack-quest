@@ -18,6 +18,7 @@ import { createEggCrate } from "./egg-crate.js";
 import { createEggPotato } from "./egg-potato.js";
 import { createEggBucket } from "./egg-bucket.js";
 import { createEggKick } from "./egg-kick.js";
+import { createHandshakeGoodbye } from "./handshake-goodbye.js";
 import { createEggDrawing } from "./egg-drawing.js";
 import { createEggPip } from "./egg-pip.js";
 import { createHomeLooks } from "./home-looks.js";
@@ -50,6 +51,7 @@ createEggCrate(bridge);
 createEggPotato(bridge);
 createEggBucket(bridge);
 createEggKick(bridge);
+createHandshakeGoodbye(bridge);
 createEggDrawing(bridge);
 createEggPip(bridge);
 // Card night's poke on Bob's peeking cards (evening.js pictureTap). A tap on an open picture reaches the eggs first, so

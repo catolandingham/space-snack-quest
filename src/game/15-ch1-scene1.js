@@ -30,7 +30,7 @@
         (n.ch1Day2 = !1),
         (n.ch1Zoom = null),
         (n.ch1Calendar = null),
-        (n.ch1Morning = null), (n.ch1MopsGift = null),
+        (n.ch1Morning = null), (n.ch1MopsGift = null), (n.ch1Shake = null),
         (n.sqLift = 0),
         (n.mo.walking = !1),
         (n.tvOn = !1));
