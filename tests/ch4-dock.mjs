@@ -90,6 +90,8 @@ async function goCan(page, i) {
   await tap(page, "can" + i);
   return waitFor(page, `a.S.sq.hidden && a.S.sq.at === ${i} && !a.S.sq.walk`, 8000);
 }
+// Does the goal's yellow label cover Mops, the crate, the gate, the Port Bot or Squatch? (0 = clear)
+const labelHits = (page) => sl(page, `(() => { const L = a.labels(), K = a.keepClear(); let n = 0; for (const id in L) for (const b of K) { const l = L[id]; const w = Math.min(l.x + l.w, b.x + b.w) - Math.max(l.x, b.x), h = Math.min(l.y + l.h, b.y + b.h) - Math.max(l.y, b.y); if (w > 0 && h > 0) n++; } return { n, labels: Object.keys(L).length }; })()`);
 async function readTalk(page, n) {
   const got = [];
   for (let i = 0; i < n; i++) {
@@ -138,8 +140,9 @@ async function openDock(beforeGoto) {
   g.check("the gate cannot be tapped from the start", (await sl(page, "a.click('gate')")) === false);
   const r1 = await sl(page, "a.rects()");
   g.check("every tap target is at least 44 px", Object.values(r1).every((r) => r.w >= 44 && r.h >= 44), r1);
-  const hid = [];
-  for (let i = 0; i < 3; i++) hid.push(await goCan(page, i));
+  const hid = [], hits = [await labelHits(page)];
+  for (let i = 0; i < 3; i++) { hid.push(await goCan(page, i)); await sleep(150); hits.push(await labelHits(page)); }
+  g.check("the yellow label never covers Mops, the crate, the gate, the Port Bot or Squatch (start, each can, SING)", hits.every((h) => h && h.labels === 1 && h.n === 0), hits);
   g.check("HIDE · trash can, three times: he walks can to can and only his eyes show", hid.every(Boolean), hid);
   // hidden in a can, a light passing over him never sees him (a full sweep)
   let heatHidden = 0;
@@ -201,6 +204,8 @@ async function openDock(beforeGoto) {
   g.check("seen on the way, the gate does not count", (await sl(page, "a.S.step")) === "play");
   // back into the last can (the yellow one), straight away: they lose him
   g.check("during the chase the last can is the goal", (await sl(page, "a.core.goal()")) === "can2");
+  const chaseHits = await labelHits(page);
+  g.check("during the chase its label covers no one (Mops, the crate, the gate, the Port Bot, Squatch)", chaseHits.labels === 1 && chaseHits.n === 0, chaseHits);
   await tap(page, "can2");
   const lostOk = await waitFor(page, "!a.S.guard && a.S.lostT > 0", 12000);
   g.check("back into the can: \"They lost you.\" and security leaves", lostOk, await sl(page, "({ step: a.S.step, sq: a.S.sq, guard: a.S.guard && a.S.guard.state, lostT: a.S.lostT, card: a.S.card, line: a.core.lineUp() && a.core.lineUp().text, catches: a.S.catches })"));

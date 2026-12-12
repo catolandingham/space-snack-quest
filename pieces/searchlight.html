@@ -891,10 +891,35 @@ function startPiece(canvas, opts) {
     ctx.save(); ctx.setLineDash([9, 6]); ctx.lineDashOffset = -t * 18; ctx.lineWidth = 4; ctx.strokeStyle = "#ffcf33";
     ssRR(ctx, rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8, 12); ctx.stroke(); ctx.restore();
   }
-  function label(text, cx, y, below) {
+  // What a label must never cover: Mops, the crate, the gate, the Port Bot, and Squatch when he is out (screen boxes).
+  function keepClear() {
+    const k = U.k, box = (x, y, w, h) => ({ x: sx(x), y: sy(y), w: w * k, h: h * k }), out = [];
+    out.push(box(S.mo.x - 34, S.mo.y - 74, 68, 78));
+    out.push(box(S.crate.x - 34, S.crate.y - 54, 68, 60));
+    const g = D_SPOT.gate; out.push(box(g.x, g.y, g.w, g.h + 14));
+    out.push(box(S.bot.x - 30, S.bot.y - 92 * D_SIZE.bot, 60, 96 * D_SIZE.bot));
+    if (!S.sq.hidden) out.push(box(S.sq.x - 26, S.sq.y - 66, 52, 70));
+    return out;
+  }
+  const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  // The label goes on the free side of its band: first the side away from Squatch, then the other, then left or right.
+  function label(text, r, preferBelow) {
     ctx.save(); ctx.font = "800 16px " + SS_FONT;
-    const w = Math.max(88, ctx.measureText(text).width + 30), h = 44;
-    const x = Math.max(8, Math.min(U.W - w - 8, cx - w / 2)), yy = below ? y : Math.max(62, y - h);
+    const w = Math.max(88, ctx.measureText(text).width + 30), h = 44, gap = 8;
+    const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x)), cx = r.x + r.w / 2, cy = r.y + r.h / 2 - h / 2;
+    const above = { x: clampX(cx - w / 2), y: r.y - gap - h }, under = { x: clampX(cx - w / 2), y: r.y + r.h + gap };
+    const cands = (preferBelow ? [under, above] : [above, under]).concat([{ x: r.x - gap - w, y: cy }, { x: r.x + r.w + gap, y: cy }]);
+    const clear = keepClear(), lo = 62, hi = U.H - 90;
+    let best = null, bestCost = 1e18;
+    for (const c of cands) {
+      const q = { x: c.x, y: c.y, w, h };
+      if (q.x < 4 || q.x + w > U.W - 4 || q.y < lo || q.y + h > hi) continue;
+      const cost = clear.reduce((a, b) => a + overlap(q, b), 0);
+      if (cost < bestCost) { best = q; bestCost = cost; }
+      if (cost === 0) break;
+    }
+    best = best || { x: clampX(cx - w / 2), y: Math.max(lo, r.y - gap - h), w, h };
+    const x = best.x, yy = best.y;
     ssRR(ctx, x, yy, w, h, 14); ctx.fillStyle = "#ffcf33"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, x + w / 2, yy + h / 2 + 1);
     ctx.restore(); U.textMin = Math.min(U.textMin, 16);
@@ -965,7 +990,7 @@ function startPiece(canvas, opts) {
       // (the label goes on the side of the can away from Squatch, so it never covers him or the light he is in)
       const canY = goal === "sing" ? D_SPOT.cans[2].y : /^can\d$/.test(goal) ? D_SPOT.cans[+goal[3]].y : 0;
       const below = goal === "sing" || S.sq.y < canY - 4;
-      if (text) U.targets[goal].push(below ? label(text, r.x + r.w / 2, r.y + r.h + 8, true) : label(text, r.x + r.w / 2, r.y - 8));
+      if (text) U.targets[goal].push(label(text, r, below));
     }
     for (const id of core.taps()) if (!U.targets[id]) U.targets[id] = [finger(goalRect(id))];
     // a bark (no NEXT: a shout during play), the line up, the toast, the goal words
@@ -1038,6 +1063,7 @@ function startPiece(canvas, opts) {
   const api = {
     click, core, U, S,
     rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },
+    keepClear: () => keepClear(),
     labels: () => { const out = {}; for (const id in U.targets) if (U.targets[id][1]) out[id] = U.targets[id][1]; return out; },
     light: (i) => dkLightAt(i, S.lt),
     lightAt: dkLightAt, D: D_SPOT, T: TUNING,
