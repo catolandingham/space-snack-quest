@@ -71,7 +71,7 @@ export function createCh4Game(deps) {
   function ch4ChipKey() {
     return H.phase || "";
   }
-  // Chapter 4's spots: none. The dock, the stand, the van, the house and the port are pieces (src/modules/ch4-*.js).
+  // Chapter 4's spots: none. The dock, the stand, the ship's hold, the house and the port are pieces (src/modules/ch4-*.js).
   function ch4Spots() {
     return [];
   }
@@ -110,7 +110,7 @@ export function createCh4Game(deps) {
     (start(), (n.scene = "M1"), (H.phase = "m1"));
     let talk = [
         v("zip", "Mars dock! The " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand's past the gate. Tuesdays. Three dozen."),
-        v("mops", "Home doesn't mean safe. Locals are scared of a Squatch. Troopers and searchlights lock you up."),
+        v("mops", "Port robots. Same kind as Stormtop. Fur sets them off."),
         v("mops", "I'll walk on ahead. Nobody looks twice at a goat."),
         v("sq", "Trash cans. I'll use them on purpose."),
       ],
@@ -140,8 +140,8 @@ export function createCh4Game(deps) {
     let snack = (k, d) => (window.SSQ && window.SSQ.snack ? window.SSQ.snack(k) : d),
       lines = [
         v("mops", "Stay behind the crate, kiddo. Let me look first.", "whisper"),
-        v("mops", "...Lost in a " + snack("name", "snack") + " shipment."),
-        v("mops", "Your crib was a " + snack("name", "snack") + " crate.", "whisper"),
+        v("mops", "...Lost in a Mars Cakes crate."),
+        v("mops", "Your crib was their crate.", "whisper"),
         v("sq", "...That's ME?", "whisper"),
         v("mom", "Can I help you, goat?"),
         v("mops", "I think I found something of yours."),
@@ -149,13 +149,12 @@ export function createCh4Game(deps) {
         v("mom", "Harry? ...HARRY! It's you!"),
         v("dad", "Come in, come in! " + snack("family", "Cakes") + "!"),
         v("dad", "Oh, um... goats wait outside, I think? Health rules. Sorry, fella!"),
-        v("sq", "Go wait in the van, Mops. Just for a bit."),
+        v("sq", "Go wait on the ship, Mops. Just for a bit."),
         v("mops", "...Sure, kiddo."),
       ],
       done = (res) => {
         let h = Math.max(0, Math.min(lines.length, (res && res.heard) || 0));
         (res && res.poster && n.found.add("poster4"),
-          res && res.menu && ee("secret", "menu", Hl.x, 300),
           setAo(!0),
           n.log.push({ who: "", text: "[cones off for good: hugged on Mars]", kind: "t" }),
           (H.mom = !0),
@@ -168,8 +167,8 @@ export function createCh4Game(deps) {
       b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-stand");
     b && b.open(done) ? (n.sqPose = "hidden") : done(null);
   }
-  // The van is a piece (story pass 165 and 166): pieces/ch4-slip.html, through the ch4-slip beat. Mops mops, finds the
-  // slip and walks out. The piece shows the van's lines itself; after a SKIP the story shows the rest here, over the
+  // The ship's hold is a piece (story pass 165 and 166): pieces/ch4-slip.html, through the ch4-slip beat. Mops mops, finds the
+  // slip and walks out. The piece shows the hold's lines itself; after a SKIP the story shows the rest here, over the
   // stand, so nothing is lost.
   function openVan() {
     ((n.scene = "M3"),
@@ -200,7 +199,7 @@ export function createCh4Game(deps) {
     (b && b.open(done)) || done(null);
   }
   // The house is a piece (story pass 162 and 167): pieces/ch4-house.html, through the ch4-house beat. The searchlight
-  // scare (nothing catches him), Rule #1, then the van: Mops is gone, and Squatch works out who the Guardians were.
+  // scare (nothing catches him), Rule #1, then the ship: Mops is gone, and Squatch works out who the Guardians were.
   // After a SKIP the story shows the rest here, over the stand.
   function openHouse() {
     ((n.scene = "M4"),
@@ -264,19 +263,16 @@ export function createCh4Game(deps) {
         v("sq", "MOPS! I'll always come get you."),
         v("mops", "You ordered robots, kiddo."),
         v("sq", "I'm sorry. I was scared to go without you."),
-        v("sq", "So I made you stay behind."),
+        v("sq", "So I got you replaced. So you'd come with me."),
         v("sq", "You were my Guardian the whole time."),
         v("mops", "...Brave Sasquatches don't hide. I was wrong about that."),
         v("dad", "Forget the rules. Any goat who raised our son eats " + fam + " with us."),
         v("sq", "Harry to my family. Squatch to my goat."),
         ...[
-          ["sq", "\u266A I'm floating in space... \u266A"],
-          ["mops", "\u266A Baaa! \u266A"],
-          ["sq", "\u266A ...but I'm not alone. \u266A"],
-          ["mops", "\u266A Baaa-aa! \u266A"],
-          ["sq", "\u266A Wherever you mop... \u266A"],
-          ["mops", "\u266A Baaa! \u266A"],
-          ["sq", "\u266A ...is my home. \u266A"],
+          // Chapter 1's own song lines (morning-lines.js sq-sing and mops-sing), Brian 2026-12-12: no new words
+          ["sq", "\u266A I'm floating in space! \u266A"],
+          ["mops", "\u266A Weeee-eenn-nnttt! \u266A"],
+          ["sq", "\u266A I'm floating in space! \u266A"],
         ].map(([l, o]) => v(l, o, "song")),
       ],
       done = (res) => {
@@ -311,7 +307,7 @@ export function createCh4Game(deps) {
     } catch {}
   }
   function tally() {
-    let l = ["menu", "photo"],
+    let l = ["photo"],
       o = ["pine"],
       i = ["sneak-m1"],
       s = H.caught;

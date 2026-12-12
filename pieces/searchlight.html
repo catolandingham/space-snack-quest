@@ -18,10 +18,17 @@
    Mops wheels the crate up the dock to the gate and waits there; the lights pass over him (nobody looks twice at a goat).
    Then Squatch crosses: three searchlights sweep three lanes of the dock, and he hops from trash can to trash can.
    The lit patch on the ground is exactly where a light sees him; a little white arrow shows where it goes next. In a can,
-   only his eyes show and no light can see him. Last, the Port Bot at the gate: its cone covers the way in, so he sings
-   from the last can and the bot rolls over to listen, eyes shut, while he slips through the gate.
-   A sighting is the game's one capture rule (D1): SECURITY!, a guard walks in from the side, and he has time to hide
-   ("They lost you."). If the guard reaches him: the Port Bot's line, the LOCKUP card, and TRY AGAIN starts the same
+   only his eyes show and no light can see him. Arriving in a can does not finish the hop: the next hop is safe only in the
+   dark gap after a light has passed (Brian, 2026-12-12), so he sits in the can, watches the light go by, and then runs.
+   Tapping the next can at the wrong moment puts him in the light (the lights are slow and wide, and the three are timed so
+   that tapping straight away from can to can is always seen: tests/ch4-dock.mjs plays it both ways). Last, the Port Bot at
+   the gate: its cone covers the way in, so he sings from the last can and the bot rolls over to listen, eyes shut, while
+   he slips through the gate.
+   Why he hides at all (Brian, 2026-12-12): the port's robots are the same kind as the ones on Stormtop, and they take any
+   fur for a Wookiee. The locals are fine. So everything on the dock that looks for him is a port robot (the Port Bot and
+   the robot that walks in when he is seen), drawn with the Port Bot's own drawing.
+   A sighting is the game's one capture rule (D1): SECURITY!, a robot walks in from the side, and he has time to hide
+   ("They lost you."). If it reaches him: the Port Bot's line, the LOCKUP card, and TRY AGAIN starts the same
    stretch again (from the last can he was in). Nothing moves the story on by itself: every line waits for NEXT. SKIP is
    bottom left the whole time.
    Every word on screen is a line, label or sign the game already has (src/game/40-ch4.js and 25-capture.js before this
@@ -35,7 +42,7 @@ const TUNING = {
   spotSeconds: 0.5,       // in a light (or the Port Bot's cone) this long and he is seen. Out or in a can before that: safe.
   forgetSeconds: 0.7,     // how fast the "?" empties once he is out of the light
   lightPad: 4,            // a light only counts his feet once they are this far inside its edge (a fair edge)
-  // the guard (the game's security, 25-capture.js qSec): walks in from the side; a hidden Squatch makes him leave
+  // the robot that comes when he is seen (the game's security, 25-capture.js qSec, drawn as a port robot): walks in from the side; a hidden Squatch makes it leave
   guardSpeed: 100,        // security walks in at this speed (slower than the other pieces' 140: the dock is long)
   guardWaitSeconds: 1.0,  // security waits this long after SECURITY! before walking in, so a kid sees the shout first
   guardReach: 26,
@@ -54,7 +61,7 @@ const WORDS = {
   // the old Chapter 4 opening (40-ch4.js nq), in its order. {family} is the family's snack name, from the game.
   talk: [
     ["zip", "Mars dock! The {family} stand's past the gate. Tuesdays. Three dozen."],
-    ["mops", "Home doesn't mean safe. Locals are scared of a Squatch. Troopers and searchlights lock you up."],
+    ["mops", "Port robots. Same kind as Stormtop. Fur sets them off."],                            // Brian, 2026-12-12: approved words
     ["mops", "I'll walk on ahead. Nobody looks twice at a goat."],
     ["sq", "Trash cans. I'll use them on purpose."],
   ],
@@ -66,7 +73,7 @@ const WORDS = {
     light4: { line: "WOOKIE?! IN THE LIGHT!", cause: "The searchlight found Squatch on the dock. Security caught him." },
     gate4: { line: "Say CHEESE! Proof of a Wookiee!", cause: "The gate bot saw Squatch on the dock. Security caught him." },
   },
-  signs: { gate: "GATE", row: "→ CRATER ROW", port: "PORT", sec: "SEC", ship: "ZIP" },   // the old dock's painted words
+  signs: { gate: "GATE", row: "→ CRATER ROW", port: "PORT", ship: "ZIP" },   // the old dock's painted words
   next: "NEXT",
   skip: "SKIP",
   tryAgain: "TRY AGAIN",   // the LOCKUP card's button in the other pieces (Dodge Rusty)
@@ -341,10 +348,12 @@ function ssSecStep(sec, dt, tx, ty, hidden, o) {
   sec.x += (dx / d) * o.speed * dt; sec.y += (dy / d) * (o.speedY || o.speed) * dt;
   return d < o.reach ? "caught" : "come";
 }
-function ssSecDraw(ctx, sec, k) { // the repo's drawSec: a blue 32 x 54 rounded body with SEC on it (feet at sec.x, sec.y)
-  k = k || 1; ctx.save(); ctx.translate(sec.x, sec.y); ctx.scale(k, k);
-  ssRR(ctx, -16, -70, 32, 54, 8); ctx.fillStyle = "#3478f6"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = SS_INK; ctx.stroke();
-  ctx.fillStyle = "#ffffff"; ctx.font = "900 12px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("SEC", 0, -78 + 6); ctx.restore();
+/* The robot that walks in when he is seen: a port robot, the Port Bot's own drawing (drawGateBot, below). Brian, 2026-12-12:
+   the danger on the Mars dock is the port's robots, the same kind as on Stormtop, which take any fur for a Wookiee; it is not
+   a person or a trooper. (It was the old blue SEC guard.) Feet at (sec.x, sec.y), looking the way it goes. */
+function ssSecDraw(ctx, sec, k, t, sqx) {
+  const leaving = sec.mode === "leave", dir = leaving ? (sec.x < DW.w / 2 ? -1 : 1) : (sqx != null && sqx < sec.x ? -1 : 1);
+  drawGateBot(ctx, sec.x, sec.y, k || 1, { face: dir < 0 ? Math.PI : 0, alarm: !leaving, moving: true, step: (t || 0) * 10 });
 }
 function ssToast(ctx, W, y, text, alpha) { // "They lost you." (the repo's hudNote)
   ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha == null ? 1 : alpha)); ctx.font = "800 18px " + SS_FONT;
@@ -410,12 +419,16 @@ const D_SPOT = {
   secPeek: { x: 382, y: 214 },
   cans: [{ x: 300, y: 536 }, { x: 100, y: 396 }, { x: 300, y: 256 }],
   // each light: its lane (the patch's middle line), where it sweeps from and to, how fast, and its tower's side
+  // (Brian, 2026-12-12: the wait is real. Slow, wide lights: the same speed, so the three keep one beat, and a hop is safe
+  // only in the dark gap after its light has passed. The numbers were found by playing the real rules in a script over every
+  // start time (tests/ch4-dock.mjs "rush" and "wait"): tapping each next can the moment he arrives is seen at every start
+  // time, and the dark gap to leave in is at least 2.3 seconds long on every hop.)
   lights: [
-    { y: 600, x0: 64, x1: 336, speed: 92, wait: 0.6, t0: 0.0, side: -1 },
-    { y: 464, x0: 64, x1: 336, speed: 108, wait: 0.6, t0: 1.4, side: 1 },
-    { y: 326, x0: 64, x1: 336, speed: 120, wait: 0.6, t0: 0.6, side: -1 },
+    { y: 600, x0: 84, x1: 316, speed: 50, wait: 0.9, t0: 0.0, side: -1 },
+    { y: 464, x0: 84, x1: 316, speed: 50, wait: 0.9, t0: 6.8, side: 1 },
+    { y: 326, x0: 84, x1: 316, speed: 50, wait: 0.9, t0: 1.1, side: -1 },
   ],
-  lightRx: 64, lightRy: 30,
+  lightRx: 80, lightRy: 38,
   bot: { post: { x: 80, y: 176 }, face: -0.05, listen: { x: 238, y: 262 } },
 };
 const D_SIZE = { squatch: 64, mops: 60, zip: 0.9, bot: 0.86, guard: 0.9, can: 0.72 };
@@ -648,7 +661,7 @@ function dkMakeCore(T, family) {
     if (S.sq.hopT > 0) S.sq.hopT = Math.max(0, S.sq.hopT - dt);
     if (S.card || S.step === "caught") return;
     S.lt += dt; // the lights sweep while the talk is up too (they cannot see anyone then)
-    // the guard who peeks in while Mops says "Troopers"
+    // the port robot that peeks in while Mops says "Port robots"
     if (S.secPeek.on && S.secPeek.leave) { S.secPeek.x += 160 * dt; if (S.secPeek.x > DW.w + 40) S.secPeek.on = false; }
     if (S.lines.length || S.ending) return;
     if (S.step === "mops") {
@@ -874,7 +887,7 @@ function startPiece(canvas, opts) {
     if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
     const b = ssBubble(ctx, o); U.textMin = Math.min(U.textMin, px); return b;
   }
-  // soft white: what the line up names (rule 4, named-glow.js): the gate, the lights and the guard, the cans
+  // soft white: what the line up names (rule 4, named-glow.js): the gate, the port robots, the cans
   function glow(rect) {
     ctx.save(); ctx.shadowColor = "rgba(255,255,255,.95)"; ctx.shadowBlur = 16; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.85)";
     ssRR(ctx, rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8, 12); ctx.stroke(); ctx.restore();
@@ -958,8 +971,8 @@ function startPiece(canvas, opts) {
     if (!S.sq.hidden || S.step === "arrive" || S.ending) items.push({ y: S.sq.y, d: () => drawSquatch(ctx, sx(S.sq.x), sy(S.sq.y), D_SIZE.squatch * k, (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "")) });
     if (S.zip.on) items.push({ y: S.zip.y, d: () => drawZip(ctx, sx(S.zip.x), sy(S.zip.y), D_SIZE.zip * k, S.zip.leave ? -1 : 1, l && l.who === "zip" ? "talk" : "idle", t) });
     items.push({ y: S.bot.y, d: () => drawGateBot(ctx, sx(S.bot.x), sy(S.bot.y), D_SIZE.bot * k, { face: S.bot.face, blind: S.bot.state !== "post", alarm: S.bot.alarm > 0 && !!S.guard, heat: S.bot.heat, moving: S.bot.state === "go" || S.bot.state === "back", step: S.bot.step }) });
-    if (S.guard) items.push({ y: S.guard.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); ssSecDraw(ctx, S.guard, D_SIZE.guard); ctx.restore(); } });
-    if (S.secPeek.on) items.push({ y: S.secPeek.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); ssSecDraw(ctx, S.secPeek, D_SIZE.guard); ctx.restore(); } });
+    if (S.guard) items.push({ y: S.guard.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); ssSecDraw(ctx, S.guard, D_SIZE.bot, t, S.sq.x); ctx.restore(); } });
+    if (S.secPeek.on) items.push({ y: S.secPeek.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); ssSecDraw(ctx, S.secPeek, D_SIZE.bot, t, S.sq.x); ctx.restore(); } });
     items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
     // the Port Bot: "?" while it is noticing him; notes while it listens (one fewer for each second gone)
     const bh = { x: sx(S.bot.x), y: sy(S.bot.y - 96 * D_SIZE.bot) };
@@ -978,7 +991,7 @@ function startPiece(canvas, opts) {
     if (S.step === "arrive" || S.ending) for (let i = 0; i < 3; i++) { const q = Math.min(1, Math.max(0, S.hearts * 1.2 - i * 0.25)); if (q > 0) drawHeart(ctx, sx(S.mo.x - 50 - i * 14), sy(S.mo.y - 40 - q * 30), k * 1.2, 1 - q * 0.4); }
     // what the line up names glows soft white
     if (named === 0) glow(gateRect());
-    if (named === 1) { for (let i = 0; i < D_SPOT.lights.length; i++) { const tw = towerAt(i); glow({ x: sx(tw.x - 26), y: sy(tw.y - 136), w: 52 * k, h: 140 * k }); } if (S.secPeek.on) glow({ x: sx(S.secPeek.x - 18), y: sy(S.secPeek.y - 84), w: 36 * k, h: 86 * k }); }
+    if (named === 1) { glow({ x: sx(S.bot.x - 30 * D_SIZE.bot), y: sy(S.bot.y - 90 * D_SIZE.bot), w: 60 * D_SIZE.bot * k, h: 96 * D_SIZE.bot * k }); if (S.secPeek.on) glow({ x: sx(S.secPeek.x - 30 * D_SIZE.bot), y: sy(S.secPeek.y - 90 * D_SIZE.bot), w: 60 * D_SIZE.bot * k, h: 96 * D_SIZE.bot * k }); } // "Port robots": the Port Bot and the one peeking in
     if (named === 3) for (let i = 0; i < 3; i++) glow(canRect(i));
     // the goal: its band and its label, and its finger target; other taps get only a finger target
     const goal = core.goal();
