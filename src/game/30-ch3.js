@@ -34,8 +34,6 @@
     }
     let OV = { x: 400, y: 500 },
       Af = { x: 230, y: 440 },
-      Ne = { x: 600, y: 585 },
-      Qn = { x: 80, y: 470 },
       e6 = { x: 830, y: 250 },
       gf = { x: 600, y: 250 },
       Pe = { x: 620, y: 470 },
@@ -50,8 +48,6 @@
         log: !1,
         zip: !1,
         zipX: 230,
-        rope: "",
-        floatT: 0,
         miss: 0,
       };
     function t6() {
@@ -64,8 +60,6 @@
         log: !1,
         zip: !0,
         zipX: 230,
-        rope: "",
-        floatT: 0,
         miss: 0,
       });
     }
@@ -92,29 +86,8 @@
         ballOrStand("rover1", Math.hypot(s.x - i.ox, s.y - i.oy), l, vt(s.x, s.y - 40, i.ox, i.oy, i.a, 0.55, 200)) &&
         (bf(o.x, o.y, "rover"), (o.alert = 0.5), sSec("rover1"));
     }
-    function l6(l) {
-      if (Q.phase !== "p4a") return;
-      let o = Q.rov[0];
-      if (o) {
-        if (x.sing && n.sqPose === "hidden" && x.spot === 70) {
-          if (((o.look = 4), (o.f = -1), (o.x = Math.max(OV.x + 80, o.x - 60 * l)), o.x <= OV.x + 82 && n.ctrl)) {
-            capture("lure3");
-            return;
-          }
-        } else o.look > 0 ? (o.look -= l) : ((o.x = Math.min(o.hx, o.x + 50 * l)), (o.f = -1));
-        if (n.ctrl && !x.mops && !ch2.sec && n.sqPose !== "hidden" && o.look <= 0) {
-          let i = go(o);
-          ballOrStand("rover4", Math.hypot(n.sq.x - i.ox, n.sq.y - i.oy), l, vt(n.sq.x, n.sq.y - 40, i.ox, i.oy, i.a, 0.6, 230)) &&
-            (bf(o.x, o.y, "rover"), sSec("rover4"));
-        }
-      }
-    }
     function o6(l) {
-      (de() || (n.room === "pad" && Q.phase === "p1" && a6(l), l6(l), qSec(l)),
-        Q.phase === "p4b" &&
-          Q.floatT >= 0 &&
-          ((Q.floatT += l), (n.mo.y = Math.max(170, n.mo.y - 22 * l)), (n.mo.x = Math.max(70, n.mo.x - 4 * l))),
-        n.ctrl && (n.act = i6()));
+      (de() || (n.room === "pad" && Q.phase === "p1" && a6(l), qSec(l)), n.ctrl && (n.act = i6()));
     }
     // The goal chip for Chapter 3: one table, read every frame from the phase and who is in control.
     // Every line names who acts. The first time a mechanic appears the chip names the step; after that it
@@ -123,48 +96,15 @@
     const CH3_CHIPS = {
       p1: "Squatch: hide in a barrel",
       p2: "Mops: ask Zip for a ride to Mars",
-      p4a: "Squatch: get the rover off the ramp",
-      "p4a:sing": "Squatch: get the rover off the ramp",
-      "p4a:run": "Squatch: run to the ship",
-      "p4a:board": "Squatch: get on board",
     };
     function ch3ChipKey() {
-      let l = Q.phase || "",
-        o = Q.rov && Q.rov[0];
-      return l === "p4a"
-          ? x.sing
-            ? "p4a:sing"
-            : n.act && n.act.verb === "BOARD"
-              ? "p4a:board"
-              : o && o.look > 0
-              ? "p4a:run"
-              : "p4a"
-          : l === "p4b"
-            ? ""
-            : l;
+      return Q.phase || "";
     }
     // Chapter 3's spots, in the order the picker tries them (see spot in 00-core.js).
     function ch3Spots() {
       let i = Q.phase,
         padSq = n.room === "pad" && !x.mops,
-        padMo = n.room === "pad" && x.mops && i === "p2",
-        sing = (l, o, i) =>
-          spot({
-            id: "sing",
-            verb: x.sing ? "STOP" : "SING",
-            cap: x.sing ? "singing" : "song",
-            who: "sq",
-            at: [l.x, l.y - o],
-            when: i,
-            hot: !x.sing,
-            f: x.sing
-              ? () => {
-                  x.sing = !1;
-                }
-              : () => {
-                  ((x.sing = !0), D.snore());
-                },
-          });
+        padMo = n.room === "pad" && x.mops && i === "p2";
       return [
         spot({
           id: "barrel",
@@ -181,23 +121,6 @@
             (dn(OV.x, OV.y, 70), n.pulse.delete("barrel"), f6());
           },
         }),
-        spot({
-          id: "barrel",
-          verb: "HIDE",
-          cap: "barrel",
-          who: "sq",
-          x: OV.x,
-          y: OV.y,
-          r: 80,
-          at: [OV.x, OV.y - 100],
-          when: padSq && i === "p4a" && n.sqPose !== "hidden",
-          hot: !0,
-          f: () => {
-            dn(OV.x, OV.y, 70);
-          },
-        }),
-        sing(OV, 110, padSq && i === "p4a" && n.sqPose === "hidden" && x.spot === 70),
-        spot({ id: "ramp", verb: "BOARD", cap: "ship", who: "sq", x: Pe.x, y: Pe.y, r: 80, at: [Pe.x, 360], when: padSq && i === "p4a" && n.sqPose !== "hidden", hot: !0, f: r6 }),
         spot({
           id: "mug",
           verb: "LIFT",
@@ -325,102 +248,58 @@
         b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-temple");
       if (!(b && b.open(done))) lines();
     }
+    // After the temple: the pad, the ramp, Mops's float, the rope rescue and boarding are pieces (src/modules/ch3-ramp.js:
+    // pieces/ramp.html, then pieces/roperescue.html once, then pieces/ramp.html part "board"). They report what happened; any
+    // catch, the sneaky star, the never-caught +250 and the tally count here with the old rules. If the first page cannot
+    // open, the old lines play here instead.
     function q2() {
-      // Back onto the pad from the temple (the piece ends with them walking out).
-      ((n.ctrl = !1),
-            (n.act = null),
-            n.pulse.clear(),
-            (n.scene = "P4"),
-            (n.room = "pad"),
-            (Q.phase = "p4i"),
-            (Q.zip = !1),
-            (Q.zipX = gf.x),
-            switchTo("squatch"),
-            (x.sing = !1),
-            (n.mo.x = 300),
-            (n.mo.y = 540),
-            (n.mo.f = 1),
-            (n.mo.walk = 0),
-            (n.mo.moving = !1),
-            (n.moPose = "stand"),
-            (n.sqPose = "hidden"),
-            (x.spot = 70),
-            (n.sq.x = OV.x),
-            (n.sq.y = OV.y),
-            (Q.rov = [{ x: 640, y: 500, hx: 640, hf: -1, f: -1, look: 0, pause: 0, alert: 0 }]));
-      J([
-        v("mops", "Rover's on the ramp. Go on. Sing it."),
-        v("mops", "...It's still our song. For now."),
-        N(() => {
-          ((Q.phase = "p4a"), (n.ctrl = !0));
-        }),
-      ]);
-    }
-    function r6() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        (x.sing = !1),
-        Ta("sneak-p4"),
-        J([
-          He(n.sq, Pe.x, Pe.y, 170),
-          N(() => {
-            ((n.sqPose = "hidden"), (x.spot = 72));
-          }),
-          uV(0.5),
-          v("mops", "I'll... get some air."),
-          cV((l) => mV(n.mo, Qn.x, Qn.y, 120, l)),
-          N(() => {
-            ((Q.phase = "p4b"), (Q.floatT = 0), D.zap());
-          }),
-          uV(1.6),
-          v("mops", "Whoa. Low gravity."),
-          v("sq", "MOPS?!"),
-          N(() => {
-            let after = (res) =>
-              J([
-                v("zip", "Rovers, cargo hold!"),
-                cV((l) => {
-                  let o = Q.rov[0];
-                  return o ? ((o.f = 1), (o.x += 160 * l), o.x > 1010) : !0;
-                }),
-                N(() => {
-                  ((Q.rov = []), (n.sqPose = "stand"), (x.spot = -1), (n.sq.x = Pe.x - 30), (n.sq.y = 520), (n.sq.f = -1), c6(res && res.won));
-                }),
-              ]);
-            if (!(window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-rope") && window.SSQ.beat("ch3-rope").open(after))) after();
-          }),
-        ]));
-    }
-    // After the Rope Rescue piece (src/modules/ch3-rope.js): Mops comes down to Squatch, they board, Chapter 3 ends.
-    // The piece plays Squatch's and Mops's catch lines on a win, so they are here only after a SKIP.
-    function c6(won) {
       ((n.ctrl = !1),
         (n.act = null),
         n.pulse.clear(),
-        J([
-          uV(0.6),
-          N(() => {
-            Q.floatT = -1;
-          }),
-          cV((l) => mV(n.mo, n.sq.x - 60, n.sq.y, 140, l)),
-          N(() => {
-            ((n.mo.f = 1), (n.sq.f = -1));
-          }),
-          ...(won ? [] : [v("sq", "I'll always come get you."), v("mops", "...I know, kiddo.")]),
-          He(n.sq, Pe.x, Pe.y, 170),
-          N(() => {
-            ((n.sqPose = "hidden"), (n.sq.x = -300));
-          }),
-          He(n.mo, Pe.x, Pe.y + 10, 170),
-          N(() => {
-            n.moPose = "hidden";
-          }),
-          N(() => {
-            (Q.caught === 0 && !n.found.has("ghost3") && (n.found.add("ghost3"), (n.stars += 250)), (B.nextBeat = "Ch4"));
-          }),
-          { k: "panel", id: "tally3" },
-          N(nq),
-        ]));
+        (n.scene = "P4"),
+        (n.room = "pad"),
+        (Q.phase = "p4"),
+        (Q.zip = !1),
+        (Q.zipX = gf.x),
+        (Q.rov = []),
+        switchTo("squatch"),
+        (x.sing = !1),
+        (x.spot = -1),
+        (n.sqPose = "stand"),
+        (n.moPose = "stand"),
+        (n.sq.x = OV.x - 160),
+        (n.sq.y = 520),
+        (n.sq.f = 1),
+        (n.mo.x = OV.x - 100),
+        (n.mo.y = 540),
+        (n.mo.f = 1));
+      let end = () =>
+          J([
+            N(() => {
+              ((n.sqPose = "hidden"), (n.moPose = "hidden"), Q.caught === 0 && !n.found.has("ghost3") && (n.found.add("ghost3"), (n.stars += 250)), (B.nextBeat = "Ch4"));
+            }),
+            { k: "panel", id: "tally3" },
+            N(nq),
+          ]),
+        lines = () =>
+          J([
+            v("mops", "Rover's on the ramp. Go on. Sing it."),
+            v("mops", "...It's still our song. For now."),
+            v("mops", "I'll... get some air."),
+            v("mops", "Whoa. Low gravity."),
+            v("sq", "MOPS?!"),
+            v("zip", "Rovers, cargo hold!"),
+            v("sq", "I'll always come get you."),
+            v("mops", "...I know, kiddo."),
+            N(end),
+          ]),
+        done = (res) => {
+          for (let i = 0; i < ((res && res.catches) || 0); i++) countCatch();
+          if (!(res && res.opened)) return lines();
+          (res.played && !res.catches && Ta("sneak-p4"), end());
+        },
+        b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-ramp");
+      if (!(b && b.open(done))) lines();
     }
     function r2() {
       let l = ["deliverylog", "mural"],
@@ -477,10 +356,8 @@
     function h2(l, o) {
       if (o) {
         let d = go(l);
-        // The same width and length the rover checks: 0.55 and 200 on the pad, 0.55 and 240 in the temple,
-        // 0.6 and 230 at the ramp (it was drawn 0.55 and 240 there; Phase 3 review, tests/cone-match.mjs).
-        let p4 = Q.phase === "p4a";
-        seenCone(d.ox, d.oy, d.a, p4 ? 0.6 : 0.55, Q.phase === "p1" ? 200 : p4 ? 230 : 240, l.alert > 0 ? "rgba(229,83,61,.3)" : "rgba(255,207,51,.26)");
+        // The same width and length the rover checks on the pad: 0.55 and 200 (the temple's and the ramp's rovers are in their pieces).
+        seenCone(d.ox, d.oy, d.a, 0.55, 200, l.alert > 0 ? "rgba(229,83,61,.3)" : "rgba(255,207,51,.26)");
       }
       let { x: i, y: s, f: q } = l;
       (X(i, s, 34, 9),
@@ -531,32 +408,12 @@
         e.stroke(),
         e.restore());
     }
-    function y6(l) {
-      if (Q.phase === "p4b" && n.moPose !== "hidden" && n.mo.y < Qn.y - 2) {
-        l.push({
-          y: 999,
-          d: () => {
-            (e.save(),
-              e.translate(n.mo.x, n.mo.y),
-              e.rotate(Math.sin(n.T * 1.3) * 0.5),
-              Fe(0, 0, he * 1.15, { f: 1, mop: !0, eyes: "closed" }),
-              e.restore(),
-              Q.rope === "thrown" && C([n.sq.x - 20, n.sq.y - 80, n.mo.x, n.mo.y - 60], "#a8743a", 4));
-          },
-        });
-        return;
-      }
-      yn(l);
-    }
     function m6() {
       ((e.fillStyle = "#151a2c"), e.fillRect(0, 0, c, b));
       for (let s = 0; s < 34; s++) F((s * 131) % c, (s * 41) % 300, 1.6, "#ffffff");
       (Ut("mars", 560, 120, 70), (e.fillStyle = "#8a8378"), e.fillRect(0, 380, c, b - 380), C([0, 380, c, 380], y, 4));
       for (let s = 0; s < 9; s++) (X(80 + s * 110, 610 - (s % 3) * 50, 24, 7), r("#766f65", 0));
-      (ringOf("edge"),
-        C([20, 380, 20, b], "#59657d", 5),
-        g("EDGE", 46, 400, 12, "#ffffff", "center", 900),
-        m(80, 170, 300, 60, 10),
+      (m(80, 170, 300, 60, 10),
         r("#ffcf33", 4),
         g("ZIP'S PRETZELS", 230, 192, 24, "#7a4a2a", "center", 900),
         g("Mars deliveries daily!", 230, 216, 14, "#e5533d", "center", 800),
@@ -571,7 +428,7 @@
         e.lineTo(100, 262),
         e.closePath(),
         r("#e5533d", 3),
-        Q.zip && n.room === "pad" && Q.phase !== "p4b" && (ringOf("zip"), c2(Q.zipX, 380, 1)),
+        Q.zip && n.room === "pad" && (ringOf("zip"), c2(Q.zipX, 380, 1)),
         m(90, 360, 280, 60, 6),
         r("#fff3d6", 4));
       for (let s = 0; s < 5; s++) xo(200 + s * 30, 352, 0.7);
@@ -610,7 +467,6 @@
         r("#ffcf33", 4),
         g("ZIP", o.x - 15, o.y + 10, 22, "#7a4a2a", "center", 900),
         xo(o.x + 34, o.y + 10, 0.6),
-        ringOf("ramp"),
         e.beginPath(),
         e.moveTo(Pe.x - 30, o.y + 60),
         e.lineTo(Pe.x + 30, o.y + 60),
@@ -625,31 +481,9 @@
           (d6(OV.x, OV.y, n.sqPose === "hidden" && x.spot === 70, "barrel"),
             x.sing && x.spot === 70 && Pt(OV.x + 30, OV.y - 120 - ((n.T * 30) % 30)));
         },
-      }),
-        i.push({
-          y: Ne.y,
-          d: () => {
-            (ringOf("cart"),
-              m(Ne.x - 50, Ne.y - 50, 100, 40, 6),
-              r("#e5533d", 3),
-              L(Ne.x - 30, Ne.y - 6, 10),
-              r("#59657d", 2),
-              L(Ne.x + 30, Ne.y - 6, 10),
-              r("#59657d", 2),
-              Q.rope || (X(Ne.x, Ne.y - 60, 26, 12), r("#e8b06a", 3), X(Ne.x, Ne.y - 60, 14, 6), r("#c98a4b", 2)));
-          },
-        }));
-      for (let s of Q.rov) i.push({ y: s.y, d: () => h2(s, !de() && (s.look <= 0 || Q.phase === "p1") && Q.phase !== "p4b") });
-      (y6(i),
-        Q.rope === "held" &&
-          n.sqPose !== "hidden" &&
-          i.push({
-            y: n.sq.y + 1,
-            d: () => {
-              (X(n.sq.x + n.sq.f * 36, n.sq.y - 70, 18, 9), r("#e8b06a", 3));
-            },
-          }),
-        i.sort((s, q) => s.y - q.y).forEach((s) => s.d()));
+      }));
+      for (let s of Q.rov) i.push({ y: s.y, d: () => h2(s, !de() && (s.look <= 0 || Q.phase === "p1")) });
+      (yn(i), i.sort((s, q) => s.y - q.y).forEach((s) => s.d()));
     }
     function p6(l) {
       if (l === "route")

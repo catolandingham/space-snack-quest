@@ -21,6 +21,7 @@ export const PIECES = Object.freeze({
   "ch3-found": "pieces/ch3-found.html",
   zipriddles: "pieces/zipriddles.html",
   temple: "pieces/temple.html",
+  ramp: "pieces/ramp.html",
   roperescue: "pieces/roperescue.html",
 });
 
@@ -119,7 +120,8 @@ function beginPiece(api, id, opts) {
     w.DISH_RUSH_EMBEDDED = true;
     started = true;
     try {
-      canvas.__pieceApi = w.startPiece(canvas, { onEnd: finish, sound: shipSoundOn });
+      // (part and won: one page with two parts, e.g. pieces/ramp.html part "board" after the rope rescue)
+      canvas.__pieceApi = w.startPiece(canvas, { onEnd: finish, sound: shipSoundOn, part: opts && opts.part, won: !!(opts && opts.won) });
     } catch (e) {
       console.error(e);
       finish({ won: false, passed: true, points: 0 });

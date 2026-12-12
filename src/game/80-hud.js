@@ -19,8 +19,6 @@
       "g6:sing": "Squatch: sing to call the bots over",
       "S11:hide": "Squatch: hide behind the plant",
       "S11:sing": "Squatch: sing to call the bot over",
-      "p4a:hide": "Squatch: hide in the barrel",
-      "p4a:sing": "Squatch: sing to call the rover over",
       "m1:hide": "Squatch: hide in the middle trash can",
       "m1:sing": "Squatch: sing to call the bot over",
     };
@@ -35,7 +33,7 @@
         return k === "g6" ? "g6:" + hid : k;
       }
       if (k === "S11" || k === "S11:hid") return "S11:" + hid;
-      if (k === "p4a" || k === "m1") return k + ":" + hid;
+      if (k === "m1") return k + ":" + hid;
       return k;
     }
     function methodLine() {

@@ -3,8 +3,9 @@
 
 | Lines | Heading |
 | --- | --- |
-| 9–22 | # Chapter 3 plan, checked against what Chapter 1 got wrong |
-| 23–36 | ## The temple (2026-12-11, `pieces/temple.html`) |
+| 10–23 | # Chapter 3 plan, checked against what Chapter 1 got wrong |
+| 24–37 | ## The ramp, float and boarding (2026-12-11, `pieces/ramp.html`) |
+| 38–51 | ## The temple (2026-12-11, `pieces/temple.html`) |
 <!-- /section-index -->
 # Chapter 3 plan, checked against what Chapter 1 got wrong
 
@@ -19,6 +20,20 @@ The decisions are in `docs/later/story/CH3-CH4-STORY-PASS.md`. This first scene 
 | The goal is unclear | After the picture, the chip is "Mops: ask Zip for a ride to Mars". |
 | Yellow used for anything else | No yellow on this picture. |
 | Text too small, buttons too small | The line is 16 px. NEXT is 48 px. SKIP is bottom left. |
+
+## The ramp, float and boarding (2026-12-11, `pieces/ramp.html`)
+
+It is the same piece twice, the sneak and float, then the boarding, with Rope Rescue between. It replaces the old pad patrol, the cart and the edge.
+
+| What Chapter 1 got wrong | What the ramp does |
+| --- | --- |
+| Too much watching | Four things to do: hide, sing, stop, board. Mops's walk and float are about 6 seconds with no words. Every line is on NEXT, and SKIP is always there. |
+| An outcome with no cause | The rover leaves the ramp because it rolls toward the song, and goes back when the song stops and it has looked around. A catch happens because the rover reaches the barrel or its drawn cone covers Squatch, and the cone turns red. |
+| A move used before it is taught | Hiding and singing are Chapter 1 moves. STOP is new and is offered only while the song plays. |
+| A line names something not on screen | "Rover's on the ramp" is said with the rover on the ramp. "Low gravity" is said while Mops floats. |
+| The goal is unclear | The one thing to tap next has the yellow band and its "VERB · thing" label. The old goal chips come back only after 20 seconds with no progress. |
+| Yellow used for anything else | Only the band, its label, and the waiting pulse on NEXT. The rover's alert cone is red, the stand's awning red, the sign cream. |
+| Text too small, buttons too small | Lines are 18 px on a phone. Labels 16, the chip 15. NEXT is 140 by 52, SKIP 72 by 46, every tap target at least 44 px. |
 
 ## The temple (2026-12-11, `pieces/temple.html`)
 

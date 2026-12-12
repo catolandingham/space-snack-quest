@@ -7,7 +7,7 @@
  *   - a rover that is not listening sees Mops at a mirror: its cone is drawn red over him, the old shoo lines play, and the
  *     same step starts again (Mops back by the way in, rovers home); then it can be won,
  *   - SKIP closes the piece and the story still plays the temple's lines (the star map, the song talk), then goes on,
- *   - the story goes on to the next beat (back on the pad: "Rover's on the ramp. Go on. Sing it."),
+ *   - the story goes on to the next beat (back on the pad, where the ramp piece opens: pieces/ramp.html, tests/ch3-ramp.mjs),
  *   - every word the piece draws is a line the old temple room already had, word for word,
  *   - every tap target is at least 44 px, and no yellow shows while there is nothing to tap.
  *   node tests/ch3-temple.mjs
@@ -157,9 +157,9 @@ const yellowCount = (page) =>
   let back = null;
   for (let i = 0; i < 80 && !back; i++) {
     await sleep(100);
-    if (!(await pieceNow(page))) back = await page.evaluate(() => { const ss = window.__ss; for (let k = 0; k < 6; k++) ss.tick(0.05); const n = ss.op; return { scene: n.scene, phase: ss.ch3.phase, text: n.cur && n.cur.b ? n.cur.b.text : "", found: [...n.found] }; });
+    if ((await pieceNow(page)) !== "temple") back = await page.evaluate(() => { const ss = window.__ss; for (let k = 0; k < 6; k++) ss.tick(0.05); const n = ss.op; const f = document.getElementById("ssq-piece"); return { scene: n.scene, phase: ss.ch3.phase, piece: f ? f.title : "", found: [...n.found] }; });
   }
-  g.check("EXIT · temple: the piece closes and the story goes on to the pad ('Rover's on the ramp. Go on. Sing it.')", !!back && back.scene === "P4" && back.text === "Rover's on the ramp. Go on. Sing it.", back);
+  g.check("EXIT · temple: the piece closes and the story goes on to the pad, where the ramp piece opens", !!back && back.scene === "P4" && back.piece === "ramp", back);
   g.check("the story keeps the finds and the clean-temple star (sign, sneak-p3)", !!back && back.found.includes("sign") && back.found.includes("sneak-p3"), back);
   const drawn = await page.evaluate(() => window.__templeText || []);
   const odd = drawn.filter((t) => t.trim() && !allowedText(t));

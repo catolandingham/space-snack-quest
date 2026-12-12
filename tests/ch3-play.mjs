@@ -91,41 +91,46 @@ const endPiece = (page, how) =>
 const deckOf = (page) => page.evaluate(() => document.getElementById("ssq-piece").contentDocument.querySelector("canvas").__pieceApi.core.S.deck.map((r) => r.q));
 
 // ---- 1. The rope rescue plays once and the story goes on ----
+// (2026-12-11) The pad after the temple is pieces/ramp.html (src/modules/ch3-ramp.js): the ramp, Mops's float, then Rope
+// Rescue once, then the ramp page's "board" part. Here the ramp is skipped (SKIP twice: the sneak, then Mops's walk), the
+// rope ends as told, and the board part is played with NEXT and BOARD, reading its lines.
 async function ropeRun(outcomes) {
   const { ctx, page, errors } = await g.open("?scene=P4", { width: 390, height: 844 });
-  await tick(page, 40);
-  await page.evaluate(() => {
-    const ss = window.__ss, n = ss.op;
-    ss.drain(); ss.ch3.phase = "p4a"; ss.ch3.rov = []; n.sqPose = "stand"; ss.ch.spot = -1; n.ctrl = true; n.sq.x = 620; n.sq.y = 480; n.act = null;
-  });
   await tick(page, 5);
-  await page.evaluate(() => { window.__ss.actionDown(); window.__ss.actionUp && window.__ss.actionUp(); });
-  const before = await page.evaluate(() => ({ stars: window.__ss.op.stars })); // after BOARD, which gives its own sneaky star
-  const r = { before, chips: new Set(), opened: [], verbs: new Set(), pulses: new Set(), bubbles: new Set(), controlInP4b: false, leg: false, errors };
+  const before = await page.evaluate(() => ({ stars: window.__ss.op.stars }));
+  const r = { before, chips: new Set(), opened: [], verbs: new Set(), pulses: new Set(), bubbles: new Set(), controlOnPad: false, leg: false, errors };
   let used = 0;
-  for (let i = 0; i < 160 && !r.leg; i++) {
-    await tick(page, 6);
+  for (let i = 0; i < 400 && !r.leg; i++) {
     const s = await page.evaluate(() => {
       const ss = window.__ss, n = ss.op;
       const f = document.getElementById("ssq-piece");
       if (f && !f.__round) f.__round = (window.__rounds = (window.__rounds || 0) + 1);
-      return { piece: f ? f.title : "", round: f ? f.__round : 0, leg: !!document.getElementById("ssq-ship-leg"), verb: n.act ? n.act.verb : "", pulse: [...n.pulse], ctrl: n.ctrl, phase: ss.ch3.phase, chip: String(ss.chipNow() || ""), text: n.cur && n.cur.b ? String(n.cur.b.text) : "" };
+      const api = f && f.contentWindow && f.contentWindow.__tp;
+      return { piece: f ? f.title : "", round: f ? f.__round : 0, part: api ? api.part : "", leg: !!document.getElementById("ssq-ship-leg"), verb: n.act ? n.act.verb : "", pulse: [...n.pulse], ctrl: n.ctrl, scene: n.scene, chip: String(ss.chipNow() || ""), text: n.cur && n.cur.b ? String(n.cur.b.text) : "" };
     });
     r.leg = s.leg;
     s.verb && r.verbs.add(s.verb);
     s.pulse.forEach((p) => r.pulses.add(p));
     s.text && r.bubbles.add(s.text);
-    s.phase === "p4b" && s.chip && r.chips.add(s.chip);
-    if (s.ctrl && s.phase === "p4b") r.controlInP4b = true;
+    s.scene === "P4" && s.chip && r.chips.add(s.chip);
+    if (s.ctrl && s.scene === "P4" && !s.piece) r.controlOnPad = true;
     if (s.piece && s.round > r.opened.length) {
-      r.opened.push(s.piece);
-      await pieceReady(page, s.piece);
-      await endPiece(page, outcomes[Math.min(used++, outcomes.length - 1)]);
-      await sleep(250);
+      r.opened.push(s.piece + (s.part === "board" ? ":board" : ""));
+      if (s.piece === "roperescue") { await pieceReady(page, "roperescue"); await endPiece(page, outcomes[Math.min(used++, outcomes.length - 1)]); }
+      else if (s.piece === "ramp" && s.part !== "board") { await page.evaluate(() => { const a = document.getElementById("ssq-piece").contentWindow.__tp; a.click("skip"); a.click("skip"); }); }
+      await sleep(200);
+      continue;
     }
-    if (!s.piece) { await page.keyboard.press("Enter"); await sleep(30); }
+    if (s.piece === "ramp" && s.part === "board") { // play it: read each line, NEXT, then BOARD
+      const said = await page.evaluate(() => { const a = document.getElementById("ssq-piece").contentWindow.__tp, l = a.core.lineUp(); if (l) { a.click("next"); return l.text; } if (a.core.goal() === "board") a.click("board"); return ""; });
+      said && r.bubbles.add(said);
+      await sleep(120);
+      continue;
+    }
+    if (!s.piece) { await tick(page, 6); await page.keyboard.press("Enter"); await sleep(30); }
+    else await sleep(60);
   }
-  r.after = await page.evaluate(() => { const n = window.__ss.op; return { stars: n.stars, ghost3: n.found.has("ghost3"), sqPose: n.sqPose, moPose: n.moPose, floatT: window.__ss.ch3.floatT, rope: window.__ss.ch3.rope }; });
+  r.after = await page.evaluate(() => { const n = window.__ss.op; return { stars: n.stars, ghost3: n.found.has("ghost3"), sqPose: n.sqPose, moPose: n.moPose }; });
   await ctx.close();
   return r;
 }
@@ -136,12 +141,13 @@ for (const [label, outcomes, pieces, lines] of [
   ["a miss, then a win", ["lose", "win"], 2, false],
 ]) {
   const r = await ropeRun(outcomes);
-  g.check(`rope rescue (${label}): the piece opens ${pieces === 1 ? "once" : pieces + " times, once per try"}`, r.opened.length === pieces && r.opened.every((t) => t === "roperescue"), r.opened);
-  g.check(`rope rescue (${label}): the old GRAB and THROW are never offered`, !r.verbs.has("GRAB") && !r.verbs.has("THROW") && !r.pulses.has("cart") && !r.pulses.has("edge") && !r.controlInP4b, { verbs: [...r.verbs], pulses: [...r.pulses], controlInP4b: r.controlInP4b });
+  const ropes = r.opened.filter((t) => t === "roperescue");
+  g.check(`rope rescue (${label}): the piece opens ${pieces === 1 ? "once" : pieces + " times, once per try"}, between the ramp and boarding`, ropes.length === pieces && r.opened[0] === "ramp" && r.opened[r.opened.length - 1] === "ramp:board", r.opened);
+  g.check(`rope rescue (${label}): the old GRAB and THROW are never offered, and the pad never hands back control`, !r.verbs.has("GRAB") && !r.verbs.has("THROW") && !r.pulses.has("cart") && !r.pulses.has("edge") && !r.controlOnPad, { verbs: [...r.verbs], pulses: [...r.pulses], controlOnPad: r.controlOnPad });
   g.check(`rope rescue (${label}): no goal chip about the old rope grab is up after the piece`, ![...r.chips].some((c) => /rope/i.test(c)), [...r.chips]);
   g.check(`rope rescue (${label}): the story goes on to the next beat (the ship leg opens)`, r.leg === true, r.after);
-  g.check(`rope rescue (${label}): Chapter 3's end state is set (never-caught star, Squatch and Mops aboard)`, r.after.ghost3 === true && r.after.stars === r.before.stars + 250 && r.after.sqPose === "hidden" && r.after.moPose === "hidden" && r.after.floatT === -1 && r.after.rope === "", r.after);
-  g.check(`rope rescue (${label}): the catch lines play once (${lines ? "from the story, the piece was skipped" : "from the piece, not again from the story"})`, r.bubbles.has(CATCH_LINE) === lines, [...r.bubbles]);
+  g.check(`rope rescue (${label}): Chapter 3's end state is set (never-caught star, Squatch and Mops aboard)`, r.after.ghost3 === true && r.after.stars === r.before.stars + 250 && r.after.sqPose === "hidden" && r.after.moPose === "hidden", r.after);
+  g.check(`rope rescue (${label}): the catch lines play once (${lines ? "from the boarding page, the rope was skipped" : "from the rope piece, not again after it"})`, r.bubbles.has(CATCH_LINE) === lines, [...r.bubbles]);
   g.check(`rope rescue (${label}): no page errors`, r.errors.length === 0, r.errors);
 }
 
