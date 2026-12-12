@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 74–84 | # Space Snack Quest |
-| 85–97 | ## Hit Balloon (side game, not in Chapter 1) |
-| 98–107 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 108–374 | ## Chapter 1 redesign (on main) |
-| 375–389 | ## Music credits |
-| 390–420 | ## Source and build |
-| 421–432 | ## Debug link |
-| 433–442 | ## Automatic checks |
-| 443–446 | ## Screen fit |
-| 447–472 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 473–484 | ## Scene 1 morning |
-| 485–488 | ## SKIP on the sing-along |
-| 489–492 | ## The morning's new order and lines that move on by themselves |
-| 493–496 | ## Chapter 1 kid robot |
-| 497–513 | ## Phase 1: kitchen and diner clarity |
-| 514–526 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 527–540 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 541–550 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 551–568 | ## Progression tests |
-| 569–595 | ## Left as they were |
+| 75–85 | # Space Snack Quest |
+| 86–98 | ## Hit Balloon (side game, not in Chapter 1) |
+| 99–108 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 109–375 | ## Chapter 1 redesign (on main) |
+| 376–390 | ## Music credits |
+| 391–421 | ## Source and build |
+| 422–433 | ## Debug link |
+| 434–443 | ## Automatic checks |
+| 444–447 | ## Screen fit |
+| 448–473 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 474–485 | ## Scene 1 morning |
+| 486–489 | ## SKIP on the sing-along |
+| 490–493 | ## The morning's new order and lines that move on by themselves |
+| 494–497 | ## Chapter 1 kid robot |
+| 498–514 | ## Phase 1: kitchen and diner clarity |
+| 515–527 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 528–541 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 542–551 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 552–569 | ## Progression tests |
+| 570–596 | ## Left as they were |
 <!-- /section-index -->
+2026-12-12 (`fix/short-first-wring`, draft, do not merge until Brian says yes): the first WRING · beard at the party clean-up shows ONE picture, the morning's squeeze (picture 2 of the beard close-up, `cutaway.js` panel 1), for 2 s by itself, then the room is back; it was both pictures, 3.6 s then 5.6 s (9.2 s). Later wrings stay the 0.7 s quick squeeze. The morning's own beard close-up (3.6 s and 5.6 s) is unchanged. No new art, no new words. Brian, 2026-11-30 playtest: "it just takes a little too long to do so. Maybe we can shorten that."; approved 2026-12-08 as small win 1 ("Yes"); 2026-12-12: "did you ever shorten the second beard cleaning like I asked?" Code: `firstWringStep()` in `src/modules/cutaway.js`, used by `wring()` in `src/modules/party-cleanup.js`. Test: `tests/party-cleanup.mjs`.
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 | 52–62 | # Space Snack Quest |
 | 63–75 | ## Hit Balloon (side game, not in Chapter 1) |
