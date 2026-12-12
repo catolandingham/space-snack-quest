@@ -9,6 +9,8 @@
  *   2. In the game: every step of the evening (the rest of Day 2 and its night), the escape night (six days later) and
  *      pickup day, a frame is drawn and the floor part of the picture (the wall's photos are not people) has none of the
  *      three aliens' skin colours (#7ccbb5, #53a5df, #ec883c, within 6), and the card night's cutaway has none either.
+ *   3. The left player at the card table is the party's octopus (Brian 2026-12-12: "Could it be one of the actual party guests?" /
+ *      "The octopus is fine if you're confident you can draw him."): his pink is on the cutaway's left side.
  *   node tests/janitors-gone-after-ship.mjs      (SSQ_PORT_OFFSET=71 SSQ_SHOTS=$(mktemp -d) node tests/janitors-gone-after-ship.mjs)
  */
 import { readFileSync, readdirSync } from "node:fs";
@@ -87,10 +89,10 @@ const cut = await page.evaluate(() => {
     cv = document.querySelector("canvas"),
     ctx = cv.getContext("2d"),
     B = window.SSQ.beat("ch1-evening");
-  const colours = { dot: [124, 203, 181], bob: [83, 165, 223], lou: [236, 136, 60] };
+  const colours = { dot: [124, 203, 181], bob: [83, 165, 223], lou: [236, 136, 60], oct: [220, 120, 150] };
   const count = () => {
     const d = ctx.getImageData(0, 0, cv.width, cv.height).data,
-      c = { dot: 0, bob: 0, lou: 0 };
+      c = { dot: 0, bob: 0, lou: 0, oct: 0 };
     for (let i = 0; i < d.length; i += 4) for (const [k, v] of Object.entries(colours)) Math.abs(d[i] - v[0]) <= 6 && Math.abs(d[i + 1] - v[1]) <= 6 && Math.abs(d[i + 2] - v[2]) <= 6 && c[k]++;
     return c;
   };
@@ -119,5 +121,6 @@ const cut = await page.evaluate(() => {
   return seen;
 });
 g.check("2. the card night's cutaway, before and after the royal flush, has none of the three aliens' colours", cut.length >= 8 && cut.every((c) => Math.max(c.dot, c.bob, c.lou) < 40), cut);
+g.check("3. the left player in the cutaway is the party's octopus (his pink, #dc7896, is on the felt's far side in every frame)", cut.every((c) => c.oct >= 600), cut.map((c) => c.oct));
 g.check("no page errors", errors.length === 0, errors);
 await g.finish("janitors-gone-after-ship");

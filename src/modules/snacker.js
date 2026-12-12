@@ -1,7 +1,8 @@
 /**
  * Card night at the snack bar (the midnight snacker, fix 50, plus Brian 2026-11-29, round 2). On the night walk
  * through the main hall (evening step backhall), three players are at the hall's own snack counter: a party guest
- * (party-art.js drawPerson, in the look of the night dancers, night-dancers.js) sits on the lower customer stool, still
+ * (the party's octopus, guests.js "octopus-guest", drawn by party-octopus-art.js drawOctopusPosed; Brian 2026-12-12: "Guest looks like
+ * guard. Could it be one of the actual party guests?" then "The octopus is fine if you're confident you can draw him. Let's go!") sits on the lower customer stool, still
  * eating; the bartender (party-art.js LOOKS.bartender, the one from the party) stands on the east side of the counter's
  * long vertical edge (the bar runs north-south), level with the guest and the guard and facing them, standing and
  * leaning on the counter with his hands on its east edge, no stool (Brian t261u / t264u). Only the part of him under
@@ -37,14 +38,25 @@
  * be moving more around so that you have to really time getting through."
  */
 import { drawPerson, LOOKS, TORCH } from "./party-art.js";
-import { NIGHT_DANCERS } from "./night-dancers.js";
+import { createGuestArt } from "./guests.js";
+import { drawOctopusPosed, drawOctopusArmsOut, octopusUnit } from "./party-octopus-art.js";
 import { EYE_ABOVE_FEET, BUSY_LEN } from "./party-watch.js";
 import { tableAdultPx } from "./room-scale.js";
 
 const HALL_ADULT = tableAdultPx("hall");
 
-/** The party guest at the table: the look of the first late-night dancer (night-dancers.js), a person the game already draws. */
-export const CARD_GUEST_LOOK = NIGHT_DANCERS.looks[0];
+/** The party guest at the table is the party's octopus (guests.js "octopus-guest", his approved picture). */
+export const CARD_GUEST_ID = "octopus-guest";
+/**
+ * Seated, his head is the size of a person's and his eyes sit where a seated person's do (0.5 of a grown-up's height
+ * above the seat): his picture is 0.69 of the teal guest's height from feet to eyes, so he is drawn at this share.
+ */
+export const OCTOPUS_SEATED = 0.725;
+let octArt = null;
+/** His picture, loaded once (the hall and the cutaway both draw from it). */
+export function octopusArt() {
+  return (octArt = octArt || createGuestArt());
+}
 
 /** How far above the seat (or the feet) a person's eyes are, drawn `h` tall (party-art.js drawPerson: his eyes are 84 up, 34 less when he sits). */
 function personEyeAbove(h, sit) {
@@ -345,13 +357,42 @@ export function snackerChomp(p) {
   return Math.max(0, 1 - (v - E.up - held) / E.down);
 }
 
-/** Draws the guest (the game's own person drawing) at `at` ({ x, y }, his seat), `h` the room's grown-up height. While his
- * cone is still and he is not running to an alarm (`f` not given) he eats his snack; else his arms are down. */
-export function drawSnacker(ctx, at, h, p, f) {
-  const c = f ? null : snackerChomp(p);
-  const face = c == null ? f || snackerFacing(p) : snackerFacing(p);
-  drawPerson(ctx, at.x, at.y, h, { ...CARD_GUEST_LOOK, sit: !f, ...(c == null ? {} : { eat: c }) }, face, 0);
-  return true;
+/**
+ * The octopus's eating arm (his fifth, on the right), `c` 0 (hanging) to 1 (the little snack bag at his mouth), for him
+ * seated with his seat at (x, y), `h` the room's grown-up height: the tip, the bend, and the bag's size, in game pixels.
+ */
+export function octopusEatArm(x, y, h, c) {
+  const u = octopusUnit(h * OCTOPUS_SEATED),
+    rest = { x: x + 70 * u, y: y - 20 * u },
+    mouth = { x: x + 14 * u, y: y - 325 * u };
+  return { x1: rest.x + (mouth.x - rest.x) * c, y1: rest.y + (mouth.y - rest.y) * c, bend: 90 * u * Math.sin(c * Math.PI * 0.5), over: true, u };
+}
+
+/** Draws the guest, the octopus, at `at` ({ x, y }, his seat), `h` the room's grown-up height. While his cone is still and
+ * he is not running to an alarm (`f` not given) he sits and eats a snack with one arm; else he stands with his arms out. */
+export function drawSnacker(ctx, at, h, p, f, t = 0) {
+  const art = octopusArt();
+  if (f) return drawOctopusArmsOut(ctx, art, { id: CARD_GUEST_ID, x: at.x, y: at.y, arms: { k: 0.8, toward: f } }, h, t);
+  const c = snackerChomp(p) || 0,
+    eat = snackerChomp(p) != null ? octopusEatArm(at.x, at.y, h, c) : null,
+    adult = h * OCTOPUS_SEATED,
+    ok = drawOctopusPosed(ctx, art, CARD_GUEST_ID, at.x, at.y, adult, t, eat ? { 4: eat } : {});
+  if (ok && eat) {
+    // the snack: a little red bag in his hand, its top at his mouth, the cream chip on its front (no yellow)
+    const u = eat.u;
+    ctx.save();
+    ctx.lineWidth = Math.max(1.2, 9 * u);
+    ctx.strokeStyle = "#1d2129";
+    ctx.beginPath();
+    ctx.roundRect(eat.x1 - 28 * u, eat.y1 - 70 * u, 56 * u, 70 * u, 9 * u);
+    ctx.fillStyle = "#e5533d";
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fffdf8";
+    ctx.fillRect(eat.x1 - 16 * u, eat.y1 - 52 * u, 32 * u, 22 * u);
+    ctx.restore();
+  }
+  return ok;
 }
 
 /**
@@ -365,7 +406,7 @@ export function drawCardPlayer(ctx, q, at, h, p, f, t = 0) {
     drawPerson(ctx, at.x, at.y, h * 1.02, { ...LOOKS.guard, lean: f ? 0 : looking ? CARD_NIGHT.tipLook : CARD_NIGHT.tip, sit: !!q.sit }, face, t);
     return true;
   }
-  if (q.id === SNACKER.id) return drawSnacker(ctx, at, h, p, f);
+  if (q.id === SNACKER.id) return drawSnacker(ctx, at, h, p, f, t);
   // the bartender stands just east of the long edge, a very small gap, slight lean toward the bar (the way he faces), no stool
   drawPerson(ctx, at.x, at.y, h, { ...LOOKS.bartender, lean: f ? 0 : looking ? CARD_NIGHT.tipLook : CARD_NIGHT.tip }, face, t);
   return true;

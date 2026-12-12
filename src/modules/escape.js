@@ -1525,7 +1525,8 @@ export function createEscape(bridge) {
         h.away = false;
       }
       penTick(h, dt, () => sfx("bleep"), jan);
-      if (jan && free && !h.said && h.j >= PEN.janitor.sayAfter) ((h.said = true), e.ambient(PEN.janitor.who, escapeWords(PEN.janitor.line), "ear"));
+      if (jan && free && !h.said && h.j >= PEN.janitor.sayAfter) ((h.said = true), (h.sayT = h.j), e.ambient(PEN.janitor.who, escapeWords(PEN.janitor.line), "ear"));
+      if (jan && free && h.said && !h.said2 && h.j >= (h.sayT || PEN.janitor.sayAfter) + PEN.janitor.gap2) ((h.said2 = true), e.ambient(PEN.janitor.who, escapeWords(PEN.janitor.line2), "ear"));
       const size = { half: SIGHT.half, len: SIGHT.len },
         sq = e.pos("sq"),
         ks = sqScale("passage");

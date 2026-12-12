@@ -70,6 +70,8 @@ export const PEN = Object.freeze({
     y: 415,
     line: "janitor-tease",
     sayAfter: 0.8, // seconds after he is in the picture before he says it
+    line2: "janitor-swap", // and, once the first has been up long enough to read, this one (same speaker, same ear style)
+    gap2: 4.1, // seconds from the first line to the second: the engine keeps an overheard line up 1.4 s plus 0.035 s a letter (3.1 s for the first), plus a breath
     aim: Object.freeze({ x: 760, y: 300 }), // where his glance goes: up and to the right across the strip above the crates, from beside the crates, so a clear lane runs between him and the back wall
     // ONE TIMED PUZZLE (Brian 2026-11-29: "timing cones in hallway so there's a small window to run thru"; "Lou needs to be higher
     // up so his cone reaches other side of hallway"): his clock is the robot's. The strip above the crates (feet y 256 to 450,
@@ -87,7 +89,7 @@ export const PEN = Object.freeze({
 
 /** A fresh state (kept on the escape's own state, so ↺ and the chapter reset clear it). */
 export function newHallPen() {
-  return { t: PEN.start, j: 0, sync: "", said: false, caught: "", rw: { seenT: 0 }, jw: { seenT: 0 }, bumps: 0 };
+  return { t: PEN.start, j: 0, sync: "", said: false, said2: false, sayT: 0, caught: "", rw: { seenT: 0 }, jw: { seenT: 0 }, bumps: 0 };
 }
 
 const penEase = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));

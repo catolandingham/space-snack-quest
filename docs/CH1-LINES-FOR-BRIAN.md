@@ -35,10 +35,10 @@
 | 787–820 | ## Round 9, group C (Brian 2026-11-28, Snack Quest Chat) |
 | 821–854 | ## Round 9 line review: the changes you approved (Brian 2026-11-28, Snack Quest Chat: "All as suggested") |
 | 855–874 | ## Round 9, fixes after the combine (2026-11-28, branch feat/ch1-r9-all) |
-| 875–886 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
-| 887–940 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
-| 941–966 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
-| 967–985 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
+| 875–887 | ## Card night Easter egg (2026-11-29, branch art/snacker-bar, not merged) |
+| 888–941 | ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29 |
+| 942–967 | ## The Continue screen (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29: "Yes to both" |
+| 968–986 | ## Lines put back to Brian's own words, and lines that need his yes (2026-11-30, branch fix/restore-lines) |
 <!-- /section-index -->
 ## Pickup day's hold: the rip plays here (Brian 2026-12-11, Snack Quest Chat, "go ahead")
 
@@ -880,8 +880,9 @@ On a poke of Bob's peeking cards during the wordless poker cutaway on the night 
 | --- | --- | --- | --- |
 | Guard | A royal flush, right after four aces? | Card-night cutaway, after Bob plays the royal flush (first speech bubble) | Approved, Brian 2026-11-29; spoken by the guard (t238u/t239u) |
 | Guard | That's like getting hit by lightning while holding a winning lottery ticket. | The same egg (second speech bubble) | Approved, Brian 2026-11-29; spoken by the guard (t238u/t239u) |
-| Tourist (the party guest; was Lou) | And trusting a fart and it turning out okay. | The same egg, after the guard's line | Approved, Brian 2026-11-29; the speaker changed from Lou to a party guest 2026-12-12 (the janitors left on their ship), words unchanged |
-| Card | The guard saw him. | The hallway pen's LOCKUP card, six days later (was "A worker saw him.", Lou) | PROPOSED 2026-12-12, needs Brian's yes |
+| Tourist (the party's octopus, his existing tag; was Lou) | And trusting a fart and it turning out okay. | The same egg, after the guard's line | Approved, Brian 2026-11-29; the speaker changed from Lou to the party's octopus 2026-12-12 (the janitors left on their ship), words unchanged |
+| Card | The guard saw him. | The hallway pen's LOCKUP card, six days later (was "A worker saw him.", Lou) | Approved, Brian 2026-12-12, Snack Quest Chat, picked "The guard saw him." |
+| Guard | Thirty years, and they swapped Bob for you. | The hallway pen, right after "You can't even find your way out of a few boxes." | Approved, Brian 2026-12-12, Snack Quest Chat, picked this line |
 | hint | Know when to hold 'em. | End-of-chapter Secrets list, when the cards secret was missed (from the second Chapter 1 finish) | Approved, Brian 2026-11-29, t278u/t279u, exact words |
 
 ## Chapter 1 scoreboard and secrets (2026-11-29, branch art/egg-tally), approved by Brian 2026-11-29

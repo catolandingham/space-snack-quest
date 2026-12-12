@@ -433,6 +433,31 @@ g.check("on the way back the janitor is there, and says exactly \"" + LINE + "\"
 g.check("the guard's bubble points over his head, with no name tag of its own (the game's own Guard tag shows), and he has a footing (nobody walks through him)", !!back.speaker && Math.abs(back.speaker.x - PEN.janitor.x) < 2 && back.speaker.y < PEN.janitor.y - 90 && back.name === "" && back.foot === 1, back);
 g.check("the line is the approved one, word for word, in the lines file with Brian's name on it", (await import(M("escape-lines.js"))).ESCAPE_LINES.some((l) => l.id === "janitor-tease" && l.text === LINE && l.status === "approved" && /Brian/.test(l.source)));
 
+// the second line: right after the first, the same guard (Brian 2026-12-12: "Thirty years, and they swapped Bob for you.")
+const LINE2 = "Thirty years, and they swapped Bob for you.";
+await enter("tohall");
+const both = await run(({ LINE, LINE2 }) => {
+  const ss = window.__ss,
+    n = ss.op,
+    l = n.ch1Escape,
+    seen = [],
+    wide = [];
+  const park = () => ((n.sq.x = 440), (n.sq.y = 330), (n.sqPose = "stand"), (l.pose = "stand"));
+  for (let i = 0; i < 20; i++) ss.tick(0.05);
+  for (let i = 0; i < 600; i++) {
+    park();
+    ss.tick(0.05);
+    ss.drawFrame();
+    (n.live || []).forEach((q) => (q.text === LINE || q.text === LINE2) && !seen.some((s) => s.q === q) && seen.push({ q, text: q.text, who: q.who, style: q.style, at: i * 0.05 }));
+    // both up at once would hide one: count the lines up together
+    wide.push((n.live || []).filter((q) => q.text === LINE || q.text === LINE2).length);
+  }
+  return { order: seen.map((s) => s.text), who: seen.map((s) => s.who), style: seen.map((s) => s.style), at: seen.map((s) => +s.at.toFixed(1)), together: Math.max(...wide), log: n.log.filter((q) => q.text === LINE || q.text === LINE2).map((q) => q.text) };
+}, { LINE, LINE2 });
+g.check("the guard says both lines, in order, the same speaker and style, one after the other (never both up at once)", both.order.length === 2 && both.order[0] === LINE && both.order[1] === LINE2 && both.who[0] === "guard" && both.who[1] === "guard" && both.style[0] === both.style[1] && both.together === 1 && both.at[1] - both.at[0] >= 3, both);
+g.check("the second line is approved with Brian's name on it", (await import(M("escape-lines.js"))).ESCAPE_LINES.some((l) => l.id === "janitor-swap" && l.text === LINE2 && l.status === "approved" && /Brian/.test(l.source) && l.who === "guard"));
+g.check("the hallway card 'The guard saw him.' is approved with Brian's pick as its source", (await import(M("escape-lines.js"))).ESCAPE_LINES.some((l) => l.id === "lockup-hall-guard" && l.text === "The guard saw him." && l.status === "approved" && /Brian 2026-12-12, Snack Quest Chat, picked/.test(l.source)));
+
 // his glance: a standing Squatch in the cone is caught (the alarm, the card naming the guard); a ball never
 const jSpot = { x: 770, y: 340 };
 const catchTest = (pose, loops, t = 5.6) =>
@@ -468,7 +493,7 @@ const catchTest = (pose, loops, t = 5.6) =>
     return out;
   }, { pose, loops, t, x: jSpot.x, y: jSpot.y });
 const standing = await catchTest("stand", 1);
-g.check("standing in the guard's glance catches Squatch: the alarm, then The guard saw him. (PROPOSED words, pending Brian's yes)", standing.caught === "guard" && standing.jail && /^The guard saw him\.$/.test(standing.cause), standing);
+g.check("standing in the guard's glance catches Squatch: the alarm, then The guard saw him. (approved by Brian 2026-12-12)", standing.caught === "guard" && standing.jail && /^The guard saw him\.$/.test(standing.cause), standing);
 await enter("tohall");
 const inGap = await catchTest("stand", 1, 3.2);
 g.check("the same spot in the gap (he faces the robot) is safe, for ten seconds standing", inGap.caught === "" && inGap.looks === 0 && inGap.sawWhileLooking === 0, inGap);

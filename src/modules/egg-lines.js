@@ -11,7 +11,7 @@
  *   bucketAfter  (egg-bucket.js) Squatch's line in the room once the bath flashback ends (Brian 2026-12-08, "1, 2, 13, 14, 16").
  *   poker   (card-night-cutaway.js) a poke on the peeking cards of the bartender's seat in the card-night cutaway: a Texas Hold'em royal
  *           flush, the guard's lines, then the guest's line (Brian 2026-11-29, exact words; speakers, t238u/t239u). The janitors
- *           left on their ship, so the third player is a party guest, speaker "tourist" (the game's name for one, tagged
+ *           left on their ship, so the third player is the party's octopus, speaker "tourist" (the tag he already has at the party, "octopus-hic", tagged
  *           "Tourist"), not Lou (Brian 2026-12-12: "1 and 2, guard, bartender and a party guest"). The words are unchanged.
  * `who` is the speaker, `style` the engine's bubble style; the potato's "thought" is drawn in the game's thought cloud
  * (thought-bubble.js), not as a bubble, so it has no name tag (egg-potato.js). A "thought" style on a card-night line

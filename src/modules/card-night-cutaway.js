@@ -6,12 +6,15 @@
  * in first, then his cards flip and slide a short way onto the felt as A♥ K♥ (a royal flush). The guard, then the
  * guest ("Tourist"), say Brian's approved lines. No poke: after the shove the picture holds about 4 s and closes; the
  * find stays unfound. No yellow, no pulse, no body or arms for the first-person seat. Drawn with the game's own art
- * (party-art.js drawPerson: the guest in the look of the hall's card-night guest, snacker.js, and LOOKS.guard).
+ * (party-art.js drawPerson for the guard, LOOKS.guard; the guest is the party's octopus from his approved picture, guests.js and
+ * party-octopus-art.js drawOctopusPosed, with two of his own arms on his cards; Brian 2026-12-12: "Guest looks like guard. Could it be
+ * one of the actual party guests?" then "The octopus is fine if you're confident you can draw him. Let's go!").
  *
  * evening.js calls markEggFound("cards") the first time the royal flush is shown (a poke only).
  */
 import { drawPerson, LOOKS, rr, oval } from "./party-art.js";
-import { CARD_GUEST_LOOK } from "./snacker.js";
+import { CARD_GUEST_ID, OCTOPUS_SEATED, octopusArt } from "./snacker.js";
+import { drawOctopusPosed, drawOctopusArm, octopusArmRoot, octopusUnit } from "./party-octopus-art.js";
 import { EGG_LINES } from "./egg-lines.js";
 
 export const POKER_ID = "poker";
@@ -814,11 +817,12 @@ export function drawPokerTable(ctx, t) {
   drawLampAndRoom(ctx, W, H, L);
   drawHangingLamp(ctx, W, H, L);
 
-  // the guest on the left (the same person the hall draws on the lower stool), the guard on the right, both seated
-  const guestLook = { ...CARD_GUEST_LOOK, sit: true };
-  drawPerson(ctx, L.guestSeat.x, L.guestSeat.y, L.guestH, guestLook, 1, 0);
-  flattenSeatedFace(ctx, L.guestSeat.x, L.guestSeat.y, L.guestH, CARD_GUEST_LOOK.skin, false);
-  // his head: centre and radius (party-art.js drawPerson: the head is 12 units across the middle, 84 up, 34 less seated)
+  // the guest on the left (the octopus the hall seats on the lower stool), the guard on the right, both seated
+  // (the octopus: his approved head, hat and collar drawn from the front, his own arms; no skin patch, his picture keeps its smile)
+  const octAdult = L.guestH * OCTOPUS_SEATED,
+    oct = { x: L.guestSeat.x, y: L.guestSeat.y };
+  drawOctopusPosed(ctx, octopusArt(), CARD_GUEST_ID, oct.x, oct.y, octAdult, 0, { 1: { skip: true }, 4: { skip: true } });
+  // his head: centre and radius (his eyes sit where a seated person's do; his head is as wide as a person's)
   const guestHead = { x: L.guestSeat.x, y: L.guestSeat.y + L.guestK * (-84 + 34), hr: 12 * L.guestK };
 
   const guardLook = { ...LOOKS.guard, sit: true, torch: false, badge: true };
@@ -826,13 +830,23 @@ export function drawPokerTable(ctx, t) {
   flattenSeatedFace(ctx, L.guardSeat.x, L.guardSeat.y, L.guardH, LOOKS.guard.skin, true);
 
   drawBarAndFelt(ctx, L);
-  coverDefaultSeatedArms(ctx, L.guestSeat.x, L.guestSeat.y, L.guestH);
   coverDefaultSeatedArms(ctx, L.guardSeat.x, L.guardSeat.y, L.guardH);
   drawTableGoods(ctx, L, { start, allin, played: revealed, motion: allin, allinU, seatU, playU });
 
   const fanY = L.feltCY - L.feltH * 0.38;
   const fanK = L.fanK * 0.85;
-  drawSeatedHand(ctx, L.guestSeat.x + 8, fanY + 8, 0.08, fanK, seatedShoulders(L.guestSeat.x, L.guestSeat.y, L.guestH), CARD_GUEST_LOOK.shirt);
+  // his two near arms reach over the felt to his cards (arms 1 and 4, in his own colours, a sucker or two on each)
+  {
+    const ou = octopusUnit(octAdult),
+      gx = L.guestSeat.x + 8,
+      gy = fanY + 8;
+    for (const [i, dx, bend] of [[1, -9, -30], [4, 9, 30]]) {
+      const r = octopusArmRoot(i, oct.x, oct.y, octAdult);
+      drawOctopusArm(ctx, octAdult, r.x, r.y, gx + dx * fanK, gy + 2 * fanK, bend * ou * 2.4);
+    }
+    drawBack(ctx, gx - 8 * fanK, gy, 0.08 - 0.22, fanK);
+    drawBack(ctx, gx + 8 * fanK, gy + 2 * fanK, 0.08 + 0.22, fanK);
+  }
   drawSeatedHand(ctx, L.guardSeat.x - 8, fanY + 10, -0.06, fanK, seatedShoulders(L.guardSeat.x, L.guardSeat.y, L.guardH), LOOKS.guard.shirt);
 
   if (!revealed) drawSeatCards(ctx, W, H, L, playU);
@@ -840,7 +854,7 @@ export function drawPokerTable(ctx, t) {
 
   // speaker targets: over each head, out toward the side so bubbles sit clear of the lamp and the cards
   speakers = {
-    tourist: { x: guestHead.x - guestHead.hr * 0.4, y: Math.max(36, guestHead.y - guestHead.hr * 0.95) },
+    tourist: { x: guestHead.x - guestHead.hr * 0.4, y: Math.max(36, L.guestSeat.y - 0.69 * L.guestH) }, // over his hat
     guard: { x: L.guardSeat.x + 8, y: Math.max(36, guestHead.y - guestHead.hr * 0.95) },
   };
 

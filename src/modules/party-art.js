@@ -144,7 +144,7 @@ export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
     rr(ctx, -21, -70, 7, 30, 3, look.sleeve || look.shirt, ow);
     oval(ctx, -17.5, -38, 3.6, 3.6, look.skin, ow);
   }
-  if (!look.torch && look.eat == null) {
+  if (!look.torch) {
     ctx.save();
     ctx.translate(17.5, -68);
     ctx.rotate(-up * 2.6);
@@ -186,20 +186,6 @@ export function drawPerson(ctx, x, y, h, look, f = 1, t = 0) {
   } else if (look.instrument === "keytar") {
     rr(ctx, -20, -52, 40, 9, 2, "#e5533d", ow);
     for (let i = -16; i <= 14; i += 5) rr(ctx, i, -50, 3, 5, 0.5, "#fffdf8");
-  }
-  if (look.eat != null) {
-    // eating (card night's guest, snacker.js): the near arm swings from his side (0) up to his mouth (1), a little red snack
-    // bag in the hand, its top at his mouth, the cream chip on its front (no yellow). Same sleeve and hand as the arm at his side.
-    const c = Math.max(0, Math.min(1, look.eat)),
-      hx = 17.5 + (7 - 17.5) * c,
-      hyy = -38 + (-67 + 38) * c,
-      ex = 17.5 + (27 - 17.5) * Math.sin(c * Math.PI * 0.5) * 0.6 + 4 * c,
-      ey = -52 + (-60 + 52) * c;
-    line(ctx, [17.5, -68, ex, ey, hx, hyy], INK, 9.5);
-    line(ctx, [17.5, -68, ex, ey, hx, hyy], look.sleeve || look.shirt, 6.5);
-    rr(ctx, hx - 5, hyy - 15, 10, 13, 2, "#e5533d", ow);
-    rr(ctx, hx - 3, hyy - 11, 6, 4, 1, "#fffdf8", 0);
-    oval(ctx, hx, hyy, 3.6, 3.6, look.skin, ow);
   }
   if (look.torch) {
     // his near arm bent across his chest, the flashlight in his hand (a grey barrel, a wide head, a lit lens)
