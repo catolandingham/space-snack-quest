@@ -93,11 +93,7 @@ export function createCh2Bubbles(bridge) {
     bubbleThings() {
       const r = room(),
         faces = Object.values(ch2Faces(r, state())).map((b) => ({ ...b, hard: true }));
-      // the white "VERB · thing" label over the spot the big button acts on (60-frame-draw.js drawCap): it shows while a
-      // line is only chatter (the player still holds the controls), and a bubble must not cover its words
-      const n = window.__ss && window.__ss.op,
-        cap = n && n.ctrl && n.act && n.act.cap && n.lastCap && n.lastCap.box;
-      return [...ch2Signs(r, state()), ...faces, ...(cap ? [cap] : [])];
+      return [...ch2Signs(r, state()), ...faces];
     },
   };
 }

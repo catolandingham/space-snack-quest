@@ -59,6 +59,7 @@ function judge(r, allSigns, screen) {
     else hit(whole, f) && bad.push("covers the face of " + who);
   }
   for (const [name, s] of signs) hit(whole, s) && bad.push("covers " + name);
+  r.cap && bad.push("the goal label is drawn while the bubble shows");
   r.goal && hit(whole, r.goal) && bad.push("covers the goal outline");
   if (!r.target) return [...bad, "no tail target"];
   const tp = tailPoints(b, r.target);
@@ -165,6 +166,7 @@ function lineInPage([who, text, spot, room]) {
   }
   // (the pump bots shuffle a little in each frame they are drawn, after the bubble is placed: draw once more, so the
   // faces read below are the ones the bubble was placed against, to within a pixel or two)
+  n.lastCap = null;
   ss.drawFrame();
   const lb = ss.lastBubble;
   if (!lb || lb.text !== text) return { missing: true };
@@ -200,14 +202,15 @@ function lineInPage([who, text, spot, room]) {
     bubble: { x: lb.x, y: lb.y, w: lb.w, h: lb.h },
     target: t && { x0: t.x0, y0: t.y0, x1: t.x1, y1: t.y1 },
     faces,
-    cap: n.ctrl && n.act && n.act.cap && n.lastCap ? { x: n.lastCap.box.x0, y: n.lastCap.box.y0, w: n.lastCap.box.x1 - n.lastCap.box.x0, h: n.lastCap.box.y1 - n.lastCap.box.y0 } : null,
+    cap: n.lastCap ? { x: n.lastCap.box.x0, y: n.lastCap.box.y0, w: n.lastCap.box.x1 - n.lastCap.box.x0, h: n.lastCap.box.y1 - n.lastCap.box.y0 } : null,
     goal: ring && { x: ring.x0, y: ring.y0, w: ring.x1 - ring.x0, h: ring.y1 - ring.y0 },
   };
 }
 
 const failing = [];
 let swept = 0;
-const unavoidable = [];
+const unavoidable = [],
+  below = [];
 /**
  * Every place on the screen (a coarse search) where the line would pass judge(): how many, and the shortest tail among
  * them. A line the game places badly while such a place exists is a failure; one with none is listed, not counted.
@@ -250,6 +253,7 @@ for (const [phase, room, setup] of SCENES) {
           bad = judge(r, signs, { w: 960, h: 640 }),
           gap = r.ear ? 0 : gapOf(r),
           item = { room, phase: phase + (setup ? "+words" : ""), who, text, spot };
+        { const sb = speakerBox(r); !r.ear && r.bubble.y > sb.y + sb.h - 1 && below.push(`${room}/${phase} ${who} ${JSON.stringify(text)}${spot ? " at " + spot : ""}`); }
         if (bad.length || gap > MAX_TAIL) {
           const c = cleanPlaces(r, signs);
           // a clean place within reach (a tail up to 120): the game must have found one about as near as it can be
@@ -276,6 +280,8 @@ for (const [phase, room, setup] of SCENES) {
   g.check(`${phase}: no page errors`, errors.length === 0, errors);
   await ctx.close();
 }
+console.log(`  (${below.length} placements put the bubble below its speaker, because above him is blocked)`);
+process.env.SSQ_VERBOSE && [...new Set(below.map((b) => b.replace(/ at .*/, "")))].forEach((b) => console.log("  BELOW " + b));
 console.log(`  (${unavoidable.length} placements have no clean place anywhere on the screen, so they are not counted)`);
 process.env.SSQ_VERBOSE && unavoidable.forEach((f) => console.log(`  NO-PLACE ${f.room}/${f.phase} ${f.who} ${JSON.stringify(f.text)}${f.spot ? " at " + f.spot : ""}: ${[...new Set(f.bad)].join("; ")}`));
 for (const f of failing) f.dump && console.log(f.dump);
