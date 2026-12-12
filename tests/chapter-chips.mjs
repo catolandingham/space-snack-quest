@@ -29,11 +29,17 @@ for (const ch of [1, 3, 4])
     g.check(`chapter ${ch} chip ${key} names who acts`, /^(Squatch|Mops): \S/.test(words), words);
     g.check(`chapter ${ch} chip ${key} is line ${r ? r.row : "?"} word for word`, !!r && r.words === words, { words, row: r });
   }
-// (2026-12-11) Chapter 3's temple chips (p3, p3:*, p3x) live in its piece, pieces/temple.html, not in CH3_CHIPS.
+// (2026-12-11) Chapter 3's temple chips (p3, p3:*, p3x) live in its piece, pieces/temple.html, not in CH3_CHIPS; the ramp's
+// (p4a, p4a:*) in pieces/ramp.html.
 const templeSrc = readFileSync(join(root, "pieces", "temple.html"), "utf8");
+const rampSrc = readFileSync(join(root, "pieces", "ramp.html"), "utf8");
 for (const [k, r] of Object.entries(chipRows)) {
   const [ch, key] = k.split(":", 2);
   const rest = k.slice(ch.length + 1);
+  if (ch === "3" && /^p4a(:|$)/.test(rest)) {
+    g.check(`line ${r.row} (chapter 3, ${rest}) is a chip in the ramp piece, word for word`, rampSrc.includes(JSON.stringify(r.words)), r);
+    continue;
+  }
   if (ch === "3" && /^p3(:|x|$)/.test(rest)) {
     // "let Mops turn the mirrors" was the switch hint; the piece has no switch (Mops turns the mirror you tap), so it is not offered.
     if (rest === "p3:sing") { g.check(`line ${r.row} (chapter 3, ${rest}) is not needed in the temple piece (no switch there)`, !templeSrc.includes(r.words)); continue; }
@@ -52,7 +58,6 @@ const WANT = {
   "S11 door open": "S11:costume",
   "S12 hangar, all snacks": "S12:ship",
   "pad p2 (Mops)": "p2",
-  "pad p4a, singing": "p4a:sing",
   "stand m2, poster read": "m2:knock",
   "van m3, floor mopped": "m3:seat",
   "port m1, singing": "m1:sing",

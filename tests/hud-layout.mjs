@@ -27,7 +27,7 @@ const STATES = [
   ["Chapter 2 g6 on the lot (tank)", { kind: "ch2", steps: [["set", { jar: 30, has: "", fuel: true }], ["reset", "g6"]] }],
   ["Chapter 2 g3hide (the HIDE! countdown)", { kind: "ch2", steps: [["reset", "g3hide"]] }],
   ["Chapter 2 kitchen as Mops (both faces, glowing)", { kind: "ch2", steps: [["set", { cook: "gone" }], ["reset", "wash1"], ["set", { cook: "gone" }], ["swap", true]] }],
-  ["Chapter 3 ramp", { kind: "ch3", room: "pad", phase: "p4a", mops: false, extra: {} }], // (the temple is a piece since 2026-12-11)
+  ["Chapter 3 pad", { kind: "ch3", room: "pad", phase: "p2", mops: true, extra: {} }], // (the temple and the ramp are pieces since 2026-12-11)
   ["Chapter 4 dock", { kind: "ch4", room: "port", phase: "m1", mops: false, extra: {}, found: [] }],
 ];
 const KITCHEN = STATES.find((st) => st[0].startsWith("Chapter 2 kitchen as Mops"))[1];

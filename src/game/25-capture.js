@@ -2422,14 +2422,7 @@
         cause: "A rover saw Squatch on the pad. Security caught him.",
         joke: () => [v("rover", "A rug with legs? Rugs get ROLLED UP!"), v("sq", "Mmmf! (Rolled all the way back!)", "whisper"), v("rover", "...Resuming patrol.")],
       },
-      lure3: {
-        cause: "The rover saw Squatch in the barrel. Security caught him.",
-        joke: () => [v("rover", "WOOKIE?!"), v("mops", "Just a fuzzy mop! In a barrel. Very fuzzy."), v("rover", "...Back to the ramp.")],
-      },
-      rover4: {
-        cause: "The rover saw Squatch by the ramp. Security caught him.",
-        joke: () => [v("rover", "Loose rug! ROLL IT UP!"), v("mops", "That's pretzel packing! Back in the barrel, uh, pretzels.")],
-      },
+      // (the ramp's two catches, the barrel and the ramp, are in its piece since 2026-12-11: pieces/ramp.html, the same lines)
       // Chapter 4
       light4: {
         cause: "The searchlight found Squatch on the dock. Security caught him.",
@@ -2608,10 +2601,7 @@
         ((n.sq.x = 880), (n.sq.y = 560), (n.sqPose = "stand"), (x.spot = -1), o && ((o.x = 600), (o.f = -1), (o.pause = 0), (o.alert = 0)));
       },
       p3: () => window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : s2(), // (a restart in the temple opens its piece again)
-      p4a: () => {
-        let o = Q.rov[0];
-        ((x.sing = !1), (n.sqPose = "hidden"), (x.spot = 70), (n.sq.x = OV.x), (n.sq.y = OV.y), o && ((o.x = o.hx), (o.look = 0), (o.f = -1)));
-      },
+      p4: () => window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : q2(), // (a restart on the ramp opens its piece again)
     };
     const CH4_CHECKPOINTS = {
       m1: () => {

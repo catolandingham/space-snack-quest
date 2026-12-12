@@ -27,7 +27,7 @@ const ROWS = {
   lobbyvent: "25.10", lobbykid: "25.11", lobbyexec: "25.12", lobbyclerk: "25.13",
   deck: "19.1", vent: "19.2", hallvent: "19.18", s6: "19.3", hallbot: "19.4", delivery: "28.1", lure9: "19.5", lure11: "19.6",
   pump: "8.1", diner: "8.2", blorp: "8.3", sink: "8.4", rust: "8.5", lure: "19.7", bots3: "19.8",
-  rover1: "19.9", lure3: "19.11", rover4: "19.12", light4: "19.13", gate4: "19.14",
+  rover1: "19.9", light4: "19.13", gate4: "19.14",
 };
 // Each catch site, by the words it calls with.
 const SITES = [
@@ -45,8 +45,6 @@ const SITES = [
   ["25-capture.js", /capture\("bots3"\)/, "Chapter 2 kitchen search"],
   ["25-capture.js", /shoo\(\s*\(\) => \{\s*\(\(n\.mo\.x = Ln\.x\)/, "Chapter 2 kitchen shoo (Mops)"],
   ["30-ch3.js", /sSec\("rover1"\)/, "Chapter 3 pad rover"],
-  ["30-ch3.js", /capture\("lure3"\)/, "Chapter 3 ramp lure"],
-  ["30-ch3.js", /sSec\("rover4"\)/, "Chapter 3 ramp rover"],
   ["40-ch4.js", /sSec\("light4"\)/, "Chapter 4 searchlight"],
   ["40-ch4.js", /sSec\("gate4"\)/, "Chapter 4 port bot"],
 ];
@@ -73,7 +71,7 @@ const SCENES = {
   3: { kind: "ch3", room: "pad", phase: "p1", mops: false, extra: {} },
   4: { kind: "ch4", room: "port", phase: "m1", mops: false, extra: {}, found: [] },
 };
-const CHAPTER = { lobbyvent: "1l", lobbykid: "1l", lobbyexec: "1l", lobbyclerk: "1l", deck: 1, vent: 1, s6: "1h", hallbot: "1h", hallvent: "1h", delivery: "1h", lure9: "1h", lure11: "1h", rover1: 3, lure3: 3, rover4: 3, light4: 4, gate4: 4 };
+const CHAPTER = { lobbyvent: "1l", lobbykid: "1l", lobbyexec: "1l", lobbyclerk: "1l", deck: 1, vent: 1, s6: "1h", hallbot: "1h", hallvent: "1h", delivery: "1h", lure9: "1h", lure11: "1h", rover1: 3, light4: 4, gate4: 4 };
 async function runCapture(key) {
   await page.evaluate(setState, SCENES[CHAPTER[key] || 2]);
   return page.evaluate((key) => {
@@ -111,7 +109,7 @@ g.check("every LOCKUP plays the lockup jingle once (the board sound \"caught\")"
   const r = await page.evaluate(() => {
     const ss = window.__ss, n = ss.op;
     n.stars = 500;
-    ss.shoo(ss.CH3_CHECKPOINTS.p4a, []); // (the temple's shoo is inside its piece since 2026-12-11; the ramp's checkpoint is the same kind of place)
+    ss.shoo(ss.CH3_CHECKPOINTS.p1, []); // (the temple's and the ramp's catches are inside their pieces since 2026-12-11; the pad's checkpoint is the same kind of place)
     const card = !!(n.cur && n.cur.k === "card");
     ss.drain();
     return { card, stars: n.stars, ctrl: n.ctrl };
@@ -136,10 +134,13 @@ const cardNow = () => {
 const logHas = (text) => window.__ss.op.log.some((e) => e.text === text);
 
 // Chapter 3 pad: the rover sees Squatch. Security comes and control stays on (no instant catch).
+// The story no longer goes through the pad's hide (P0 now plays Zip's piece and ends at p2), so the pad's phase p1 is set the way the
+// "pad p1" checkpoint in tests/chapter-states.mjs sets it.
 async function padSighting() {
   await page.evaluate(() => {
     const ss = window.__ss, n = ss.op;
     ss.sceneP0(); ss.drain();
+    ss.ch3.phase = "p1"; ss.swapTo(false);
     n.q = []; n.cur = null; n.live = []; n.ctrl = true; n.stars = 300;
     const o = ss.ch3.rov[0];
     Object.assign(o, { x: 600, f: -1, pause: 5, alert: 0 });
@@ -289,18 +290,8 @@ for (const [label, setup] of [
 
 // Chapter 3 temple: since 2026-12-11 it is a piece (pieces/temple.html). Squatch is hidden for all of it, and a rover that
 // sees Mops shoos him and the step starts again inside the piece (tests/ch3-temple.mjs).
-// Chapter 3 ramp (p4a): the rover reaches the singing barrel, LOCKUP at once, back in the barrel.
-await page.evaluate(setState, { kind: "ch3", room: "pad", phase: "p4a", mops: false, extra: {} });
-await page.evaluate(() => {
-  const ss = window.__ss, k = ss.ch3, n = ss.op;
-  k.rov = [{ x: 640, y: 500, hx: 640, hf: -1, f: -1, look: 0, pause: 0, alert: 0 }];
-  n.sqPose = "hidden"; ss.ch.spot = 70; ss.ch.sing = true; n.sq.x = 400; n.sq.y = 500;
-});
-const p4card = await frames(cardNow, 12000);
-await page.evaluate(() => window.__ss.drain());
-const p4back = await page.evaluate(() => { const ss = window.__ss, n = ss.op, r = ss.ch3.rov[0]; return { pose: n.sqPose, spot: ss.ch.spot, x: n.sq.x, y: n.sq.y, sing: ss.ch.sing, rov: r && { x: r.x, hx: r.hx, look: r.look } }; });
-g.check("Chapter 3 ramp: the rover reaching the singing barrel shows LOCKUP with its cause", p4card === causes.lure3, p4card);
-g.check("Chapter 3 ramp: restart puts Squatch back in the barrel, not singing, with the rover home", p4back.pose === "hidden" && p4back.spot === 70 && p4back.x === 400 && p4back.y === 500 && !p4back.sing && p4back.rov.x === p4back.rov.hx && p4back.rov.look === 0, p4back);
+// Chapter 3 ramp: since 2026-12-11 it is a piece too (pieces/ramp.html). The rover reaching the singing barrel, or seeing
+// Squatch on his way to the ship, plays the old catch lines and the same step starts again inside it (tests/ch3-ramp.mjs).
 
 // Tallies no longer show stars taken away.
 g.check("no tally adds a star loss to Times caught", !/Times caught " \+ s \+ \(s \?/.test(all));
