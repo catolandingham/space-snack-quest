@@ -309,7 +309,7 @@ async function openAt(scene, beforeGoto) {
 
 // ---------- 5. The old van and inside-room code is gone ----------
 {
-  const src = readFileSync(join(root, "src", "game", "40-ch4.js"), "utf8");
+  const src = ["ch4-game", "ch4-rooms", "ch4-pictures"].map((f) => readFileSync(join(root, "src", "modules", f + ".js"), "utf8")).join("\n");
   const gone = ["function O6", "function w6", "function N6", "function R6", "function Y6", "function I6", 'id: "vmop"', 'id: "pine"', 'id: "roll"', 'id: "photo"', 'id: "iexit"', 'cap: "Guardian Box"', "m4a:", '"m3:seat"', "H.scrub", "H.beam", "Old habits.\")])"];
   g.check("the old van's and house's spots, steps, chips and rooms are gone from src/game", gone.every((t) => !src.includes(t)), gone.filter((t) => src.includes(t)));
   g.check("the van and house beats open their pieces with the fallback pattern", /window\.SSQ\.beat\("ch4-slip"\)/.test(src) && /window\.SSQ\.beat\("ch4-house"\)/.test(src) && (src.match(/\(b && b\.open\(done\)\) \|\| done\(null\)/g) || []).length >= 2);

@@ -6,6 +6,15 @@
     const SOUND_EVENTS = ["touchstart", "touchend", "pointerdown", "pointerup", "mousedown", "click", "keydown"];
     for (let l of SOUND_EVENTS) window.addEventListener(l, J2, { capture: !0, passive: !0 });
     document.addEventListener("visibilitychange", Ve);
+    // What used to be src/game/40-ch4.js now lives in modules, handed what it uses here once, under its old short names:
+    // Chapter 1's hall alarm (src/modules/hall-alarm.js), and the rest of Chapter 4 (src/modules/ch4-game.js: state, openers,
+    // final score; ch4-rooms.js: the old stand and port; ch4-pictures.js: the old full-screen pictures).
+    const { FV, start: T2, tick: K6, noticeTick: X6, furAlarm: lq, sees: S2, angle: M2, shake: E2, bang: k2 } = window.SSQ.hallAlarm({ B, D, Dt, R0, ballNoticeReset, ballOrStand, capture, g, kV, le, lostYou, mV, n, p, sn, vt, w, x, yo });
+    const CH4 = window.SSQ.ch4Game({ B, B2, GV, J, Ml, N, NEVER_CAUGHT, NEVER_CAUGHT_TODO, NEVER_CAUGHT_WHY, Q, Ta, countCatch, ee, n, pa, pick, ssqKey, switchTo, v, x, setAo: (val) => (Ao = val) });
+    const { H, xf, CH4_CHIPS, ch4ChipKey, ch4Spots, tickAct: T6, start: ch4Start, openDock: nq, openStand: b2, openVan: p2, openHouse: A2, openPort: g2, openEnd: D6, tally: x2 } = CH4;
+    const CH4_ROOMS = window.SSQ.ch4Rooms({ C, F, Fe, H, L, Mo, Pt, Re, Ut, X, XV, ah, b, c, g, ga, he, m, n, r, ringOf, wV, x, xo, y, yn, get e() { return e; } });
+    const { speakerAt: G6, drawPort: P6, drawStand: Q6 } = CH4_ROOMS;
+    const { drawPicture: v2 } = window.SSQ.ch4Pictures({ Fe, ah, g, m, r, y, get e() { return e; } });
     function k5() {
       if (!N0()) return;
       e.save();

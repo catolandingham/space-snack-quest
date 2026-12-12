@@ -198,7 +198,7 @@ async function openStand(beforeGoto, caught = 0) {
 
 // ---------- 4. The old stand code is gone ----------
 {
-  const src = readFileSync(join(root, "src", "game", "40-ch4.js"), "utf8");
+  const src = ["ch4-game", "ch4-rooms", "ch4-pictures"].map((f) => readFileSync(join(root, "src", "modules", f + ".js"), "utf8")).join("\n");
   const gone = ["function E6", "function k6", 'id: "poster"', 'id: "sdoor"', 'id: "hug"', 'id: "menu"', 'l === "poster4"', 'l === "menu4"', "m2h:", '"m2:knock"', 'ringOf("sdoor")', 'ringOf("poster")', '"PRETZELS"'];
   g.check("the old stand's spots, steps, chips, pictures and crate are gone from src/game", gone.every((t) => !src.includes(t)), gone.filter((t) => src.includes(t)));
   g.check("the stand beat opens the piece with the fallback pattern", /window\.SSQ\.beat\("ch4-stand"\)/.test(src) && /b && b\.open\(done\)/.test(src));

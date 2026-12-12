@@ -19,6 +19,8 @@ const lines = readLines();
 // (a) Source checks.
 const dir = join(root, "src", "game");
 const src = readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => [f, readFileSync(join(dir, f), "utf8")]);
+// (2026-12-12) Chapter 1's hall alarm left src/game/40-ch4.js for src/modules/hall-alarm.js; it is still a catch site.
+src.push(["hall-alarm.js", readFileSync(join(root, "src", "modules", "hall-alarm.js"), "utf8")]);
 const all = src.map(([, s]) => s).join("\n");
 g.check("no old capture paths (Pn, df, L0, m2) are left", !/function (Pn|df|L0|m2)\(/.test(all));
 g.check("no code takes stars away", !/stars\s*-\s*100|n\.stars = Math\.max\(0, n\.stars -/.test(all));
@@ -38,7 +40,7 @@ const SITES = [
   ["11-ch1-hall.js", /capture\(s === "S9" \? "lure9" : "lure11"\)/, "Chapter 1 S9 and S11 lure"],
   ["11-ch1-hall.js", /shoo\(Fs, kh\(\)\)/, "Chapter 1 S9 shoo (Mops)"],
   ["11-ch1-hall.js", /shoo\(Js, kh\(\)\)/, "Chapter 1 S11 shoo (Mops)"],
-  ["40-ch4.js", /capture\(FV\.why === "vent" \? "hallvent" : "hallbot"\)/, "Chapter 1 hall alarm"],
+  ["hall-alarm.js", /capture\(FV\.why === "vent" \? "hallvent" : "hallbot"\)/, "Chapter 1 hall alarm"],
   ["12-ch1-redesign.js", /ch1CallSecurity\("delivery"\)/, "Chapter 1 night delivery robot (calls security, sSec)"],
   ["25-capture.js", /function ch1CallSecurity\(by\) \{\s*sSec\(by,/, "Chapter 1 security goes through sSec"],
   ["25-capture.js", /d < 48 && capture\(/, "Chapter 2 security (pump, diner, Blorp, sink, Rusty)"],

@@ -4,7 +4,7 @@
  *   - from the house's end (the slip found, the Guardian Box taken, Mops gone) the story opens the reunion piece,
  *   - nothing moves on by itself: every line waits for NEXT, the walk to Mops waits for a tap on Mops, every dance move
  *     waits for a tap, and each dance's end waits for NEXT,
- *   - the lines are the old port's and dance's (src/game/40-ch4.js g2, z6 and the song U6), in order, word for word (read
+ *   - the lines are the old port's and dance's (src/game/40-ch4.js g2, z6 and the song U6; the file is src/modules/ch4-game.js now), in order, word for word (read
  *     from git), and every word the piece draws is one of them, a chip, a sign or a button,
  *   - the dance plays like Chapter 1's party dance: a spot on Squatch glows with a closing ring; a tap on it is a hit;
  *     a miss (a tap somewhere else on him, or the ring closing) is a stumble and then the SAME spot again, so all four
@@ -304,10 +304,10 @@ async function hitSpot(page) {
 
 // ---------- 6. The old port walk and the four-press DANCE are gone ----------
 {
-  const src = readFileSync(join(root, "src", "game", "40-ch4.js"), "utf8");
+  const src = ["ch4-game", "ch4-rooms", "ch4-pictures"].map((f) => readFileSync(join(root, "src", "modules", f + ".js"), "utf8")).join("\n");
   const gone = ["function z6", "function v6", "function d2", "let U6", 'id: "dance"', 'id: "sing"', "m5d", "H.wook", "H.follow", "H.met", "H.dance", "WOOKIE?!", "Squatch: go get Mops", "Squatch: dance with Mops"];
   g.check("the old port walk, the four-press DANCE, its spots and chips are gone from src/game", gone.every((t) => !src.includes(t)), gone.filter((t) => src.includes(t)));
-  g.check("the port opens its piece with the fallback pattern", /window\.SSQ\.beat\("ch4-reunion"\)/.test(src) && /\(b && b\.open\(done\)\) \|\| done\(null\)/.test(src.slice(src.indexOf("function g2"))));
+  g.check("the port opens its piece with the fallback pattern", /window\.SSQ\.beat\("ch4-reunion"\)/.test(src) && /\(b && b\.open\(done\)\) \|\| done\(null\)/.test(src.slice(src.indexOf("function openPort"))));
   const cap = readFileSync(join(root, "src", "game", "25-capture.js"), "utf8");
   g.check("the port has a restart checkpoint (m5i) that opens its piece again", /m5i: \(\) => \(window\.SSQ && window\.SSQ\.pieceUp && window\.SSQ\.pieceUp\(\) \? 0 : g2\(\)\)/.test(cap));
 }
