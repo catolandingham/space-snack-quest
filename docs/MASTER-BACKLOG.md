@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 102–108 | # Master backlog |
-| 109–393 | ## Where main is (Chapter 1 redesign) |
-| 394–408 | ## Register |
-| 409–430 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 431–451 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 452–464 | ## Phase 2 (plan section 4, T13 to T18) |
-| 465–487 | ## Phase 1 (plan section 3, T5 to T12) |
-| 488–501 | ## SS40–SS44 |
-| 502–519 | ## Story rows |
-| 520–538 | ## Reset section |
-| 539–552 | ## Still open |
-| 553–556 | ## Chapter 1 replot, recorded and not built |
-| 557–803 | ## Changelog |
+| 103–109 | # Master backlog |
+| 110–394 | ## Where main is (Chapter 1 redesign) |
+| 395–409 | ## Register |
+| 410–431 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 432–452 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 453–465 | ## Phase 2 (plan section 4, T13 to T18) |
+| 466–488 | ## Phase 1 (plan section 3, T5 to T12) |
+| 489–502 | ## SS40–SS44 |
+| 503–520 | ## Story rows |
+| 521–539 | ## Reset section |
+| 540–553 | ## Still open |
+| 554–557 | ## Chapter 1 replot, recorded and not built |
+| 558–804 | ## Changelog |
 <!-- /section-index -->
+2026-12-11 (Chapter 2 lot, branch `cursor/ch2-lot-40b0`, draft, do not merge until Brian says yes; stacked on the shared-pieces draft): arrival, Dodge Rusty (`pieces/dodgerusty.html` via `startPiece`), then the crate to Mars. `src/modules/ch2-lot.js`. The old opening in `src/game/20-ch2.js` hands off and is shorter. Goal chip PROPOSED: "Squatch: cross the lot to the crate". Test: `tests/ch2-lot.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 shared pieces, branch `cursor/ch2-shared-host-40b0`, draft, do not merge until Brian says yes; stacked on the ship trip): `startPiece` opens a side piece over the game. Squatch and Mops are the game's drawers (`piece-cast.js`, `piece-host.js`). The proof page is `pieces/cast-check.html` (`?piece=cast-check` on a preview). No Chapter 1 beat changes. `src/game/` is unchanged. The rulebook and the Chapter 2 plan check are in `docs/later/`. Test: `tests/piece-host.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (ship trip, branch `cursor/ship-trip-f027`, draft, do not merge until Brian says yes): a player rides the ship between stops. Leg 1 after Chapter 1's tally (then Chapter 2), Leg 2 after Chapter 2's tally (then Chapter 3), Leg 3 after Chapter 3's tally (then Chapter 4). Pages in `ship/`, opened by `src/modules/ship-trip.js`. Twelve shelf games. In Leg 1's hold the crew rips off the goat disguise (lines and picture APPROVED (Dec 11, 2026)); Squatch is plain on Legs 2 and 3, and the costume switch stays off from Chapter 2 on (a skip or opening Chapter 2 without the ride does the same). Chapter 1 and pickup day still dress him. The ostrich calls `onShipOstrichSecret` (PROPOSED card for Battle Ostriches). The other words are still PROPOSED in `docs/SHIP-TRIP-LINES.md`. Still Brian's: O17 which ship after the gas stop (Leg 2 keeps the gas-stop ship), Reversi's name (stays REVERSI; COOKIE FLIP not used), Mops's line after a SKIP ("The goat stays champion!"). Test: `tests/ship-trip.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (Ranger Pip, branch `feat/ranger-pip`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08 in DECISIONS): a new hidden secret, the ninth. A double tap on a small red toy box in Squatch's home room (drawn over the locked picture, under the desk, Brian 2026-12-08 on PR #210: "let's mvove the box ndeneath the desk"; its look approved, "I was fine with toy box in prior drawings") opens a cutaway: Ranger Pip, Brian's own picture of a toy junior space ranger, rises out of the box and waves, then Squatch says "Hey there stranger, are you in danger? Have no fear, I'm a junior ranger!" in two bubbles, each waiting for NEXT. One tap only rattles the lid. It plays whenever home has free play by day, not at night. It counts once and pays 2 stars like every secret, so Secrets is 18. The chapter stays at 42: the group photo pays no stars now (Brian 2026-12-08, "Group photo's 2"), so Party is 8 and the scoreboard has no Group photo row. Pip's name on the secrets board is "Ranger Pip" (approved); he has no picture card or riddle yet. Pip's gold star, wheel, patch rims and hat badge stay as he drew them, an exception to the yellow rule for Brian's own Pip art ("Keep it, it's his art"). The toy box may cover the grey bowl under the desk ("bowl can be covered, fine"). New: `src/modules/egg-pip.js`, `egg-pip-art.js`, `docs/approved-art/ranger-pip/`, `tests/ranger-pip.mjs`. Docs match main: yes. Not yet played by a person.
