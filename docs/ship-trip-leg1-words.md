@@ -5,7 +5,7 @@ All words live in one place in the file: the `WORDS` object near the top of leg1
 (Audit, Dec 10 evening: this list was tidied so it matches the file word for word. Where the "Review, Dec 10" notes at the bottom changed a word, the new word is now in its section here and the old one is in brackets. No word was changed by the audit.)
 
 ## The card (after take-off)
-Heading for Mars, to find Squatch's family. — PROPOSED (was "Next stop: the gas stop. Then Mars!"; the repo names the gas stop and Phobos only later)
+Heading for the gas stop, to find Squatch's family. — PROPOSED words (2026-12-11: the place changed from Mars to the gas stop, where Leg 1 goes, Brian's "go" in Snack Quest Chat; Chapter 1 names it first: "Fuel gauge says... just enough to reach the gas stop.")
 OK — PROPOSED
 
 ## The talk (tap Mops; each bubble waits for a tap)
@@ -34,7 +34,6 @@ STACK FOUR — PROPOSED (the game's own title; was FOUR IN A ROW; not "Connect 4
 MANCALA — PROPOSED
 CHECKERS — PROPOSED
 DOTS AND BOXES — PROPOSED
-BACKGAMMON — PROPOSED
 WALK AWAY — PROPOSED
 
 ## Stub game screen (until the real games plug in)
@@ -64,7 +63,7 @@ No words appear in the take-off, the landing, the window, the ostrich secret, or
 
 
 ## Review, Dec 10 (PROPOSED, except lines 23 to 25 and the rip picture, APPROVED Dec 11, 2026)
-- Card: "Heading for Mars, to find Squatch's family." (was "Next stop: the gas stop. Then Mars!"; the repo names the gas stop and Phobos later)
+- Card: "Heading for Mars, to find Squatch's family." (2026-12-11: now "Heading for the gas stop, to find Squatch's family."; was "Next stop: the gas stop. Then Mars!"; the repo names the gas stop and Phobos later)
 - Shelf name: STACK FOUR (was FOUR IN A ROW; the game's own title)
 - Cutscene, in order (Dec 10, 4:15 PM: Brian's bathroom/meanwhile/cockpit version, with the best of the real game's beat 61 hold scene merged in). 27 taps after the 2026-12-11 rip:
   1. Mops: Be right back. Goat business.  (cabin) PROPOSED

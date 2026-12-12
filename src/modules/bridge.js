@@ -19,7 +19,7 @@ import { installPieceHost } from "./piece-host.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { bandPoints, bandOutline, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
-import { SEEN_TOO_LONG_SECONDS, CONE_FADE, distToCone } from "./party-watch.js";
+import { SEEN_TOO_LONG_SECONDS, CONE_FADE, distToCone, paintSightCone } from "./party-watch.js";
 import { createGuestArt } from "./guests.js";
 import { findPath } from "./tap-path.js";
 import { thingTapAt, thingTapTick } from "./thing-tap.js";
@@ -200,6 +200,13 @@ export function createBridge() {
      * (The frame is in screen positions: in the hall that holds because Chapter 1 never moves the hall's camera, camX 0,
      * 15-ch1-scene1.js enterRoom.)
      */
+    /**
+     * Paints the current path in Chapter 1's sight-cone look (party-watch.js paintSightCone): dashed and pale while
+     * Squatch is outside, solid yellow once `seen`. `edge` is how far he is from the cone (0 inside).
+     */
+    paintSightCone,
+    /** How far a point is from a cone (0 when it is inside). See party-watch.js distToCone. */
+    coneDist: distToCone,
     clipCone(ctx) {
       const party = beats.get("ch1-party"),
         ch1 = !!engine && (/^Q/.test(engine.get("scene") || "") || !!(party && party.active && party.active()));
