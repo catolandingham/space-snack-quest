@@ -210,6 +210,8 @@ const isYellow = "(r, g, b) => r >= 250 && g >= 195 && g <= 222 && b <= 80";
     const take = ss.spotsNow().find((q) => q.verb === "TAKE");
     out.afterDouble = { cu: S().cu, take: take ? take.verb + " · " + take.cap : "", foundBefore: window.SSQ.eggsFound().ids.slice() };
     take && take.f();
+    // straight after the take (no tick, no Continue): the saved list already has it
+    out.storedAtOnce = localStorage.getItem(window.SSQ.engine().ssqKey("ch1-eggs"));
     for (let i = 0; i < 60; i++) ((n.cur && ((n.bt = 1), ss.opTap())), tick(0.1));
     out.tally = window.SSQ.eggsFound();
     out.after = { kept: S().kept, step: S().step, cu: S().cu, stars: (n.stars || 0) - stars0 };
@@ -230,6 +232,22 @@ const isYellow = "(r, g, b) => r >= 250 && g >= 195 && g <= 222 && b <= 80";
   g.check("2. a double tap on the photo shows the drawing, with TAKE · drawing in it", r.afterDouble.cu === "crayon" && r.afterDouble.take === "TAKE · drawing", r.afterDouble);
   g.check("2. TAKE · drawing counts the secret once, pays the stars, and he carries on pushing", r.tally.count === 1 && r.tally.ids.join() === "drawing" && r.after.kept === true && r.after.step === "push" && r.after.cu === "" && r.after.stars > 0, { tally: r.tally, after: r.after });
   g.check("2. coming back to the hallway, the photo no longer answers: the count is still 1 and no stars are paid twice", r.again.cu === "" && !r.again.swallowed && r.again.count === 1 && r.again.stars === r.after.stars, { again: r.again, after: r.after });
+  g.check("2. TAKE · drawing pays exactly 2 stars, once (not 0, not 4), even after coming back", r.after.stars === 2 && r.again.stars === 2, { after: r.after, again: r.again });
+  g.check("2. the saved list \"ch1-eggs\" in localStorage has drawing at once, with no Continue", r.storedAtOnce === "drawing", r.storedAtOnce);
+  // a reload, then Continue: the drawing is still found and the stars are not paid again
+  const title = page.url().split("?")[0];
+  await page.goto(title, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__ss && window.SSQ && window.SSQ.engine(), { timeout: 15000 });
+  await page.evaluate(() => (window.requestAnimationFrame = () => 0));
+  await new Promise((r) => setTimeout(r, 600));
+  const rl = await page.evaluate(() => {
+    const ls = localStorage.getItem(window.SSQ.engine().ssqKey("ch1-eggs"));
+    localStorage.setItem(window.SSQ.engine().ssqKey("ch1-part"), "pickup");
+    window.SSQ.ch1Continue.begin("pickup");
+    for (let i = 0; i < 6; i++) window.__ss.tick(0.05);
+    return { ls, found: window.SSQ.eggsFound() };
+  });
+  g.check("2. after a reload and Continue the drawing is still found, once", rl.ls === "drawing" && rl.found.count === 1 && rl.found.ids.join() === "drawing", rl);
   g.check("2. no page errors", errors.length === 0, errors);
 }
 
