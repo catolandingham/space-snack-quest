@@ -688,6 +688,10 @@ function startShipGame(canvas, opts) {
       L.squatch = { x: pcx - 18, y: H - 16, size: cs };
       L.bubble = { x: px, w: pw, bottom: H * 0.5 - cs * 1.02, tail: 'down' };
     }
+    // undo: a wordless back arrow at the left end of the CHECK / LOCK row (Brian 2026-12-12), where the thumb already is
+    { const uw = 52, ug = 8, take = Math.min(uw + ug, Math.max(0, L.check.w - 110));
+      if (take === uw + ug) { L.undo = { x: L.check.x, y: L.check.y + (L.check.h - uw) / 2, w: uw, h: uw }; L.check.x += take; L.check.w -= take; }
+      else L.undo = { x: L.check.x - uw - ug, y: L.check.y + (L.check.h - uw) / 2, w: uw, h: uw }; }
     L.gap = gap;
     L.numW = 26; L.pegW = Math.min(76, L.bw * 0.2);
     L.slotW = (L.bw - 20 - L.numW - L.pegW - 8) / TUNING.slots;
@@ -806,6 +810,37 @@ function startShipGame(canvas, opts) {
     if (k >= list.length) return;
     list.splice(k, 1); SFX.unlight(); S.fullAt = 0;
   }
+  // undo: takes back the last light of the guess being built (or of the code being set); a scored row is never touched
+  function undoList() {
+    if (S.screen === 'set') return S.setCode;
+    if (S.screen === 'play' && !S.busy && !S.done && !mopsCracking()) return S.cur;
+    return null;
+  }
+  function undoLast() { const list = undoList(); if (list && list.length) removeLight(list.length - 1); }
+  let undoEl = null; // a see-through, tap-through button that only gives screen readers the name "undo" (the canvas draws the real one)
+  function undoAria(r) {
+    if (!undoEl) {
+      undoEl = document.createElement('button'); undoEl.setAttribute('aria-label', 'undo'); undoEl.tabIndex = -1;
+      undoEl.style.cssText = 'position:fixed;opacity:0;pointer-events:none;border:0;padding:0;margin:0;background:none';
+      document.body.appendChild(undoEl);
+    }
+    if (!r) { undoEl.style.display = 'none'; return; }
+    const b = canvas.getBoundingClientRect();
+    undoEl.style.display = 'block'; undoEl.style.left = (b.left + r.x) + 'px'; undoEl.style.top = (b.top + r.y) + 'px'; undoEl.style.width = r.w + 'px'; undoEl.style.height = r.h + 'px';
+  }
+  function drawUndo() { // the back-arrow button, the game's "plain" look (flat white, 2px dark border), no words
+    const list = undoList(), on = !!(list && list.length);
+    undoAria(on ? L.undo : null);
+    if (!on) return;
+    const r = L.undo, id = 'undo';
+    ssDrawBtn(ctx, r, '', { pressed: S.press === id });
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    ctx.save(); ctx.strokeStyle = SS_INK; ctx.fillStyle = SS_INK; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - 12, cy - 4); ctx.lineTo(cx + 4, cy - 4); ctx.arc(cx + 4, cy + 5, 9, -Math.PI / 2, Math.PI / 2); ctx.lineTo(cx - 8, cy + 14); ctx.stroke(); // the hook
+    ctx.beginPath(); ctx.moveTo(cx - 14, cy - 4); ctx.lineTo(cx - 6, cy - 12); ctx.lineTo(cx - 6, cy + 4); ctx.closePath(); ctx.fill(); // the arrow head, pointing back
+    ctx.restore();
+    S.buttons.push({ id, ...r });
+  }
   function check() {
     if (S.screen !== 'play' || S.busy || S.done || S.cur.length < TUNING.slots || mopsCracking()) return;
     doCheck();
@@ -901,6 +936,7 @@ function startShipGame(canvas, opts) {
     S.lastInput = now(); if (S.sMood === 'fidget') sMood('idle');
     if (id.startsWith('light-')) { addLight(+id.slice(6)); return; }
     if (id.startsWith('slot-')) { removeLight(+id.slice(5)); return; }
+    if (id === 'undo') { undoLast(); return; }
     SFX.tap();
     if (id === 'skip') { exit({ won: false, passed: true, points: 0 }); return; }
     if (id === 'rules' || id === 'help') { openRules(); return; }
@@ -1009,6 +1045,7 @@ function startShipGame(canvas, opts) {
     ctx.save(); ctx.translate(wiggleOff(), 0);
     goButton('check', L.check, WORDS.check, can && S.cur.length === TUNING.slots, S.fullAt);
     ctx.restore();
+    drawUndo();
   }
   function drawBubble() { // the repo's speech bubble (SHIP UI ssBubble): Mops's name tag, the tail to his head
     const b = S.bubble;
@@ -1153,6 +1190,7 @@ function startShipGame(canvas, opts) {
     ctx.save(); ctx.translate(wiggleOff(), 0);
     goButton('lock', L.check, WORDS.lockIt, S.setCode.length === TUNING.slots, S.fullAt);
     ctx.restore();
+    drawUndo();
   }
   function drawCodeRow(cx, y, code, r) { const n = code.length, sp = r * 2.6; code.forEach((c, i) => cbDrawLight(ctx, cx + (i - (n - 1) / 2) * sp, y, r, c)); }
   // two players, after the first round: how it went, then NEXT
@@ -1208,6 +1246,7 @@ function startShipGame(canvas, opts) {
   function frame() {
     if (!alive) return;
     rafId = requestAnimationFrame(frame);
+    if (undoEl) undoEl.style.display = 'none'; // (drawUndo shows it again when the arrow is up)
     const t = now() / 1000;
     const due = S.timers.filter(x => now() >= x.at);
     if (due.length) { S.timers = S.timers.filter(x => now() < x.at); due.forEach(x => x.fn()); }
@@ -1241,6 +1280,7 @@ function startShipGame(canvas, opts) {
     window.removeEventListener('resize', resize);
     window.removeEventListener('keydown', onKey);
     S.timers = [];
+    if (undoEl) { undoEl.remove(); undoEl = null; }
     if (AC) { const a = AC; AC = null; window.setTimeout(() => { try { a.close(); } catch (e) {} }, 400); } // (audit: let go of this game's sound; phones allow only a few at once)
   }
   canvas.style.touchAction = 'none';
