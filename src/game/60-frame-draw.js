@@ -341,7 +341,7 @@
         i >= he * 0.9 &&
         s.eyes !== "closed" &&
         n.moPose !== "sleep" &&
-        !x.mops &&
+        !x.mops && !(window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp()) && // (not inside a side piece: its own cones are the ones that count)
         _A(l, o, s.f ?? 1);
       let q = 2;
       (e.save(), e.translate(l, o), e.scale(i * (s.f || 1), i), s.sway && e.rotate(s.sway));
@@ -2002,9 +2002,7 @@
                       ? WA()
                       : n.room === "pad"
                         ? m6()
-                        : n.room === "temple"
-                          ? b6()
-                          : n.room === "port"
+                        : n.room === "port"
                             ? P6()
                             : n.room === "stand"
                               ? Q6()

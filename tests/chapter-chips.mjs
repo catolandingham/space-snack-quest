@@ -8,7 +8,9 @@
  * the state's key, and a few states show the line they should (the right step for who is playing).
  * Last, moving from a scene with a chip to one without leaves no chip on screen.
  */
-import { startGame, readLines } from "./game-page.mjs";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { startGame, readLines, root } from "./game-page.mjs";
 import { STATES, setState } from "./chapter-states.mjs";
 
 const ROWS = readLines({ where: true });
@@ -27,9 +29,28 @@ for (const ch of [1, 3, 4])
     g.check(`chapter ${ch} chip ${key} names who acts`, /^(Squatch|Mops): \S/.test(words), words);
     g.check(`chapter ${ch} chip ${key} is line ${r ? r.row : "?"} word for word`, !!r && r.words === words, { words, row: r });
   }
+// (2026-12-11) Chapter 3's temple chips (p3, p3:*, p3x) live in its piece, pieces/temple.html, not in CH3_CHIPS; the ramp's
+// (p4a, p4a:*) in pieces/ramp.html.
+const templeSrc = readFileSync(join(root, "pieces", "temple.html"), "utf8");
+const rampSrc = readFileSync(join(root, "pieces", "ramp.html"), "utf8");
 for (const [k, r] of Object.entries(chipRows)) {
   const [ch, key] = k.split(":", 2);
   const rest = k.slice(ch.length + 1);
+  if (ch === "3" && rest === "p1") {
+    // (2026-12-12) the pad's first phase, hide in a barrel, is out of the engine: no story path reached it (tests/ch3-playthrough.mjs).
+    g.check(`line ${r.row} (chapter 3, p1) is gone with the pad's old hide: no chip in the game`, tables[3].p1 === undefined, tables[3].p1);
+    continue;
+  }
+  if (ch === "3" && /^p4a(:|$)/.test(rest)) {
+    g.check(`line ${r.row} (chapter 3, ${rest}) is a chip in the ramp piece, word for word`, rampSrc.includes(JSON.stringify(r.words)), r);
+    continue;
+  }
+  if (ch === "3" && /^p3(:|x|$)/.test(rest)) {
+    // "let Mops turn the mirrors" was the switch hint; the piece has no switch (Mops turns the mirror you tap), so it is not offered.
+    if (rest === "p3:sing") { g.check(`line ${r.row} (chapter 3, ${rest}) is not needed in the temple piece (no switch there)`, !templeSrc.includes(r.words)); continue; }
+    g.check(`line ${r.row} (chapter 3, ${rest}) is a chip in the temple piece, word for word`, templeSrc.includes(JSON.stringify(r.words)), r);
+    continue;
+  }
   g.check(`line ${r.row} (chapter ${ch}, ${rest}) is a chip in the game`, tables[ch][rest] === r.words, { row: r, game: tables[ch][rest] });
 }
 
@@ -42,9 +63,6 @@ const WANT = {
   "S11 door open": "S11:costume",
   "S12 hangar, all snacks": "S12:ship",
   "pad p2 (Mops)": "p2",
-  "temple p3 (Mops)": "p3:m1",
-  "temple p3, first mirror turned": "p3:m2",
-  "pad p4a, singing": "p4a:sing",
   "stand m2, poster read": "m2:knock",
   "van m3, floor mopped": "m3:seat",
   "port m1, singing": "m1:sing",

@@ -3,20 +3,25 @@
 
 | Lines | Heading |
 | --- | --- |
-| 149–155 | # Master backlog |
-| 156–440 | ## Where main is (Chapter 1 redesign) |
-| 441–455 | ## Register |
-| 456–477 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 478–498 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 499–511 | ## Phase 2 (plan section 4, T13 to T18) |
-| 512–534 | ## Phase 1 (plan section 3, T5 to T12) |
-| 535–548 | ## SS40–SS44 |
-| 549–566 | ## Story rows |
-| 567–585 | ## Reset section |
-| 586–601 | ## Still open |
-| 602–605 | ## Chapter 1 replot, recorded and not built |
-| 606–856 | ## Changelog |
+| 154–160 | # Master backlog |
+| 161–445 | ## Where main is (Chapter 1 redesign) |
+| 446–460 | ## Register |
+| 461–482 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 483–503 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 504–516 | ## Phase 2 (plan section 4, T13 to T18) |
+| 517–539 | ## Phase 1 (plan section 3, T5 to T12) |
+| 540–553 | ## SS40–SS44 |
+| 554–571 | ## Story rows |
+| 572–590 | ## Reset section |
+| 591–606 | ## Still open |
+| 607–610 | ## Chapter 1 replot, recorded and not built |
+| 611–861 | ## Changelog |
 <!-- /section-index -->
+2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on #251 on #249): tally3 is page rows (`src/modules/chapter-tally.js`, no new words), `25-capture.js.orig` deleted, the pad's p1 hide and rover1 out of `src/game`, `tests/ch3-playthrough.mjs` added. Still open for Chapter 3: the pad (mug, log, ASK · Zip) is old engine code, the star table (rule S6), Leg 3's barrel line, `30-ch3.js` itself (40-ch4.js uses `go()`); see `docs/later/CH3-END-NOTE.md`.
+2026-12-11 (Chapter 3 ramp, branch `feat/ch3-ramp`, draft, do not merge until Brian says yes; stacked on `feat/ch3-temple`, PR #249): `src/modules/ch3-ramp.js` opens `pieces/ramp.html`, then Rope Rescue once, then the ramp's board part; the old ramp, float, cart and rope are out of `src/game` (178 lines net). capture-rule's four pad rover checks now run in the pad's first phase (the same change as PR #247). Open: Brian's yes on the catch timing, on catches restarting the sneak instead of LOCKUP, and on the pad and ramp drawing. Tests: `tests/ch3-ramp.mjs`.
+
+2026-12-11 (Chapter 3 temple, branch `feat/ch3-temple`, draft, do not merge until Brian says yes; stacked on `fix/ch3-doubles`): `src/modules/ch3-temple.js` opens `pieces/temple.html`; the old temple room is out of `src/game` (305 lines net). Next: the ramp, float and rescue (survey Step 3). Test: `tests/ch3-temple.mjs`. Docs match main: yes. Not yet played by a person.
+
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 | 133–139 | # Master backlog |
 | 140–424 | ## Where main is (Chapter 1 redesign) |

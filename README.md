@@ -3,28 +3,54 @@
 
 | Lines | Heading |
 | --- | --- |
-| 76–86 | # Space Snack Quest |
-| 87–99 | ## Hit Balloon (side game, not in Chapter 1) |
-| 100–109 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 110–376 | ## Chapter 1 redesign (on main) |
-| 377–391 | ## Music credits |
-| 392–422 | ## Source and build |
-| 423–434 | ## Debug link |
-| 435–444 | ## Automatic checks |
-| 445–448 | ## Screen fit |
-| 449–474 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 475–486 | ## Scene 1 morning |
-| 487–490 | ## SKIP on the sing-along |
-| 491–494 | ## The morning's new order and lines that move on by themselves |
-| 495–498 | ## Chapter 1 kid robot |
-| 499–515 | ## Phase 1: kitchen and diner clarity |
-| 516–528 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 529–542 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 543–552 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 553–570 | ## Progression tests |
-| 571–597 | ## Left as they were |
+| 102–112 | # Space Snack Quest |
+| 113–125 | ## Hit Balloon (side game, not in Chapter 1) |
+| 126–135 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 136–402 | ## Chapter 1 redesign (on main) |
+| 403–417 | ## Music credits |
+| 418–448 | ## Source and build |
+| 449–460 | ## Debug link |
+| 461–470 | ## Automatic checks |
+| 471–474 | ## Screen fit |
+| 475–500 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 501–512 | ## Scene 1 morning |
+| 513–516 | ## SKIP on the sing-along |
+| 517–520 | ## The morning's new order and lines that move on by themselves |
+| 521–524 | ## Chapter 1 kid robot |
+| 525–541 | ## Phase 1: kitchen and diner clarity |
+| 542–554 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 555–568 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 569–578 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 579–596 | ## Progression tests |
+| 597–623 | ## Left as they were |
 <!-- /section-index -->
 2026-12-12 (`fix/short-first-wring`, draft, do not merge until Brian says yes): the first WRING · beard at the party clean-up shows ONE picture, the morning's squeeze (picture 2 of the beard close-up, `cutaway.js` panel 1), for 2 s by itself, then the room is back; it was both pictures, 3.6 s then 5.6 s (9.2 s). Later wrings stay the 0.7 s quick squeeze. The morning's own beard close-up (3.6 s and 5.6 s) is unchanged. No new art, no new words. Brian, 2026-11-30 playtest: "it just takes a little too long to do so. Maybe we can shorten that."; approved 2026-12-08 as small win 1 ("Yes"); 2026-12-12: "did you ever shorten the second beard cleaning like I asked?" Code: `firstWringStep()` in `src/modules/cutaway.js`, used by `wring()` in `src/modules/party-cleanup.js`. Test: `tests/party-cleanup.mjs`.
+| 79–89 | # Space Snack Quest |
+| 90–102 | ## Hit Balloon (side game, not in Chapter 1) |
+| 103–112 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 113–379 | ## Chapter 1 redesign (on main) |
+| 380–394 | ## Music credits |
+| 395–425 | ## Source and build |
+| 426–437 | ## Debug link |
+| 438–447 | ## Automatic checks |
+| 448–451 | ## Screen fit |
+| 452–477 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 478–489 | ## Scene 1 morning |
+| 490–493 | ## SKIP on the sing-along |
+| 494–497 | ## The morning's new order and lines that move on by themselves |
+| 498–501 | ## Chapter 1 kid robot |
+| 502–518 | ## Phase 1: kitchen and diner clarity |
+| 519–531 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 532–545 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 546–555 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 556–573 | ## Progression tests |
+| 574–600 | ## Left as they were |
+<!-- /section-index -->
+2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on `feat/ch3-ramp`, PR #251, which sits on #249): the Chapter 3 tally is page text rows (`src/modules/chapter-tally.js`) so nothing overlaps or cuts off on a phone; the leftover `25-capture.js.orig` is deleted; the pad's old first-phase hide (p1, rover1) is out of `src/game`; `tests/ch3-playthrough.mjs` plays the whole chapter with touches, played and skipped. No new words. Not yet played by a person.
+2026-12-11 (Chapter 3 ramp, branch `feat/ch3-ramp`, draft, do not merge until Brian says yes; stacked on `feat/ch3-temple`, PR #249): the ramp, the float and the boarding are pieces. `pieces/ramp.html` plays the barrel hide and the song past the ramp rover, then Mops's wordless sad walk and float; Rope Rescue plays once; `pieces/ramp.html` part "board" plays Zip's cargo line and BOARD · ship. Only the old ramp's lines and labels, word for word. The cart, the edge and ramp spots, the held rope and the pad rover code are out of `src/game` (178 lines net). Squatch no longer jumps into the pad barrel when the ramp starts. Tests: `tests/ch3-ramp.mjs`. Not yet played by a person.
+
+2026-12-11 (Chapter 3 temple, branch `feat/ch3-temple`, draft, do not merge until Brian says yes; stacked on `fix/ch3-doubles`): the temple is one piece, `pieces/temple.html`. Squatch hides in the echo spot and sings, the rovers roll over to listen, Mops turns the two mirrors, the sunlight opens the door, Zip shows his star map and the song talk plays, then they walk out. Only the old temple's lines are on screen. Test: `tests/ch3-temple.mjs`. Docs match main: yes. Not yet played by a person.
+
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 | 52–62 | # Space Snack Quest |
 | 63–75 | ## Hit Balloon (side game, not in Chapter 1) |
@@ -395,7 +421,7 @@ The game's source is in `src/`. `index.html` is build output: never edit it by h
 
 - `src/game/` is the game, in pieces the build joins in name order. Each piece starts with one comment line saying what it holds:
   `00-core.js` (sound, title, drawing helpers, the story queue, spots), `10-ch1.js` and `11-ch1-hall.js` (Chapter 1, in two parts), `15-ch1-scene1.js` (Chapter 1's reset, the hand-overs to the morning and party modules, the calendar close-up, and the older free play's cones; the morning is `src/modules/morning.js`, the party night `src/modules/party.js`),
-  `20` is gone: Chapter 2's gas stop, diner and kitchen, and the cones and restarts every chapter uses, now live in `25-capture.js`. The lot, the dishes, the note, the bell and the ride are modules. `30-ch3.js`, `40-ch4.js` (one per chapter),
+  `20` is gone: Chapter 2's gas stop, diner and kitchen, and the cones and restarts every chapter uses, now live in `25-capture.js`. The lot, the dishes, the note, the bell and the ride are modules. `30` is gone too: what was left of Chapter 3 (the pad before the ride, the scene chain that opens the pieces, its chips and spots, the tally rows) is the last block of `25-capture.js`, starting at its "Chapter 3, Phobos" comment. The temple, ramp, float, rope and boarding are pieces. `40-ch4.js` (Chapter 4),
   `50-story-frame.js` (the story update every chapter shares), `60-frame-draw.js` (the frame update and the main draw),
   `90-input-shell.js` (keys, taps, the debug link, `window.__ss`, the page and touch controls). The pieces are cut from one function,
   so no piece runs on its own; read them as one file in that order.

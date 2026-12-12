@@ -12,6 +12,7 @@
 import { createCh1Continue } from "./continue.js";
 import { eggWobble } from "./egg-run.js";
 import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, hookEggFound } from "./egg-found.js";
+import { showChapterTally, syncChapterTally } from "./chapter-tally.js";
 import { syncScoreboard, hookScoreboard, boardLines, awardMopOff, awardSneak, chapterScoreStart, keepScore, putScore, clearScore, holdPlaythrough } from "./scoreboard.js";
 import { menuScreen } from "./menu-screen.js";
 import { watchShipTrip } from "./ship-trip.js";
@@ -257,7 +258,9 @@ export function createBridge() {
     keepEggs,
     putEggs,
     tapEggHint,
-    syncEggTally: syncScoreboard,
+    syncEggTally: (state) => (syncScoreboard(state), syncChapterTally()),
+    /** The end-of-chapter tally as page text (chapter-tally.js): the older program calls it every frame its tally panel is up. */
+    showChapterTally: (title, lines) => showChapterTally(title, lines, () => engine && engine.press && engine.press()),
     /** Menu and result screens hide the joystick and ACTION/NEXT (menu-screen.js). */
     menuScreen,
     /** Tests: the scoreboard's lines as text. */
