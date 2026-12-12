@@ -229,4 +229,35 @@ async function openStand(beforeGoto, caught = 0) {
   g.check("no 'van' and no STARS CAKES / 'shipment' left in the stand's words or the story's stand and van lines", !/\bvan\b|STARS CAKES|Stars Cakes|shipment/.test(both) && !/snack\("name"/.test(game));
 }
 
+// ---------- 7. Every line's bubble, name tag and tail keep off the poster, the menu, the MARS CAKES sign, the crate and every face (Brian, 2026-12-12) ----------
+{
+  const { ctx, page, up } = await openStand(null, 0);
+  g.check("(the stand is up for the bubble sweep)", up);
+  const A = (js) => st(page, js);
+  const bad = [];
+  let n = 0, hugAt = 0;
+  for (let i = 0; i < 4000; i++) {
+    const r = await A(`(() => { if (!a) return null; a.tick(0.05); const l = a.core.lineUp(); return { l: l && [l.who, l.text], goal: a.core.goal(), panel: a.S.panel }; })()`);
+    if (!r) break;
+    if (r.l) {
+      n++;
+      const h = await A(`(() => { const who = ${JSON.stringify(r.l[0])}, b = a.U.bubbleRect, hd = a.headOf(who), ko = a.keepOut(who), W = a.U.W, H = a.U.H;
+        const hit = (p, q) => p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y;
+        const tag = { x: b.x + 16, y: b.y - 24, w: 70, h: 30 }, hc = { x: (hd.x0 + hd.x1) / 2, y: (hd.y0 + hd.y1) / 2 };
+        const P = { x: Math.max(b.x, Math.min(b.x + b.w, hc.x)), y: Math.max(b.y, Math.min(b.y + b.h, hc.y)) };
+        const tail = { x: Math.min(P.x, hc.x) - 2, y: Math.min(P.y, hc.y) - 2, w: Math.abs(P.x - hc.x) + 4, h: Math.abs(P.y - hc.y) + 4 };
+        const hits = []; for (const o of ko) { if (hit(b, o)) hits.push("bubble:" + o.name); if (hit(tag, o)) hits.push("tag:" + o.name); if (hit(tail, o) && o.name !== "goal") hits.push("tail:" + o.name); }
+        if (b.x < 0 || b.y - 24 < 0 || b.x + b.w > W || b.y + b.h > H) hits.push("offscreen");
+        return hits; })()`);
+      h && h.length && bad.push({ n, who: r.l[0], text: r.l[1].slice(0, 30), h });
+      await A(`a.click("next")`); await sleep(30); continue;
+    }
+    if (r.panel) { await A(`a.click("next")`); continue; }
+    if (r.goal) { if (r.goal === "hug") { if (Date.now() - hugAt < 700) { await sleep(50); continue; } hugAt = Date.now(); } await A(`a.click(${JSON.stringify(r.goal)})`); await sleep(20); }
+  }
+  g.check("the sweep saw at least 20 lines", n >= 20, n);
+  g.check("no bubble, name tag or tail covers the MISSING poster, the MENU board, the MARS CAKES sign, the crate, or Mops, Squatch, Mom or Dad", bad.length === 0, bad);
+  await ctx.close();
+}
+
 await g.finish("ch4-stand");
