@@ -308,7 +308,7 @@ function holdPlace(ctx, o) {
   for (const k of [0.3, 0.78]) { ctx.beginPath(); ctx.moveTo(b.x + b.w * k, b.y + 8); ctx.lineTo(b.x + b.w * k, b.y + b.h - 8); ctx.stroke(); }
   if (o.boxUp) {
     const x = V_SPOT.box;
-    rrPath(ctx, x.x + 14, x.y - 12, 28, 16, 2); fillStroke(ctx, "#fffaf0", 2);           // the slip, sticking out
+    rrPath(ctx, x.x + 14, x.y - 12, 28, 16, 2); fillStroke(ctx, "#ff9cc2", 2);           // the pink slip, sticking out
     rrPath(ctx, x.x, x.y, x.w, x.h, 4); fillStroke(ctx, "#3478f6", 3);                    // the Guardian Box
     if (o.glowBox) { ctx.save(); ctx.globalAlpha = 0.55 + 0.35 * Math.sin((o.t || 0) * 4); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; rrPath(ctx, x.x - 8, x.y - 20, x.w + 16, x.h + 28, 10); ctx.stroke(); ctx.restore(); } // soft white: what the line names
   }
