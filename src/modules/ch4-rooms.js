@@ -111,9 +111,9 @@ export function createCh4Rooms(deps) {
       wV("#8b4a1c", 2),
       g("HARRY", In.x, 290, 12, y, "center", 900),
       m(Hl.x - 50, 180, 100, 120, 6),
-      r(n.found.has("menu") ? "#2a2030" : "#3b414a", 3),
-      g(n.found.has("menu") ? "HARRY'S" : "MENU", Hl.x, 210, 12, "#ffffff", "center", 900),
-      g(n.found.has("menu") ? "BDAY STACK" : "Stack \xB7 3", Hl.x, 236, 10, "#ffcf33", "center", 800));
+      r("#3b414a", 3),
+      g("MENU", Hl.x, 210, 12, "#ffffff", "center", 900),
+      g("Stack \xB7 3", Hl.x, 236, 10, "#ffcf33", "center", 800));
     let l = [];
     (H.mom && l.push({ y: 520, d: () => drawParent(H.momX, 520, 1.15, -1, !0) }),
       H.dad && l.push({ y: 521, d: () => drawParent(H.dadX, 521, 1.25, -1, !1) }),

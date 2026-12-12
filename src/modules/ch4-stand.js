@@ -3,7 +3,7 @@
  * Squatch hides behind the pretzel crate, Mops reads the MISSING poster and knocks, Mom opens the door, Mops calls
  * Squatch out, Mom knows him, five hugs (each a tap; nothing hunts him after this), Dad's welcome and the goat rule,
  * and Squatch sends Mops to wait. Every line is the old stand's, word for word, and each waits for NEXT.
- * done(result) tells the story what happened: { played, skipped, heard, poster, menu, hugs }. heard is how many of the
+ * done(result) tells the story what happened: { played, skipped, heard, poster, ate, hugs }. heard is how many of the
  * stand's lines were read; after a SKIP the story says the rest, so nothing is lost.
  */
 export function createCh4Stand(bridge) {
@@ -12,7 +12,7 @@ export function createCh4Stand(bridge) {
       const e = bridge.engine();
       if (!e) return false;
       const end = (res) => {
-        if (typeof done === "function") done(res || { played: false, skipped: true, heard: 0, poster: false, menu: false, hugs: 0 });
+        if (typeof done === "function") done(res || { played: false, skipped: true, heard: 0, poster: false, ate: false, hugs: 0 });
       };
       e.queue([
         e.run(() => {

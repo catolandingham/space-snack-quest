@@ -98,7 +98,7 @@ export function installPieceCast(win, engine) {
       sweep: look.headDown ? Math.sin(performance.now() / 1000 * 3.4) * 1.6 : 0,
     });
   };
-  // An old full-screen picture, drawn by the game itself (the van's slip, the empty frame, the Guardian Box drawing).
+  // An old full-screen picture, drawn by the game itself (the pink slip, the empty frame, the Guardian Box drawing).
   win.drawOldPicture = function pieceOldPicture(ctx, id) {
     return typeof engine.drawPanel === "function" ? engine.drawPanel(ctx, id) !== false : false;
   };

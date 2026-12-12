@@ -198,8 +198,8 @@ export function createCh4Game(deps) {
       b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-slip");
     (b && b.open(done)) || done(null);
   }
-  // The house is a piece (story pass 162 and 167): pieces/ch4-house.html, through the ch4-house beat. The searchlight
-  // scare (nothing catches him), Rule #1, then the ship: Mops is gone, and Squatch works out who the Guardians were.
+  // The house is a piece (story pass 162 and 167): pieces/ch4-house.html, through the ch4-house beat. The ship's headlights
+  // (a passing light) (nothing catches him), Rule #1, then the ship: Mops is gone, and Squatch works out who the Guardians were.
   // After a SKIP the story shows the rest here, over the stand.
   function openHouse() {
     ((n.scene = "M4"),
