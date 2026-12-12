@@ -3,6 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
+| 133–139 | # Master backlog |
+| 140–424 | ## Where main is (Chapter 1 redesign) |
+| 425–439 | ## Register |
+| 440–461 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 462–482 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 483–495 | ## Phase 2 (plan section 4, T13 to T18) |
+| 496–518 | ## Phase 1 (plan section 3, T5 to T12) |
+| 519–532 | ## SS40–SS44 |
+| 533–550 | ## Story rows |
+| 551–569 | ## Reset section |
+| 570–585 | ## Still open |
+| 586–589 | ## Chapter 1 replot, recorded and not built |
+| 590–838 | ## Changelog |
+<!-- /section-index -->
+2026-12-11 (`fix/ch3-doubles`, draft, do not merge until Brian says yes): three Chapter 3 doubles fixed: rope rescue once, Zip's first line once, a lost riddle round asks again. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
+
 | 117–123 | # Master backlog |
 | 124–408 | ## Where main is (Chapter 1 redesign) |
 | 409–423 | ## Register |

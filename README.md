@@ -3,27 +3,29 @@
 
 | Lines | Heading |
 | --- | --- |
-| 50–60 | # Space Snack Quest |
-| 61–72 | ## Hit Balloon (side game, not in Chapter 1) |
-| 73–82 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 83–349 | ## Chapter 1 redesign (on main) |
-| 350–364 | ## Music credits |
-| 365–395 | ## Source and build |
-| 396–407 | ## Debug link |
-| 408–417 | ## Automatic checks |
-| 418–421 | ## Screen fit |
-| 422–447 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 448–459 | ## Scene 1 morning |
-| 460–463 | ## SKIP on the sing-along |
-| 464–467 | ## The morning's new order and lines that move on by themselves |
-| 468–471 | ## Chapter 1 kid robot |
-| 472–488 | ## Phase 1: kitchen and diner clarity |
-| 489–501 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 502–515 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 516–525 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 526–543 | ## Progression tests |
-| 544–570 | ## Left as they were |
+| 52–62 | # Space Snack Quest |
+| 63–75 | ## Hit Balloon (side game, not in Chapter 1) |
+| 76–85 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 86–352 | ## Chapter 1 redesign (on main) |
+| 353–367 | ## Music credits |
+| 368–398 | ## Source and build |
+| 399–410 | ## Debug link |
+| 411–420 | ## Automatic checks |
+| 421–424 | ## Screen fit |
+| 425–450 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 451–462 | ## Scene 1 morning |
+| 463–466 | ## SKIP on the sing-along |
+| 467–470 | ## The morning's new order and lines that move on by themselves |
+| 471–474 | ## Chapter 1 kid robot |
+| 475–491 | ## Phase 1: kitchen and diner clarity |
+| 492–504 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 505–518 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 519–528 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 529–546 | ## Progression tests |
+| 547–573 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (`fix/ch3-doubles`, draft, do not merge until Brian says yes): Chapter 3's rope rescue plays once (the old GRAB and THROW after the piece are gone), Zip's "Whoa! A Squatch! ...Pretzel?" shows once (in the hold, not again in the riddles), and a lost riddle round asks again instead of moving the story on. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
+
 2026-12-11 (`fix/snack-second-catch`, draft, do not merge until Brian says yes): the bartender's second catch always raises the alarm. Brian, 2026-12-11, Snack Quest Chat: "I noticed when we got caught the second time stealing food from the bartender, they said nice gloves twice. I thought that was only supposed to be one time, and then we got caught." Then: "if his whole costume's on and she sees him a second time, she should say, wait a second, fur. Second catch always raises the alarm." Her first catch at the snack bar is "...Nice gloves."; her second is "Wait a second... fur!" and she runs to the alarm, whole costume or not. The 2026-11-30 exception (a whole costume treated every catch as the first again) is gone from `src/modules/party-snacks.js` tickSnacks. The count of catches is kept in `p.snacks` when the close-up closes, so leaving and reopening the bar keeps it, and so does a restart inside the party; a new party starts it at zero. No new words, no new art: both lines already exist. The alarm, hiding and the LOCKUP card need no lost piece (checked in `tests/party-alarm-endings.mjs`). Tests: `tests/party-snacks.mjs`, `tests/party-free.mjs`, `tests/party-alarm-endings.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): riddles, then the temple; rope rescue after Mops floats. Zip does not call security. End note: `docs/later/CH3-END-NOTE.md`. Publish this branch and open `index.html?ch=3`. No separate preview was published from here. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): Zip opens the hold and finds them. On a preview, `?ch=3` opens it. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.

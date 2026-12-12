@@ -153,9 +153,9 @@ const RIDDLES = [
    EVERY WORD ON SCREEN (all PROPOSED; WORDS.md lists them the same way). {a} is filled in with the answer.
    ===================================================================== */
 const WORDS = {
-  // the opening, one card at a time (each waits for NEXT)
+  // the opening, one card at a time (each waits for NEXT). Zip's first line, "Whoa! A Squatch! ...Pretzel?", plays once, in
+  // pieces/ch3-found.html, just before this piece (2026-12-11: it used to play again here as the first card).
   intro: [
-    { who: "zip", text: "Whoa! A Squatch! ...Pretzel?" },
     { who: "mops", text: "He's with me. We need a ride to Mars." },
     { who: "zip", text: "Mars? Maybe! Beat my riddles first." },
     { who: "zip", text: "Wrong answers get LOUD. That rover hates LOUD." },
@@ -993,7 +993,8 @@ function zrMatches(r, typed) {
   return ok.some((k) => k === t || (k + "s") === t || (k + "es") === t || (k === t.replace(/s$/, "") && t.length > 3));
 }
 // the riddles the last game used (so PLAY AGAIN does not give the same ones back)
-let ZR_LAST = [];
+// (inside the game the list lives on the game's page, so a retry after a lost round, a new frame, asks different riddles too)
+let ZR_LAST = (() => { try { return (window.parent !== window && window.parent.__zrLast) || []; } catch (e) { return []; } })();
 function zrBuildDeck(T, bank, rnd, forced) {
   if (forced && forced.length) return forced.map((i) => bank[i]).filter(Boolean);
   const used = new Set(), deck = [], last = new Set(ZR_LAST);
@@ -1004,6 +1005,7 @@ function zrBuildDeck(T, bank, rnd, forced) {
     const i = shuffle(pool)[0]; used.add(i); deck.push(bank[i]);
   }
   ZR_LAST = deck.map((r) => bank.indexOf(r));
+  try { if (window.parent !== window) window.parent.__zrLast = ZR_LAST; } catch (e) {}
   return deck;
 }
 function zrMakeCore(T, bank, rnd, opts) {
@@ -1375,7 +1377,7 @@ function startPiece(canvas, opts) {
     const S = core.S;
     for (const ev of S.events.splice(0)) {
       switch (ev.type) {
-        case "intro": if (ev.i === 1) setMood("idle", "talk right", "worry", 99); else setMood("talk", "idle right", "worry", 99); if (ev.i === 3) { U.qMark = 1.5; audio.warn(1); } break;
+        case "intro": setMood("talk", "idle right", "worry", 99); if (ev.i === 2) { U.qMark = 1.5; audio.warn(1); } break;
         case "pre": setMood("smug", "shrug right", "think", 99); break;
         case "ask": audio.ask(); break;
         case "right": {
@@ -1471,9 +1473,7 @@ function startPiece(canvas, opts) {
     drawZipShip(ctx, 78, 214, 0.62, { legs: 1, t });                  // Zip's ship, parked far back (from the ship trip)
     // Zip behind his counter
     const zm = U.zipTalk > 0 && !/laugh|surprise|smug/.test(U.mood.zip) ? "talk" : U.mood.zip;
-    const surprise = S.phase === "intro" && S.introIdx === 0;
-    drawZip(ctx, SPOT.zip.x, SPOT.zip.y, 1.6, -1, surprise ? "surprise" : zm, t);
-    if (surprise) { const hop = Math.abs(Math.sin(t * 9)) * 6; void hop; }
+    drawZip(ctx, SPOT.zip.x, SPOT.zip.y, 1.6, -1, zm, t);
     drawBarrel(ctx, SPOT.counter.x - 30, SPOT.counter.y, 0.85); drawBarrel(ctx, SPOT.counter.x + 30, SPOT.counter.y, 0.85); // the repo's pretzel barrels (30-ch3.js d6)
     drawSignBoard(ctx, SPOT.counter.x, SPOT.counter.y);
     const spx = Math.max(TUNING.minTextPx, 13 * L.s) / L.s; U.textMin = Math.min(U.textMin, spx * L.s);
@@ -1484,7 +1484,7 @@ function startPiece(canvas, opts) {
     const zang = Math.atan2(SPOT.sq.y - 50 - zeye.y, SPOT.sq.x - zeye.x);
     // Chapter 1's cone look everywhere (ssDrawCone): Zip's eye is a teaching cone, shown whole on the first meeting only; the rover's shows as it comes near
     const sqp = { x: SPOT.sq.x, y: SPOT.sq.y - 40 };
-    if (S.phase === "intro" && !U.card) ssDrawCone(ctx, { x: zeye.x, y: zeye.y, a: zang, half: 0.16, len: Math.hypot(SPOT.sq.x - zeye.x, SPOT.sq.y - 50 - zeye.y) + 16, kind: "person" }, { px: sqp.x, py: sqp.y, S: 76, inside: surprise, all: true });
+    if (S.phase === "intro" && !U.card) ssDrawCone(ctx, { x: zeye.x, y: zeye.y, a: zang, half: 0.16, len: Math.hypot(SPOT.sq.x - zeye.x, SPOT.sq.y - 50 - zeye.y) + 16, kind: "person" }, { px: sqp.x, py: sqp.y, S: 76, inside: false, all: true });
     const rv = roverPose();
     if (!U.card || U.card === "won") { const edge = ssDistToCone(sqp.x, sqp.y, rv.ex, rv.ey, rv.ang, rv.half, rv.len); ssDrawCone(ctx, { x: rv.ex, y: rv.ey, a: rv.ang, half: rv.half, len: rv.len, kind: "robot" }, { px: sqp.x, py: sqp.y, S: 76, inside: edge <= 0, edge }); }
     // Mops and Squatch (only drawMops and drawMopsSquatch's own functions draw them)
@@ -1492,12 +1492,11 @@ function startPiece(canvas, opts) {
     const shake = U.found > 0 ? Math.sin(t * 40) * 2 : 0;
     drawSquatch(ctx, SPOT.sq.x + shake, SPOT.sq.y, 76, U.mood.sq);
     // the pretzel Zip offers (his first meeting only)
-    if (S.phase === "intro" && S.introIdx <= 1) drawPretzel(ctx, 206 - Math.min(1, U.t * 0.3) * 0, 288 + Math.sin(t * 3) * 3, 0.9, "#a8743a");
+    if (S.phase === "intro" && S.introIdx <= 0) drawPretzel(ctx, 206 - Math.min(1, U.t * 0.3) * 0, 288 + Math.sin(t * 3) * 3, 0.9, "#a8743a");
     // the rover (the ship trip's, from the repo: 30-ch3.js h2)
     drawRover(ctx, rv.x, rv.y, rv.k, rv.f, 1, t * (rv.st >= 2 ? 1.6 : 0.6));
     if (rv.st >= 3 || U.found > 0) { fieldMark("!", rv.x, rv.y - 108, "#e5533d", 40); }
     else if (U.qMark > 0 || rv.st >= 1) { fieldMark("?", rv.x, rv.y - 108, rv.st >= 2 ? "#e5533d" : "#ffffff", 30, rv.st === 1 && U.qMark <= 0 ? 0.0 : 1); }
-    if (surprise) fieldMark("!", SPOT.zip.x, SPOT.zip.y - 134, "#ffffff", 36);
     ctx.restore();
   }
   function fieldMark(txt, x, y, col, px, a) {
@@ -1638,7 +1637,7 @@ function startPiece(canvas, opts) {
   }
 
   /* ---------------- start ---------------- */
-  layout(); syncBubble(); setMood("surprise", "idle right", "worry", 99); handleEvents(); newCard();
+  layout(); syncBubble(); setMood("idle", "talk right", "worry", 99); handleEvents(); newCard();
   rafId = requestAnimationFrame(frame);
   // hooks for the tests (and nothing else)
   const api = {

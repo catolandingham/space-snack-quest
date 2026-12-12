@@ -28,7 +28,6 @@ ch3("temple p3, first mirror turned", "temple", "p3", true, { m1: true });
 ch3("temple p3x", "temple", "p3x", true);
 ch3("pad p4a", "pad", "p4a", false);
 ch3("pad p4b", "pad", "p4b", false);
-ch3("pad p4b, rope held", "pad", "p4b", false, { rope: "held" });
 ch3("pad p4a, in the barrel", "pad", "p4a", false, {}, { sqPose: "hidden", spot: 70, sing: false });
 ch3("pad p4a, singing", "pad", "p4a", false, {}, { sqPose: "hidden", spot: 70, sing: true });
 ch3("temple p3, in the echo spot", "temple", "p3", false, {}, { sqPose: "hidden", spot: 71, sing: false });
