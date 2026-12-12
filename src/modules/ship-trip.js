@@ -54,7 +54,8 @@ function story() {
   return typeof window !== "undefined" && window.__ss && window.__ss.op;
 }
 
-/** The goat disguise comes off. Chapter 1 and pickup day never call this. */
+/** The goat disguise is off. The rip in Chapter 1's hold turns it off first (pickup.js, Brian 2026-12-11); the end of
+ * Leg 1 calls this again in case an old save reaches the ride still dressed. */
 export function shipDisguiseOff() {
   const n = story();
   if (n) n.costumeOn = false;
@@ -102,7 +103,7 @@ function prepPiece(win) {
   win.SHIP_DEBUG = /(?:^|[?&])debug=1(?:&|$)/.test(location.search);
 }
 
-/** After the rip, Squatch is plain. The ride's own drawing looks up drawSquatch on the page. */
+/** Squatch is plain on every leg (the rip is in Chapter 1's hold). The ride's own drawing looks up drawSquatch on the page. */
 function plainSquatch(win) {
   if (!win || win.__shipPlainSquatch || typeof win.drawSquatch !== "function") return;
   const orig = win.drawSquatch;
@@ -275,8 +276,8 @@ function startShelfGame(id, _canvas, opts) {
   frame.addEventListener("load", () => {
     const w = frame.contentWindow;
     prepPiece(w);
-    // Leg 1's games come before the rip in the hold, so he is still dressed there; the game pages draw him plain otherwise.
-    if (w) w.SHIP_SQUATCH_DRESSED = !!(trip && trip.leg === 1);
+    // The rip is in Chapter 1's hold, before every leg (Brian 2026-12-11), so no shelf game draws him dressed.
+    if (w) w.SHIP_SQUATCH_DRESSED = false;
     const canvas = w && w.document && w.document.querySelector("canvas");
     if (!w || typeof w.startShipGame !== "function" || !canvas) {
       finish({ won: false, passed: true, points: 0 });
@@ -325,7 +326,7 @@ function beginShipLeg(leg, onEnd) {
     window.clearTimeout(wait);
     const w = frame.contentWindow;
     prepPiece(w);
-    if (leg >= 2) plainSquatch(w);
+    plainSquatch(w); // every leg, Leg 1 included (Brian 2026-12-11: the rip is in Chapter 1's hold)
     const canvas = w && w.document && w.document.querySelector("canvas");
     if (!w || typeof w.startLeg !== "function" || !canvas) {
       giveUp();

@@ -259,7 +259,13 @@ pkLine("mops-good-wall", "mops", "Good wall.", "removed", "Brian 2026-11-28, rou
     pkR7("button-bleat-crew", "button", "BLEAT · crew", "F", 133),
     pkR7("mops-bleat-crew", "mops", "Weeee-eenn-nnttt!", "F", 133, "his bleat, the same as 53's"),
     pkR7("crew-nice-try", "ups", "Nice try.", "F", 133),
-    pkPend("crew-found", "ups", "Found him.", 61, "NEW", 7),
+    // (Brian 2026-12-11, Snack Quest Chat, "go ahead": the rip plays here once, in Chapter 1's hold, where the plain
+    // "Found him." was; Leg 1 of the ship trip no longer replays the search. The three lines were approved for Leg 1's
+    // hold on 2026-12-11, docs/SHIP-TRIP-LINES.md.)
+    pkLine("crew-found", "ups", "Found him.", "removed", "Brian 2026-12-11, Snack Quest Chat: \"go ahead\" (replaced by the rip's \"That is no goat. Found him.\"; was: " + PK_SP(61, "NEW") + ")", 7),
+    pkLine("crew-hold-still", "ups", "Hold still, goat.", "approved", "Brian 2026-12-11 (the rip, approved for Leg 1's hold; moved into Chapter 1's hold the same day, Snack Quest Chat: \"go ahead\")"),
+    pkLine("sq-my-disguise", "sq", "My disguise!", "approved", "Brian 2026-12-11 (the rip, approved for Leg 1's hold; moved into Chapter 1's hold the same day, Snack Quest Chat: \"go ahead\")"),
+    pkLine("crew-no-goat", "ups", "That is no goat. Found him.", "approved", "Brian 2026-12-11 (the rip: replaces \"Found him.\"; approved for Leg 1's hold, moved into Chapter 1's hold the same day, Snack Quest Chat: \"go ahead\")"),
     pkPend("crew-stay", "ups", "You can stay, goat.", 61, "NEW", 7),
     pkPend("mops-with-me", "mops", "He's with me.", 61, "NEW", 7),
     pkPend("crew-both-off", "ups", "Then you're both off.", 61, "NEW (Brian's \"they kick them both off\")", 7),
