@@ -36,6 +36,11 @@ const rampSrc = readFileSync(join(root, "pieces", "ramp.html"), "utf8");
 for (const [k, r] of Object.entries(chipRows)) {
   const [ch, key] = k.split(":", 2);
   const rest = k.slice(ch.length + 1);
+  if (ch === "3" && rest === "p1") {
+    // (2026-12-12) the pad's first phase, hide in a barrel, is out of the engine: no story path reached it (tests/ch3-playthrough.mjs).
+    g.check(`line ${r.row} (chapter 3, p1) is gone with the pad's old hide: no chip in the game`, tables[3].p1 === undefined, tables[3].p1);
+    continue;
+  }
   if (ch === "3" && /^p4a(:|$)/.test(rest)) {
     g.check(`line ${r.row} (chapter 3, ${rest}) is a chip in the ramp piece, word for word`, rampSrc.includes(JSON.stringify(r.words)), r);
     continue;

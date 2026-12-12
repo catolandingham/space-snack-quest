@@ -240,7 +240,8 @@ for (const vp of [
     // (2026-12-11) Chapter 3's temple (P3) is a piece, pieces/temple.html. Its labels are drawn there, word for word. The sign
     // and the mural are its secrets, found by a double tap with no label (like Chapter 1's), so WIPE · sign and LOOK · mural are not drawn.
     // (2026-12-11) the ramp (P4) is a piece too, pieces/ramp.html; a row for "P3 and P4" is found in either piece.
-    if (ch === 3 && /^Chapter 3, (P3 and )?P4/.test(r.where)) {
+    // (2026-12-12) "P1 and P4: the barrel": the pad's P1 hide is gone from the engine, the ramp piece still draws HIDE · barrel.
+    if (ch === 3 && /^Chapter 3, (P3 and |P1 and )?P4/.test(r.where)) {
       const pieces = ["temple", "ramp"].map((f) => readFileSync(join(root, "pieces", f + ".html"), "utf8")).join("\n");
       g.check(`line ${row} "${r.words}" is drawn by the temple or ramp piece, word for word`, pieces.includes(JSON.stringify(r.words)), r);
       continue;
