@@ -114,22 +114,22 @@
 | 1909–1920 | ## Story and points, settled 2026-11-22 (Brian: "All good") |
 | 1921–1945 | ## Claude's design calls, 2026-11-22 (Brian can veto any) |
 | 1946–1954 | ## Which repo is the base, 2026-11-22 |
-| 1955–1965 | ## Sight cones, 2026-11-22 |
-| 1966–1970 | ## Latest calendar direction, 2026-11-16 |
-| 1971–1973 | ## Vent walk, 2026-11-16 |
-| 1974–1976 | ## Locked home room v5, 2026-11-16 |
-| 1977–1986 | ## Fidelity system (pictures are locked, not just words) |
-| 1987–2024 | ## 1. Working rules |
-| 2025–2091 | ## 2. Story and plot (Chapter 1 unless noted) |
-| 2092–2116 | ## 3. Characters and look |
-| 2117–2193 | ## 4. Look, rooms and layout |
-| 2194–2215 | ## 5. Chapter 1 cartoon, panel by panel (story order) |
-| 2216–2259 | ## 6. Later chapters (2–4 and travel) |
-| 2260–2269 | ## 7. Audio |
-| 2270–2304 | ## 8. Code, controls and process |
-| 2305–2351 | ## 9. Open / waiting on Brian |
-| 2352–2446 | ## 10. Earlier entries, kept word for word |
-| 2447–2544 | ## 11. Decisions recorded on main on 2026-11-09 |
+| 1955–1966 | ## Sight cones, 2026-11-22 |
+| 1967–1971 | ## Latest calendar direction, 2026-11-16 |
+| 1972–1974 | ## Vent walk, 2026-11-16 |
+| 1975–1977 | ## Locked home room v5, 2026-11-16 |
+| 1978–1987 | ## Fidelity system (pictures are locked, not just words) |
+| 1988–2025 | ## 1. Working rules |
+| 2026–2092 | ## 2. Story and plot (Chapter 1 unless noted) |
+| 2093–2117 | ## 3. Characters and look |
+| 2118–2194 | ## 4. Look, rooms and layout |
+| 2195–2216 | ## 5. Chapter 1 cartoon, panel by panel (story order) |
+| 2217–2260 | ## 6. Later chapters (2–4 and travel) |
+| 2261–2270 | ## 7. Audio |
+| 2271–2305 | ## 8. Code, controls and process |
+| 2306–2352 | ## 9. Open / waiting on Brian |
+| 2353–2447 | ## 10. Earlier entries, kept word for word |
+| 2448–2545 | ## 11. Decisions recorded on main on 2026-11-09 |
 <!-- /section-index -->
 ## The ship trip between chapters is in the game, and its words are still PROPOSED (2026-12-11)
 
@@ -1962,6 +1962,7 @@ From the Chapter 1 design check (`docs/ch1-design-audit-2026-11-22/`). Each is s
 - **Refined, Brian 2026-11-22 (his words: "Maybe we meant it stats with a question mark and only turns into exclamation after he stays too long (if guests versus security)"; then picked "Yes, exactly that" on the read-back):** everyone has a dashed cone that turns yellow when Squatch is in it. Guests show "?" first and "!" only if he stays too long. Security (guards, robots) shows "!" right away. Mops shows hearts. The disguise slows guests down further ("Nice gloves", then "fur!" the second time). This keeps the "?" then "!" idea Brian picked on Nov 11 (Squatchbot #1146 to #1148) and adds cones on everyone. "Too long" is a tuning pin to set when built.
 - **Built as a first try, 2026-11-23 (Brian, after seeing the stills: "let's try all of them and then we can adjust"):** party only, `tests/ch1-party-cones.mjs`. Everyone faces the stage except Isfred (faces the guests) and the bartender (faces the room). "Too long" is 0.8 seconds, a placeholder, not a tuning pin until Brian sets it. **Distance fade, Brian 2026-11-23 ("Add the distance fade", after asking "What if cones only came up when you were within a certain distance?"):** a cone shows only when Squatch is near the cone itself (fully within 40, gone beyond 120); both numbers are placeholders for Brian to tune. Not built yet: the disguised "Nice gloves" then "fur!" step, Mops's hearts (Mops is not at the party), cones in other rooms.
 - **Check before building (Claude, 2026-11-22, after Brian asked not to agree quickly):** Brian's own Nov 11 worry was that cones on every guest "would be too much" (Squatchbot #1145). So the first step is one still of the party hall with every cone drawn dashed, at phone and iPad size, for Brian to look at once. If it reads cleanly, build it. If not, fall back to his Nov 11 pick: cones only on guards and robots, "?" then "!" over guests.
+- **Chapter 2 uses the Chapter 1 cone look, decided by Brian Dec 10 2026.** Every sight cone in Chapter 2 (Gloop's kitchen window, Rusty, the pump bots, and Gloop and Blorp at the counter) is drawn the way Chapter 1 draws a cone: dashed and pale while Squatch is outside it, and the same solid yellow once he is in it. When a cone appears, and who it catches, are unchanged.
 
 ## Latest calendar direction, 2026-11-16
 - **Decided, later correction in Brian's chat:** "Just call it fuzzuary under moonmunch" and remove Homework and Sing with Mops; replace with "wash outside windows (remember space suit!)". Follow-up: "And you can make bite a bit larger". FUZZUARY alone now sits beneath MOONMUNCH. Removing the calendar reminder does not cancel the desk-homework story transition.
