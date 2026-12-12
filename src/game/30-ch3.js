@@ -535,13 +535,14 @@
         return (XV(170, -14, 10, 5, 8, 3, 0), wV("#8b4a1c", 1.5), e.restore(), !0);
       }
       return l === "tally3"
-          ? (e.save(),
-            e.translate(480, 320),
-            m(-260, -230, 520, 460, 16),
-            r("#fff3d6", 5),
-            g("CHAPTER 3 \xB7 PHOBOS", 0, -190, 28, y, "center", 900),
-            r2().forEach((o, i) => tallyLine(o, 0, -130 + i * 50, 24, 460, o.startsWith("Never caught!") || o === NEVER_CAUGHT_WHY ? "#2bc48a" : y)),
-            e.restore(),
-            !0)
+          ? (window.SSQ && window.SSQ.showChapterTally && window.SSQ.showChapterTally("CHAPTER 3 \xB7 PHOBOS", r2())) ||
+              (e.save(),
+              e.translate(480, 320),
+              m(-260, -230, 520, 460, 16),
+              r("#fff3d6", 5),
+              g("CHAPTER 3 \xB7 PHOBOS", 0, -190, 28, y, "center", 900),
+              r2().forEach((o, i) => tallyLine(o, 0, -130 + i * 50, 24, 460, o.startsWith("Never caught!") || o === NEVER_CAUGHT_WHY ? "#2bc48a" : y)),
+              e.restore(),
+              !0)
           : !1;
     }

@@ -95,6 +95,34 @@ async function open(beforeGoto) {
 const yellowCount = (page) =>
   tp(page, `(() => { const c = f.contentDocument.querySelector("canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (Math.abs(d[i] - 255) < 14 && Math.abs(d[i + 1] - 207) < 18 && Math.abs(d[i + 2] - 51) < 30) n++; return n; })()`);
 
+// The Chapter 3 tally is page text (src/modules/chapter-tally.js): every row, the title, the label and number inside a row, and NEXT
+// must sit inside the screen and inside the board, with no two boxes overlapping (2026-12-11: on a phone the two-line "never caught"
+// reason overlapped and the card cut off at "Total").
+const tallyBoxes = (page) =>
+  page.evaluate(() => {
+    const root = document.getElementById("ss-chapter-tally");
+    if (!root || getComputedStyle(root).display === "none") return null;
+    const box = (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, t: (n.textContent || "").slice(0, 90) }; };
+    const items = [root.querySelector("#ss-tally-title"), ...root.querySelectorAll("[data-tally-row]"), root.querySelector("#ss-tally-next")].filter(Boolean).map(box);
+    const spans = [...root.querySelectorAll("[data-tally-row] > span")].map(box);
+    return { items, spans, board: box(root), view: { w: innerWidth, h: innerHeight }, rows: root.querySelectorAll("[data-tally-row]").length, scrolls: root.scrollHeight > root.clientHeight + 1 };
+  });
+function tallyProblems(b) {
+  if (!b) return ["the tally board is not up"];
+  const bad = [];
+  const inside = (r, o) => r.x >= o.x - 0.5 && r.y >= o.y - 0.5 && r.x + r.w <= o.x + o.w + 0.5 && r.y + r.h <= o.y + o.h + 0.5;
+  const screen = { x: 0, y: 0, w: b.view.w, h: b.view.h };
+  const all = b.items.concat(b.spans);
+  for (const r of all) { if (!inside(r, screen)) bad.push("off screen: " + r.t); if (!inside(r, b.board)) bad.push("outside the board: " + r.t); }
+  const hit = (a, c) => a.x < c.x + c.w - 0.5 && c.x < a.x + a.w - 0.5 && a.y < c.y + c.h - 0.5 && c.y < a.y + a.h - 0.5;
+  for (let i = 0; i < b.items.length; i++) for (let j = i + 1; j < b.items.length; j++) if (hit(b.items[i], b.items[j])) bad.push("overlap: " + b.items[i].t + " / " + b.items[j].t);
+  const byRow = {};
+  b.spans.forEach((r) => (byRow[Math.round(r.y)] = (byRow[Math.round(r.y)] || []).concat(r)));
+  for (const k of Object.keys(byRow)) { const l = byRow[k]; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (hit(l[i], l[j])) bad.push("label and number overlap: " + l[i].t); }
+  if (b.rows < 7) bad.push("rows missing: " + b.rows);
+  return bad;
+}
+
 // ---------- 1. A clean run, then the rope (won) and boarding; the chapter ends ----------
 {
   const { ctx, page, errors, up } = await open(spyText);
@@ -139,10 +167,23 @@ const yellowCount = (page) =>
   g.check("boarding after a won rescue: only Zip's line (the rope piece already played the catch lines)", JSON.stringify(board) === JSON.stringify(["Rovers, cargo hold!"]), board);
   g.check("the rover rolls up into the ship, then BOARD · ship is the goal", await waitFor(page, "a.core.goal() === 'board'", 8000));
   await tap(page, "board");
-  let leg = false, tally = false;
+  let leg = false, tally = false, tallyChecked = false;
   for (let i = 0; i < 200 && !leg; i++) {
     const s = await page.evaluate(() => { const n = window.__ss.op; return { piece: !!document.getElementById("ssq-piece"), leg: !!document.getElementById("ssq-ship-leg"), panel: n.cur && n.cur.k === "panel" ? n.cur.id : "" }; });
     leg = s.leg; tally = tally || s.panel === "tally3";
+    if (s.panel === "tally3" && !tallyChecked) {
+      tallyChecked = true;
+      await sleep(400);
+      const phoneBoard = await tallyBoxes(page);
+      g.check("the tally at 390x844: every row, title and NEXT sits inside the screen and the board, none overlap, nothing scrolls", tallyProblems(phoneBoard).length === 0 && !phoneBoard.scrolls, tallyProblems(phoneBoard));
+      g.check("the tally shows the reason, Times caught, the chapter score and Total as rows (not cut off)", phoneBoard && ["without being caught", "Times caught", "Chapter score", "Total"].every((w) => phoneBoard.items.some((i) => i.t.includes(w)) || phoneBoard.spans.some((i) => i.t.includes(w))), phoneBoard && phoneBoard.items.map((i) => i.t));
+      await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      await sleep(500);
+      const sideBoard = await tallyBoxes(page);
+      g.check("the tally at 844x390: the same, every row inside the screen, none overlap", tallyProblems(sideBoard).length === 0 && !sideBoard.scrolls, tallyProblems(sideBoard));
+      await page.setViewport({ ...PHONE, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      await sleep(300);
+    }
     if (!s.piece && !leg) { await page.evaluate(() => { for (let k = 0; k < 4; k++) window.__ss.tick(0.05); }); await page.keyboard.press("Enter"); }
     await sleep(60);
   }
