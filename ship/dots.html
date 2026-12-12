@@ -15,6 +15,7 @@
 <canvas id="c" width="390" height="844"></canvas>
 <div id="standalone"><div id="report"></div><button id="restart">START AGAIN</button></div>
 <script src="characters.js"></script>
+<script src="seats.js"></script>
 <script>
 ;(() => {
   // Hosted inside Space Snack Quest (?host=1): the game starts this page itself.
@@ -723,7 +724,14 @@ function startShipGame(canvas, opts) {
   function layout() {
     const portrait = H >= W, skipZone = T.skipH + 18;
     const L = { portrait };
-    if (portrait) {
+    L.two = mode === 'two' && phase !== 'start' && portrait; // 2 PLAYERS: the two sit facing each other, so each animal and score sits at its own edge, the board between
+    if (L.two) {
+      // (Squatch stands on the bottom edge; Mops on the top edge, drawn turned 180 so he faces the top player, at the left so SKIP and "?" stay clear)
+      const fig = clamp(Math.min(W * 0.28, 108), 70, 108), gh = fig * 1.2 + 8 + 38;
+      const bs = Math.max(120, Math.min(W - 24, H - 2 * (gh + 6) - 32));
+      L.fig = fig; L.gh = gh; L.tx = W * 0.25;
+      L.bs = bs; L.bx = (W - bs) / 2; L.by = (H - bs) / 2; L.bubbleMaxW = W - 24;
+    } else if (portrait) {
       const fig = clamp(Math.min(W * 0.31, 124), 70, 124), zoneTop = 58, pillH = 38, gap = 12;
       let bs = Math.min(W - 24, H - skipZone - 12 - (zoneTop + fig * 1.2 + 8 + pillH + gap));
       bs = Math.max(bs, 120);
@@ -740,6 +748,13 @@ function startShipGame(canvas, opts) {
     L.sp = (L.bs * 0.84) / n; L.pad = L.bs * 0.08;
     return L;
   }
+  // where a player's animal and score sit, in the frame they are drawn in; (gx, gy) is the middle of that group, which is what the top player's group turns about
+  function figPos(who) {
+    const L = layoutC;
+    if (L.two) { const bot = who === 1; return { x: L.tx, feetY: bot ? H - 52 : 6 + L.fig * 1.2, pillY: bot ? H - 44 : 6 + L.fig * 1.2 + 8, gx: L.tx, gy: bot ? H - 6 - L.gh / 2 : 6 + L.gh / 2 }; }
+    const x = who === 1 ? L.sx : L.mx; return { x, feetY: L.feetY, pillY: L.pillY, gx: x, gy: L.feetY - L.fig * 0.5 };
+  }
+  const seatOf = who => who === 1 ? 0 : 1;
   const dotXY = (r, c) => ({ x: layoutC.bx + layoutC.pad + c * layoutC.sp, y: layoutC.by + layoutC.pad + r * layoutC.sp });
   function lineEnds(l) { const e = G.ends[l]; const a = dotXY(e[0], e[1]), b = dotXY(e[2], e[3]); return [a, b]; }
   function lineMid(l) { const [a, b] = lineEnds(l); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
@@ -780,8 +795,9 @@ function startShipGame(canvas, opts) {
       });
     } else if (phase === 'over') {
       const cw = L.bs - 24, ch = L.bs - 24, cx = L.bx + 12, cy = L.by + 12;
-      const bh = clamp((ch - 112 - 24) / 3, 48, 60), bw = Math.min(cw - 28, 300), x = cx + (cw - bw) / 2;
-      let y = cy + 108 + Math.max(0, (ch - 108 - 3 * bh - 2 * 10 - 14) / 2);
+      const SEC = L.two ? 72 : 0; // (2 PLAYERS: each player's result sits at their own end of the card, the buttons between)
+      const bh = L.two ? clamp((ch - 2 * SEC - 14 - 20) / 3, 40, 54) : clamp((ch - 112 - 24) / 3, 48, 60), bw = Math.min(cw - 28, 300), x = cx + (cw - bw) / 2;
+      let y = L.two ? cy + SEC + Math.max(7, (ch - 2 * SEC - 3 * bh - 20) / 2) : cy + 108 + Math.max(0, (ch - 108 - 3 * bh - 2 * 10 - 14) / 2);
       B.push({ id: 'again', x, y, w: bw, h: bh, label: WORDS.playAgain, kind: 'main' });
       B.push({ id: 'switch', x, y: y + bh + 10, w: bw, h: bh, label: mode === 'ai' ? WORDS.twoPlayers : WORDS.vsMops, kind: 'switch' }); // (audit: blue, like the mode switch in every other ship game)
       B.push({ id: 'back', x, y: y + 2 * (bh + 10), w: bw, h: bh, label: WORDS.backToShip, kind: 'plain' });
@@ -893,8 +909,12 @@ function startShipGame(canvas, opts) {
   }
 
   function drawFigure(who, lit, t) {
-    const L = layoutC, x = who === 1 ? L.sx : L.mx, y = L.feetY;
+    const L = layoutC, P = figPos(who), x = P.x, y = P.feetY;
     const mood = who === 1 ? sMood() : mMood();
+    SEATS.draw(ctx, seatOf(who), P.gx, P.gy, () => drawAnimal(who, lit, t, L, x, y, mood), 'animal-' + seatOf(who));
+    SEATS.draw(ctx, seatOf(who), P.gx, P.gy, () => drawScore(who, lit, x, P.pillY), 'score-' + seatOf(who));
+  }
+  function drawAnimal(who, lit, t, L, x, y, mood) {
     ctx.save();
     if (lit && phase === 'play') { // glow ring on whoever's turn it is
       const pulse = 1 + 0.05 * Math.sin(t / 220);
@@ -910,8 +930,10 @@ function startShipGame(canvas, opts) {
       ctx.globalAlpha = 0.45; ctx.drawImage(dimCanvas, x - sz / 2, y - sz * 0.8, sz, sz);
     }
     ctx.restore();
+  }
+  function drawScore(who, lit, x, py) {
     // score pill
-    const pw = 92, ph = 38, px = x - pw / 2, py = L.pillY;
+    const pw = 92, ph = 38, px = x - pw / 2;
     ctx.save(); ctx.globalAlpha = lit ? 1 : 0.5;
     rrect(px, py, pw, ph, 19, ownerCol(who), lit && phase === 'play' ? 6 : 4);
     if (lit && phase === 'play') { ctx.beginPath(); ctx.roundRect(px - 3, py - 3, pw + 6, ph + 6, 22); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); }
@@ -926,6 +948,14 @@ function startShipGame(canvas, opts) {
     if (!bubble || t > bubble.until) return;
     const L = layoutC, age = t - bubble.t0, left = bubble.until - t, a = Math.min(1, age / 140, left / 140 + 0.01);
     const headX = L.mx - L.fig * 0.5, headY = L.feetY - L.fig * 1.12;
+    if (L.two) { // 2 PLAYERS: Mops stands on the top edge facing the top player, so his words are drawn turned 180 about the middle of the screen
+      const P = figPos(2), sx = 2 * P.gx - (P.x - L.fig * 0.5), sy = 2 * P.gy - (P.feetY - L.fig * 1.12); // his head on the screen (the group is turned about its middle)
+      const hb = SEATS.rect(W, H, { x: sx - 14, y: sy - 24, w: 28, h: 24 });
+      const maxW = Math.min(W - (P.gx + L.fig * 0.62) - 10, 260), skipB = ssSkipRect(ctx, W, SHIP_RULES.skip);
+      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: bubble.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: T.fontBody, maxW, alpha: a, small: true,
+        at: (w, h) => { const x = P.gx + L.fig * 0.62, y = clamp(sy - h / 2, skipB.y + skipB.h + 8, L.by - h - 36); const q = SEATS.rect(W, H, { x, y, w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
+      return;
+    }
     ssBubble(ctx, { text: bubble.text, who: 'mops', head: { x0: headX - 14, y0: headY, x1: headX + 14, y1: headY + 24 }, W, H, px: T.fontBody, maxW: L.bubbleMaxW + 16, alpha: a, small: true, minY: 84 });
   }
 
@@ -939,11 +969,13 @@ function startShipGame(canvas, opts) {
       const o = st.owner[b]; if (!o || boxT[b] === undefined) continue;
       const k = clamp((t - boxT[b]) / T.boxPopMs, 0, 1); if (t < boxT[b]) continue;
       const c = boxCenter(b), s = easeBack(k), half = sp / 2 - 4;
-      ctx.save(); ctx.translate(c.x, c.y); ctx.scale(s, s);
-      ctx.beginPath(); ctx.roundRect(-half, -half, half * 2, half * 2, 10); ctx.fillStyle = ownerCol(o); ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = C.ink; ctx.stroke();
-      drawMark(o, 0, 0, half * 0.62);
-      ctx.restore();
+      SEATS.draw(ctx, seatOf(o), c.x, c.y, () => { // (2 PLAYERS: the owner's mark in the box is turned to read the right way up for its owner)
+        ctx.save(); ctx.translate(c.x, c.y); ctx.scale(s, s);
+        ctx.beginPath(); ctx.roundRect(-half, -half, half * 2, half * 2, 10); ctx.fillStyle = ownerCol(o); ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = C.ink; ctx.stroke();
+        drawMark(o, 0, 0, half * 0.62);
+        ctx.restore();
+      }, 'box-' + b);
     }
     // free lines (tap targets)
     for (let l = 0; l < G.L; l++) {
@@ -981,8 +1013,8 @@ function startShipGame(canvas, opts) {
     ctx.globalAlpha = 1;
     floats = floats.filter(f => t - f.t0 < 1100);
     floats.forEach(f => {
-      const a = (t - f.t0) / 1100; if (a < 0) return; const L = layoutC, x = f.who === 1 ? L.sx : L.mx;
-      ctx.globalAlpha = clamp(2 - a * 2, 0, 1); text(f.text, x, L.pillY + 20 - a * 50, T.fontBig, '#fff', 'center', true);
+      const a = (t - f.t0) / 1100; if (a < 0) return; const P = figPos(f.who);
+      SEATS.draw(ctx, seatOf(f.who), P.gx, P.gy, () => { ctx.globalAlpha = clamp(2 - a * 2, 0, 1); text(f.text, P.x, P.pillY + 20 - a * 50, T.fontBig, '#fff', 'center', true); }, 'float');
     });
     ctx.globalAlpha = 1;
   }
@@ -1012,6 +1044,17 @@ function startShipGame(canvas, opts) {
     rrect(c.x, c.y, c.w, c.h, 18, '#f3f5ff', 5);
     const head = result === 1 ? WORDS.winSquatch : result === 2 ? WORDS.winMops : WORDS.tie;
     const fs = clamp(c.w / (head.length * 0.62), 24, T.fontHuge);
+    if (L.two) { // 2 PLAYERS: each player reads the result at their own end of the card: the title and their own boxes, the top player's turned 180
+      const SEC = 72;
+      [2, 1].forEach(who => {
+        const sy = who === 2 ? c.y : c.y + c.h - SEC, mx = c.x + c.w / 2;
+        SEATS.draw(ctx, seatOf(who), mx, sy + SEC / 2, () => {
+          text(head, mx, sy + 24, Math.min(fs, 30), result === 0 ? C.ink : ownerCol(result), 'center', false);
+          drawMark(who, mx - 26, sy + 54, 14); text(String(st.score[who]), mx + 8, sy + 55, 30, ownerCol(who));
+        }, 'result');
+      });
+      return;
+    }
     text(head, c.x + c.w / 2, c.y + 36, fs, result === 0 ? C.ink : ownerCol(result), 'center', false);
     // score
     const s1 = st.score[1], s2 = st.score[2], y = c.y + 78;
@@ -1031,7 +1074,7 @@ function startShipGame(canvas, opts) {
     if (!alive) return; raf = requestAnimationFrame(frame);
     resize(); const t = now(), dt = t - last; last = t;
     ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-    layoutC = layout();
+    layoutC = layout(); SEATS.begin(layoutC.two);
     // updates
     if (phase === 'play' && mopsAt && t >= mopsAt && mode === 'ai' && turn === 2) mopsMove();
     if (phase === 'ending' && t >= endAt) phase = 'over';
@@ -1071,6 +1114,7 @@ function startShipGame(canvas, opts) {
         box.style.display = 'flex';
       }
     });
+    if (window.SHIP_DEBUG) window.__game = window.dotsHandle; // (tests read __game.debug)
   }
   document.getElementById('restart').addEventListener('click', begin);
   begin();
