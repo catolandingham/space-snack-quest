@@ -17,8 +17,8 @@ export const SHIP_LEGS = Object.freeze({
   3: Object.freeze({ file: "ship/leg3.html", panel: "tally3", chapter: "sceneM0", from: "Phobos", to: "Mars" }),
 });
 
-/** The shelf games, in the order the legs name them. Leg 1 uses the first five, Leg 2 the first eight, Leg 3 all eleven.
- * Backgammon is off the shelf (Brian did not ask for it, 2026-12-11); ship/backgammon.html stays in the repo, unlinked. */
+/** The shelf games, in the order the legs name them. Leg 1 uses the first five, Leg 2 the first eight, Leg 3 all twelve.
+ * Backgammon is on Leg 3's shelf only (Brian, 2026-12-12: "Add backgammon wherever you think"); Leg 1 and Leg 2 do not list it. */
 export const SHIP_GAMES = Object.freeze({
   tictactoe: "ship/tictactoe.html",
   connect4: "ship/connect4.html",
@@ -31,6 +31,7 @@ export const SHIP_GAMES = Object.freeze({
   reversi: "ship/reversi.html",
   morris: "ship/morris.html",
   yacht: "ship/yacht.html",
+  backgammon: "ship/backgammon.html",
 });
 
 const TRIP_KEY = "ssq-ship-leg";

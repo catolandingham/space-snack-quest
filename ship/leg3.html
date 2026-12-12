@@ -111,9 +111,10 @@ const WORDS = {
   playAgain: "PLAY AGAIN",
 };
 
-/* The shelf: every ship game, newest at the front (top of the list, left of the shelf). Leg 3 adds three. A real game plugs in by
+/* The shelf: every ship game, newest at the front (top of the list, left of the shelf). Leg 3 adds three, then backgammon. A real game plugs in by
    putting its startShipGame into window.SHIP_GAMES[id] (or startLeg's opts.games[id]); until then the slot runs the stub (name + DONE). */
 const SHIP_GAME_SLOTS = [
+  { id: "backgammon", folder: "game13-backgammon", name: "BACKGAMMON", color: "#9a3412", icon: "backgammon" },       // Brian, 2026-12-12: "Add backgammon wherever you think"; Leg 3 only
   { id: "yacht", folder: "game12-yacht", name: "YACHT", color: "#0369a1", icon: "yacht" },                       // PROPOSED name (new on Leg 3)
   { id: "morris", folder: "game11-morris", name: "NINE MEN'S MORRIS", color: "#be123c", icon: "morris" },        // PROPOSED name (new on Leg 3)
   { id: "reversi", folder: "game10-reversi", name: "REVERSI", color: "#0f766e", icon: "reversi" },               // PROPOSED name (new on Leg 3)
@@ -818,6 +819,11 @@ function drawGameIcon(ctx, kind, cx, cy, r) {
     ctx.beginPath(); for (const [a, b] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { ctx.moveTo(a * r * 0.28, b * r * 0.28); ctx.lineTo(a * r, b * r); } ctx.stroke();
     ell(ctx, -r, -r, r * 0.22, r * 0.22); ctx.fillStyle = "#ffffff"; ctx.fill();
     ell(ctx, r * 0.64, 0, r * 0.22, r * 0.22); ctx.fillStyle = "#ff8fa0"; ctx.fill();
+  } else if (kind === "backgammon") { // Backgammon: two long triangles on a board, one white and one pink piece (no words)
+    ctx.lineWidth = Math.max(1.5, r * 0.09);
+    for (const [dx, up] of [[-r * 0.5, 1], [r * 0.5, -1]]) { ctx.beginPath(); ctx.moveTo(dx - r * 0.38, up * r); ctx.lineTo(dx + r * 0.38, up * r); ctx.lineTo(dx, -up * r * 0.5); ctx.closePath(); ctx.stroke(); }
+    ell(ctx, -r * 0.5, r * 0.62, r * 0.22, r * 0.22); ctx.fillStyle = "#ffffff"; ctx.fill();
+    ell(ctx, r * 0.5, -r * 0.62, r * 0.22, r * 0.22); ctx.fillStyle = "#ff8fa0"; ctx.fill();
   } else if (kind === "yacht") { // Yacht: two dice
     for (const [dx, dy, rot, n] of [[-r * 0.42, r * 0.1, -0.25, 5], [r * 0.45, -r * 0.2, 0.2, 3]]) {
       ctx.save(); ctx.translate(dx, dy); ctx.rotate(rot); const d = r * 0.5;
