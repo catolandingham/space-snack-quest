@@ -17,12 +17,12 @@
 | 495–498 | ## SKIP on the sing-along |
 | 499–502 | ## The morning's new order and lines that move on by themselves |
 | 503–506 | ## Chapter 1 kid robot |
-| 507–523 | ## Phase 1: kitchen and diner clarity |
-| 524–536 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 537–550 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 551–560 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 561–578 | ## Progression tests |
-| 579–605 | ## Left as they were |
+| 507–524 | ## Phase 1: kitchen and diner clarity |
+| 525–537 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 538–551 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 552–561 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 562–579 | ## Progression tests |
+| 580–606 | ## Left as they were |
 <!-- /section-index -->
 2026-12-12 (`feat/two-player-seats`, draft, do not merge until Brian says yes): in 2 PLAYER mode the ship games face each player. Player 1 sits at the bottom edge and player 2 at the top, so everything that belongs to the top player (animal, numbers, counts, prompts, ROLL, result) is drawn turned 180 at the top edge; VS MOPS is unchanged. Flipped: mancala, tictactoe, connect4, dots, checkers, morris, reversi, yacht. Pass-the-phone kept (a turned screen would show a secret): codebreaker, crazyeights, hidesnacks. Backgammon is not touched. Test: `tests/ship-two-player-seats.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (`fix/mancala-real-board`, draft, do not merge until Brian says yes): Snack Cake Mancala is laid out like a real board. Brian, 2026-12-12, asked whether to change it: "Yeah, thanks, Mancala." From each seat the player's pits are the column on their right, their store is at the far end of that column (on their right), and sowing runs counter-clockwise; on screen pits 0 to 5 climb the right column, store 6 is top-right, pits 7 to 12 come down the left column, store 13 is bottom-left. Drawing and tap boxes only; rules, Mops and words unchanged. Test: `tests/ship-seats/mancala.mjs`. Docs match main: yes. Not yet played by a person.
@@ -515,6 +515,7 @@ Branch `phase-1-kitchen-clarity` makes Chapter 2 clear to a 10-year-old (plan se
 - Every Chapter 2 state offers a way forward (BACK · kitchen, Squatch in control after the soup, g4l resets to the next dishes) and Squatch is out of sight while Mops is out front. `tests/ch2-next-step.mjs` writes the action table to `tests/out/next-step.json`.
 - No capture while the player is Mops; a shoo costs no stars; the LOCKUP card says who saw Squatch and where. `tests/ch2-capture-cause.mjs`.
 - Speech bubbles sit over the speaker, one at a time; a voice from another room gets an ear at the door. `tests/bubble-anchor.mjs`.
+- No line across a speech bubble's tail, in the game, every piece and ship page, the cutaway bubbles and Hit Balloon (Brian, 2026-12-12). `tests/bubble-tail-seam.mjs`.
 - The soup bowl rests on Mops' head, with steam and a spoon. `tests/soup-on-head.mjs`.
 - Every Chapter 2 action reads "VERB · thing" on the button and the picture, in letters at least 16 px. `tests/action-labels.mjs`.
 - The help line names only controls that work. `tests/help-text.mjs`.

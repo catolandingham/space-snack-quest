@@ -96,10 +96,13 @@ export function drawBubbleTail(ctx, bubble, target, kind, fill, ink, lw) {
   ctx.lineWidth = lw;
   ctx.strokeStyle = ink;
   ctx.stroke();
-  // over the seam: the bubble's own outline between the wedge's two sides is covered, so the tail opens into it
+  // over the seam: the bubble's own outline between the wedge's two sides is covered, so the tail opens into it. The patch
+  // reaches past the outline's outer edge (half its width) by a pixel and a bit, whatever the line width: a fixed 1.5 px left
+  // about half a pixel of the 4 px line showing as a hairline across the mouth (Brian 2026-12-10 and 2026-12-12). Never past a
+  // third of a short tail's length, so it stays inside the wedge.
   const k = h - lw * 0.7,
     inn = lw + 1.5,
-    o = 1.5;
+    o = Math.min(lw / 2 + 1.2, Math.max(1.5, Math.hypot(tip.x - base.x, tip.y - base.y) * 0.35));
   ctx.beginPath();
   ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn);
   ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
