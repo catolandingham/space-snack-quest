@@ -219,6 +219,7 @@ export const PK_PACE = Object.freeze({
   gone: 2.4, // 58: the ship slides away; the empty bay
   tape: 4.0, // 60: the tape plays (the goat, then the very tall goat, the beard falls)
   lid: 1.0,
+  rip: 1.1, // 61 (Brian 2026-12-11): the jacket, the boomerangs and the beard fly off him after "Hold still, goat." (a placeholder)
   crewDown: 1.6, // 61: the crew member walks down the stairs
 });
 
