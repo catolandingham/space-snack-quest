@@ -20,6 +20,7 @@ export const PIECES = Object.freeze({
   "zip-ride": "pieces/zip-ride.html",
   "ch3-found": "pieces/ch3-found.html",
   zipriddles: "pieces/zipriddles.html",
+  temple: "pieces/temple.html",
   roperescue: "pieces/roperescue.html",
 });
 

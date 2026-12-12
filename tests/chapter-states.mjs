@@ -21,16 +21,12 @@ ch2("g1door", [["reset", "g1"], ["set", { phase: "g1door" }], ["swap", true]]);
 
 const ch3 = (label, room, phase, mops, extra = {}, pose = null) => STATES.push([3, label, { kind: "ch3", room, phase, mops, extra, pose }]);
 ch3("pad p1", "pad", "p1", false);
+// (the temple, p3, is a piece since 2026-12-11: pieces/temple.html, tests/ch3-temple.mjs)
 ch3("pad p2 (Mops)", "pad", "p2", true);
-ch3("temple p3 (Squatch)", "temple", "p3", false);
-ch3("temple p3 (Mops)", "temple", "p3", true);
-ch3("temple p3, first mirror turned", "temple", "p3", true, { m1: true });
-ch3("temple p3x", "temple", "p3x", true);
 ch3("pad p4a", "pad", "p4a", false);
 ch3("pad p4b", "pad", "p4b", false);
 ch3("pad p4a, in the barrel", "pad", "p4a", false, {}, { sqPose: "hidden", spot: 70, sing: false });
 ch3("pad p4a, singing", "pad", "p4a", false, {}, { sqPose: "hidden", spot: 70, sing: true });
-ch3("temple p3, in the echo spot", "temple", "p3", false, {}, { sqPose: "hidden", spot: 71, sing: false });
 
 // Chapter 1: [scene function, then fields to set]. Fields: op (story state), ch (Chapter 1 flags), s4, s5, hall, swap, trip.
 const ch1 = (label, call, set = {}) => STATES.push([1, label, { kind: "ch1", call, set }]);

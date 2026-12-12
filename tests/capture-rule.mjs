@@ -27,7 +27,7 @@ const ROWS = {
   lobbyvent: "25.10", lobbykid: "25.11", lobbyexec: "25.12", lobbyclerk: "25.13",
   deck: "19.1", vent: "19.2", hallvent: "19.18", s6: "19.3", hallbot: "19.4", delivery: "28.1", lure9: "19.5", lure11: "19.6",
   pump: "8.1", diner: "8.2", blorp: "8.3", sink: "8.4", rust: "8.5", lure: "19.7", bots3: "19.8",
-  rover1: "19.9", "rover-s": "19.10", lure3: "19.11", rover4: "19.12", light4: "19.13", gate4: "19.14",
+  rover1: "19.9", lure3: "19.11", rover4: "19.12", light4: "19.13", gate4: "19.14",
 };
 // Each catch site, by the words it calls with.
 const SITES = [
@@ -45,8 +45,6 @@ const SITES = [
   ["25-capture.js", /capture\("bots3"\)/, "Chapter 2 kitchen search"],
   ["25-capture.js", /shoo\(\s*\(\) => \{\s*\(\(n\.mo\.x = Ln\.x\)/, "Chapter 2 kitchen shoo (Mops)"],
   ["30-ch3.js", /sSec\("rover1"\)/, "Chapter 3 pad rover"],
-  ["30-ch3.js", /sSec\("rover-s"\)/, "Chapter 3 temple rovers"],
-  ["30-ch3.js", /shoo\(CH3_CHECKPOINTS\.p3/, "Chapter 3 temple shoo (Mops)"],
   ["30-ch3.js", /capture\("lure3"\)/, "Chapter 3 ramp lure"],
   ["30-ch3.js", /sSec\("rover4"\)/, "Chapter 3 ramp rover"],
   ["40-ch4.js", /sSec\("light4"\)/, "Chapter 4 searchlight"],
@@ -75,7 +73,7 @@ const SCENES = {
   3: { kind: "ch3", room: "pad", phase: "p1", mops: false, extra: {} },
   4: { kind: "ch4", room: "port", phase: "m1", mops: false, extra: {}, found: [] },
 };
-const CHAPTER = { lobbyvent: "1l", lobbykid: "1l", lobbyexec: "1l", lobbyclerk: "1l", deck: 1, vent: 1, s6: "1h", hallbot: "1h", hallvent: "1h", delivery: "1h", lure9: "1h", lure11: "1h", rover1: 3, "rover-s": 3, lure3: 3, rover4: 3, light4: 4, gate4: 4 };
+const CHAPTER = { lobbyvent: "1l", lobbykid: "1l", lobbyexec: "1l", lobbyclerk: "1l", deck: 1, vent: 1, s6: "1h", hallbot: "1h", hallvent: "1h", delivery: "1h", lure9: "1h", lure11: "1h", rover1: 3, lure3: 3, rover4: 3, light4: 4, gate4: 4 };
 async function runCapture(key) {
   await page.evaluate(setState, SCENES[CHAPTER[key] || 2]);
   return page.evaluate((key) => {
@@ -113,7 +111,7 @@ g.check("every LOCKUP plays the lockup jingle once (the board sound \"caught\")"
   const r = await page.evaluate(() => {
     const ss = window.__ss, n = ss.op;
     n.stars = 500;
-    ss.shoo(ss.CH3_CHECKPOINTS.p3, []);
+    ss.shoo(ss.CH3_CHECKPOINTS.p4a, []); // (the temple's shoo is inside its piece since 2026-12-11; the ramp's checkpoint is the same kind of place)
     const card = !!(n.cur && n.cur.k === "card");
     ss.drain();
     return { card, stars: n.stars, ctrl: n.ctrl };
@@ -289,26 +287,8 @@ for (const [label, setup] of [
   g.check(`Chapter 1 ${label}: after a restart there is no catch for 2 seconds`, after.caught === before && !after.card && !after.alarm && after.scene === label, { before, after });
 }
 
-// Chapter 3 temple (p3): a rover sees Squatch, security comes, LOCKUP, the temple restarts at its start.
-await page.evaluate(() => { const ss = window.__ss; ss.sceneP3(); ss.drain(); const n = ss.op; n.q = []; n.cur = null; n.ctrl = true; ss.swapTo(false); n.sqPose = "stand"; ss.ch.spot = -1; ss.ch.sing = false; });
-const p3 = await page.evaluate(() => {
-  const ss = window.__ss, k = ss.ch3, n = ss.op, r = k.rov[0];
-  if (!r) return null;
-  for (const o of k.rov) Object.assign(o, { x: o.hx, f: o.hf, look: 0 });
-  const a = r.f > 0 ? 0.15 : Math.PI - 0.15;
-  for (let d = 120; d < 220; d += 10) {
-    const x = r.x + Math.cos(a) * d, y = r.y - 40 + Math.sin(a) * d;
-    if (ss.seeLine(r.x, r.y - 40, x, y)) { n.sq.x = x; n.sq.y = y + 40; return { x, y }; }
-  }
-  return { none: true };
-});
-const p3sec = await frames(() => (window.__ss.ch2.sec ? window.__ss.ch2.sec.by : null), 3000);
-const p3card = await frames(cardNow, 12000);
-await page.evaluate(() => window.__ss.drain());
-const p3back = await page.evaluate(() => { const ss = window.__ss, n = ss.op; return { x: Math.round(n.sq.x), y: Math.round(n.sq.y), mops: ss.ch.mops, rovHome: ss.ch3.rov.every((o) => o.x === o.hx && o.look === 0), phase: ss.ch3.phase }; });
-g.check("Chapter 3 temple: the rover's sighting calls security and the card names the temple", p3sec === "rover-s" && p3card === causes["rover-s"], { p3, p3sec, p3card });
-g.check("Chapter 3 temple: restart puts Squatch at the temple start (60, 480) with the rovers home", p3back.x === 60 && p3back.y === 480 && !p3back.mops && p3back.rovHome && p3back.phase === "p3", p3back);
-
+// Chapter 3 temple: since 2026-12-11 it is a piece (pieces/temple.html). Squatch is hidden for all of it, and a rover that
+// sees Mops shoos him and the step starts again inside the piece (tests/ch3-temple.mjs).
 // Chapter 3 ramp (p4a): the rover reaches the singing barrel, LOCKUP at once, back in the barrel.
 await page.evaluate(setState, { kind: "ch3", room: "pad", phase: "p4a", mops: false, extra: {} });
 await page.evaluate(() => {

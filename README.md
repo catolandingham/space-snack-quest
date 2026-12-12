@@ -3,27 +3,29 @@
 
 | Lines | Heading |
 | --- | --- |
-| 74–84 | # Space Snack Quest |
-| 85–97 | ## Hit Balloon (side game, not in Chapter 1) |
-| 98–107 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 108–374 | ## Chapter 1 redesign (on main) |
-| 375–389 | ## Music credits |
-| 390–420 | ## Source and build |
-| 421–432 | ## Debug link |
-| 433–442 | ## Automatic checks |
-| 443–446 | ## Screen fit |
-| 447–472 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 473–484 | ## Scene 1 morning |
-| 485–488 | ## SKIP on the sing-along |
-| 489–492 | ## The morning's new order and lines that move on by themselves |
-| 493–496 | ## Chapter 1 kid robot |
-| 497–513 | ## Phase 1: kitchen and diner clarity |
-| 514–526 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 527–540 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 541–550 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 551–568 | ## Progression tests |
-| 569–595 | ## Left as they were |
+| 76–86 | # Space Snack Quest |
+| 87–99 | ## Hit Balloon (side game, not in Chapter 1) |
+| 100–109 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 110–376 | ## Chapter 1 redesign (on main) |
+| 377–391 | ## Music credits |
+| 392–422 | ## Source and build |
+| 423–434 | ## Debug link |
+| 435–444 | ## Automatic checks |
+| 445–448 | ## Screen fit |
+| 449–474 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 475–486 | ## Scene 1 morning |
+| 487–490 | ## SKIP on the sing-along |
+| 491–494 | ## The morning's new order and lines that move on by themselves |
+| 495–498 | ## Chapter 1 kid robot |
+| 499–515 | ## Phase 1: kitchen and diner clarity |
+| 516–528 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 529–542 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 543–552 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 553–570 | ## Progression tests |
+| 571–597 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (Chapter 3 temple, branch `feat/ch3-temple`, draft, do not merge until Brian says yes; stacked on `fix/ch3-doubles`): the temple is one piece, `pieces/temple.html`. Squatch hides in the echo spot and sings, the rovers roll over to listen, Mops turns the two mirrors, the sunlight opens the door, Zip shows his star map and the song talk plays, then they walk out. Only the old temple's lines are on screen. Test: `tests/ch3-temple.mjs`. Docs match main: yes. Not yet played by a person.
+
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 | 52–62 | # Space Snack Quest |
 | 63–75 | ## Hit Balloon (side game, not in Chapter 1) |

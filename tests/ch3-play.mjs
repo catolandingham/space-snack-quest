@@ -199,6 +199,20 @@ for (const [label, outcomes, pieces, lines] of [
   g.check("the second round asks different riddles than the lost one", decks.length >= 2 && decks[0].length > 0 && decks[1].length > 0 && decks[1].every((q) => !decks[0].includes(q)), decks);
   g.check("a won riddle round moves the story on to the temple", !!sceneAfterWin && sceneAfterWin.scene === "P3", sceneAfterWin);
   g.check("the riddles opened twice in all (one lost, one won)", decks.length === 2, decks.length);
+  // (2026-12-11, the temple piece) the won round goes on to the temple, played as its own piece, and its SKIP goes on to the pad
+  let templeUp = false;
+  for (let k = 0; k < 60 && !templeUp; k++) { templeUp = (await pieceNow(page)) === "temple"; if (!templeUp) await sleep(100); }
+  g.check("after the won riddles the temple opens as a piece (pieces/temple.html)", templeUp);
+  let padAfter = null;
+  if (templeUp) {
+    for (let k = 0; k < 40; k++) { if (await page.evaluate(() => { const c = document.getElementById("ssq-piece").contentWindow; return !!(c && c.__tp); })) break; await sleep(100); }
+    await page.evaluate(() => document.getElementById("ssq-piece").contentWindow.__tp.click("skip"));
+    for (let k = 0; k < 120 && !padAfter; k++) {
+      const sc = await page.evaluate(() => window.__ss.op.scene);
+      if (sc === "P4") padAfter = sc; else { await tick(page, 4); await page.keyboard.press("Enter"); await sleep(30); }
+    }
+  }
+  g.check("SKIP on the temple still plays its lines and goes on to the pad (P4)", padAfter === "P4", padAfter);
   g.check("riddles story run: no page errors", errors.length === 0, errors);
   await ctx.close();
 }

@@ -175,7 +175,7 @@ const rover = (phase, room, half, len) => ({
   freeze: () => { window.__ss.ch3.rov.forEach((r) => Object.assign(r, { alert: 0, x: 600, hx: 600, f: -1, look: 0, pause: 1e6 })); },
 });
 MORE["rover, pad"] = rover("p1", "pad", 0.55, 200);
-MORE["rover, temple"] = rover("p3", "temple", 0.55, 240);
+// (the temple's two rovers are in their piece since 2026-12-11: pieces/temple.html draws and checks the same cone)
 MORE["rover, ramp"] = rover("p4a", "pad", 0.6, 230);
 MORE["port bot"] = {
   setup: { kind: "ch4", room: "port", phase: "m1", mops: false, extra: {}, found: [] },
