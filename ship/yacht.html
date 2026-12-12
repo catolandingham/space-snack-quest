@@ -12,6 +12,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<script src="fit.js"></script>
 <script src="characters.js"></script>
 <script src="seats.js"></script>
 <script>
@@ -673,11 +674,14 @@ function startShipGame(canvas, opts) {
 
   /* ---------- layout ---------- */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const FIT_MIN_TALL = 740, FIT_MIN_WIDE = 400; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
   function resize() {
     const r = canvas.getBoundingClientRect();
-    W = Math.max(200, r.width || canvas.clientWidth || 390);
-    H = Math.max(200, r.height || canvas.clientHeight || 844);
-    dpr = Math.min(3, window.devicePixelRatio || 1);
+    // a screen shorter than FIT_MIN_* gets the layout of that height drawn smaller by fitK (ship/fit.js); W stays the real width
+    fitK = FIT.last.k || 1;
+    W = Math.max(200, (r.width || canvas.clientWidth || 390) / fitK);
+    H = Math.max(200, (r.height || canvas.clientHeight || 844) / fitK);
+    dpr = Math.min(3, window.devicePixelRatio || 1) * fitK;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     layout();
   }
@@ -1304,7 +1308,7 @@ function startShipGame(canvas, opts) {
   resize();
   rafId = requestAnimationFrame(frame);
   // small hook for automated tests (read-only use, plus a way to load the dice for a test)
-  const api = { stop, _S: S, _L: () => L, _cats: CATS, _rounds: ROUNDS, _total: total,
+  const api = { stop, _controls: () => FIT.report(canvas, fitK, S.buttons, RULES), _S: S, _L: () => L, _cats: CATS, _rounds: ROUNDS, _total: total,
     _newGame: (mode, first) => { S.mode = mode; newGame(first || 1); }, _setRng: (f) => { rng = f; } };
   canvas.__ya = api;
   return api;
