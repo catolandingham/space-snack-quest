@@ -98,6 +98,8 @@ const WORDS = {
   talk: [ // PROPOSED. The beat: nearly home. Nerves (will the family like him?) and hope ("A whole family. Like ME.", Chapter 3). Mops is glad for him and a little quiet about it.
     ["sq", "Mops, what if they don't like me?", "worry"],
     ["mops", "Who wouldn't, kiddo?", "talk"],
+    ["sq", "Will they know me?", "think"],                    // APPROVED (Brian, 2026-12-11: "yes to the leg 3 lines"), in the place of "Will they think I'm a goat?"
+    ["mops", "You're hard to miss.", "gloat"],                // APPROVED (Brian, 2026-12-11: "yes to the leg 3 lines"), in the place of "Only if you bleat."
     ["sq", "A whole family. Like ME.", "cheer"],             // (repo: 30-ch3.js, his whisper after Zip's star map)
     ["mops", "...Like you, kiddo.", "think"],               // (quiet: Chapter 3's "...It's still our song. For now.")
   ],
@@ -838,11 +840,6 @@ function drawGameIcon(ctx, kind, cx, cy, r) {
       for (const [px, py] of pips) { ell(ctx, px * d * 0.5, py * d * 0.5, d * 0.17, d * 0.17); ctx.fill(); }
       ctx.restore();
     }
-  } else if (kind === "bg") { // backgammon: the board's long points, top and bottom (no yellow)
-    ctx.fillStyle = "#ffffff";
-    for (let i = 0; i < 3; i++) { const x = -r + i * (2 * r / 3);
-      ctx.beginPath(); ctx.moveTo(x, -r); ctx.lineTo(x + r / 3, -r * 0.1); ctx.lineTo(x + 2 * r / 3, -r); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x, r); ctx.lineTo(x + r / 3, r * 0.1); ctx.lineTo(x + 2 * r / 3, r); ctx.closePath(); ctx.stroke(); }
   }
   ctx.restore();
 }

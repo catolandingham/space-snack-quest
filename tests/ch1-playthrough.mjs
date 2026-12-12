@@ -724,8 +724,9 @@ const order = must.map((line) => {
 });
 g.check("the story lines show in cartoon order", order.every(([, i]) => i >= 0), order.filter(([, i]) => i < 0).map(([line]) => line));
 g.check(
-  "Squatch hid in his crate on pickup day, climbed out (the crate rode on without him), then wore the costume",
-  play.state.didBall === true && play.pickup && play.pickup.climbed === true && play.pickup.crate === "ship" && play.state.costume === true,
+  // (Brian 2026-12-11: the crew rips the costume off in the hold, so at the chapter's end it is off)
+  "Squatch hid in his crate on pickup day, climbed out (the crate rode on without him), then wore the costume, and the hold's rip took it off",
+  play.state.didBall === true && play.pickup && play.pickup.climbed === true && play.pickup.crate === "ship" && ["DRESS jacket · body", "PRESS · beard"].every((a) => play.acts.includes(a)) && play.state.costume === false,
   { state: play.state, pickup: play.pickup },
 );
 const walks = walkChanges(play.state.trail);
