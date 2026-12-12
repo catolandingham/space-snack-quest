@@ -3,10 +3,11 @@
 
 | Lines | Heading |
 | --- | --- |
-| 11–24 | # Chapter 4 plan, checked against what Chapter 1 got wrong |
-| 25–38 | ## The stand (story pass 159 to 164) |
-| 39–52 | ## The van and the house (story pass 162, 165 to 167) |
-| 53–68 | ## The port, the apology and the Reunion Dance (story pass 166 to 170) |
+| 12–25 | # Chapter 4 plan, checked against what Chapter 1 got wrong |
+| 26–39 | ## The stand (story pass 159 to 164) |
+| 40–53 | ## The van and the house (story pass 162, 165 to 167) |
+| 54–68 | ## The port, the apology and the Reunion Dance (story pass 166 to 170) |
+| 69–83 | ## The ending (story pass 171 to 173) |
 <!-- /section-index -->
 # Chapter 4 plan, checked against what Chapter 1 got wrong
 
@@ -64,4 +65,18 @@ The port plays as `pieces/reunion.html`, opened from the house's end. Every line
 | Yellow used for anything else | Yellow only on the band. The glowing spot is the party dance's pale glow and its ring is green, orange, red. No yellow while a line is up (checked). |
 | Text too small, buttons too small | Lines 18 px on a phone, every tap target and the glowing spot at least 44 px, bubbles go above anyone they would cover, everyone fits sideways at 844x390 (checked in `tests/ch4-reunion.mjs`). |
 | Losing for a young kid | A miss retries the same move, the ring is slow (5 seconds for Mom's dance, 3.5 for the last), and SKIP is always there. |
+
+## The ending (story pass 171 to 173)
+
+The ending plays as `pieces/theend.html`, opened after the song. Every word is the old code's or the credits screen's; story pass 173's postcard signature is PROPOSED and not on screen.
+
+| What Chapter 1 got wrong | What this section does |
+| --- | --- |
+| Too much watching | Ten screens, each on NEXT. Nothing moves on by itself (checked). |
+| An outcome with no cause | The tally rows are the game's own counts; the never-caught bonus shows only with no catches. |
+| A move used before it is taught | One move only: NEXT. SKIP on the pictures. |
+| A line names something not on screen | The pictures have no words; each shows one part of the old "Ever since" card. |
+| The goal is unclear | Five dots under the pictures show how many are left. |
+| Yellow used for anything else | No yellow anywhere (checked); the earned stars are light blue. |
+| Text too small, buttons too small | Tally rows up to 24 px and shrink only to fit, no row overlaps at 390x844 or 844x390; the credits fit above the buttons sideways; every tap target at least 44 px (checked in `tests/ch4-theend.mjs`). |
 

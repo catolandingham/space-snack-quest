@@ -11,6 +11,7 @@ import { shipSoundOn } from "./ship-trip.js";
 import { pieceMopsLook, pieceScale, pieceSquatchLook } from "./piece-cast.js";
 import { drawSquatchArt } from "./squatch-art.js";
 import { POSES, SPOTS, SPOT_R } from "./party-dance.js";
+import { CREDITS_LINES } from "./credits-lines.js";
 
 /** Pieces the game may open. Later chapters add their pages here. The cast check is the proof that the drawers are the game's. */
 export const PIECES = Object.freeze({
@@ -28,6 +29,7 @@ export const PIECES = Object.freeze({
   "ch4-slip": "pieces/ch4-slip.html",
   "ch4-house": "pieces/ch4-house.html",
   "ch4-reunion": "pieces/reunion.html",
+  "ch4-end": "pieces/theend.html",
 });
 
 const LIVE = "squatch.onrender.com";
@@ -78,6 +80,7 @@ export function installPieceCast(win, engine) {
     ctx.restore();
   };
   // Where each dance spot is on him (his own units, feet at 0) and the spots' size: party-dance.js SPOTS and SPOT_R.
+  win.SSQ_CREDITS = CREDITS_LINES.map((l) => ({ who: l.who, text: l.text })); // the credits screen's words, for the ending
   win.danceSpots = { spots: SPOTS, r: SPOT_R, unit: (size) => pieceScale(size, "squatch") };
   win.drawMops = function pieceCastMops(ctx, x, y, size, mood) {
     log.push("mops");
@@ -148,7 +151,7 @@ function beginPiece(api, id, opts) {
     w.DISH_RUSH_EMBEDDED = true;
     started = true;
     try {
-      canvas.__pieceApi = w.startPiece(canvas, { onEnd: finish, sound: shipSoundOn });
+      canvas.__pieceApi = w.startPiece(canvas, { onEnd: finish, sound: shipSoundOn, data: (opts && opts.data) || null });
     } catch (e) {
       console.error(e);
       finish({ won: false, passed: true, points: 0 });

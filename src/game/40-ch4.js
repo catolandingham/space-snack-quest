@@ -268,27 +268,15 @@
         b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-reunion");
       (b && b.open(done)) || done(null);
     }
-    // The end of the story, after the dance and the song: the never-caught bonus, the best score, the "Ever since" card,
-    // the tally, THE END and the final score, then the title.
+    // The end of the story, after the dance and the song: the never-caught bonus and the best score, then the ending piece
+    // (story pass 171 to 173): pieces/theend.html, through the ch4-end beat (five pictures, the tally, THE END, the
+    // credits, the postcard, the final score). If it cannot open, the old THE END card. Then the title.
     function D6() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        J([
-          N(() => {
-            ((x.sing = !1), H.caught === 0 && !n.found.has("ghost4") && (n.found.add("ghost4"), (n.stars += 250)), B6());
-          }),
-          {
-            k: "card",
-            id: "ever",
-            text: "Ever since: no more hiding. Squatch sings out loud, Mops mops the " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand (badly), and the menu says, in crayon: GOATS EAT FREE.",
-          },
-          { k: "panel", id: "tally4" },
-          { k: "card", id: "end", text: "THE END" },
-          { k: "panel", id: "final" },
-          N(() => {
-            ((pa.bot = "Security"), Ml(4), (n.on = !1), GV("title"));
-          }),
-        ]));
+      ((n.ctrl = !1), (n.act = null), (x.sing = !1), H.caught === 0 && !n.found.has("ghost4") && (n.found.add("ghost4"), (n.stars += 250)), B6());
+      let done = () => ((pa.bot = "Security"), Ml(4), (n.on = !1), GV("title")),
+        data = { rows: x2(), stars: n.stars, rating: C6(), best: H.best },
+        b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-end");
+      (H.phase = "m5e"), (b && b.open(done, data)) || J([{ k: "card", id: "end", text: "THE END" }, N(done)]);
     }
     function C6() {
       return n.stars >= 2e3 ? 3 : n.stars >= 1200 ? 2 : 1;
@@ -470,33 +458,6 @@
           e.restore(),
           !0
         );
-      if (l === "tally4")
-        return (
-          e.save(),
-          e.translate(480, 320),
-          m(-260, -230, 520, 460, 16),
-          r("#fff3d6", 5),
-          g("CHAPTER 4 \xB7 MARS", 0, -190, 28, y, "center", 900),
-          x2().forEach((o, i) => tallyLine(o, 0, -130 + i * 50, 24, 460, o.startsWith("Never caught!") || o === NEVER_CAUGHT_WHY ? "#2bc48a" : y)),
-          e.restore(),
-          !0
-        );
-      if (l === "final") {
-        let o = C6();
-        (e.save(),
-          e.translate(480, 320),
-          m(-280, -240, 560, 480, 18),
-          r("#1e2430", 5),
-          g("FINAL SCORE", 0, -190, 30, "#8fdcff", "center", 900),
-          g("\u2605 " + n.stars, 0, -110, 64, "#ffcf33", "center", 900));
-        for (let i = 0; i < 3; i++) g("\u2605", -110 + i * 110, 10, 90, i < o ? "#ffcf33" : "#3b414a", "center", 900);
-        return (
-          g(o === 3 ? "Ghost-level sneaky!" : o === 2 ? "Very sneaky!" : "Sneaky enough!", 0, 100, 26, "#ffffff", "center", 800),
-          g("Best on this device: \u2605 " + H.best, 0, 160, 22, "#8fdcff", "center", 700),
-          e.restore(),
-          !0
-        );
-      }
       return !1;
     }
     let FV = { on: !1, bot: null, hx: 0, hy: 0, pulled: -1, hideT: 0, chip: "", scene: "" };

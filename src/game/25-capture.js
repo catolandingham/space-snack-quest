@@ -2606,4 +2606,5 @@
       m3i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : p2()), // (the van, its piece)
       m4i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : A2()), // (the house, its piece)
       m5i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : g2()), // (the port: the reunion and the dance, its piece)
+      m5e: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : D6()), // (the ending, its piece)
     };
