@@ -163,6 +163,17 @@ const place = (page, x, y) => page.evaluate((p) => ((window.__ss.op.sq.x = p[0])
   await run(page, (s) => s.alarm === "search" && s.ctrl, 5);
   const none = await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces || []).length === 0 && !window.SSQ.beat("ch1-party").now().furShows);
   g.check("(the alarm runs in his whole costume: no piece lost, no fur showing)", none === true, none);
+  // a catch needs a visible cause: the guards' yellow cones are drawn as when fur shows
+  const yellow = await page.evaluate(() => {
+    for (let i = 0; i < 60; i++) window.__ss.tick(1 / 60);
+    window.__ss.drawFrame();
+    const c = document.querySelector("canvas"),
+      d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) d[i] > 235 && d[i + 1] > 200 && d[i + 2] < 150 && n++;
+    return n;
+  });
+  g.check("whole costume, alarm on: the guards' cones are drawn (yellow pixels on screen)", yellow > 1500, yellow);
   await place(page, hall.SPOTS.plantMiddle.x, hall.SPOTS.plantMiddle.y);
   await run(page, (s) => s.act === "HIDE · plant", 3);
   await press(page);

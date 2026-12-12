@@ -168,10 +168,11 @@ export function createView(h) {
       tripod: gone.camera || !tripodAt ? null : { ...tripodAt, aim: aimNow(p) },
       // closing time: nobody is watching for him any more (they are leaving), so no cones (rule 8: a cone always reacts)
       // (the staring guest's cone, at step 2: solid and pulsing fast, party-stare.js)
-      // in a whole disguise nobody can catch him, so no cones at all (Brian 2026-11-30: "maybe we want to get rid of all cones
+      // in a whole disguise nobody can catch him, so no cones at all, unless an alarm is on (the bartender's second catch raises one in
+      // a whole costume, Brian 2026-12-11: the guards' cones show as when fur shows) (Brian 2026-11-30: "maybe we want to get rid of all cones
       // when in full disguise ... otherwise super chaotic", then "Yes, hide cones"); the "?" over a guest who looks still
       // shows, and the cones come back the moment a piece falls off and fur shows
-      cones: p.scene === "P8b" || (late && !furShows(p)) ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true, teach: true } : staring(c.id) ? { ...c, stare: staring(c.id), pulse: 0.5 + 0.5 * Math.sin(t * STARE.pulse * 2 * Math.PI) } : c)),
+      cones: p.scene === "P8b" || (late && !furShows(p) && !a) ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true, teach: true } : staring(c.id) ? { ...c, stare: staring(c.id), pulse: 0.5 + 0.5 * Math.sin(t * STARE.pulse * 2 * Math.PI) } : c)),
       // The flyer sneak is planned by looking: it draws every cone whole. The peek draws only the glancer's, the one the
       // teach card spotlights (Brian 2026-11-28: "we want the cones to show up when he gets close to them still, which
       // happens during the gameplay, but when he peeks out the door, it shows all the cones"); the calm from the door
@@ -183,7 +184,7 @@ export function createView(h) {
       // (In a whole disguise no cone is drawn, above; with fur showing:)
       // With fur showing, the cone fills yellow only at the alarm (the stare's step 3, party-stare.js; Brian 2026-11-28:
       // "it's also not clear why the fur alarm goes off when he is in the cones too long"): dashed at the first look.
-      fooled: late && (!furShows(p) || !a),
+      fooled: late && !a,
       squatch: outlineHidden ? { x: s.x, y: s.y, pose: "hidden" } : { x: s.x + sway, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: p.pose === "peek" ? "peek" : "stand", flyer: p.flyer === "paw", shake, outfit, stare: stare && stare.tuft ? stare.k : 0, hop: bounceHop(p), hatTip: hatTip(p), tug: anyWorn(p) ? ventTug(p, s, nextSpot(p), e.time()) : null },
       eyes,
       marks,

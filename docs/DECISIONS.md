@@ -14,7 +14,7 @@
 | 178–181 | ## Chapter 2 starts on the lot: put off the ship, sneak past Rusty, the crate goes to Mars (2026-12-11) |
 | 182–185 | ## Chapter 2 pieces are drawn by Chapter 1's Squatch and Mops (2026-12-11) |
 | 186–204 | ## The ship trip between chapters is in the game, and its words are still PROPOSED (2026-12-11) |
-| 205–210 | ## At the party a whole costume stops the bartender's alarm, HIDE · plant is offered any time, and at home the next song plays when one ends (Brian, 2026-11-30 and 2026-12-04, fix/costume-plant-songs) |
+| 205–210 | ## At the party the whole-costume rule for the bartender's alarm was replaced 2026-12-11, HIDE · plant is offered any time, and at home the next song plays when one ends (Brian, 2026-11-30 and 2026-12-04, fix/costume-plant-songs) |
 | 211–219 | ## The disguise is the share of his fur covered, and 70% is enough (Brian, 2026-12-08; feat/fur-percent, PR #219) |
 | 220–232 | ## Ranger Pip: a double tap on a toy box in Squatch's home room finds a junior space ranger (Brian, 2026-12-08, feat/ranger-pip) |
 | 233–242 | ## Isfred comes by after the Mop-Off and says he will post an issue to the robots' bosses (Brian, 2026-11-28 and 2026-12-08, feat/isfred-sees-mopoff) |
@@ -202,7 +202,7 @@ PROPOSED, the whole ride, until Brian says yes. D18 asked for a ship window and 
 - **Reset.** The ride is not a ch1* field. ↺ ends it and clears sessionStorage `ssq-ship-leg`, and keeps the ostrich find. A chapter reset does that and also clears localStorage `ship-ostrich`. Leg 2's pretzel ship is pull request 233, so this branch does not draw a second one.
 - Not yet played by a person.
 
-## At the party a whole costume stops the bartender's alarm, HIDE · plant is offered any time, and at home the next song plays when one ends (Brian, 2026-11-30 and 2026-12-04, fix/costume-plant-songs)
+## At the party the whole-costume rule for the bartender's alarm was replaced 2026-12-11, HIDE · plant is offered any time, and at home the next song plays when one ends (Brian, 2026-11-30 and 2026-12-04, fix/costume-plant-songs)
 
 - **The bartender in costume (replaced 2026-12-11: the second catch always raises the alarm, see the first section above).** Brian, 2026-11-30: "when you join the party in costume, you can still get captured. So let's just drop that unless your costume gets sucked by the vent or taken off by the octopus... you're not going to get captured." In his whole costume every catch is her first one again ("...Nice gloves.", an approved line) and she never runs to the alarm; her count stays at one. Once a piece is gone (the vent, the octopus, the snack pyramid) her next catch is "Wait a second... fur!" and the alarm, as before (`party-snacks.js` tickSnacks). The guests' looks were already safe in costume (#140). This replaces draft PR #160.
 - **HIDE · plant any time.** Brian, 2026-11-30: "HIDE · bush any time, not only when lit"; "Yes" on 2026-12-04 (small win 2). In free play (P6) both plants are offered whenever he stands near one, whole costume or not, and in the flyer sneak (P4) both plants are offered without an alarm too (`party.js` spots). Hiding in costume takes nothing off and starts nothing; the stick steps him out.
