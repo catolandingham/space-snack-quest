@@ -450,21 +450,19 @@
       ((n.scene = "P2"), (Q.phase = "p2"), switchTo("mops"), (n.mo.f = -1), n.pulse.clear(), n.pulse.add("zip"), (n.ctrl = !0));
     }
     function s6() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        n.pulse.clear(),
+      ((n.ctrl = !1), (n.act = null), n.pulse.clear());
+      let go = () =>
         J([
           v("mops", "Could you take us to the " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand?"),
-          v("zip", "Sure, if you help me first. My star map's locked in the old temple."),
+          v("zip", "My star map's locked in the old temple."),
           v("zip", "Door only opens for sunlight. Rovers guard the mirrors."),
           v("sq", "I'll sing to the rovers.", "whisper"),
           v("mops", "You sing, I turn."),
           N(s2),
-        ]));
+        ]);
+      if (!(window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-riddles") && window.SSQ.beat("ch3-riddles").open(go))) go();
     }
     function s2() {
-      // From the pad, after Zip's deal: Mops walks off the landing and in through the temple's left door.
-      // A scene jump (sceneP3) just arrives.
       let live = n.room === "pad" && n.scene === "P2",
         arrive = () => {
           ((n.scene = "P3"),
@@ -604,20 +602,26 @@
           uV(1.6),
           v("mops", "Whoa. Low gravity."),
           v("sq", "MOPS?!"),
-          v("zip", "Rovers, cargo hold!"),
-          cV((l) => {
-            let o = Q.rov[0];
-            return o ? ((o.f = 1), (o.x += 160 * l), o.x > 1010) : !0;
-          }),
           N(() => {
-            ((Q.rov = []),
-              (n.sqPose = "stand"),
-              (x.spot = -1),
-              (n.sq.x = Pe.x - 30),
-              (n.sq.y = 520),
-              (n.sq.f = -1),
-              n.pulse.add("cart"),
-              (n.ctrl = !0));
+            let after = () =>
+              J([
+                v("zip", "Rovers, cargo hold!"),
+                cV((l) => {
+                  let o = Q.rov[0];
+                  return o ? ((o.f = 1), (o.x += 160 * l), o.x > 1010) : !0;
+                }),
+                N(() => {
+                  ((Q.rov = []),
+                    (n.sqPose = "stand"),
+                    (x.spot = -1),
+                    (n.sq.x = Pe.x - 30),
+                    (n.sq.y = 520),
+                    (n.sq.f = -1),
+                    n.pulse.add("cart"),
+                    (n.ctrl = !0));
+                }),
+              ]);
+            if (!(window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-rope") && window.SSQ.beat("ch3-rope").open(after))) after();
           }),
         ]));
     }

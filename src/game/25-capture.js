@@ -1709,7 +1709,7 @@
       let _ = n.room === "hall" ? o - B.camX : o;
       (n.sparks.push({ x: _ - 58, y: i - 200, t: 2.2, s: "!" }),
         kV(l, XA[l] || "!!"),
-        l === "zip" ? sSec("zip", l) : (l === "gloop" || l === "blorp") && n.scene.startsWith("G") && sSec("diner", l));
+        l === "gloop" || l === "blorp" ? n.scene.startsWith("G") && sSec("diner", l) : l !== "zip" && false);
       let $ = n.sq.x - o,
         gV = n.sq.y - i,
         oe = Math.hypot($, gV) || 1,

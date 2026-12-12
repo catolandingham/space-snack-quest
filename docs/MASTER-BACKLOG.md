@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 109–115 | # Master backlog |
-| 116–400 | ## Where main is (Chapter 1 redesign) |
-| 401–415 | ## Register |
-| 416–437 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 438–458 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 459–471 | ## Phase 2 (plan section 4, T13 to T18) |
-| 472–494 | ## Phase 1 (plan section 3, T5 to T12) |
-| 495–508 | ## SS40–SS44 |
-| 509–526 | ## Story rows |
-| 527–545 | ## Reset section |
-| 546–559 | ## Still open |
-| 560–563 | ## Chapter 1 replot, recorded and not built |
-| 564–810 | ## Changelog |
+| 110–116 | # Master backlog |
+| 117–401 | ## Where main is (Chapter 1 redesign) |
+| 402–416 | ## Register |
+| 417–438 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 439–459 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 460–472 | ## Phase 2 (plan section 4, T13 to T18) |
+| 473–495 | ## Phase 1 (plan section 3, T5 to T12) |
+| 496–509 | ## SS40–SS44 |
+| 510–527 | ## Story rows |
+| 528–546 | ## Reset section |
+| 547–560 | ## Still open |
+| 561–564 | ## Chapter 1 replot, recorded and not built |
+| 565–811 | ## Changelog |
 <!-- /section-index -->
+2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): `src/modules/ch3-found.js` opens `pieces/ch3-found.html`. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): `ship/leg2.html` is Zip's hold. Test: `tests/leg2-hold.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 file removed, branch `cursor/ch2-retire-40b0`, draft, do not merge until Brian says yes; stacked on the ride): `src/game/20-ch2.js` deleted. The gas stop, diner, kitchen, cones and section restart are in `src/game/25-capture.js`. End note: `docs/later/CH2-END-NOTE.md`. Soup and the tank stay 30. Docs match main: yes. Not yet played by a person.

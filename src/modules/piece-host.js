@@ -19,6 +19,8 @@ export const PIECES = Object.freeze({
   pumpbell: "pieces/pumpbell.html",
   "zip-ride": "pieces/zip-ride.html",
   "ch3-found": "pieces/ch3-found.html",
+  zipriddles: "pieces/zipriddles.html",
+  roperescue: "pieces/roperescue.html",
 });
 
 const LIVE = "squatch.onrender.com";

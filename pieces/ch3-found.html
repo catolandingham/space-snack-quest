@@ -102,6 +102,16 @@ function startPiece(canvas, opts) {
     ctx.fillStyle = "#6b4428";
     ctx.fillRect(zx + 8, zy - 20, 36, 8);
     pretzel(ctx, zx - 36, zy - 78, 16);
+    ctx.fillStyle = "#5c6b7a";
+    ctx.beginPath();
+    ctx.ellipse(w * 0.88, floor - 28, 12, 18, 0, 0, 7);
+    ctx.fill();
+    ctx.strokeStyle = "#1e2430";
+    ctx.stroke();
+    ctx.fillStyle = "#c48a3a";
+    ctx.beginPath();
+    ctx.arc(w * 0.8, floor - 6, 6, 0, 7);
+    ctx.fill();
     const line = "Whoa! A Squatch! ...Pretzel?";
     ctx.font = "800 16px system-ui, sans-serif";
     const tw = Math.min(w - 24, ctx.measureText(line).width + 28);
