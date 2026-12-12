@@ -66,35 +66,14 @@
     function go(l) {
       return { ox: l.x, oy: l.y - 40, a: l.f > 0 ? 0.15 : Math.PI - 0.15 };
     }
-    function a6(l) {
-      let o = Q.rov[0];
-      if (!o) return;
-      if (o.alert > 0) {
-        o.alert -= l;
-        return;
-      }
-      o.pause > 0
-        ? ((o.pause -= l), o.pause <= 0 && (o.f = -o.f))
-        : ((o.x += o.f * 55 * l), (o.x > 640 || o.x < 480) && ((o.x = w(o.x, 480, 640)), (o.pause = 1.8)));
-      let i = go(o),
-        s = n.sq;
-      // Seen: the rover stops for a moment and security comes (the one capture rule, 25-capture.js).
-      n.ctrl &&
-        !x.mops &&
-        !ch2.sec &&
-        n.sqPose !== "hidden" &&
-        ballOrStand("rover1", Math.hypot(s.x - i.ox, s.y - i.oy), l, vt(s.x, s.y - 40, i.ox, i.oy, i.a, 0.55, 200)) &&
-        (bf(o.x, o.y, "rover"), (o.alert = 0.5), sSec("rover1"));
-    }
     function o6(l) {
-      (de() || (n.room === "pad" && Q.phase === "p1" && a6(l), qSec(l)), n.ctrl && (n.act = i6()));
+      (de() || qSec(l), n.ctrl && (n.act = i6()));
     }
     // The goal chip for Chapter 3: one table, read every frame from the phase and who is in control.
     // Every line names who acts. The first time a mechanic appears the chip names the step; after that it
     // names only the goal (the chip rule, docs/PHASE-1-LINES-FOR-BRIAN.md). Wording waits for Brian's yes
     // (docs/PHASE-2-LINES-FOR-BRIAN.md). A key with no line shows no new chip.
     const CH3_CHIPS = {
-      p1: "Squatch: hide in a barrel",
       p2: "Mops: ask Zip for a ride to Mars",
     };
     function ch3ChipKey() {
@@ -106,21 +85,6 @@
         padSq = n.room === "pad" && !x.mops,
         padMo = n.room === "pad" && x.mops && i === "p2";
       return [
-        spot({
-          id: "barrel",
-          verb: "HIDE",
-          cap: "barrel",
-          who: "sq",
-          x: OV.x,
-          y: OV.y,
-          r: 80,
-          at: [OV.x, OV.y - 100],
-          when: padSq && i === "p1" && n.sqPose !== "hidden",
-          hot: !0,
-          f: () => {
-            (dn(OV.x, OV.y, 70), n.pulse.delete("barrel"), f6());
-          },
-        }),
         spot({
           id: "mug",
           verb: "LIFT",
@@ -190,23 +154,6 @@
         ]);
       let found = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-found");
       if (!(found && found.open(go))) go();
-    }
-    function f6() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        J([
-          uV(0.3),
-          N(() => {
-            (Ta("sneak-p1"), (Q.zip = !0), (Q.zipX = gf.x));
-          }),
-          cV((l) => ((Q.zipX = Math.max(230, Q.zipX - 150 * l)), Q.zipX <= 230)),
-          v("zip", "Hot pretzels! Mars deliveries daily!"),
-          cV((l) => mV(n.mo, Af.x + 140, 520, 180, l)),
-          N(u6),
-        ]));
-    }
-    function u6() {
-      ((n.scene = "P2"), (Q.phase = "p2"), switchTo("mops"), (n.mo.f = -1), n.pulse.clear(), n.pulse.add("zip"), (n.ctrl = !0));
     }
     function s6() {
       ((n.ctrl = !1), (n.act = null), n.pulse.clear());
@@ -482,7 +429,7 @@
             x.sing && x.spot === 70 && Pt(OV.x + 30, OV.y - 120 - ((n.T * 30) % 30)));
         },
       }));
-      for (let s of Q.rov) i.push({ y: s.y, d: () => h2(s, !de() && (s.look <= 0 || Q.phase === "p1")) });
+      for (let s of Q.rov) i.push({ y: s.y, d: () => h2(s, !de() && s.look <= 0) });
       (yn(i), i.sort((s, q) => s.y - q.y).forEach((s) => s.d()));
     }
     function p6(l) {

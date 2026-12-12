@@ -162,19 +162,7 @@ const MORE = {
     seen: () => { const a = window.__ss.s1, t = a.tour[0]; const v = a.alertBy >= 0 || a.seen; a.alertBy = -1; a.seen = false; Object.assign(t, { alert: 0, run: null, x: a._home.x, y: a._home.y }); a.sec.on = false; window.__ss.op.live = []; return v; },
   },
 };
-const rover = (phase, room, half, len) => ({
-  setup: { kind: "ch3", room, phase, mops: false, extra: {} },
-  prep: (phase, half, len) => {
-    const ss = window.__ss, k = ss.ch3;
-    const r = { x: 600, y: 500, hx: 600, hf: -1, f: -1, look: 0, pause: 1e6, alert: 0 };
-    k.rov = [r]; k.phase = phase;
-    return { ox: r.x, oy: r.y - 40, a: Math.PI - 0.15, half, len, eye: 40, avoid: [] };
-  },
-  args: [phase, half, len],
-  seen: () => { const k = window.__ss.ch2; const v = !!k.sec; k.sec = null; window.__ss.ch3.rov.forEach((r) => Object.assign(r, { alert: 0, x: 600, f: -1, look: 0 })); return v; },
-  freeze: () => { window.__ss.ch3.rov.forEach((r) => Object.assign(r, { alert: 0, x: 600, hx: 600, f: -1, look: 0, pause: 1e6 })); },
-});
-MORE["rover, pad"] = rover("p1", "pad", 0.55, 200);
+// (the pad's rover, phase p1, is gone since 2026-12-11: no story path reached it, tests/ch3-playthrough.mjs)
 // (the temple's two rovers are in their piece since 2026-12-11: pieces/temple.html draws and checks the same cone)
 // (the ramp's rover is in its piece since 2026-12-11: pieces/ramp.html draws and checks the same cone)
 MORE["port bot"] = {

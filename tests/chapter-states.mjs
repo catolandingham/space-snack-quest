@@ -20,7 +20,6 @@ ch2("g6 Mops with coins", [["set", { jar: 0, has: "coins" }], ["call", "g6Out"],
 ch2("g1door", [["reset", "g1"], ["set", { phase: "g1door" }], ["swap", true]]);
 
 const ch3 = (label, room, phase, mops, extra = {}, pose = null) => STATES.push([3, label, { kind: "ch3", room, phase, mops, extra, pose }]);
-ch3("pad p1", "pad", "p1", false);
 // (the temple, p3, is a piece since 2026-12-11: pieces/temple.html, tests/ch3-temple.mjs)
 ch3("pad p2 (Mops)", "pad", "p2", true);
 // (the ramp, p4a and p4b, is a piece since 2026-12-11: pieces/ramp.html, tests/ch3-ramp.mjs)
