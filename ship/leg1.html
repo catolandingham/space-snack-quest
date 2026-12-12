@@ -665,11 +665,6 @@ function drawGameIcon(ctx, kind, cx, cy, r) {
     ctx.fillStyle = "#ffffff";
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { ell(ctx, (i - 1) * r * 0.8, (j - 1) * r * 0.8, r * 0.12, r * 0.12); ctx.fill(); }
     ctx.beginPath(); ctx.moveTo(-r * 0.8, -r * 0.8); ctx.lineTo(0, -r * 0.8); ctx.lineTo(0, 0); ctx.stroke();
-  } else if (kind === "bg") { // backgammon: the board's long points, top and bottom (no yellow)
-    ctx.fillStyle = "#ffffff";
-    for (let i = 0; i < 3; i++) { const x = -r + i * (2 * r / 3);
-      ctx.beginPath(); ctx.moveTo(x, -r); ctx.lineTo(x + r / 3, -r * 0.1); ctx.lineTo(x + 2 * r / 3, -r); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x, r); ctx.lineTo(x + r / 3, r * 0.1); ctx.lineTo(x + 2 * r / 3, r); ctx.closePath(); ctx.stroke(); }
   }
   ctx.restore();
 }

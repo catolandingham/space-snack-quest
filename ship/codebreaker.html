@@ -314,7 +314,7 @@ const TUNING = {
   // His guessing: smart = the real thing (only guesses that fit every clue, picked by Knuth's minimax: he always cracks it in 5 or fewer);
   //   otherwise he guesses like a kid: full = how often he checks EVERY clue (else only the last `mem` rows), fuzzy = how often
   //   "off by one dot" is close enough, slip = how often he ignores the clues, noRepeat = how often he won't use a light twice.
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
+  mopsLevel: 'normal',
   mops: {
     easy:   { noRepeatChance: 1.0, minRepeats: 0, maxRepeats: 0, smart: false, full: 0.05, mem: 1, fuzzy: 0.8, slip: 0.2, noRepeat: 0.8 },
     normal: { noRepeatChance: 0.0, minRepeats: 0, maxRepeats: 3, smart: false, full: 0.20, mem: 1, fuzzy: 0.6, slip: 0.10, noRepeat: 0.7 },

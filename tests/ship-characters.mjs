@@ -2,9 +2,13 @@
  * One shared drawing for every ship page, and Mops sitting with his legs on his body.
  *   SSQ_PORT_OFFSET=4200 node tests/ship-characters.mjs
  */
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startGame, PORT_OFFSET, sleep } from "./game-page.mjs";
+
+const shots = process.env.SSQ_SHOTS || join(tmpdir(), "ssq-shots");
+mkdirSync(shots, { recursive: true });
 
 const ship = new URL("../ship/", import.meta.url);
 const pages = readdirSync(ship).filter((n) => n.endsWith(".html"));
@@ -47,21 +51,18 @@ try {
       }
       ink.push(n > 6);
     }
-    const first = ink.indexOf(true);
-    const last = ink.lastIndexOf(true);
-    let gap = 0;
-    let run = 0;
-    for (let y = first; y <= last; y++) {
-      if (!ink[y]) run++;
-      else {
-        if (run > gap) gap = run;
-        run = 0;
+    const foot = 360;
+    let lowest = -1;
+    for (let y = 0; y < 420; y++) {
+      for (let x = 80; x < 280; x++) {
+        const i = (y * 360 + x) * 4;
+        if (d[i] < 180 && d[i + 1] < 180 && d[i + 2] < 180) lowest = y;
       }
     }
-    return { first, last, gap, url: c.toDataURL("image/png") };
+    return { gap: foot - lowest, lowest, url: c.toDataURL("image/png") };
   });
-  writeFileSync("/opt/cursor/artifacts/mops-sit-fixed.png", Buffer.from(sit.url.split(",")[1], "base64"));
-  check("Mops sitting has no floating gap under his body", sit.gap <= 8 && sit.last > sit.first, { gap: sit.gap, first: sit.first, last: sit.last });
+  writeFileSync(join(shots, "mops-sit-fixed.png"), Buffer.from(sit.url.split(",")[1], "base64"));
+  check("Mops sitting rests on the floor (lowest ink to the foot line)", sit.gap >= -8 && sit.gap <= 14, sit);
 
   await page.goto(`http://127.0.0.1:${port}/ship/leg1.html?host=1`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.SSQShipRip && window.SSQShipRip.drawSquatchJacket, { timeout: 8000 });

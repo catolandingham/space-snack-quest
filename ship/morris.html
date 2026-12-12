@@ -317,10 +317,10 @@ const TUNING = {
   // ---- how hard Mops is ----
   // depth = how many moves ahead he looks; mistakeChance = how often he just plays any move;
   // missMillChance = how often, on a "mistake" turn, he doesn't even see his own mill or a block (believable goat moments)
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
+  mopsLevel: 'normal',
   mops: {
-    easy:   { depth: 1, mistakeChance: 0.85, missMillChance: 0.5 },   // kid wins about 8 in 10
-    normal: { depth: 2, mistakeChance: 0.70, missMillChance: 0.5 },   // kid wins about half the time
+    easy:   { depth: 1, mistakeChance: 0.85, missMillChance: 0.5 },
+    normal: { depth: 2, mistakeChance: 0.70, missMillChance: 0.5 },
     hard:   { depth: 4, mistakeChance: 0, missMillChance: 0 },        // real lookahead: alpha-beta search 4 moves deep, no slips (a kid almost never wins)
   },
 

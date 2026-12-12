@@ -311,7 +311,7 @@ const TUNING = {
   firstTurn: 'squatch',       // who puts the first cookie down in a game against Mops: 'squatch' or 'mops'
 
   // ---- how hard Mops plays ----
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
+  mopsLevel: 'normal',
   mops: {
     // giftChance = how often he slips and puts his cookie right next to an empty corner (when he can), which hands you that corner;
     // randomChance = how often he just puts a cookie on any square he may;
@@ -319,8 +319,8 @@ const TUNING = {
     //   4 = real lookahead: an alpha-beta search 4 moves deep (his move, yours, his, yours), scoring corners, edges and how many moves each side has.
     // solveAt = with this many empty squares or fewer, the search goes right to the last cookie (he plays the ending perfectly).
     // noise = how fuzzy his liking is at depth 1 (bigger = more mistakes)
-    easy:   { giftChance: 0.2, randomChance: 1.0, depth: 1, noise: 30 },                // kid wins about 8 in 10
-    normal: { giftChance: 0.12, randomChance: 0.52, depth: 1, noise: 12 },              // kid wins about half the time
+    easy:   { giftChance: 0.2, randomChance: 1.0, depth: 1, noise: 30 },
+    normal: { giftChance: 0.12, randomChance: 0.52, depth: 1, noise: 12 },
     hard:   { giftChance: 0.0, randomChance: 0.0, depth: 4, solveAt: 9, noise: 0 },     // real lookahead, no slips: a kid almost never wins
   },
 

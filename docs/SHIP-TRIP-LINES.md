@@ -35,6 +35,32 @@ Brian approved these lines and the picture on Dec 11, 2026: in the crate, betwee
 Squatch is plain after that line, including on Leg 2 and Leg 3, and in Chapters 2, 3 and 4. Skipping the ride or the cutscene, or opening Chapter 2 without the ride, still leaves the costume off once Chapter 2 starts. Chapter 1 and pickup day still dress him. Mops keeps the snipped beard.
 
 2026-12-11 (Brian said "go" to these fixes in the Snack Quest Chat): on Legs 2 and 3 nothing shows or mentions the fake beard. Leg 2's "beardoff" step is gone (its line "One stop at a time." stays; it is about Mars, not the disguise). Tapping Squatch on Legs 2 and 3 no longer scratches and lays the beard in his lap. Leg 3's exchange Squatch "Will they think I'm a goat?" / Mops "Only if you bleat." is removed; new words are Brian's to choose. Backgammon is off every shelf (5, 8 and 11 games; `ship/backgammon.html` stays, unlinked). Leg 1's card now reads "Heading for the gas stop, to find Squatch's family." (was "Heading for Mars, to find Squatch's family.").
+## New shelf words (PROPOSED)
+
+Every one of these is on screen and still waiting for Brian's yes.
+
+- NORMAL
+- HARD
+- CLASSIC
+- BIG · 9 BOARDS
+- ALL BOARDS
+- 9 small boards make one big board.
+- Get 3 in a row in a small board to win it.
+- The square you pick sends the other player to that board.
+- Sent to a finished board? Play in any open board.
+- Win 3 small boards in a row to win!
+- PASS
+- No match? Draw until a card fits, then play it.
+- Deck empty and no match? Tap PASS.
+- 1 TO 5 or 2 TO 6: those five in a row is 30.
+- HIDE A CODE FOR MOPS
+- NOT CRACKED · n RIGHT SPOT(S)
+- Crack Mops's code of 4 snack lights. Then hide one for him.
+- Tap lights to make a guess. Then tap CHECK.
+- Filled dot: right light, right spot.
+
+NORMAL and HARD are on every shelf game that is still offered (not Backgammon). A full chapter reset forgets the ostrich find. ↺ keeps it. Whether the chapter reset should forget it is still open.
+
 ## Classic shelf rules (PROPOSED, Dec 12, 2026)
 
 Seven shelf games use the classic rules, and the start screen has NORMAL and HARD beside the mode buttons. HARD is a real search and does not move at random. The words, including NORMAL and HARD, are PROPOSED.

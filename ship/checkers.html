@@ -345,12 +345,12 @@ const TUNING = {
   tieAfterQuietMoves: 60,     // turns in a row with no capture (both players counted) = tie
 
   // ---- how hard Mops plays ----
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = kid wins about 6 in 10)
+  mopsLevel: 'normal',
   mops: {
     // lookAhead = how many moves ahead he thinks; mistakeChance = how often he forgets
     // to check your reply; wildChance = of those mistakes, how often he just pushes any piece
     easy:   { lookAhead: 2, mistakeChance: 0.85, wildChance: 0.60 },
-    normal: { lookAhead: 3, mistakeChance: 0.72, wildChance: 0.00 },  // kid wins about 6 in 10
+    normal: { lookAhead: 3, mistakeChance: 0.72, wildChance: 0.00 },
     hard:   { lookAhead: 6, mistakeChance: 0.00, wildChance: 0.00 },
   },
 
@@ -879,6 +879,7 @@ function startShipGame(canvas, opts) {
     SFX.tap();
     if (id === 'skip') { exit({ won: false, passed: true, points: 0 }); return; }
     if (id === 'rules' || id === 'help') { openRules(); return; }
+    if (id === 'lvl-normal' || id === 'lvl-hard') { TUNING.mopsLevel = id === 'lvl-hard' ? 'hard' : 'normal'; return; }
     if (id === 'mode-mops') { S.mode = 'mops'; newGame(TUNING.firstTurn === 'mops' ? -1 : 1); return; }
     if (id === 'mode-two') { S.mode = 'two'; newGame(1); return; }
     if (S.screen === 'end') {
@@ -1063,6 +1064,15 @@ function startShipGame(canvas, opts) {
       ctx.beginPath(); ctx.roundRect(px - s * 0.3, y - s * 0.08, s * 0.6, s * 0.48, s * 0.2); ctx.fill(); ctx.stroke();
     }
   }
+  // PROPOSED: NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  function drawLevelPick() {
+    const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
+    const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;
+    [['lvl-normal', 'NORMAL', 'normal'], ['lvl-hard', 'HARD', 'hard']].forEach(([id, label, lv], i) => {
+      const on = TUNING.mopsLevel === lv;
+      button(id, x0 + i * (w + gap), y, w, h, (on ? '\u2713 ' : '') + label, on ? '#ffffff' : '#3478f6');
+    });
+  }
   function drawStart(t) {
     ctx.save(); ctx.globalAlpha = 0.35; drawBoard(t); ctx.restore();
     ctx.fillStyle = 'rgba(20,24,46,0.55)'; ctx.fillRect(0, 0, W, H);
@@ -1131,7 +1141,7 @@ function startShipGame(canvas, opts) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     S.buttons = [];
     drawBackground(t);
-    if (S.screen === 'start') drawStart(t);
+    if (S.screen === 'start') { drawStart(t); drawLevelPick(); }
     else {
       drawBoard(t);
       drawFigures(t);

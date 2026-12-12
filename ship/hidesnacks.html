@@ -312,13 +312,13 @@ const TUNING = {
   startShuffled: true,        // PROPOSED: your crates start already hidden at random; move them or tap READY
 
   // ---- how hard Mops plays ----
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
+  mopsLevel: 'normal',
   mops: {
     // smartChance = how often he really thinks (counts every way the crates that are left could still fit, taps the likeliest square);
     // otherwise: followHitChance = how often he remembers to tap next to a hit he hasn't finished off; else he taps any square at random
-    easy:   { smartChance: 0.00, followHitChance: 0.25 },   // kid wins about 8 in 10
-    normal: { smartChance: 0.12, followHitChance: 0.55 },   // kid wins about half the time
-    hard:   { smartChance: 1.00, followHitChance: 1.00 },   // real probability targeting every tap: kid wins about 1 in 6
+    easy:   { smartChance: 0.00, followHitChance: 0.25 },
+    normal: { smartChance: 0.12, followHitChance: 0.55 },
+    hard:   { smartChance: 1.00, followHitChance: 1.00 },
   },
 
   // ---- speed (milliseconds) ----

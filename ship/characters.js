@@ -219,7 +219,7 @@ function drawMops(ctx, x, y, size, mood) {
   ctx.scale(k * f, k);
   // shadow
   ctx.beginPath(); ctx.ellipse(0, 1, 22, 3.5, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.15)"; ctx.fill();
-  ctx.translate(lunge + (rear ? 6 : 0), bob); // (rearing: step forward so his tail stays where it was)
+  ctx.translate(lunge + (rear ? 6 : 0), bob + (sit && !rear ? 3 : 0)); // sitting: the folded legs rest on the floor shadow, not above it and not through it
   if (bodyRot) { ctx.translate(pivotX, 0); ctx.rotate(bodyRot); ctx.translate(-pivotX, 0); }
   // legs: near legs white, far legs light grey, dark hooves (Fe)
   // Sitting used to start the legs below the body, so they floated. They fold up onto the belly instead.

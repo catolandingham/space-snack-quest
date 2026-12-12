@@ -347,14 +347,14 @@ const TUNING = {
   autoPickOnlyPiece: true,    // if only one stack can move (for example a piece on the bar), it is picked for you and its spots show
 
   // ---- how hard Mops plays ----
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about 6 in 10)
+  mopsLevel: 'normal',
   mops: {
     // missHitChance = how often he doesn't spot a chance to knock your piece off;
     // mistakeChance = how often he doesn't think his move through; of those, wildChance = how often he just
     // moves anything, otherwise he guesses (noise = how wild the guess is)
-    easy:   { missHitChance: 1.0, mistakeChance: 1.0, wildChance: 0.00, noise: 40 },   // kid wins about 8 in 10
-    normal: { missHitChance: 0.8, mistakeChance: 0.7, wildChance: 0.00, noise: 25 },   // kid wins about 6 in 10
-    hard:   { missHitChance: 0.0, mistakeChance: 0.0, wildChance: 0.00, noise: 0 },     // kid wins about 1 in 16
+    easy:   { missHitChance: 1.0, mistakeChance: 1.0, wildChance: 0.00, noise: 40 },
+    normal: { missHitChance: 0.8, mistakeChance: 0.7, wildChance: 0.00, noise: 25 },
+    hard:   { missHitChance: 0.0, mistakeChance: 0.0, wildChance: 0.00, noise: 0 },
   },
 
   // ---- speed (milliseconds) ----

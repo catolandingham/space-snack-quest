@@ -322,11 +322,11 @@ const TUNING = {
   // smartKeep = chance he thinks ahead about which dice to keep (otherwise he keeps his most common number);
   // smartPick = chance he saves a row for later instead of taking the biggest number now; slip = chance of a silly move;
   // ev = real expected-value play: with 2 rolls left he works out the average score of every keep over both rolls still to come.
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
+  mopsLevel: 'normal',
   mops: {
-    easy:   { smartKeep: 0.0, smartPick: 0.0, slip: 0.45 },             // kid wins about 3 in 4
-    normal: { smartKeep: 0.3, smartPick: 0.3, slip: 0.1 },              // kid wins about half the time
-    hard:   { smartKeep: 1.0, smartPick: 1.0, slip: 0.0, ev: true },    // expected-value play every roll: kid wins about 1 in 4
+    easy:   { smartKeep: 0.0, smartPick: 0.0, slip: 0.45 },
+    normal: { smartKeep: 0.3, smartPick: 0.3, slip: 0.1 },
+    hard:   { smartKeep: 1.0, smartPick: 1.0, slip: 0.0, ev: true },
   },
 
   // ---- speed (milliseconds) ----
