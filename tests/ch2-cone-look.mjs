@@ -138,13 +138,14 @@ const winHide = await shot(`
 `);
 g.check("kitchen window, Squatch hidden in the cone: it stays a calm dash, the close one, not yellow", close(winHide) && !seen(winHide));
 
-// The warning preview is the same look, and it is still not a catching cone.
+// "Order up?" is the faint dashed preview Brian already had, not the real cone.
 const warn = await shot(`
   n.scene = "G2k"; n.room = "kitchen"; ss.swapTo(false);
   k.phase = "wash1"; k.cook = "gone"; k.warn = 2; k.peek = 0; k.eye = 0; k.sec = null; k.bots = [];
-  n.sqPose = "stand"; n.sq.x = 80; n.sq.y = 520;
+  n.sqPose = "stand"; n.sq.x = 616; n.sq.y = 456;
 `);
-g.check("the window warning is the calm cone, and it is not listed as a catching cone", calm(warn) && !warn.cones.some((c) => c.len === 520), { lens: warn.cones.map((c) => c.len) });
+const faint = (r) => r.log.some((l) => norm(l).includes("rgba(185,28,28,0.55)") && norm(l).includes("d12,10"));
+g.check("the Order up warning stays a faint dashed preview, even when he stands where the look will land, and it is not a catching cone", faint(warn) && !seen(warn) && !warn.cones.some((c) => c.len === 520), { hit: warn.log.filter((l) => /185|234,120|12,10/.test(l)).slice(0, 6) });
 
 const noPeek = await shot(`
   n.scene = "G2k"; n.room = "kitchen"; ss.swapTo(false);
