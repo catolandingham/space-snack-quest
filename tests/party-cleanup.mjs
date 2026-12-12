@@ -44,6 +44,7 @@ const st = (page) =>
       room: n.room,
       ctrl: !!n.ctrl,
       cur: c ? c.k : "",
+      panel: c && c.panel != null ? c.panel : -1,
       id: c ? c.id || "" : "",
       text: c ? (c.b ? c.b.text : c.text || "") : "",
       by: c && c.by ? c.by : "",
@@ -85,6 +86,28 @@ async function readLines(page, stop, ms = 40000, seen = []) {
     },
   );
   return seen;
+}
+// Records, every frame inside the page, what the queue is showing (kind, picture) and when, so a short picture is timed.
+const wrStart = (page) =>
+  page.evaluate(() => {
+    const w = (window.__wr = { log: [], stop: false });
+    const f = () => {
+      const c = window.__ss.op.cur,
+        k = c ? c.k + (c.k === "cutaway" ? ":" + c.id + ":" + c.panel : "") : "";
+      (!w.log.length || w.log[w.log.length - 1].k !== k) && w.log.push({ k, t: performance.now() });
+      w.stop || requestAnimationFrame(f);
+    };
+    f();
+  });
+const wrRead = (page) => page.evaluate(() => ((window.__wr.stop = true), window.__wr.log));
+// Seconds the cutaway pictures were up (how many different pictures) and seconds from the first thing shown to the room again.
+function wrSummary(log) {
+  let cut = 0;
+  const pics = new Set();
+  log.forEach((e, i) => e.k.startsWith("cutaway") && log[i + 1] && (cut += (log[i + 1].t - e.t) / 1000, pics.add(e.k)));
+  const first = log.findIndex((e) => e.k),
+    end = log.findIndex((e, i) => i > first && !e.k);
+  return { cut, pics: [...pics], span: first >= 0 && end > first ? (log[end].t - log[first].t) / 1000 : 0 };
 }
 // Walk Mops to (x, y) by tapping the floor (as a kid does); true when he got there.
 async function walkTo(page, x, y, ms = 6000) {
@@ -184,10 +207,13 @@ async function fillAndWring(page) {
   await walkTo(page, C.WRING_AT.x, C.WRING_AT.y);
   s = await until(page, (q) => q.act === "WRING · beard", 3000);
   g.check("WRING · beard at the bucket", !!s, (await st(page)).act);
+  await wrStart(page);
   await press(page);
-  const seen = await readLines(page, (q) => q.clean && q.clean.wrung >= 1 && q.ctrl, 15000);
-  s = await st(page);
-  g.check("the first wring plays the beard pictures, then the beard is empty (it cleans what it stands by at once)", seen.includes("cutaway") && s.clean.beard < 0.2 && s.clean.wrung === 1, [seen, s.clean.beard]);
+  // no tap on NEXT: the one picture plays by itself (2 s)
+  s = await until(page, (q) => q.clean && q.clean.wrung >= 1 && q.ctrl, 8000);
+  const w1 = wrSummary(await wrRead(page));
+  g.check("the first wring plays ONE picture of the morning's beard, the squeeze (picture 1), then the beard is empty (it cleans what it stands by at once)", !!s && w1.pics.length === 1 && w1.pics[0] === "cutaway:beard:1" && s.clean.beard < 0.2 && s.clean.wrung === 1, [w1, s && s.clean.beard]);
+  g.check("the first wring's picture lasts about 2 s by itself (between 1.5 and 2.5)", w1.cut >= 1.5 && w1.cut <= 2.5, w1);
   // the fur
   s = await until(page, (q) => q.cur === "bub", 5000);
   g.check('then the fur: "Fur?"', !!s && s.text === line("mops-fur"), s && s.text);
@@ -208,6 +234,25 @@ async function fillAndWring(page) {
   s = await until(page, (q) => q.clean && (q.clean.picked || q.clean.phase === "close-up"), 3000);
   g.check("PICK UP · fur: the next tap on it picks it up", !!s, (await st(page)).clean);
   errors.length && g.check("no page errors", false, errors);
+}
+
+// ---------- a later wring is the quick 0.7 s squeeze, with no picture ----------
+{
+  const { page } = await openP9();
+  await page.evaluate(() => (window.__ss.op.ch1PartyNow.clean.beard = 1));
+  await walkTo(page, C.WRING_AT.x, C.WRING_AT.y);
+  const a = await until(page, (q) => q.act === "WRING · beard", 4000);
+  // (as if one wring was done already; the fur waits so it does not start while this is timed)
+  await page.evaluate(() => {
+    const c = window.__ss.op.ch1PartyNow.clean;
+    c.wrung = 1;
+    c.sinceWring = -99;
+  });
+  await wrStart(page);
+  await press(page);
+  const s = await until(page, (q) => q.clean && q.clean.wrung >= 2 && q.ctrl, 5000);
+  const w2 = wrSummary(await wrRead(page));
+  g.check("a later wring is the quick squeeze: no picture, about 0.7 s (between 0.55 and 1.0)", !!a && !!s && w2.pics.length === 0 && w2.span >= 0.55 && w2.span <= 1.0, [w2, !!a, !!s]);
 }
 
 // ---------- ↺ in the cleanup starts it over clean ----------

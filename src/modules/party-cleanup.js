@@ -34,7 +34,7 @@ import { HALL, HALL_SOLIDS, HALL_DOOR, HALL_DOOR_OPENING, inHallDoorway, MOPS_IN
 import { PHOTO_ROW, polaroidLayout } from "./party-photo.js";
 import { snackRecord } from "./party-snacks.js";
 import { mopBucketBox } from "./mop-bucket.js";
-import { cutawaySteps } from "./cutaway.js";
+import { firstWringStep } from "./cutaway.js";
 
 // `cell`: a patch of floor (game px); the floor's dirty part (x0..x1, y0..y1); `reach`: how far round the beard's tip
 // a patch comes clean; `full`: how many patches fill the beard; `tuftReach`: how near the beard a tuft is mopped;
@@ -276,7 +276,7 @@ export function createCleanup(h) {
   function cleanChip(c) {
     return c.found ? "chip-mops-home" : c.ti >= 0 ? "chip-fur" : "chip-mop";
   }
-  /** WRING · beard at the bucket: the first time the morning's pictures, after that a quick squeeze. */
+  /** WRING · beard at the bucket: the first time one 2-second picture of the morning's squeeze, after that a quick squeeze. */
   function wring(p) {
     const e = E(),
       c = p.clean;
@@ -284,7 +284,7 @@ export function createCleanup(h) {
     e.still("mops");
     e.face("mops", 1);
     const first = c.wrung === 0;
-    const steps = first ? [...cutawaySteps("beard")] : [e.run(() => (h.sound.one("squish"), (P().clean.wringT = 0))), e.until((dt) => !P() || !P().clean || (P().clean.wringT += dt) >= 0.7)];
+    const steps = first ? [firstWringStep()] : [e.run(() => (h.sound.one("squish"), (P().clean.wringT = 0))), e.until((dt) => !P() || !P().clean || (P().clean.wringT += dt) >= 0.7)];
     steps.push(
       e.run(() => {
         const q = P().clean;
