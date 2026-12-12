@@ -76,7 +76,7 @@ const hop = await late.page.evaluate(() => {
 });
 g.check("Zip's sight starts a hop instead of a one-step jump", hop.started && hop.mid > 2 && hop.mid < 60, hop);
 g.check("the hop finishes about 70 pixels away in a quarter second", hop.end > 40 && hop.end < 90, hop);
-g.check("Zip's sight calls security", hop.sec && hop.shouted, hop);
+g.check("Zip's sight does not call security", hop.sec === false && hop.shouted === false, hop);
 
 g.check("no page errors", errors.length === 0 && late.errors.length === 0, { first: errors, late: late.errors });
 await late.ctx.close();
