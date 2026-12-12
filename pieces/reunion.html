@@ -608,7 +608,7 @@ function startPiece(canvas, opts) {
   }
   function drawPerson(who, p, look) {
     const size = p.k * RU_UNIT;
-    if (who === "mops") { drawMops(ctx, p.x, p.y, size, look); return; }
+    if (who === "mops") { drawMops(ctx, p.x, p.y, size, look + " longbeard"); return; }
     if (look && look.pose) {
       const pose = typeof window.drawSquatchPose === "function" ? window.drawSquatchPose : drawSquatchPose;
       pose(ctx, p.x, p.y, size, look.pose, { eyes: look.eyes || "", rot: look.rot || 0 });
@@ -706,7 +706,7 @@ function startPiece(canvas, opts) {
     } else {
       const sqLook = (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "") + (S.layout === "song" && lineWho === "sq" ? " sing" : "") + (S.cur && (S.cur.idx === 3 || S.cur.idx === 4) ? " sad" : "") + (S.cur && S.cur.idx === 1 ? " wide" : "");
       const sadMops = !S.mo.turned || (S.cur && S.cur.idx >= 2 && S.cur.idx <= 5);
-      const moLook = (S.mo.f > 0 ? "right" : "left") + (sadMops && S.layout === "port" ? " groan" : "") + (S.layout === "song" && lineWho === "mops" ? " sing" : "") + " longbeard";
+      const moLook = (S.mo.f > 0 ? "right" : "left") + (sadMops && S.layout === "port" ? " groan" : "") + (S.layout === "song" && lineWho === "mops" ? " sing" : "");
       items.push({ y: P.mops.y - 0.1, d: () => drawPerson("mops", P.mops, moLook) });
       items.push({ y: P.sq.y, d: () => drawPerson("sq", P.sq, sqLook) });
       const chorus = S.layout === "song" && S.cur && S.cur.idx === WORDS.seq.length - 1;

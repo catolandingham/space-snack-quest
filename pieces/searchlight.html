@@ -967,7 +967,7 @@ function startPiece(canvas, opts) {
       if (inside) tpEyes(ctx, sx(c.x - 2), sy(c.y - 0.72 * 92), k * 0.8, t); // only his eyes, under the lid
     } }));
     items.push({ y: S.crate.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); drawCrate(ctx, S.crate.x, S.crate.y, 0.8, t, S.crate.rolling && S.mo.walk); ctx.restore(); } });
-    items.push({ y: S.mo.y, d: () => drawMops(ctx, sx(S.mo.x), sy(S.mo.y), D_SIZE.mops * k, (S.mo.f > 0 ? "right" : "left") + (S.mo.walk && S.step === "mops" ? " walk" : "")) });
+    items.push({ y: S.mo.y, d: () => drawMops(ctx, sx(S.mo.x), sy(S.mo.y), D_SIZE.mops * k, (S.mo.f > 0 ? "right" : "left") + (S.mo.walk && S.step === "mops" ? " walk" : "") + " longbeard") });
     if (!S.sq.hidden || S.step === "arrive" || S.ending) items.push({ y: S.sq.y, d: () => drawSquatch(ctx, sx(S.sq.x), sy(S.sq.y), D_SIZE.squatch * k, (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "")) });
     if (S.zip.on) items.push({ y: S.zip.y, d: () => drawZip(ctx, sx(S.zip.x), sy(S.zip.y), D_SIZE.zip * k, S.zip.leave ? -1 : 1, l && l.who === "zip" ? "talk" : "idle", t) });
     items.push({ y: S.bot.y, d: () => drawGateBot(ctx, sx(S.bot.x), sy(S.bot.y), D_SIZE.bot * k, { face: S.bot.face, blind: S.bot.state !== "post", alarm: S.bot.alarm > 0 && !!S.guard, heat: S.bot.heat, moving: S.bot.state === "go" || S.bot.state === "back", step: S.bot.step }) });

@@ -14,13 +14,14 @@
 <script>
 /* =====================================================================
    THE END  (Space Snack Quest, Chapter 4's ending; story pass 171 to 173, survey Step 10)
-   Five wordless pictures, one for each part of the old "Ever since" card (each waits for NEXT), then the Chapter 4
+   Four wordless pictures (Brian, 2026-12-12: the separate singing picture is gone, the song is sung in daylight at the
+   stand now), one for each part of the old "Ever since" card (each waits for NEXT), then the Chapter 4
    tally, THE END, the credits, the postcard and the final score; the last NEXT goes back to the title.
      1  no more hiding: Squatch out in the daylight on Crater Row, arms up, beside an empty trash can
-     2  Squatch sings out loud: Squatch singing, Mom and Dad beside him
-     3  Mops mops the stand (badly): Mops mopping in front of the family's stand, the floor still streaky
-     4  the menu says, in crayon: GOATS EAT FREE (the old card's own words, on the menu board)
-     5  the old Guardian Box drawing with Mops added (the game's own picture, gbox4)
+     2  Mops sweeps the stand (badly): Mops with his head down, sweeping the floor in front of the family's stand with
+        his BEARD at its full length (Brian, 2026-12-12: no mop at all; Chapter 1's trim is over), the floor still streaky
+     3  the menu says, in crayon: GOATS EAT FREE (the old card's own words, on the menu board)
+     4  the old Guardian Box drawing with Mops added (the game's own picture, gbox4)
    Every word on screen is the old code's: the tally rows and the final score's words (40-ch4.js x2 and the "final"
    panel), "THE END" and "Thanks for playing!" (60-frame-draw.js), the credits (src/modules/credits-lines.js, handed over
    by the piece host as window.SSQ_CREDITS) and the old postcard (drawn by the game, 25-capture.js "postcard").
@@ -36,7 +37,7 @@ const WORDS = {
   end: "THE END", thanks: "Thanks for playing!",
   finalTitle: "FINAL SCORE", rating: ["Sneaky enough!", "Very sneaky!", "Ghost-level sneaky!"], best: "Best on this device: ★ ",
 };
-const STEPS = ["pic0", "pic1", "pic2", "pic3", "pic4", "tally", "end", "credits", "postcard", "final"];
+const STEPS = ["pic0", "pic1", "pic2", "pic3", "tally", "end", "credits", "postcard", "final"];
 const SAMPLE = { rows: ["Secrets found 1/2", "Funny finds 1/1", "Sneaky! 0/1", "Times caught 2", "Chapter score ★ 640", "Total ★ 2140"], stars: 2140, rating: 3, best: 2140, family: "Cakes" };
 function drawSquatch(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
 function drawMops(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
@@ -315,7 +316,7 @@ function startPiece(canvas, opts) {
   }
   function go(i) { S.i = i; S.stepAt = S.t; S.seen.includes(step()) || S.seen.push(step()); }
   function next() { if (S.t - S.stepAt < 0.25) return false; if (S.i >= STEPS.length - 1) { finish(); return true; } go(S.i + 1); return true; }
-  function skip() { if (S.i >= 5) return false; S.skipped = true; go(5); return true; }
+  function skip() { if (S.i >= STEPS.indexOf("tally")) return false; S.skipped = true; go(STEPS.indexOf("tally")); return true; }
 
   const BOTTOM = 84;
   const wide = () => U.W > U.H * 1.1;
@@ -332,27 +333,15 @@ function startPiece(canvas, opts) {
       const k = kFor(0.5, wide() ? 0.3 : 0.55);
       teCan(ctx, W * (wide() ? 0.68 : 0.72), fy, k * 0.3);
       pose(W * (wide() ? 0.42 : 0.38), fy - Math.abs(Math.sin(t * 4)) * 8, k, "cheer");
-    } else if (n === 1) { // Squatch sings out loud
-      teDay(ctx, W, H, horizon, { stand: true });
-      const k = kFor(wide() ? 0.42 : 0.3, 0.3), back = fy - TE_TALL * k * 0.55;
-      for (const [who, fx, kk] of [["mom", wide() ? 0.25 : 0.25, 1.15], ["dad", wide() ? 0.75 : 0.76, 1.25]]) { drawSquatch(ctx, W * fx, back, k * kk * TE_UNIT, fx < 0.5 ? "right" : "left"); if (who === "mom") bows(W * fx, back, k * kk * TE_UNIT); }
-      const k2 = kFor(wide() ? 0.55 : 0.42, wide() ? 0.4 : 0.6);
-      drawSquatch(ctx, W / 2, fy, k2 * TE_UNIT, "sing");
-      for (let i = 0; i < 4; i++) { const a = ((t * 0.5 + i / 4) % 1); teNote(ctx, W / 2 + (i % 2 ? 1 : -1) * (40 + a * W * 0.25), fy - TE_TALL * k2 - 10 - a * 140, 1.8, "#ffffff"); }
-    } else if (n === 2) { // Mops mops the stand (badly)
+    } else if (n === 1) { // Mops sweeps the stand with his beard (badly)
       teDay(ctx, W, H, horizon, { stand: true });
       const k = kFor(wide() ? 0.45 : 0.36, wide() ? 0.45 : 0.62);
       // the floor: wet streaks, and the dirt he missed
       for (let i = 0; i < 5; i++) { ctx.save(); ctx.globalAlpha = 0.45; ell(ctx, W * (0.18 + i * 0.16), fy - 6 - (i % 2) * 14, 40, 7, 0.1 * (i - 2)); ctx.fillStyle = "#8fdcff"; ctx.fill(); ctx.restore(); }
       for (const [fx, dy] of [[0.12, -40], [0.86, -26], [0.62, 4]]) { ell(ctx, W * fx, fy + dy, 18, 6); ctx.fillStyle = "#7a4a2a"; ctx.fill(); }
       const mx = W * 0.58 + Math.sin(t * 3.4) * 10;
-      drawMops(ctx, mx, fy, k * TE_UNIT, "left mop");
-      // his mop (PROPOSED ART): a wooden handle from his front leg to a grey string head on the floor, swishing
-      const hx = mx - 30 * k + Math.sin(t * 3.4) * 14, hy = fy - 4;
-      ctx.beginPath(); ctx.moveTo(mx - 10 * k, fy - 40 * k); ctx.lineTo(hx, hy - 10); ctx.lineWidth = Math.max(5, k * 1.6); ctx.strokeStyle = INK; ctx.lineCap = "round"; ctx.stroke();
-      ctx.lineWidth = Math.max(3, k * 0.9); ctx.strokeStyle = "#c9955a"; ctx.stroke();
-      for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(hx, hy - 10); ctx.quadraticCurveTo(hx + i * 4, hy, hx + i * 6 + Math.sin(t * 6 + i) * 3, hy + 8); ctx.lineWidth = 4; ctx.strokeStyle = "#dfe4ea"; ctx.stroke(); }
-    } else if (n === 3) { // the menu, in crayon
+      drawMops(ctx, mx, fy, k * TE_UNIT, "left mop longbeard"); // head down, sweeping with his full beard (no mop is drawn)
+    } else if (n === 2) { // the menu, in crayon
       teDay(ctx, W, H, horizon, { stand: true });
       const u = Math.min(W, H) / 400, bw = Math.min(W - 40, 340 * u * 1.1), bh = bw * 0.62, bx = (W - bw) / 2, by = Math.max(70, horizon - bh * 0.9);
       ctx.save(); ctx.translate(W / 2, by + bh / 2); ctx.rotate(-0.03);
@@ -361,9 +350,9 @@ function startPiece(canvas, opts) {
       teCrayon(ctx, WORDS.menu, 0, 0, Math.round(bw * 0.12), "#ff8fb8", bw - 50);
       ctx.restore();
       const k = kFor(wide() ? 0.4 : 0.26, 0.5);
-      drawMops(ctx, W * 0.7, fy, k * TE_UNIT, "left");
+      drawMops(ctx, W * 0.7, fy, k * TE_UNIT, "left longbeard");
       for (let i = 0; i < 3; i++) { const a = ((t * 0.6 + i / 3) % 1); teHeart(ctx, W * 0.66 + i * 16, fy - 60 * k - a * 90, 1.8, 1 - a); }
-    } else if (n === 4) { // the Guardian Box drawing, with Mops
+    } else if (n === 3) { // the Guardian Box drawing, with Mops
       ctx.fillStyle = "#f2dcc6"; ctx.fillRect(0, 0, W, H);
       const P = { cx: 720, cy: 335, w: 430, h: 470 }, k = Math.min((W - 24) / P.w, (H - BOTTOM - 60) / P.h);
       ctx.save(); ctx.translate(W / 2, (H - BOTTOM) / 2 - 10); ctx.scale(k, k); ctx.translate(-P.cx, -P.cy);
@@ -464,8 +453,8 @@ function startPiece(canvas, opts) {
     else if (s === "postcard") postcard();
     else finalPage();
     const bh = 52, by = U.H - bh - 18;
-    if (s.startsWith("pic")) { // five dots: where we are in the pictures
-      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(U.W / 2 + (i - 2) * 22, by - 18, 6, 0, 7); ctx.fillStyle = i <= S.i ? INK : "rgba(255,255,255,.6)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
+    if (s.startsWith("pic")) { // four dots: where we are in the pictures
+      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(U.W / 2 + (i - 1.5) * 22, by - 18, 6, 0, 7); ctx.fillStyle = i <= S.i ? INK : "rgba(255,255,255,.6)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
     }
     const r = { x: U.W / 2 - 70, y: by, w: 140, h: bh };
     ssDrawBtn(ctx, r, WORDS.next, { kind: "go", px: 20, pressed: U.press === "next" });
