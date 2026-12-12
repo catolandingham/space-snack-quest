@@ -15,6 +15,8 @@ export const PIECES = Object.freeze({
   "cast-check": "pieces/cast-check.html",
   dodgerusty: "pieces/dodgerusty.html",
   dishrush: "pieces/dishrush.html",
+  soupnote: "pieces/soupnote.html",
+  pumpbell: "pieces/pumpbell.html",
 });
 
 const LIVE = "squatch.onrender.com";

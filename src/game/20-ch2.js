@@ -876,6 +876,8 @@
                 ((x.sing = !1), (n.sqPose = "hidden"));
               }
             : () => {
+                let bell = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch2-bell");
+                if (bell && bell.open((res) => res && res.won && YA())) return;
                 ((x.sing = !0), D.snore());
               },
         }),
@@ -1449,24 +1451,24 @@
         (ch2.out = -1),
         (ch2.bots[0].f = 1),
         (ch2.bots[1].f = -1),
-        J([
-          uV(0.5),
-          v("sq", "Soup! And a note...", "whisper"),
-          { k: "panel", id: "note2" },
-          v("sq", "THE GUARDIANS FOUND ME IN SPACE!", "whisper"),
-          { k: "panel", id: "stamp" },
-          v("mops", "...Eat up, kiddo.", "whisper"),
-          N(() => {
-            Ta("sneak-g4");
-          }),
-          v("gloop", "Bots! Go watch the dock."),
-          cV((l) => {
-            let o = !0;
-            for (let i of ch2.bots) ((i.f = -1), (i.x -= 160 * l), i.x > -60 && (o = !1));
-            return o;
-          }),
-          N(a2),
-        ]));
+        (function () {
+          let tail = [
+            v("sq", "Soup! And a note...", "whisper"),
+            v("mops", "...Eat up, kiddo.", "whisper"),
+            N(() => {
+              Ta("sneak-g4");
+            }),
+            v("gloop", "Bots! Go watch the dock."),
+            cV((l) => {
+              let o = !0;
+              for (let i of ch2.bots) ((i.f = -1), (i.x -= 160 * l), i.x > -60 && (o = !1));
+              return o;
+            }),
+            N(a2),
+          ];
+          let note = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch2-note");
+          if (!(note && note.open(() => J(tail)))) J([uV(0.5), { k: "panel", id: "note2" }, v("sq", "THE GUARDIANS FOUND ME IN SPACE!", "whisper"), { k: "panel", id: "stamp" }].concat(tail));
+        })());
     }
     function a2() {
       ((n.scene = "G5k"),

@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 42–52 | # Space Snack Quest |
-| 53–64 | ## Hit Balloon (side game, not in Chapter 1) |
-| 65–74 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 75–341 | ## Chapter 1 redesign (on main) |
-| 342–356 | ## Music credits |
-| 357–387 | ## Source and build |
-| 388–399 | ## Debug link |
-| 400–407 | ## Automatic checks |
-| 408–411 | ## Screen fit |
-| 412–437 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 438–449 | ## Scene 1 morning |
-| 450–453 | ## SKIP on the sing-along |
-| 454–457 | ## The morning's new order and lines that move on by themselves |
-| 458–461 | ## Chapter 1 kid robot |
-| 462–478 | ## Phase 1: kitchen and diner clarity |
-| 479–491 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 492–505 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 506–515 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 516–533 | ## Progression tests |
-| 534–560 | ## Left as they were |
+| 43–53 | # Space Snack Quest |
+| 54–65 | ## Hit Balloon (side game, not in Chapter 1) |
+| 66–75 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 76–342 | ## Chapter 1 redesign (on main) |
+| 343–357 | ## Music credits |
+| 358–388 | ## Source and build |
+| 389–400 | ## Debug link |
+| 401–408 | ## Automatic checks |
+| 409–412 | ## Screen fit |
+| 413–438 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 439–450 | ## Scene 1 morning |
+| 451–454 | ## SKIP on the sing-along |
+| 455–458 | ## The morning's new order and lines that move on by themselves |
+| 459–462 | ## Chapter 1 kid robot |
+| 463–479 | ## Phase 1: kitchen and diner clarity |
+| 480–492 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 493–506 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 507–516 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 517–534 | ## Progression tests |
+| 535–561 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (Chapter 2 search and soup note, branch `cursor/ch2-search-40b0`, draft, do not merge until Brian says yes; stacked on the diner): Mops writes the soup note before Squatch finds it. The song lure is the pump bell. A win on the bell still boards the old ship, which the next step replaces. Test: `tests/ch2-search.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 diner and kitchen, branch `cursor/ch2-diner-40b0`, draft, do not merge until Brian says yes; stacked on the lot): once Squatch is in the kitchen, Dish Rush plays. He washes. Mops cooks. Gloop looks in. ORDERS is dark ink. The orange NEXT on a ticket is a dark mark (PROPOSED). The extra COOK button on the picture is gone, and the cook's hand no longer covers the tickets. On a preview, get Squatch into the kitchen, or the wash starts the piece. Test: `tests/ch2-diner.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 lot, branch `cursor/ch2-lot-40b0`, draft, do not merge until Brian says yes; stacked on the shared-pieces draft): Chapter 2 starts at the gas stop. Mops says they were put off. Then Dodge Rusty: sneak across the lot, and roll up if he looks. The roll-up line comes before the sneak. Squatch and Mops in it are the game's drawings. The first sneak line does not name the crate, because it is not on screen yet (PROPOSED: "Past Rusty. Stay hidden, kiddo."). The crate at the end of the sneak says MARS, and Mops says it goes on without them (PROPOSED). After the sneak he says that again on the lot. Then Gloop still calls Rusty, and the old diner follows. The trooper line and the chili line are gone. On a preview, `?ch=2` opens it. Test: `tests/ch2-lot.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 shared pieces, branch `cursor/ch2-shared-host-40b0`, draft, do not merge until Brian says yes; stacked on the ship trip): a side piece can open inside the game, and Squatch and Mops in it are drawn by the game, not by the piece's own copies. Squatch is plain. Mops keeps the short beard. Chapter 1 plays as before. On a preview, `?piece=cast-check` shows the two of them and a BACK · story button (PROPOSED). The live site ignores it. The Chapter 1 rulebook for later chapters is in `docs/later/ch1-rulebook-for-later-chapters.md`. The Chapter 2 plan check is in `docs/later/CH2-PLAN-CHECK.md`. Test: `tests/piece-host.mjs`. Docs match main: yes. Not yet played by a person.
