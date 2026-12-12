@@ -3,9 +3,10 @@
 
 | Lines | Heading |
 | --- | --- |
-| 10–23 | # Chapter 3 plan, checked against what Chapter 1 got wrong |
-| 24–37 | ## The ramp, float and boarding (2026-12-11, `pieces/ramp.html`) |
-| 38–51 | ## The temple (2026-12-11, `pieces/temple.html`) |
+| 11–24 | # Chapter 3 plan, checked against what Chapter 1 got wrong |
+| 25–38 | ## The ramp, float and boarding (2026-12-11, `pieces/ramp.html`) |
+| 39–52 | ## The temple (2026-12-11, `pieces/temple.html`) |
+| 53–66 | ## The tally (2026-12-12, `src/modules/chapter-tally.js`) |
 <!-- /section-index -->
 # Chapter 3 plan, checked against what Chapter 1 got wrong
 
@@ -48,3 +49,17 @@ The decisions are 147 (the temple job wins the ride), 150 and 151 (Squatch sings
 | The goal is unclear | The one thing to tap next has the yellow band and its "VERB · thing" label. The old goal chips come back only after 20 seconds with no progress. |
 | Yellow used for anything else | Only the band and the label are yellow. The sunlight is warm white, the sun on the door is cream, the star map's route is white, and the rovers' eyes are white. |
 | Text too small, buttons too small | Lines are 18 px on a phone. Labels 16, the chip 15, map labels 16. NEXT is 140 by 52, SKIP 72 by 46, every tap target at least 44 px. |
+
+## The tally (2026-12-12, `src/modules/chapter-tally.js`)
+
+The end of the chapter shows the old rows as page text, laid out like Chapter 1's scoreboard.
+
+| What Chapter 1 got wrong | What the tally does |
+| --- | --- |
+| Too much watching | One screen, one tap: NEXT sits on the board. |
+| An outcome with no cause | Each row is a count the player made (finds, sneaky stars, times caught). "Never caught!" shows only with a reason line. |
+| A move used before it is taught | No move. |
+| A line names something not on screen | The reason names the chapter and the catches; both are on the board. |
+| The goal is unclear | NEXT is the only thing to tap. |
+| Yellow used for anything else | No yellow. The never-caught lines are green. |
+| Text too small, buttons too small | Rows 16 px, the reason 14 px, the score 20 px, NEXT 140 by 52. Checked at 390x844 and 844x390: no overlap, nothing off screen. |
