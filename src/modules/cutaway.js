@@ -103,6 +103,17 @@ export function cutawaySteps(id) {
   });
 }
 
+/**
+ * The party clean-up's first WRING · beard (Brian 2026-11-30 playtest, approved 2026-12-08 as small win 1): one picture
+ * of the morning's two, the squeeze (panel 1 of "beard"), for about 2 s by itself, then the room is back. It is a repeat
+ * of a picture already seen that morning with no words, so it is timed (rule 3). The morning's own beard cutaway
+ * (AUTO.beard, 3.6 s then 5.6 s) is unchanged.
+ */
+export const FIRST_WRING_SECONDS = 2;
+export function firstWringStep() {
+  return { k: "cutaway", id: "beard", panel: 1, auto: FIRST_WRING_SECONDS };
+}
+
 /** The sounds whose time comes after `from` and up to `to` seconds into picture `panel` of cutaway `id`. */
 export function soundsBetween(id, panel, from, to) {
   const p = (SOUNDS[id] || [])[panel];

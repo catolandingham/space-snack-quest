@@ -4,26 +4,26 @@
 | Lines | Heading |
 | --- | --- |
 | 28–37 | # Brian's asks that are not in the game yet |
-| 38–105 | ## 1. Build next |
-| 106–141 | ## 2. Needs your eyes |
-| 142–145 | ## 3. Your instructions disagree |
-| 146–147 | ## 4. Everything else not built |
-| 148–161 | ### Morning and home |
-| 162–171 | ### Party |
-| 172–183 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
-| 184–194 | ### Playthrough 2026-11-30 (party and dress-up) |
-| 195–198 | ### Party video notes and answers, 2026-11-24 (not built yet) |
-| 199–203 | ### Snacks and dress-up |
-| 204–212 | ### Day 2 and night |
-| 213–217 | ### Escape and later chapters |
-| 218–221 | ### Looks and lines |
-| 222–229 | ### Sound |
-| 230–233 | ### Words and rules |
-| 234–246 | ### How the bots work |
-| 247–254 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
-| 255–259 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
-| 260–287 | ## 5. Merged, in a pull request, and being built |
-| 288–300 | ## 6. Corrections to the checkers |
+| 38–104 | ## 1. Build next |
+| 105–140 | ## 2. Needs your eyes |
+| 141–144 | ## 3. Your instructions disagree |
+| 145–146 | ## 4. Everything else not built |
+| 147–160 | ### Morning and home |
+| 161–170 | ### Party |
+| 171–182 | ### Playthrough 2026-11-23 (party, for the party rebuild) |
+| 183–192 | ### Playthrough 2026-11-30 (party and dress-up) |
+| 193–196 | ### Party video notes and answers, 2026-11-24 (not built yet) |
+| 197–201 | ### Snacks and dress-up |
+| 202–210 | ### Day 2 and night |
+| 211–215 | ### Escape and later chapters |
+| 216–219 | ### Looks and lines |
+| 220–227 | ### Sound |
+| 228–231 | ### Words and rules |
+| 232–244 | ### How the bots work |
+| 245–252 | ### Ideas kept from closed pull requests (Brian's "10a", 2026-11-23) |
+| 253–257 | ### Added 2026-12-04 (audit of 2026-11-30 and the open pull requests) |
+| 258–286 | ## 5. Merged, in a pull request, and being built |
+| 287–299 | ## 6. Corrections to the checkers |
 <!-- /section-index -->
 # Brian's asks that are not in the game yet
 
@@ -63,7 +63,6 @@ R1. **A cone shows only when Squatch is close enough to be caught and he is not 
 
 The small sure wins (all seven answered "Yes" on 2026-12-04: go ahead with all seven):
 
-1. **Shorter beard squeeze at the party cleanup.** "it just takes a little too long to do so. Maybe we can shorten that." (Snack Quest Chat playtest, 2026-11-30). The first WRING plays both morning pictures, 3.6 s and 5.6 s (`party-cleanup.js:274`); later ones take 0.7 s. Fix: one short picture, about 2 s, the first time.
 2. **HIDE · bush any time.** "HIDE · bush any time, not only when lit" (Snack Quest Chat, 2026-11-30; as logged). Built 2026-12-08 (`fix/costume-plant-songs`, PR #211, not merged): both plants offer HIDE · plant any time in free play (P6), whole costume or not, and in the flyer sneak (P4), not only while the alarm rings.
 3. **The band never shows cones, the alarm included.** "Leave the band without cones" (Squatchbot, 2026-11-29). Cones are off only while the stage lights blind them (`party.js:177-181`).
 4. **The tiny vacuum moves to the escape night's walk home.** Brian, 2026-11-29, "A": keep the jogger on the walk out and the vacuum on the walk back for the playtest, then move the vacuum to the escape night's walk home (`gohome`). The vacuum is only in the Day 2 evening code.
@@ -184,7 +183,6 @@ Brian played the live game on his iPhone on 2026-11-23. His party comments, in h
 ### Playthrough 2026-11-30 (party and dress-up)
 Brian's playtest of 2026-11-30, in his words. None of these is built.
 - The janitor's surprise at the fur. "If the janitor went into the room and security was in there during the party, it seems that he probably knew Mops had snuck out. So then it's confusing that he's so surprised when he finds fur when he's cleaning up later."
-- The beard squeeze at the bucket in the clean-up. "when he squeezes his beard into the bucket after starting to clean the party the first time, it just takes a little too long to do so. Maybe we can shorten that."
 - What to do after the photo and the food. "it's unclear after you take your picture and get the food from the bar, what else are you supposed to do at the party?"
 - Running from the octopus guy. "The way you're supposed to run from the octopus guy still doesn't read cleanly, so we need to come up with a different test for that."
 - The conga line. "The conga line doesn't make sense."
@@ -262,6 +260,7 @@ Each of these is checked against main first; guests and cones were rebuilt in #7
 Checked 2026-12-04 against main 329196b9. Every open pull request is titled "Do not merge until Brian says yes in this PR" or is waiting on his yes; nothing merges without it.
 
 Open pull requests (each says what it builds; the question for him, if any, is in the row):
+- **Shorter first beard squeeze at the party clean-up, done 2026-12-12 (draft pull request on `fix/short-first-wring`, not merged).** "it just takes a little too long to do so. Maybe we can shorten that." (2026-11-30); small win 1, "Yes" (2026-12-08). The first WRING shows the morning's squeeze alone for 2 s (was 3.6 s plus 5.6 s); later ones stay 0.7 s.
 - **N9, done 2026-12-08 (draft pull request on `feat/n9-snacks-gone`, not merged): snacks leave the counter; no Day 2 snack.** "What if we just dropped getting snack on day 2 enitrely? I think it reads dumb. Also, food should actually disappear from counter on day 1 and be gone on day 2 if player took it all" (2026-12-04). Beat 27 is gone (its three lines marked removed); beat 28 starts as soon as they are behind the counter. The counter's end on Day 2 shows the pile as the party left it, empty if he took every snack. Also closes row 22 ("Nobody remarks on the empty snack bar the next day"). DECISIONS has the entry.
 - **#122, snacks are grabbed only at the snack end of the bar.** "in order to grab a snacks, he should have to walk to the end of the bar where the snacks actually are." (Squatchbot, 2026-11-29). Branch `fix/party-snack-grab`; the game code still merges with main (two notes files and the built page clash). Same message: "He also seems to be standing in the cone for a really long time without being caught"; no fix was ever named for that half. The group photo also holds until the close-up ends.
 - **#148, walking through the fur scanner sets off the alarm.** "If you walk thru the fur scanner it should set off the alarm." (2026-11-30). Day 2 bay sneak step only. Answered: "Let's change it to the scanner saw him. That's fine." and "I think come back and hide?". Today's ask (2026-12-04, Squatch Pickup Chat): "it seems like he can walk over vent without having it suck in his fur? Also, when he gets back in plant, eyes aren't there". The vent fur rule at the Day 2 bay is being built on this branch (`fix/scanner-alarm`); the plant eyes are #157.
