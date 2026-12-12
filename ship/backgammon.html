@@ -678,7 +678,7 @@ function startShipGame(canvas, opts) {
 
   /* ---------- layout ---------- */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const FIT_MIN_TALL = 740, FIT_MIN_WIDE = 400; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
+  const FIT_MIN_TALL = 570, FIT_MIN_WIDE = 530; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
   function resize() {
     const r = canvas.getBoundingClientRect();
     // a screen shorter than FIT_MIN_* gets the layout of that height drawn smaller by fitK (ship/fit.js); W stays the real width
@@ -1370,7 +1370,7 @@ function startShipGame(canvas, opts) {
     text(WORDS.title, W / 2, ty, TUNING.titleFont + 2, '#ffffff', 'center', 900);
     const cards = [['mode-mops', WORDS.playMops, '#3478f6', 1], ['mode-two', WORDS.twoPlayers, '#2bc48a', 2]];
     if (L.portrait) {
-      const w = Math.min(W - 32, 460), h = Math.min(230, (H - ty - 140) / 2 - 10), x = (W - w) / 2;
+      const w = Math.min(W - 32, 460), h = Math.min(230, (H - ty - 162) / 2 - 10), x = (W - w) / 2; // (162: the second card ends above the NORMAL / HARD row, 112 up from the bottom)
       cards.forEach(([id, label, col, n], i) => {
         const y = ty + 40 + i * (h + 22);
         button(id, x, y, w, h, '', col);

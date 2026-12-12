@@ -14,6 +14,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<script src="fit.js"></script>
 <div id="standalone"><div><p id="standalone-msg"></p><button id="standalone-again">START AGAIN</button></div></div>
 <script src="characters.js"></script>
 <script src="seats.js"></script>
@@ -645,10 +646,13 @@ function startShipGame(canvas, opts) {
     return l;
   }
   function cellXY(c, r) { return { x: L.bx + L.pad + L.cell * (c + 0.5), y: L.by + L.pad + L.cell * (ROWS - r - 0.5) }; }
+  const FIT_MIN_TALL = 510, FIT_MIN_WIDE = 590; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    // a screen shorter than FIT_MIN_* gets the layout of that height drawn smaller by fitK (ship/fit.js); W stays the real width
+    fitK = FIT.last.k || 1;
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5) * fitK;
     const rc = canvas.getBoundingClientRect();
-    W = Math.round(rc.width) || window.innerWidth; H = Math.round(rc.height) || window.innerHeight;
+    W = Math.round(rc.width / fitK) || window.innerWidth; H = Math.round(rc.height / fitK) || window.innerHeight;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     L = layout();
   }
@@ -1005,7 +1009,7 @@ function startShipGame(canvas, opts) {
   }
   resize(); raf = requestAnimationFrame(frame);
   return {
-    stop: stop,
+    stop: stop, _controls: function () { return FIT.report(canvas, fitK, btns, RULES); },
     _tuning: TUNING, _g: G, _layout: function () { return L; },   // (read-only for the automatic tests)
     getState: function () { return { screen: G.screen, mode: G.mode, result: G.result, turn: G.turn, busy: G.busy, moves: G.moves, board: Array.from(G.b), buttons: btns.slice(), cols: Array.from({ length: COLS }, function (_, c) { return L.bx + L.pad + L.cell * (c + 0.5); }), boardTop: L.by, cell: L.cell, bubble: G.bubble && performance.now() < G.bubble.until ? G.bubble.text : null, points: points(), first: G.first }; }
   };

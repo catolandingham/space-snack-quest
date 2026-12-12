@@ -6,6 +6,7 @@
 html,body{margin:0;height:100%;background:#1c2a55;overflow:hidden;overscroll-behavior:none}
 #shipCanvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
 </style></head><body><canvas id="shipCanvas"></canvas>
+<script src="fit.js"></script>
 <script src="characters.js"></script>
 <script src="seats.js"></script>
 <script>
@@ -665,6 +666,7 @@ function startShipGame(canvas, opts) {
   const FONT = '"Trebuchet MS","Arial Rounded MT Bold",Verdana,Arial,sans-serif';
   const clock = () => performance.now();
   let W = 0, H = 0, dpr = 1, running = true, ended = false, raf = 0;
+  const FIT_MIN_TALL = 800, FIT_MIN_WIDE = 390; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
   let hits = [], pressed = null, hoverCell = -1, dimCv = null, dimCx = null;
   let timers = [];
   let L = null;
@@ -1101,7 +1103,9 @@ function startShipGame(canvas, opts) {
     txt('TIC-TAC-TOE', W / 2, ty, portrait ? 34 : 44, '#fff', 'center', true);
     drawPaw(W / 2 - (portrait ? 162 : 238), ty, portrait ? 17 : 24); drawHorns(W / 2 + (portrait ? 162 : 238), ty, portrait ? 17 : 24);
     // which game: CLASSIC (one board) or BIG (nine boards). Two plain buttons; the chosen one is white with a tick (no yellow)
-    const short = !portrait && H < 560, tgH = 48, tgTop = portrait ? 112 : short ? H - 56 : 96, tgW = Math.min(230, (W - 48) / 2); // (short: the switch sits at the bottom, beside HOW TO PLAY)
+    const short = !portrait && H < 560, tgH = 48, tgTop = portrait ? 112 : short ? H - 56 : 96; // (short: the switch sits at the bottom, beside HOW TO PLAY)
+    let tgW = Math.min(230, (W - 48) / 2);
+    if (short) { ctx.save(); ctx.font = '800 16px ' + SS_FONT; const rulesRight = 10 + Math.ceil(ctx.measureText(SHIP_RULES.how).width) + 36; ctx.restore(); tgW = Math.min(tgW, W / 2 - 6 - rulesRight - 10); } // (on a narrower screen the CLASSIC button stays clear of HOW TO PLAY)
     [['varClassic', 'classic', BIG_WORDS.classic], ['varBig', 'big', BIG_WORDS.big]].forEach(([id, v, label], i) => {
       const x = W / 2 - tgW - 6 + i * (tgW + 12), on = st.variant === v;
       hits.push({ id, kind: 'button', x, y: tgTop, w: tgW, h: tgH, onTap: () => { st.variant = v; RULES.lines = v === 'big' ? SHIP_RULES_BIG : SHIP_RULES.lines; } });
@@ -1200,8 +1204,10 @@ function startShipGame(canvas, opts) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
     // keep the canvas sharp and the right size
-    const cw = canvas.clientWidth || canvas.width / (dpr || 1), ch = canvas.clientHeight || canvas.height / (dpr || 1);
-    const d = Math.min(window.devicePixelRatio || 1, 2);
+    // (a screen shorter than FIT_MIN_* gets the layout of that height drawn smaller by fitK (ship/fit.js); W stays the real width)
+    fitK = FIT.last.k || 1;
+    const cw = (canvas.clientWidth || canvas.width / (dpr || 1)) / fitK, ch = (canvas.clientHeight || canvas.height / (dpr || 1)) / fitK;
+    const d = Math.min(window.devicePixelRatio || 1, 2) * fitK;
     if (cw !== W || ch !== H || d !== dpr) { W = cw; H = ch; dpr = d; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     runTimers();
@@ -1263,6 +1269,7 @@ function startShipGame(canvas, opts) {
   return {
     stop() { running = false; cancelAnimationFrame(raf); },
     skip,
+    _controls() { return FIT.report(canvas, fitK, hits.map(h => ({ id: h.id, x: h.x, y: h.y, w: h.w, h: h.h })), RULES); }, // (read-only, for the short-screen test)
     debug() { return { st, L, hits }; }
   };
 }

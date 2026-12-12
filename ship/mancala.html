@@ -11,6 +11,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;ou
 </head>
 <body>
 <canvas id="game" width="390" height="844"></canvas>
+<script src="fit.js"></script>
 <script src="characters.js"></script>
 <script src="seats.js"></script>
 <script>
@@ -520,10 +521,13 @@ function startShipGame(canvas, opts){
   // ---- canvas sizing: draw in CSS pixels, sharp on retina ----
   if (!canvas.style.width){ const r0 = canvas.getBoundingClientRect(); canvas.style.width = (r0.width || canvas.width) + 'px'; canvas.style.height = (r0.height || canvas.height) + 'px'; }
   let W = 390, H = 844, dpr = 1;
+  const FIT_MIN_TALL = 370, FIT_MIN_WIDE = 350; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
   function fit(){
+    // a screen shorter than FIT_MIN_* gets the layout of that height drawn smaller by fitK (ship/fit.js); W stays the real width
+    fitK = FIT.last.k || 1;
     const r = canvas.getBoundingClientRect();
-    const w = Math.max(200, Math.round(r.width || canvas.width)), h = Math.max(200, Math.round(r.height || canvas.height));
-    const d = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(200, Math.round((r.width || canvas.width) / fitK)), h = Math.max(200, Math.round((r.height || canvas.height) / fitK));
+    const d = Math.min(window.devicePixelRatio || 1, 2) * fitK;
     if (w !== W || h !== H || d !== dpr || canvas.width !== Math.round(w * d)){
       W = w; H = h; dpr = d; canvas.width = Math.round(w * d); canvas.height = Math.round(h * d);
     }
@@ -1129,7 +1133,7 @@ function startShipGame(canvas, opts){
     txt('SNACK CAKE', W / 2, portrait ? 76 : 46, portrait ? 36 : 40, '#fff', 'center', true);
     txt('MANCALA', W / 2, portrait ? 114 : 90, portrait ? 36 : 40, '#ff8fc0', 'center', true);
     const bw = portrait ? Math.min(W - 40, 360) : Math.min(430, (W - 90) / 2), bh = portrait ? Math.min(250, (H - 320) / 2) : Math.min(380, H - 270);
-    const y0 = portrait ? 150 : Math.max(130, (H - bh) / 2 + 40);
+    const y0 = portrait ? 150 : Math.max(130, Math.min((H - bh) / 2 + 40, H - 122 - bh)); // (landscape: the two mode cards end above the NORMAL / HARD row, which sits 112 up from the bottom)
     const defs = [
       { label: 'VS MOPS', color: '#3a8fe0', mode: 'vs' },
       { label: '2 PLAYERS', color: '#e0508e', mode: 'two' }
@@ -1257,6 +1261,13 @@ function startShipGame(canvas, opts){
   // what the host (or a test) can use
   return {
     stop(){ if (alive){ alive = false; ended = true; cleanup(); } },
+    _controls: () => { // read-only, for the short-screen test: every control drawn now, in page units
+      const list = buttons.map(b => ({ id: b.label, x: b.x, y: b.y, w: b.w, h: b.h }));
+      if (G.screen !== 'over' && L.skip) list.push({ id: 'skip', x: L.skip.x, y: L.skip.y, w: L.skip.w, h: L.skip.h });
+      if (L.rulesBtn) list.push({ id: G.screen === 'menu' ? 'rules' : 'help', x: L.rulesBtn.x, y: L.rulesBtn.y, w: L.rulesBtn.w, h: L.rulesBtn.h });
+      if (G.screen === 'play') R.forEach((r, i) => { if (i !== 6 && i !== 13) list.push({ id: 'board-pit-' + i, x: r.x, y: r.y, w: r.w, h: r.h }); });
+      return FIT.report(canvas, fitK, list, RULES);
+    },
     _g: G, _layout: () => ({ R, L, W, H, buttons }), _tuning: TUNING, _legalNow: () => G.phase === 'await' && !!G.tapResolve
   };
 }
@@ -1266,7 +1277,7 @@ if (typeof document !== 'undefined' && document.getElementById('game') && !windo
   (function(){
     const cv = document.getElementById('game');
     function boot(){
-      cv.style.width = '100vw'; cv.style.height = '100dvh';
+      if (!cv.style.width) { cv.style.width = '100vw'; cv.style.height = '100dvh'; } // (ship/fit.js sizes the canvas itself)
       const g = startShipGame(cv, { onEnd: function(r){
         const d = document.createElement('div');
         d.id = 'standalone-card';

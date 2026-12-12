@@ -615,7 +615,7 @@ function startShipGame(canvas, opts) {
   function after(ms, fn) { S.timers.push({ at: now() + ms, fn }); }
 
   /* ---------- layout ---------- */
-  const FIT_MIN_TALL = 740, FIT_MIN_WIDE = 400; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
+  const FIT_MIN_TALL = 730, FIT_MIN_WIDE = 530; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
   function resize() {
     const r = canvas.getBoundingClientRect();
     // a screen shorter than FIT_MIN_* gets the layout of that height drawn smaller by fitK (ship/fit.js); W stays the real width
@@ -1116,7 +1116,7 @@ function startShipGame(canvas, opts) {
         drawPeople(x + w * 0.78, y + h * 0.7, n, Math.min(36, h * 0.2));
       });
     } else {
-      const w = Math.min((W - 60) / 2, 400), h = Math.min(H - ty - 120, 360), gap = 24;
+      const w = Math.min((W - 60) / 2, 400), h = Math.min(H - ty - 170, 360), gap = 24; // (170: the two mode cards end above the NORMAL / HARD row, which sits 112 up from the bottom)
       cards.forEach(([id, label, col, n], i) => {
         const x = W / 2 - w - gap / 2 + i * (w + gap), y = ty + 46;
         button(id, x, y, w, h, '', col);

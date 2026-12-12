@@ -13,6 +13,7 @@
 </head>
 <body>
 <canvas id="c" width="390" height="844"></canvas>
+<script src="fit.js"></script>
 <div id="standalone"><div id="report"></div><button id="restart">START AGAIN</button></div>
 <script src="characters.js"></script>
 <script src="seats.js"></script>
@@ -782,7 +783,7 @@ function startShipGame(canvas, opts) {
       const ds = portrait ? Math.min(150, H * 0.17) : 0;
       const bw = portrait ? Math.min(W - 36, 360) : Math.min(W * 0.4, 380);
       const yTop0 = portrait ? H * 0.135 + ds + 76 : 0;
-      const bh = portrait ? Math.min(168, (H - yTop0 - 14 - (T.skipH + 24)) / 2) : Math.min(170, (H - 210) / 2);
+      const bh = portrait ? Math.min(168, (H - yTop0 - 14 - (T.skipH + 24)) / 2, (H - 122 - yTop0 - 14) / 2) : Math.min(170, (H - 210) / 2); // (the last term: the two mode cards end above the NORMAL / HARD row, which sits 112 up from the bottom)
       const x0 = portrait ? (W - bw) / 2 : W * 0.5 + (W * 0.5 - bw) / 2;
       const yTop = portrait ? yTop0 : H * 0.5 - bh - 8;
       B.push({ id: 'ai', x: x0, y: yTop, w: bw, h: bh, label: WORDS.vsMops, kind: 'mode' });
@@ -1064,9 +1065,12 @@ function startShipGame(canvas, opts) {
   }
 
   // ---------- main loop ----------
+  const FIT_MIN_TALL = 730, FIT_MIN_WIDE = 590; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
   function resize() {
-    const r = canvas.getBoundingClientRect(); const w = r.width || canvas.width || 390, h = r.height || canvas.height || 844;
-    const d = Math.min(window.devicePixelRatio || 1, 2);
+    // a screen shorter than FIT_MIN_* gets the layout of that height drawn smaller by fitK (ship/fit.js); W stays the real width
+    fitK = FIT.last.k || 1;
+    const r = canvas.getBoundingClientRect(); const w = (r.width || canvas.width || 390) / fitK, h = (r.height || canvas.height || 844) / fitK;
+    const d = Math.min(window.devicePixelRatio || 1, 2) * fitK;
     if (w !== W || h !== H || d !== dpr) { W = w; H = h; dpr = d; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
   }
   let last = now();
@@ -1095,7 +1099,7 @@ function startShipGame(canvas, opts) {
   resize(); raf = requestAnimationFrame(frame);
   // small read-only window for the automatic tests
   const debug = { lineMid: l => lineMid(l), buttons: () => buttons.map(b => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h })), state: () => ({ phase, mode, turn, result, score: st ? st.score.slice() : [0, 0, 0], drawn: st ? Array.from(st.drawn) : [], cnt: st ? Array.from(st.cnt) : [], free: st ? st.freeCount : 0, mopsAt, bubble: bubble && now() < bubble.until ? bubble.text : '' }), layout: () => layoutC };
-  return { stop, debug, get phase() { return phase; } };
+  return { stop, debug, _controls: () => FIT.report(canvas, fitK, buttons, RULES), get phase() { return phase; } };
 }
 
 // ---------------------------------------------------------------------------

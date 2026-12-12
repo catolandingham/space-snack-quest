@@ -11,6 +11,7 @@
 </head>
 <body>
 <canvas id="leg"></canvas>
+<script src="fit.js"></script>
 <script src="characters.js"></script>
 <script>
 ;(() => {
@@ -690,6 +691,9 @@ function makeSound() {
 }
 
 /* ===================================================== the leg ===================================================== */
+// A screen shorter than FIT_MIN_* gets this layout (made for that height) drawn smaller by FIT.last.k (ship/fit.js), so every button stays on the visible screen.
+const FIT_MIN_TALL = 490, FIT_MIN_WIDE = 310;
+const FIT_SHELF_TALL = 520, FIT_SHELF_WIDE = 482; // the shelf of games needs more height than the rest, so only it is drawn smaller
 function startLeg(canvas, opts) {
   opts = opts || {};
   const leg = opts.leg || 1;
@@ -697,6 +701,7 @@ function startLeg(canvas, opts) {
   const onEnd = typeof opts.onEnd === "function" ? opts.onEnd : () => {};
   const onSecret = typeof opts.onSecret === "function" ? opts.onSecret : () => {};
   const ctx = canvas.getContext("2d");
+  FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
   const snd = makeSound();
   let L = null, dpr = 1, raf = 0, last = performance.now(), stopped = false;
   const st = {
@@ -720,8 +725,9 @@ function startLeg(canvas, opts) {
 
   /* ---------------------------------------------- layout ---------------------------------------------- */
   function fit() {
-    const W = canvas.clientWidth || window.innerWidth, H = canvas.clientHeight || window.innerHeight;
-    dpr = Math.min(3, window.devicePixelRatio || 1);
+    const fk = FIT.last.k || 1; // (ship/fit.js) on a short screen the layout is made at its full height and drawn smaller by fk
+    const W = (canvas.clientWidth || window.innerWidth) / fk, H = (canvas.clientHeight || window.innerHeight) / fk;
+    dpr = Math.min(3, window.devicePixelRatio || 1) * fk;
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
     if (L && L.W === W && L.H === H) return;
@@ -860,7 +866,7 @@ function startLeg(canvas, opts) {
     snd.tap();
     const back = (res) => {
       if (stopped || !st.game) return;
-      st.game = null; st.phase = "cabin"; L = null; fit();
+      st.game = null; st.phase = "cabin"; L = null; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE); fit();
       st.backAt = performance.now(); // (audit) SKIP · trip waits a moment after a game
       res = res || {};
       faceMopsToSq();
@@ -889,7 +895,7 @@ function startLeg(canvas, opts) {
     if (st.phase === "game" && !(st.game && st.game.stub)) return; // a real game owns the screen
     snd.unlock();
     const b = canvas.getBoundingClientRect();
-    const p = { x: ev.clientX - b.left, y: ev.clientY - b.top };
+    const fk = FIT.last.k || 1, p = { x: (ev.clientX - b.left) / fk, y: (ev.clientY - b.top) / fk };
     ev.preventDefault && ev.preventDefault();
     // buttons first (SKIP and whatever is on screen)
     for (const btn of st.buttons) if (inRect(p, btn)) { btn.act(); return; }
@@ -1315,7 +1321,7 @@ function startLeg(canvas, opts) {
     ctx.fillStyle = "rgba(10,14,30,0.6)"; ctx.fillRect(0, 0, W, H);
     const bw = Math.min(W - 48, 380), bh = 62, gap = 12, n = SHIP_GAME_SLOTS.length;
     const total = n * (bh + gap) + bh + gap * 2;
-    let y = Math.max(20, (H - total) / 2);
+    let y = Math.max(W < 640 ? 6 + SS_SKIP.target + 6 : 20, (H - total) / 2); // (upright: below SKIP)
     const x = (W - bw) / 2;
     SHIP_GAME_SLOTS.forEach((g, i) => {
       button("game" + i, x, y, bw, bh, WORDS.games[i], () => pickGame(i), {
@@ -1439,8 +1445,14 @@ function startLeg(canvas, opts) {
       }
     }
   }
+  let shelfFit = false;
+  function syncFit() { // the shelf is the one picture that needs the taller layout (see FIT_SHELF_*)
+    const on = st.phase === "shelf";
+    if (on !== shelfFit) { shelfFit = on; FIT.setMin(on ? FIT_SHELF_TALL : FIT_MIN_TALL, on ? FIT_SHELF_WIDE : FIT_MIN_WIDE); }
+  }
   function frame(now) {
     if (stopped) return;
+    syncFit();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (st.phase === "game" && !(st.game && st.game.stub)) { raf = requestAnimationFrame(frame); return; } // the real game draws
     if (!L) fit();
@@ -1467,7 +1479,10 @@ function startLeg(canvas, opts) {
       ostrichPts: L && ostrichPts(), W: L && L.W, H: L && L.H,
     }),
   };
-  if (window.SHIP_DEBUG) window.__shipLeg = api;
+  // read-only, for tests/short-screen-fit: every button now on screen (and the shelf and bench hot spots), as boxes in screen pixels
+  api._controls = () => FIT.report(canvas, FIT.last.k || 1, st.ended && window.__shipLegEndButton ? [{ id: "again", ...window.__shipLegEndButton }]
+    : st.buttons.map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h })).concat(st.phase === "cabin" && L ? [{ id: "ignore-shelf", ...L.shelf }, { id: "ignore-bench", ...benchRect() }] : []), null);
+  if (window.SHIP_DEBUG) { canvas.__leg = st; window.__shipLeg = api; } // (as in Legs 2 and 3, the tests may set the phase)
   return api;
 }
 
@@ -1481,7 +1496,7 @@ if (!window.SHIP_LEG_HOSTED) {
       onSecret: () => { if (window.SHIP_DEBUG) window.__shipLegSecret = (window.__shipLegSecret || 0) + 1; },
       onEnd: () => {
         if (window.SHIP_DEBUG) window.__shipLegEnded = (window.__shipLegEnded || 0) + 1;
-        const ctx = canvas.getContext("2d"), dpr = Math.min(3, window.devicePixelRatio || 1), W = canvas.clientWidth, H = canvas.clientHeight;
+        const fk = FIT.last.k || 1, ctx = canvas.getContext("2d"), dpr = Math.min(3, window.devicePixelRatio || 1) * fk, W = canvas.clientWidth / fk, H = canvas.clientHeight / fk;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.fillStyle = "#1d2557"; ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -1491,7 +1506,7 @@ if (!window.SHIP_LEG_HOSTED) {
         ctx.fillStyle = INK; ctx.font = "900 22px system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"; ctx.fillText(WORDS.playAgain, W / 2, by + bh / 2 + 1);
         if (window.SHIP_DEBUG) window.__shipLegEndButton = { x: bx, y: by, w: bw, h: bh };
         const again = (ev) => {
-          const b = canvas.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top;
+          const b = canvas.getBoundingClientRect(), x = (ev.clientX - b.left) / fk, y = (ev.clientY - b.top) / fk;
           if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) { canvas.removeEventListener("pointerdown", again); run(); }
         };
         canvas.addEventListener("pointerdown", again);
