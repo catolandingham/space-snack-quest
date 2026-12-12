@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 152–158 | # Master backlog |
-| 159–443 | ## Where main is (Chapter 1 redesign) |
-| 444–458 | ## Register |
-| 459–480 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 481–501 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 502–514 | ## Phase 2 (plan section 4, T13 to T18) |
-| 515–537 | ## Phase 1 (plan section 3, T5 to T12) |
-| 538–551 | ## SS40–SS44 |
-| 552–569 | ## Story rows |
-| 570–588 | ## Reset section |
-| 589–604 | ## Still open |
-| 605–608 | ## Chapter 1 replot, recorded and not built |
-| 609–857 | ## Changelog |
+| 153–159 | # Master backlog |
+| 160–444 | ## Where main is (Chapter 1 redesign) |
+| 445–459 | ## Register |
+| 460–481 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 482–502 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 503–515 | ## Phase 2 (plan section 4, T13 to T18) |
+| 516–538 | ## Phase 1 (plan section 3, T5 to T12) |
+| 539–552 | ## SS40–SS44 |
+| 553–570 | ## Story rows |
+| 571–589 | ## Reset section |
+| 590–605 | ## Still open |
+| 606–609 | ## Chapter 1 replot, recorded and not built |
+| 610–858 | ## Changelog |
 <!-- /section-index -->
+2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on #251 on #249): tally3 is page rows (`src/modules/chapter-tally.js`, no new words), `25-capture.js.orig` deleted, the pad's p1 hide and rover1 out of `src/game`, `tests/ch3-playthrough.mjs` added. Still open for Chapter 3: the pad (mug, log, ASK · Zip) is old engine code, the star table (rule S6), Leg 3's barrel line, `30-ch3.js` itself (40-ch4.js uses `go()`); see `docs/later/CH3-END-NOTE.md`.
 2026-12-11 (Chapter 3 ramp, branch `feat/ch3-ramp`, draft, do not merge until Brian says yes; stacked on `feat/ch3-temple`, PR #249): `src/modules/ch3-ramp.js` opens `pieces/ramp.html`, then Rope Rescue once, then the ramp's board part; the old ramp, float, cart and rope are out of `src/game` (178 lines net). capture-rule's four pad rover checks now run in the pad's first phase (the same change as PR #247). Open: Brian's yes on the catch timing, on catches restarting the sneak instead of LOCKUP, and on the pad and ramp drawing. Tests: `tests/ch3-ramp.mjs`.
 
 2026-12-11 (Chapter 3 temple, branch `feat/ch3-temple`, draft, do not merge until Brian says yes; stacked on `fix/ch3-doubles`): `src/modules/ch3-temple.js` opens `pieces/temple.html`; the old temple room is out of `src/game` (305 lines net). Next: the ramp, float and rescue (survey Step 3). Test: `tests/ch3-temple.mjs`. Docs match main: yes. Not yet played by a person.

@@ -2417,11 +2417,6 @@
         cause: "A pump bot saw Squatch in the kitchen. Security caught him.",
         joke: () => [v("bot", "WOOKIE?!"), v("gloop", "That's the dish goat, you rust buckets!"), v("bot2", "...Re-scanning.")],
       },
-      // Chapter 3
-      rover1: {
-        cause: "A rover saw Squatch on the pad. Security caught him.",
-        joke: () => [v("rover", "A rug with legs? Rugs get ROLLED UP!"), v("sq", "Mmmf! (Rolled all the way back!)", "whisper"), v("rover", "...Resuming patrol.")],
-      },
       // (the ramp's two catches, the barrel and the ramp, are in its piece since 2026-12-11: pieces/ramp.html, the same lines)
       // Chapter 4
       light4: {
@@ -2596,7 +2591,7 @@
       Q4: () => ch1RestartNight(),
     };
     const CH3_CHECKPOINTS = {
-      p1: () => {
+      p2: () => {
         let o = Q.rov[0];
         ((n.sq.x = 880), (n.sq.y = 560), (n.sqPose = "stand"), (x.spot = -1), o && ((o.x = 600), (o.f = -1), (o.pause = 0), (o.alert = 0)));
       },

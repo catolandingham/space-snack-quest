@@ -3,9 +3,10 @@
 
 | Lines | Heading |
 | --- | --- |
-| 10–26 | # Chapter 3 end note |
-| 27–37 | ## PROPOSED words |
-| 38–48 | ## PROPOSED ART |
+| 11–30 | # Chapter 3 end note |
+| 31–41 | ## PROPOSED words |
+| 42–52 | ## PROPOSED ART |
+| 53–61 | ## What Chapter 3 still lacks (2026-12-12) |
 <!-- /section-index -->
 # Chapter 3 end note
 
@@ -23,6 +24,9 @@ Decisions made without waiting for Brian. One line each, with the reason.
 - Squatch sings to the rovers. He says "I'll sing to the rovers." Mops says "You sing, I turn." Reason: the old lines disagreed, and the pump bell replaced the gas-stop song.
 - Mops floats off after a walk, then Rope Rescue. Reason: the walk shows he is hurt, and the piece is the catch. A miss that scored points tries again. SKIP lets the story go on.
 - After the catch, the old lines stay: "I'll always come get you." and "...I know, kiddo." Reason: they are already in the game. (2026-12-11: they play once. The piece plays them on a win. The story plays them only after SKIP.)
+- 2026-12-12 tally: the Chapter 3 tally is page text rows (`src/modules/chapter-tally.js`) laid out like Chapter 1's scoreboard, not canvas text. Reason: on a phone the two-line "never caught" reason overlapped and the card cut off at "Total". No word changed; the rows and the green "Never caught!" lines are the old ones. NEXT sits on the board and the joystick and big NEXT hide, as on Chapter 1's board (Brian, 2026-11-29).
+- 2026-12-12 old pad hide: the pad's first phase (p1: hide in a barrel, the pad rover that sees Squatch, security, "Hot pretzels! Mars deliveries daily!") is out of the engine. Reason: no story path reaches it (a recording of every phase value through a full play and a full SKIP run saw only p2, p3 and p4); only a test checkpoint and tests used it. The pad's restart checkpoint is p2. "Hot pretzels! Mars deliveries daily!" and the rover's "A rug with legs?" lines are gone with it; they were never shown.
+- 2026-12-12 whole-chapter test: `tests/ch3-playthrough.mjs` plays Chapter 3 from Leg 2's landing to Leg 3 with real touches, and again with SKIP on every piece.
 
 ## PROPOSED words
 
@@ -45,3 +49,12 @@ Decisions made without waiting for Brian. One line each, with the reason.
 No preview link was published from here. Publish branch `cursor/ch3-play-40b0` and open `index.html?ch=3`.
 
 Not yet played by a person.
+
+## What Chapter 3 still lacks (2026-12-12)
+
+- The pad before the ride (Mops walks to Zip's stand, LIFT · mug, the delivery log, ASK · Zip) is still the old engine room in `src/game/30-ch3.js`, drawn in code shapes. It is not a piece or a module. Moving it needs new drawings (the stand, the mug, the log), which are PROPOSED ART and wait for Brian.
+- The pad rover is still drawn at that stand with a cone that sees nothing (since the old hide is gone). Cutting it changes the picture, so it waits for Brian.
+- The tally is Chapter 3's old rows, not a star table like Chapter 1's (rule S6). The rows would need new labels, so they wait for Brian. "Sneaky! n/3" counts the barrel hide (`sneak-p1`), which can no longer be earned: at most 2 of 3 can show.
+- `src/game/30-ch3.js` is not deleted: `40-ch4.js` still uses `go()` (the cone origin) and the `Q.zip` and `Q.rov` resets.
+- Leg 3 is still the old green ship with the barrel tap line (survey Step 5), and there is no `tests/routes/ch3.json` route file: the whole-chapter test plays the pieces directly.
+- Every PROPOSED line and drawing above still waits for Brian's yes.

@@ -27,7 +27,7 @@ const ROWS = {
   lobbyvent: "25.10", lobbykid: "25.11", lobbyexec: "25.12", lobbyclerk: "25.13",
   deck: "19.1", vent: "19.2", hallvent: "19.18", s6: "19.3", hallbot: "19.4", delivery: "28.1", lure9: "19.5", lure11: "19.6",
   pump: "8.1", diner: "8.2", blorp: "8.3", sink: "8.4", rust: "8.5", lure: "19.7", bots3: "19.8",
-  rover1: "19.9", light4: "19.13", gate4: "19.14",
+  light4: "19.13", gate4: "19.14",
 };
 // Each catch site, by the words it calls with.
 const SITES = [
@@ -44,7 +44,6 @@ const SITES = [
   ["25-capture.js", /capture\("lure"\)/, "Chapter 2 lure"],
   ["25-capture.js", /capture\("bots3"\)/, "Chapter 2 kitchen search"],
   ["25-capture.js", /shoo\(\s*\(\) => \{\s*\(\(n\.mo\.x = Ln\.x\)/, "Chapter 2 kitchen shoo (Mops)"],
-  ["30-ch3.js", /sSec\("rover1"\)/, "Chapter 3 pad rover"],
   ["40-ch4.js", /sSec\("light4"\)/, "Chapter 4 searchlight"],
   ["40-ch4.js", /sSec\("gate4"\)/, "Chapter 4 port bot"],
 ];
@@ -68,10 +67,10 @@ const SCENES = {
   1: { kind: "ch1", call: "sceneS1L", set: { op: { scene: "S1L", room: "deck", sqPose: "stand" } } },
   "1h": { kind: "ch1", call: "sceneS9", set: { op: { scene: "S9", room: "hall", sqPose: "stand", egg: null }, swap: false } },
   2: { kind: "ch2", steps: [["set", { jar: 12, has: "coins", reg: 4 }], ["reset", "g6"]] },
-  3: { kind: "ch3", room: "pad", phase: "p1", mops: false, extra: {} },
+  3: { kind: "ch3", room: "pad", phase: "p2", mops: false, extra: {} },
   4: { kind: "ch4", room: "port", phase: "m1", mops: false, extra: {}, found: [] },
 };
-const CHAPTER = { lobbyvent: "1l", lobbykid: "1l", lobbyexec: "1l", lobbyclerk: "1l", deck: 1, vent: 1, s6: "1h", hallbot: "1h", hallvent: "1h", delivery: "1h", lure9: "1h", lure11: "1h", rover1: 3, light4: 4, gate4: 4 };
+const CHAPTER = { lobbyvent: "1l", lobbykid: "1l", lobbyexec: "1l", lobbyclerk: "1l", deck: 1, vent: 1, s6: "1h", hallbot: "1h", hallvent: "1h", delivery: "1h", lure9: "1h", lure11: "1h", light4: 4, gate4: 4 };
 async function runCapture(key) {
   await page.evaluate(setState, SCENES[CHAPTER[key] || 2]);
   return page.evaluate((key) => {
@@ -109,7 +108,7 @@ g.check("every LOCKUP plays the lockup jingle once (the board sound \"caught\")"
   const r = await page.evaluate(() => {
     const ss = window.__ss, n = ss.op;
     n.stars = 500;
-    ss.shoo(ss.CH3_CHECKPOINTS.p1, []); // (the temple's and the ramp's catches are inside their pieces since 2026-12-11; the pad's checkpoint is the same kind of place)
+    ss.shoo(ss.CH3_CHECKPOINTS.p2, []); // (the temple's and the ramp's catches are inside their pieces since 2026-12-11; the pad's checkpoint, now p2, is the same kind of place)
     const card = !!(n.cur && n.cur.k === "card");
     ss.drain();
     return { card, stars: n.stars, ctrl: n.ctrl };
@@ -133,33 +132,7 @@ const cardNow = () => {
 };
 const logHas = (text) => window.__ss.op.log.some((e) => e.text === text);
 
-// Chapter 3 pad: the rover sees Squatch. Security comes and control stays on (no instant catch).
-// The story no longer goes through the pad's hide (P0 now plays Zip's piece and ends at p2), so the pad's phase p1 is set the way the
-// "pad p1" checkpoint in tests/chapter-states.mjs sets it.
-async function padSighting() {
-  await page.evaluate(() => {
-    const ss = window.__ss, n = ss.op;
-    ss.sceneP0(); ss.drain();
-    ss.ch3.phase = "p1"; ss.swapTo(false);
-    n.q = []; n.cur = null; n.live = []; n.ctrl = true; n.stars = 300;
-    const o = ss.ch3.rov[0];
-    Object.assign(o, { x: 600, f: -1, pause: 5, alert: 0 });
-    Object.assign(n.sq, { x: 470, y: 520 });
-  });
-  return frames(() => (window.__ss.ch2.sec ? { by: window.__ss.ch2.sec.by, ctrl: window.__ss.op.ctrl, card: !!window.__ss.op.cur } : null), 3000);
-}
-let seen = await padSighting();
-g.check("Chapter 3: the rover's sighting calls security, and the player still has control", !!seen && seen.by === "rover1" && seen.ctrl && !seen.card, seen);
-const caught3 = await frames(cardNow, 12000);
-g.check("Chapter 3: security reaches a standing Squatch and the LOCKUP card names the rover", caught3 === causes.rover1, caught3);
-await page.evaluate(() => window.__ss.drain());
-const back3 = await page.evaluate(() => ({ x: Math.round(window.__ss.op.sq.x), y: Math.round(window.__ss.op.sq.y), ctrl: window.__ss.op.ctrl, stars: window.__ss.op.stars, phase: window.__ss.ch3.phase }));
-g.check("Chapter 3: the pad restarts at its checkpoint (880, 560), stars kept", back3.x === 880 && back3.y === 560 && back3.ctrl && back3.stars === 300 && back3.phase === "p1", back3);
-
-seen = await padSighting();
-await page.evaluate(() => { window.__ss.op.sqPose = "hidden"; window.__ss.ch.spot = 70; });
-const lost3 = await frames(() => (!window.__ss.ch2.sec && window.__ss.op.log.some((e) => e.text === "They lost you.") ? true : null), 12000);
-g.check("Chapter 3: hiding after the sighting sends security away and shows \"They lost you.\"", !!seen && lost3 === true && lines["19.16"] === "They lost you.");
+// (Chapter 3's pad rover and its hide, phase p1, are gone since 2026-12-11: no story path reached them, tests/ch3-playthrough.mjs checks that p1 is never entered. The pad's catches are inside the temple and ramp pieces.)
 
 // Chapter 4 dock: the port bot sees Squatch. Security comes.
 await page.evaluate(() => {
