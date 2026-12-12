@@ -3,20 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 163–169 | # Master backlog |
-| 170–454 | ## Where main is (Chapter 1 redesign) |
-| 455–469 | ## Register |
-| 470–491 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 492–512 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 513–525 | ## Phase 2 (plan section 4, T13 to T18) |
-| 526–548 | ## Phase 1 (plan section 3, T5 to T12) |
-| 549–562 | ## SS40–SS44 |
-| 563–580 | ## Story rows |
-| 581–599 | ## Reset section |
-| 600–615 | ## Still open |
-| 616–619 | ## Chapter 1 replot, recorded and not built |
-| 620–870 | ## Changelog |
+| 165–171 | # Master backlog |
+| 172–456 | ## Where main is (Chapter 1 redesign) |
+| 457–471 | ## Register |
+| 472–493 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 494–514 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 515–527 | ## Phase 2 (plan section 4, T13 to T18) |
+| 528–550 | ## Phase 1 (plan section 3, T5 to T12) |
+| 551–564 | ## SS40–SS44 |
+| 565–582 | ## Story rows |
+| 583–601 | ## Reset section |
+| 602–617 | ## Still open |
+| 618–621 | ## Chapter 1 replot, recorded and not built |
+| 622–872 | ## Changelog |
 <!-- /section-index -->
+2026-12-12 (Chapter 3 story fixes, branch `fix/ch3-story`, draft, do not merge until Brian says yes; base `integ/ch3-ch4`): Brian's seven card answers. Zip is the real raccoon and the local runs off with the pretzel; the rovers are the port's and Zip's two rover orders are gone; the four repeated lines show once; in the temple Squatch steps out beside Mops and the song lines are said with nobody else in the room; the ramp rover is lured well past the barrel facing away, its cone is drawn all the time and is the cone that is tested; Mops says "I'm goating in space." while he floats; one ship and one stand drawing on every Chapter 3 screen (`pieces/ch3-art.js`, synced by `scripts/sync-ch3-art.mjs`); the tally's Sneaky row can reach its top number. No new words. Test: `tests/ch3-story-fixes.mjs`. Docs match main: yes. Not yet played by a person.
+
 2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on #251 on #249): tally3 is page rows (`src/modules/chapter-tally.js`, no new words), `25-capture.js.orig` deleted, the pad's p1 hide and rover1 out of `src/game`, `tests/ch3-playthrough.mjs` added. Still open for Chapter 3: the pad (mug, log, ASK · Zip) is old engine code, the star table (rule S6), Leg 3's barrel line, `30-ch3.js` itself (40-ch4.js uses `go()`); see `docs/later/CH3-END-NOTE.md`.
 2026-12-11 (Chapter 3 ramp, branch `feat/ch3-ramp`, draft, do not merge until Brian says yes; stacked on `feat/ch3-temple`, PR #249): `src/modules/ch3-ramp.js` opens `pieces/ramp.html`, then Rope Rescue once, then the ramp's board part; the old ramp, float, cart and rope are out of `src/game` (178 lines net). capture-rule's four pad rover checks now run in the pad's first phase (the same change as PR #247). Open: Brian's yes on the catch timing, on catches restarting the sneak instead of LOCKUP, and on the pad and ramp drawing. Tests: `tests/ch3-ramp.mjs`.
 

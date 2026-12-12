@@ -264,9 +264,9 @@ async function run(mode) {
   const REPEATS = ["My star map's locked in the old temple.", "You sing, I turn.", "Whoa. Low gravity.", "MOPS?!"];
   log.repeats = {};
   for (const L of REPEATS) {
-    const tail = /star map/.test(L) ? /locked in the old temple/ : null;
+    const tail = /star map/.test(L) ? /star map's\s+locked\s+in\s+the\s+old\s+temple/ : null; // (a long line is drawn in wrapped pieces: join them)
     const story = log.shown.filter((x) => /^story/.test(x) && x.replace(/^story(\(Mops\))?: /, "") === L).length;
-    const inDocs = docs.filter((d) => (tail ? d.items.some((i) => tail.test(i)) : d.items.includes(L))).length;
+    const inDocs = docs.filter((d) => (tail ? tail.test(d.items.join(" ")) : d.items.includes(L))).length;
     log.repeats[L] = { story, pieces: inDocs, total: story + inDocs };
   }
   log.phases = await page.evaluate(() => window.__phases || []);
