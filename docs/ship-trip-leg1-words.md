@@ -14,7 +14,7 @@
 | 68–72 | ## The end-of-trip cutscene (one line per tap, 6 taps) |
 | 73–75 | ## Arrival (last frame) |
 | 76–82 | ## Only when leg1.html is opened on its own (not inside the main game) |
-| 83–120 | ## Review, Dec 10 (PROPOSED; lines 7 to 27 removed 2026-12-11) |
+| 83–121 | ## Review, Dec 10 (PROPOSED; lines 7 to 27 removed 2026-12-11) |
 <!-- /section-index -->
 # Leg 1 — every word on screen (PROPOSED, except the card, Brian's own words of Dec 11, 2026)
 
@@ -90,6 +90,7 @@ No words appear in the take-off, the landing, the window, the ostrich secret, or
   4. Isfred (tape): That is not a goat. (repo)
   5. Isfred (office): A Wookiee! (repo)
   6. Isfred (office, on the phone): Get me that ship. (repo)
+  6a. (no words, no tap) 2026-12-11: after line 6 Mops walks back out of the bathroom to his seat beside Squatch; the landing starts when he gets there (SKIP snaps him there). Legs 2 and 3 go from both seated straight to the landing, so they are unchanged.
   7. UPS (cockpit, call screen ringing, ear icon): Call from Stormtop. (repo)
   8. Isfred (on the call screen, ear): A Wookiee kidnapped my Ganitor! PROPOSED
   9. Mops (in the bathroom, ear to the door): That sounds like Isfred. PROPOSED
