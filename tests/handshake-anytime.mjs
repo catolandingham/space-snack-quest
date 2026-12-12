@@ -93,10 +93,10 @@ for (const [name, vp] of [["390x844", PHONE], ["844x390", LAND]]) {
     try { d = f.contentDocument; } catch {}
     const btn = [...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "close");
     const r = (el) => (el ? el.getBoundingClientRect().toJSON() : null);
-    return { src: f.getAttribute("src"), search: f.contentWindow.location.search, menuShown: !!d && getComputedStyle(d.getElementById("menu")).display !== "none", forever: !!d && !!d.getElementById("forever"), buttons: d ? d.querySelectorAll("#menu button").length : 0, frame: r(f), close: r(btn), menu: d ? r(d.getElementById("menu")) : null };
+    return { src: f.getAttribute("src"), search: f.contentWindow.location.search, menuShown: !!d && getComputedStyle(d.getElementById("menu")).display !== "none", forever: !!d && !!d.getElementById("forever"), morningHidden: !!d && !!d.getElementById("morning") && getComputedStyle(d.getElementById("morning")).display === "none", buttons: d ? d.querySelectorAll("#menu button").length : 0, frame: r(f), close: r(btn), menu: d ? r(d.getElementById("menu")) : null };
   });
   g.check(`(b) ${name}: a tap on it opens the handshake page stand-alone (no embed mode)`, !!o && /side-games\/handshake\.html$/.test(o.src) && !/embed/.test(o.search), o && [o.src, o.search]);
-  g.check(`(b) ${name}: the page shows its own menu with the 12 moves, Next morning and Forever`, !!o && o.menuShown && o.forever && o.buttons === 14, o && [o.menuShown, o.forever, o.buttons]);
+  g.check(`(b) ${name}: the page shows its own menu with the 12 moves and Forever, and "Next morning" is hidden`, !!o && o.menuShown && o.forever && o.buttons === 14 && o.morningHidden, o && [o.menuShown, o.forever, o.buttons, o.morningHidden]);
   g.check(`(b) ${name}: the ✕ does not cover the page`, !!o && !!o.close && o.close.top >= o.frame.bottom - 1, o && [o.close, o.frame]);
   vp === PHONE && (await shot(page, "2-mini-game-open.png"));
   // the page is playable: Forever starts from its own menu
