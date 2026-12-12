@@ -12,6 +12,28 @@ export async function run(h) {
   const tapSpot = async (spot) => { const p = await spotXY(spot); await h.tap(p.x, p.y); };
   const byId = (s, id) => s && s.items.find((i) => i.id === id);
   const fast = () => page.evaluate(() => { const t = window.__game._tuning; Object.assign(t, { rollMs: 60, mopsThinkMs: 30, mopsAfterRollMs: 30, mopsMoveGapMs: 20, slideMs: 40, hitFlyMs: 40, turnEndMs: 30, passMs: 80, endCardDelayMs: 60, endCardTapGuardMs: 80 }); });
+  const boxes = () => page.evaluate(() => { const l = window.__game._L(); return { board: { x: l.bx - 7, y: l.by - 7, w: l.bw + 14, h: l.bh + 14 }, trayM: l.trayM, trayS: l.trayS, bar: { x: l.bx, y: l.barY, w: l.bw, h: l.barH } }; });
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  // every one of Mops's lines, one at a time: the bubble (name tag included) must stay clear of the board, the bar, both trays and the dice
+  const bubbleClear = async (label, shotLabel) => {
+    const bx = await boxes();
+    const words = await page.evaluate(() => Object.entries(window.__game._words).filter(([k]) => /^m[A-Z]/.test(k)).map(([, v]) => v));
+    const bad = [];
+    for (const text of words) {
+      await page.evaluate((t) => { const s = window.__game._S; s.bubble = { text: t, until: Infinity, at: -1e9, prio: 1 }; }, text);
+      await h.sleep(90);
+      const r = await page.evaluate(() => window.__game._S.bubbleRect);
+      const dice = await page.evaluate(() => window.__game._diceBox());
+      const two = (await h.seats()).two;
+      const targets = { board: bx.board, trayM: bx.trayM, trayS: bx.trayS, ...(two ? { dice } : {}) };
+      if (!r) { bad.push({ text, why: "no box" }); continue; }
+      for (const [k, b] of Object.entries(targets)) if (hit(r, b)) bad.push({ text, k, r, b });
+      if (r.x < 0 || r.y < 0 || r.x + r.w > h.W || r.y + r.h > h.H) bad.push({ text, why: "off screen", r });
+    }
+    h.check(`${label}: all ${words.length} of Mops's lines are drawn clear of the board, trays and dice at ${h.W}x${h.H}`, words.length >= 8 && bad.length === 0, bad.slice(0, 3));
+    if (shotLabel) { await page.evaluate((t) => { window.__game._S.bubble = { text: t, until: Infinity, at: -1e9, prio: 1 }; }, words[words.length - 1]); await h.sleep(120); await h.shot(shotLabel); }
+    await page.evaluate(() => { window.__game._S.bubble = null; });
+  };
   const idle = (turn) => h.until((t) => { const s = window.__game._S; return s.screen === "play" && s.turn === t && !s.busy && !s.anims.length && s.phase === "roll"; }, 8000, turn);
   // one move by tapping the piece's spot then the target spot, the way a finger would
   const oneMove = async () => {
@@ -55,6 +77,12 @@ export async function run(h) {
   const v = await h.seatRules("VS MOPS", { two: false, must: ["animal-0", "animal-1", "piece-0"] });
   const dv = await page.evaluate(() => { const d = window.__game._diceBox(), l = window.__game._L(); return { d, bar: l.diceR }; });
   h.check("VS MOPS: the dice are in the bar, as they were", dv.d.x === dv.bar.x && dv.d.y === dv.bar.y, dv);
+  const lay = await page.evaluate(() => { const l = window.__game._L(); return { by: l.by, bh: l.bh, tm: l.trayM, ts: l.trayS }; });
+  h.check("VS MOPS: Mops's home tray is at the top edge (above the board), Squatch's at the bottom", lay.tm.y + lay.tm.h < lay.by && lay.ts.y > lay.by + lay.bh, lay);
+  const vt = await h.seats();
+  h.check("VS MOPS: both trays are drawn, nothing turned", vt.items.filter((i) => /^tray-/.test(i.id)).length === 2, vt.items.filter((i) => /^tray-/.test(i.id)));
+  await bubbleClear("VS MOPS", "vs-bubble");
+  await h.sleep(100);
   await h.shot("vs");
 
   // ---- 2 PLAYERS ----
@@ -70,8 +98,11 @@ export async function run(h) {
   const pieces = s.items.filter((i) => /^piece-\d+$/.test(i.id));
   h.check("30 pieces: Mops's 15 turned 180, Squatch's 15 upright", pieces.length === 30 && pieces.filter((i) => i.seat === 1).length === 15 && pieces.filter((i) => i.seat === 1).every((i) => i.rot === 180) && pieces.filter((i) => i.seat === 0).every((i) => i.rot === 0), { n: pieces.length });
   h.check("on player 1's turn the dice are at the bottom edge, upright", d0 && d0.seat === 0 && d0.rot === 0 && d0.y > h.H / 2 + 200, d0);
-  const geo = await page.evaluate(() => { const l = window.__game._L(), d = window.__game._diceBox(); return { by: l.by, bh: l.bh, trayBottom: l.trayS.y + l.trayS.h, skipBottom: l.skip.y + l.skip.h, d }; });
-  h.check("the bottom dice clear the home trays and the screen's bottom", geo.d.y >= geo.trayBottom && geo.d.y + geo.d.h <= h.H, geo);
+  const bxs = await boxes(), dbox = await page.evaluate(() => window.__game._diceBox());
+  h.check("the bottom dice clear the board, the bar and both trays, and stay on screen", !hit(dbox, bxs.board) && !hit(dbox, bxs.trayS) && !hit(dbox, bxs.trayM) && dbox.y + dbox.h <= h.H, { dbox, bxs });
+  const trays = s.items.filter((i) => /^tray-/.test(i.id));
+  h.check("each player's home tray is at their own edge: Squatch's upright at the bottom, Mops's turned 180 at the top", trays.length === 2 && trays.some((i) => i.seat === 1 && i.rot === 180 && i.y < bxs.board.y) && trays.some((i) => i.seat === 0 && i.rot === 0 && i.y > bxs.board.y + bxs.board.h), trays);
+  await bubbleClear("2 PLAYER, player 1's turn", "two-p1-bubble");
   h.check("the bar's middle no longer holds the dice", (await page.evaluate(() => window.__game._spotAt(195, window.__game._L().barY + 20))) !== "dice");
   await h.shot("two-p1-turn");
 
@@ -95,11 +126,12 @@ export async function run(h) {
   await h.sleep(250);
   const s2 = await h.seatRules("2 PLAYER, player 2's turn", { two: true, anyHalf: ["piece", "count", "bubble"], must: ["animal-0", "animal-1", "dice"] });
   const d1 = byId(s2, "dice");
-  h.check("on player 2's turn the dice moved to the top edge, turned 180", d1 && d1.seat === 1 && d1.rot === 180 && d1.y < 140, d1);
+  h.check("on player 2's turn the dice moved to the top edge, turned 180", d1 && d1.seat === 1 && d1.rot === 180 && d1.y < h.H / 2 - 200, d1);
+  await bubbleClear("2 PLAYER, player 2's turn", "two-p2-bubble");
   await h.shot("two-p2-turn");
 
   // the old (bottom) dice no longer roll on player 2's turn; the top ones do
-  const old = await page.evaluate(() => { const l = window.__game._L(); return { x: 320, y: l.by + l.bh + 4 + l.trayH + 6 + 22 }; });
+  const old = await page.evaluate(() => { const l = window.__game._L(); return { x: l.bx + l.bw / 4, y: l.trayS.y + l.trayS.h / 2 }; });
   await h.tap(old.x, old.y);
   await h.sleep(150);
   h.check("on player 2's turn a tap on the bottom edge does not roll", (await S()).phase === "roll");
@@ -120,6 +152,31 @@ export async function run(h) {
   // let this turn finish
   await page.evaluate(() => { window.__game._setPos(window.__game._S.pos, -1); });
   await idle(-1);
+
+  // bearing off: pieces fly to their owner's own tray, and a tap on that tray is what moves them
+  const home = await page.evaluate(() => { const bg = window.__game._bg, p = bg.initial("standard"); p.s = p.s.map(() => 0); p.m = p.m.map(() => 0); Object.assign(p.s, { 0: 6, 1: 3, 2: 2, 3: 2, 5: 2 }); Object.assign(p.m, { 0: 7, 1: 3, 2: 2, 4: 2, 6: 1 }); return p; });
+  for (const who of [1, -1]) {
+    await page.evaluate(([p, t]) => { window.__game._setPos(p, t); window.__game._tuning.slideMs = 700; }, [home, who]);
+    await idle(who);
+    await page.evaluate(() => window.__game._forceRoll(1, 2));
+    await tapSpot("dice");
+    await h.until(() => window.__game._S.phase === "move", 4000);
+    const off0 = (await S()).pos[who === 1 ? "s" : "m"][0];
+    const st0 = await S();
+    const m = st0.legal.find((x) => x.to === 0);
+    h.check(`${who === 1 ? "Squatch" : "Mops"} can bear off with a 1 or 2`, !!m, st0.legal);
+    if (!m) continue;
+    await tapSpot(await spotFor(who, m.from)); await h.sleep(60);
+    await tapSpot(await spotFor(who, 0));       // tap the tray itself
+    await h.sleep(330);
+    const fly = await page.evaluate(() => window.__game._S.anims.map((a) => ({ x1: a.x1, y1: a.y1, side: a.side })));
+    const tray = await page.evaluate((w) => { const l = window.__game._L(), r = w === 1 ? l.trayS : l.trayM; return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; }, who);
+    h.check(`${who === 1 ? "Squatch" : "Mops"}'s borne-off piece flies to their own tray`, fly.length === 1 && Math.abs(fly[0].x1 - tray.x) < 1 && Math.abs(fly[0].y1 - tray.y) < 1, { fly, tray });
+    await h.shot(who === 1 ? "two-bearoff-p1" : "two-bearoff-p2");
+    await h.until(() => !window.__game._S.anims.length, 3000);
+    h.check(`${who === 1 ? "Squatch" : "Mops"}'s tray count went up by one`, (await S()).pos[who === 1 ? "s" : "m"][0] === off0 + 1, (await S()).pos);
+    await page.evaluate(() => { window.__game._tuning.slideMs = 40; });
+  }
 
   // a stack of 6 or more: its count is turned with its owner (put 7 of Mops's on one point, 7 of Squatch's on another)
   const stacks = await page.evaluate(() => { const bg = window.__game._bg, p = bg.initial("standard"); p.s = p.s.map(() => 0); p.m = p.m.map(() => 0); p.s[6] = 7; p.m[18] = 7; return p; });
@@ -170,4 +227,15 @@ export async function run(h) {
     const want = fin.result.winner === 1 ? 100 + (fin.result.gammon ? 50 : 0) : 0;
     h.check(`${mode}: BACK TO SHIP reports the result to the leg (won, passed, points)`, !!rep && rep.won === (fin.result.winner === 1) && rep.passed === true && rep.points >= want && rep.points === fin.result.points, { rep, fin: fin.result });
   }
+
+  // ---- a short landscape phone (844x390): the NORMAL / HARD row must not sit on the two start cards ----
+  await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1 });
+  await h.reopen();
+  await h.sleep(300);
+  const bt = await page.evaluate(() => Object.fromEntries(window.__game._S.buttons.map((b) => [b.id, { x: b.x, y: b.y, w: b.w, h: b.h }])));
+  const clash = [];
+  for (const a of ["mode-mops", "mode-two"]) for (const b of ["lvl-normal", "lvl-hard", "rules", "skip"]) if (bt[a] && bt[b] && hit(bt[a], bt[b])) clash.push([a, b]);
+  h.check("844x390: the two start cards, NORMAL / HARD, HOW TO PLAY and SKIP do not overlap", !!bt["lvl-normal"] && !!bt["mode-two"] && clash.length === 0, { clash, bt });
+  await h.shot("start-landscape");
+  await page.setViewport({ width: h.W, height: h.H, deviceScaleFactor: 1 });
 }
