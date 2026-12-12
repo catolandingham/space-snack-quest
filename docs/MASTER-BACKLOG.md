@@ -3,19 +3,19 @@
 
 | Lines | Heading |
 | --- | --- |
-| 149–155 | # Master backlog |
-| 156–440 | ## Where main is (Chapter 1 redesign) |
-| 441–455 | ## Register |
-| 456–477 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 478–498 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 499–511 | ## Phase 2 (plan section 4, T13 to T18) |
-| 512–534 | ## Phase 1 (plan section 3, T5 to T12) |
-| 535–548 | ## SS40–SS44 |
-| 549–566 | ## Story rows |
-| 567–585 | ## Reset section |
-| 586–601 | ## Still open |
-| 602–605 | ## Chapter 1 replot, recorded and not built |
-| 606–856 | ## Changelog |
+| 150–156 | # Master backlog |
+| 157–441 | ## Where main is (Chapter 1 redesign) |
+| 442–456 | ## Register |
+| 457–478 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 479–499 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 500–512 | ## Phase 2 (plan section 4, T13 to T18) |
+| 513–535 | ## Phase 1 (plan section 3, T5 to T12) |
+| 536–549 | ## SS40–SS44 |
+| 550–567 | ## Story rows |
+| 568–586 | ## Reset section |
+| 587–602 | ## Still open |
+| 603–606 | ## Chapter 1 replot, recorded and not built |
+| 607–857 | ## Changelog |
 <!-- /section-index -->
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 | 133–139 | # Master backlog |
@@ -53,6 +53,7 @@
 | 565–568 | ## Chapter 1 replot, recorded and not built |
 | 569–817 | ## Changelog |
 <!-- /section-index -->
+2026-12-12 (the secret handshake any time, branch `feat/handshake-anytime`, draft, do not merge until Brian says yes): once all 12 handshakes are found on a device the title screen shows a "Secret Handshake" button (PROPOSED words) that opens Grok's page stand-alone (its own menu with Forever) full screen, with a ✕ back to the title; fewer than all: nothing drawn. `side-games/handshake.html` unchanged. Code: `src/modules/handshake-anytime.js`; test: `tests/handshake-anytime.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (the secret handshake, PR #240 merged, then branch `feat/handshake-grok`, PR #241, draft, do not merge until Brian says yes): a double tap on Mops during Day 1's or pickup day's goodbye opens Grok's handshake game full screen on the morning's random not-yet-found move; when it is done the goodbye goes on. #240 had only played the moves back ("You didn't actually make it what grok built"). Also: ↺ during the Day 1 goodbye now replays its lines. Test: `tests/handshake-goodbye.mjs`. Docs match main: yes.
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): `src/modules/ch3-found.js` opens `pieces/ch3-found.html`. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
@@ -587,7 +588,7 @@ The pass drove wash 5, wash 1, `g1`, and unknown `g5`. The other checkpoint rows
 
 Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The leftovers from this older page:
 
-- The secret handshake, version 2 (open, not built): when every one of the 12 handshakes is found on a device, Grok's Forever mode (Simon Says, `playForever()` in `side-games/handshake.html`) becomes a mini-game that can be played anytime. Brian, 2026-12-11: "if someone gets all of them then it becomes a mini game that can be played anytime (would require multiple play through on same device)". The seam is `allHandshakesFound()` in `src/modules/handshake-goodbye.js`.
+- The secret handshake, version 2 (open, not built): when every one of the 12 handshakes is found on a device, Grok's Forever mode (Simon Says, `playForever()` in `side-games/handshake.html`) becomes a mini-game that can be played anytime. Brian, 2026-12-11: "if someone gets all of them then it becomes a mini game that can be played anytime (would require multiple play through on same device)". The seam is `allHandshakesFound()` in `src/modules/handshake-goodbye.js`. Built 2026-12-12 on `feat/handshake-anytime` (draft; see the changelog entry): the title screen's "Secret Handshake" button (PROPOSED words) opens the page stand-alone once all 12 are found; the open part is Brian's yes to the label.
 - The secret handshake, asks for Brian (2026-12-11): Day 2 has no handshake (Squatch answers asleep in bed); on pickup day Squatch is in the crate during the goodbye while Grok's page shows him standing; the 16 px tap margin round Mops and the ✕ that closes the page early are Claude's additions, for his yes.
 - The lobby's fur tuft (`lobbyTuft` in `src/game/10-ch1.js`, scene O4) still has the old brown look; every other tuft is the dark soft dust bunny Brian picked 2026-12-06 (C3). Redrawing it needs a module that takes over that scene's tuft, since `src/game/` may only shrink.
 

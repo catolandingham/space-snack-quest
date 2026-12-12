@@ -23,8 +23,9 @@
  *     secrets' own keys. They are not secrets on the scoreboard (no count, no word there changes).
  *   - Day 2: Squatch answers asleep in bed, and the moves need both of them standing, so Day 2 has no handshake.
  *   - The page is fetched once Chapter 1 is at home, so it comes from the cache at the goodbye. If it never loads (12 s), it closes.
- *   - VERSION 2 SEAM (not built; docs/MASTER-BACKLOG.md): allHandshakesFound() says when every handshake is found on this device,
- *     for the mini-game Brian asked for ("if someone gets all of them then it becomes a mini game that can be played anytime").
+ *   - VERSION 2 (handshake-anytime.js; docs/MASTER-BACKLOG.md): allHandshakesFound() says when every handshake is found on this device;
+ *     then the title screen shows a button that opens the page stand-alone ("if someone gets all of them then it becomes a mini game
+ *     that can be played anytime").
  */
 import { goodbyeFor } from "./goodbyes.js";
 import { eggDoubleTap, eggTapForget, EGG_DOUBLE_TAP } from "./egg-run.js";
@@ -81,6 +82,10 @@ export function handshakeChapterReset() {
 
 let keyFn = null; // the engine's ssqKey (the same key rule as every saved thing)
 const key = () => (keyFn ? keyFn(SAVE) : "ssq-" + SAVE);
+/** The title screen (handshake-anytime.js) asks before any frame has run: take the engine's key rule if none is set yet. */
+export function handshakeKeyFrom(fn) {
+  keyFn = keyFn || fn;
+}
 /** The handshakes found on this device (move numbers). */
 export function handshakesFound() {
   try {
