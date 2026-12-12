@@ -461,7 +461,7 @@ const T_SPOT = {
   barrel: { x: 136, y: 484 },
   edge: { x: 40 },
   sqStart: { x: 84, y: 520 },
-  moStart: { x: 300, y: 552 },
+  moStart: { x: 300, y: 702 },                  // low on the pad, under the rover: his bubble sits between the rover's cone and his head, clear of the barrel
   moRoute: [{ x: 70, y: 540 }],                 // Mops walks to the edge below the barrel, never through it
   moEdge: { x: 70, y: 470 },
   // The rover keeps its post at the foot of the ramp, facing the pad (left). The song pulls it along a lane behind the
@@ -729,7 +729,7 @@ function startPiece(canvas, opts) {
     const top = 64, bottom = 84;
     U.k = Math.min(U.W / TW.w, (U.H - top - bottom) / TW.h);
     U.ox = (U.W - TW.w * U.k) / 2;
-    U.oy = top + Math.max(0, (U.H - top - bottom - TW.h * U.k) / 2); // the picture sits in the middle between the top and the buttons
+    U.oy = top; // the picture sits at the top, so the ground below it has room for Mops's spot and his bubble (Brian, 2026-12-12)
   }
   const sx = (x) => U.ox + x * U.k, sy = (y) => U.oy + y * U.k;
 
@@ -762,7 +762,7 @@ function startPiece(canvas, opts) {
     // the EDGE of the pad (left), where Mops floats off
     const ex = T_SPOT.edge.x;
     ctx.beginPath(); ctx.moveTo(ex, TW.floor); ctx.lineTo(ex, TW.h + 200); ctx.lineWidth = 5; ctx.strokeStyle = "#59657d"; ctx.stroke();
-    ctx.font = "900 15px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.edge, ex + 8, 560);
+    ctx.font = "900 15px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.edge, ex + 8, 640); // (below Mops's bubble, which sits above his spot)
     // Zip's pretzel stand (back left) and Zip's ship with its door open and its ramp down: the shared Chapter 3 drawings
     c3DrawStand(ctx, T_SPOT.stand, TW.floor);
     U.textMin = Math.min(U.textMin, 14 * U.k);
@@ -832,6 +832,41 @@ function startPiece(canvas, opts) {
     return top;
   }
   function standRect() { const st = T_SPOT.stand; return { x: sx(st.x - 6), y: sy(st.y), w: (st.w + 12) * U.k, h: (st.h + 20) * U.k }; }
+  /* What a bubble and its tail keep off (Brian, 2026-12-12: the Mops song lines' tail ran across the ramp and the rover): the rover, its cone,
+     the ramp, the ship, the barrel, the stand and its sign, Squatch and Mops on the ground, and the yellow goal's outline and label. Screen boxes. */
+  function keepOut(who) {
+    const out = [], B = (name, x0, y0, x1, y1) => out.push({ name, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    const b = T_SPOT.barrel; B("barrel", sx(b.x - 42), sy(b.y - 100), sx(b.x + 42), sy(b.y + 8));
+    if (!S.rov.gone) {
+      const r = S.rov; B("rover", sx(r.x - 34), sy(r.y - 70), sx(r.x + 34), sy(r.y + 4));
+      const c = core.cone();
+      if (c) { let x0 = c.ox, x1 = c.ox, y0 = c.oy, y1 = c.oy; for (let i = 0; i <= 12; i++) { const a = c.a - c.half + (2 * c.half * i) / 12, px = c.ox + Math.cos(a) * c.len, py = c.oy + Math.sin(a) * c.len; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); } B("cone", sx(x0), sy(y0), sx(x1), sy(y1)); }
+    }
+    const rt = GEO.rampTop, rf = GEO.rampFoot; B("ramp", sx(Math.min(rt.x - rt.half, rf.x - rf.half)), sy(rt.y), sx(Math.max(rt.x + rt.half, rf.x + rf.half)), sy(rf.y));
+    B("ship", sx(GEO.hull.x0), sy(GEO.hull.y0), sx(GEO.hull.x1), sy(GEO.hull.y1));
+    const st = standRect(); out.push({ name: "sign", x: st.x, y: st.y, w: st.w, h: st.h });
+    out.push({ name: "edge", x: sx(T_SPOT.edge.x - 4), y: sy(630), w: 60 * U.k, h: 20 * U.k }); // the EDGE word
+    for (const bd of (api_bodies() || [])) if (bd.who !== who && !bd.floating) B(bd.who, sx(bd.box.x0), sy(bd.box.y0), sx(bd.box.x1), sy(bd.box.y1));
+    const goal = core.goal(); if (goal && U.targets[goal]) for (const r of U.targets[goal]) out.push({ name: "goal", x: r.x - 4, y: r.y - 4, w: r.w + 8, h: r.h + 8 });
+    return out;
+  }
+  function api_bodies() { const o = []; if (!S.sq.hidden && !S.sq.inBarrel && !S.sq.aboard) o.push({ who: "sq", box: c3Body("sq", S.sq.x, S.sq.y) }); if (!S.mo.hidden) o.push({ who: "mops", box: c3Body("mops", S.mo.x, S.mo.y), floating: S.mo.float > 0 }); if (S.zip.on) o.push({ who: "zip", box: c3Body("zip", S.zip.x, S.zip.y) }); return o; }
+  // the closest place to the speaker where the bubble, its name tag and its tail touch none of keepOut: close above his head first, then beside it
+  function nearPlace(w, h, hd, who) {
+    const ko = keepOut(who), hit = (r, q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y;
+    const cx = (hd.x0 + hd.x1) / 2, c = [];
+    for (const g of [10, 14, 20, 28, 38, 50]) for (const dx of [0, -40, 40, -90, 90, -150, 150]) c.push({ x: cx - w / 2 + dx, y: hd.y0 - h - g, tail: "up" });
+    for (const side of [1, -1]) for (const dy of [0, -30, 30]) c.push({ x: side > 0 ? hd.x1 + 14 : hd.x0 - 14 - w, y: (hd.y0 + hd.y1) / 2 - h / 2 + dy, tail: "side" });
+    for (const p of c) {
+      const x = Math.max(8, Math.min(U.W - 8 - w, p.x)), y = p.y;
+      if (y - 24 < 72 || y + h > U.H - 76) continue;
+      const body = { x, y, w, h }, tag = { x: x + 16, y: y - 24, w: 90, h: 30 };
+      const tail = p.tail === "up" ? { x: Math.min(hd.x0, Math.max(x, Math.min(x + w, cx))) , y: y + h, w: Math.max(hd.x1 - hd.x0, 24), h: Math.max(0, hd.y0 - (y + h)) } : null;
+      if (ko.some((q) => hit(body, q) || hit(tag, q) || (tail && tail.h > 0 && hit(tail, q)))) continue;
+      return { x, y };
+    }
+    return null;
+  }
   function bubble(l) {
     const px = U.W < 500 ? 18 : 20, ceil = groundTop() - 14, hd = headOf(l.who);
     const extra = NAMES_EXTRA[l.who];
@@ -839,6 +874,7 @@ function startPiece(canvas, opts) {
     if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
     // a head high in the picture (floating Mops, Squatch at the ship door, Zip): the bubble goes under it if there is no room above
     o.at = (w, h) => {
+      const near = nearPlace(w, h, hd, l.who); if (near) return near;
       const cx = (hd.x0 + hd.x1) / 2, x = ssClamp(cx - w / 2, 10, U.W - 10 - w);
       let y = S.mo.float > 0 && l.who === "mops" ? hd.y0 - h - 24 : Math.min(hd.y0 - h - 24, ceil - h); // (floating Mops: just over his head)
       if (y < 72) y = hd.y1 + 30;
@@ -947,7 +983,7 @@ function startPiece(canvas, opts) {
   raf = requestAnimationFrame(frame);
   // test hooks: click by id, the rules' state, and each target's screen box (for real touch taps)
   const api = {
-    click, core, U, S, part, T_SPOT, GEO,
+    click, core, U, S, part, T_SPOT, GEO, keepOut, headOf,
     standRect: () => { const st = T_SPOT.stand; return { x: st.x - 6, y: st.y, w: st.w + 12, h: st.h + 20 }; },
     bodies: () => { const o = []; if (!S.sq.hidden && !S.sq.inBarrel && !S.sq.aboard) o.push({ who: "sq", box: c3Body("sq", S.sq.x, S.sq.y) }); if (!S.mo.hidden) o.push({ who: "mops", box: c3Body("mops", S.mo.x, S.mo.y), floating: S.mo.float > 0 }); if (!S.rov.gone) o.push({ who: "rover", box: c3Body("rover", S.rov.x, S.rov.y) }); if (S.zip.on) o.push({ who: "zip", box: c3Body("zip", S.zip.x, S.zip.y) }); return o; },
     rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },

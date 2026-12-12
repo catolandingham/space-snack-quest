@@ -1051,7 +1051,7 @@ function drawCone(ctx, x, y, ang, half, len, col, alpha, edge) {
 }
 // a few fixed stars (PROPOSED ART: the repo's Phobos sky is plain dark blue; the stars are only dots)
 const ZR_STARS = [[22, 24], [80, 60], [140, 18], [206, 54], [262, 22], [318, 66], [372, 30], [48, 110], [180, 96], [344, 118], [118, 140], [292, 150], [30, 170], [388, 176]];
-const ZR_PAD = { stand: { x: 8, y: 2, w: 170, h: 54 }, ship: { cx: 340, cy: 16, k: 0.3, ramp: 1.485, slant: 56 }, shipBox: { x: 290, y: 2, w: 110, h: 90 } }; // the back of the pad (bubbles are kept off the stand)
+const ZR_PAD = { stand: { x: 8, y: -14, w: 170, h: 54 }, ship: { cx: 340, cy: 16, k: 0.3, ramp: 1.485, slant: 56 }, shipBox: { x: 290, y: 2, w: 110, h: 90 } }; // the back of the pad (bubbles are kept off the stand)
 function drawPhobosScene(ctx, o) {
   // sky and ground are drawn by the caller out to the edges of the picture; here: the planet, the pad line, the far ship
   const t = o.t;
@@ -1358,7 +1358,7 @@ function startPiece(canvas, opts) {
   const newCard = () => { U.waitSince = performance.now(); U.lockUntil = performance.now() + TUNING.buttonLockMs; };
 
   /* ---------------- the scene's fixed spots (field units) ---------------- */
-  const SPOT = { zip: { x: 262, y: 300 }, counter: { x: 262, y: 352 }, mops: { x: 52, y: 352 }, sq: { x: 140, y: 354 }, roverY: 368 };
+  const SPOT = { zip: { x: 262, y: 316 }, counter: { x: 262, y: 352 }, mops: { x: 52, y: 352 }, sq: { x: 140, y: 354 }, roverY: 368 };
   const zipHead = () => ({ x0: sx(SPOT.zip.x - 20), y0: sy(SPOT.zip.y - 116), x1: sx(SPOT.zip.x + 20), y1: sy(SPOT.zip.y - 84) });
   const mopsHead = () => ({ x0: sx(SPOT.mops.x + 40), y0: sy(SPOT.mops.y - 110), x1: sx(SPOT.mops.x + 76), y1: sy(SPOT.mops.y - 80) });
   function headBox(who) { return who === "zip" ? zipHead() : mopsHead(); }
@@ -1574,7 +1574,7 @@ function startPiece(canvas, opts) {
     const shake = U.found > 0 ? Math.sin(t * 40) * 2 : 0;
     drawSquatch(ctx, SPOT.sq.x + shake, SPOT.sq.y, 76, U.mood.sq);
     // the pretzel Zip offers (his first meeting only)
-    if (S.phase === "intro" && S.introIdx <= 0) drawPretzel(ctx, 206 - Math.min(1, U.t * 0.3) * 0, 288 + Math.sin(t * 3) * 3, 0.9, "#a8743a");
+    if (S.phase === "intro" && S.introIdx <= 0) drawPretzel(ctx, 206 - Math.min(1, U.t * 0.3) * 0, 304 + Math.sin(t * 3) * 3, 0.9, "#a8743a");
     // the rover (the ship trip's, from the repo: 30-ch3.js h2)
     drawRover(ctx, rv.x, rv.y, rv.k, rv.f, 1, t * (rv.st >= 2 ? 1.6 : 0.6));
     if (rv.st >= 3 || U.found > 0) { fieldMark("!", rv.x, rv.y - 108, "#e5533d", 40); }
@@ -1614,6 +1614,15 @@ function startPiece(canvas, opts) {
     }
     ctx.restore();
   }
+  // Zip's bubble: the lowest place above his head (tail down to it) where the bubble and its name tag are clear of the stand, its sign and the ship.
+  function zrZipPlace(x, w, bh, nw, avoid, zh, minY) {
+    const hits = (r, q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y;
+    for (let y = zh.y0 - bh - 6; y >= minY; y -= 1) {
+      const body = { x, y, w, h: bh }, tag = { x: x + 16, y: y - 24, w: nw || 70, h: 30 };
+      if (!avoid.some((q) => hits(body, q) || hits(tag, q))) return { x, y };
+    }
+    return null;
+  }
   function drawBubble() {
     const b = U.bubble; if (!b || U.card) return;
     const px = L.phone ? 16 : 18, sc = L.scene, h = headBox(b.who);
@@ -1622,9 +1631,11 @@ function startPiece(canvas, opts) {
     const wx = (v) => L.ox + v * L.s, wy = (v) => L.oy + v * L.s, st = ZR_PAD.stand;
     const sb = ZR_PAD.shipBox, avoid = [{ x: wx(st.x - 6), y: wy(st.y), w: (st.w + 12) * L.s, h: (st.h + 20) * L.s }, { x: wx(sb.x), y: wy(sb.y), w: sb.w * L.s, h: sb.h * L.s }];
     const o = { text: b.text, who: b.who, head: h, W, H, px, maxW: Math.min(sc.w - 20, 380), minX: sc.x + 8, maxX: sc.x + sc.w - 8, minY: sc.y + 78 };
-    o.at = (w, bh) => { const cx = (h.x0 + h.x1) / 2, x = ssClamp(cx - w / 2, o.minX, Math.max(o.minX, o.maxX - w)), zh = headBox("zip"), y = Math.max(o.minY, Math.min(h.y0 - bh - 24, zh.y0 - bh - 8)); return c3Place(x, y, w, bh, avoid, { W, H, minY: o.minY }, h); };
+    o.at = (w, bh, nw) => { const cx = (h.x0 + h.x1) / 2, x = ssClamp(cx - w / 2, o.minX, Math.max(o.minX, o.maxX - w)), zh = headBox("zip"), y = Math.max(o.minY, Math.min(h.y0 - bh - 24, zh.y0 - bh - 8)); if (b.who === "zip") { const p = zrZipPlace(x, w, bh, nw, avoid, zh, o.minY); if (p) return p; } return c3Place(x, y, w, bh, avoid, { W, H, minY: o.minY }, h); };
+    // (Brian, 2026-12-12: Zip's bubble covered Squatch, Mops and the barrels. It now sits in the sky between the stand's awning and
+    // Zip's head, tail down to his head; the stand and Zip stand 16 apart further than before so a three-line riddle fits there.)
     U.bubbleAvoid = avoid;
-    ssBubble(ctx, o);
+    U.lastBubble = ssBubble(ctx, o);
   }
   // ----- the panel under (or beside) the picture: the clock, the answers, NEXT -----
   function panelRows() {
@@ -1730,6 +1741,7 @@ function startPiece(canvas, opts) {
   // hooks for the tests (and nothing else)
   const api = {
     get core() { return core; }, get S() { return core.S; }, U, get L() { return L; }, get ended() { return ended; },
+    SPOT, headBox, sx, sy,
     step(dt, n) { for (let i = 0; i < (n || 1); i++) step(dt); draw(); },
     manual(on) { manual = !!on; },
     click, pick: doPick, next: doNext, submit: doSubmit, afterAnswer, replyNow: () => U.reply,

@@ -101,7 +101,7 @@ const OVERLAP_JS = `const b = a.bodies ? a.bodies() : []; const hits = []; for (
     ${OVERLAP_JS}
     return { step: S.step, rov: rv.state, rx: rv.x, rf: rv.f, gone: rv.gone, drawnOk, bodyIn, hits, catches: S.catches, line: S.lines[0] && S.lines[0].text, floating: S.mo.float > 0, song: S.song, goal: a.core.goal(), inb: S.sq.inBarrel, walk: S.sq.walk, end: S.ending, barrel: a.T_SPOT ? a.T_SPOT.barrel.x : 156, bx: a.T_SPOT ? a.T_SPOT.barrel.x : 156, by: a.T_SPOT ? a.T_SPOT.barrel.y : 484, ry: rv.y };`), dt);
   const click = (id) => page.evaluate(new Function("id", `const a = ${API}; return a && a.click(id);`), id);
-  const noCone = new Set(), notSame = new Set(), overlaps = new Set(), bodyHits = [], lines = [], states = new Set();
+  const bubbleHits = [], noCone = new Set(), notSame = new Set(), overlaps = new Set(), bodyHits = [], lines = [], states = new Set();
   let songOn = false, farthest = 1e9, farFromBarrel = 0, coneOnScreen = true, facingAway = true, goatWhileFloat = false, barrelX = 156;
   for (let n = 0; n < 6000; n++) {
     const r = await step(0.05);
@@ -115,6 +115,15 @@ const OVERLAP_JS = `const b = a.bodies ? a.bodies() : []; const hits = []; for (
     if (r.end) break;
     if (r.line) {
       lines.push(r.line);
+      // (Brian, 2026-12-12) the bubble, its name tag and its tail touch nothing the picture is about: the rover, its cone, the ramp, the ship,
+      // the barrel, the sign, the other character, the goal's outline; and the bubble is on screen
+      const bad = await page.evaluate(new Function(`const a = ${API}; const l = a.core.lineUp(), b = a.U.bubbleRect; if (!l || !b) return ["no bubble"]; const hd = a.headOf(l.who), ko = a.keepOut(l.who), tag = { x: b.x + 16, y: b.y - 24, w: 90, h: 30 };
+        const tail = b.y + b.h <= hd.y0 ? { x: hd.x0, y: b.y + b.h, w: hd.x1 - hd.x0, h: hd.y0 - b.y - b.h } : b.y >= hd.y1 ? { x: hd.x0, y: hd.y1, w: hd.x1 - hd.x0, h: b.y - hd.y1 } : null;
+        const hit = (r, q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y; const out = [];
+        const ship = ko.find((q) => q.name === "ship"), inShip = !!ship && hit({ x: hd.x0, y: hd.y0, w: hd.x1 - hd.x0, h: hd.y1 - hd.y0 }, ship); // (a speaker at the ship's door has the ship round him)
+        for (const q of ko) { if (inShip && q.name === "ship") continue; if (hit(b, q) || hit(tag, q)) out.push("bubble:" + q.name); if (tail && tail.h > 0 && hit(tail, q)) out.push("tail:" + q.name); }
+        if (b.x < 0 || b.x + b.w > a.U.W || b.y < 0) out.push("off screen"); return out;`));
+      bubbleHits.push(...bad.map((h) => r.line.slice(0, 24) + " -> " + h));
       if (r.floating && r.line === "I'm goating in space.") goatWhileFloat = true;
       await page.evaluate(new Function(`const a = ${API}; a && a.click("next");`));
       continue;
@@ -128,6 +137,7 @@ const OVERLAP_JS = `const b = a.bodies ? a.bodies() : []; const hits = []; for (
   g.check("the song pulls the rover to a far spot at least two body-widths (130 units) from the barrel, facing away from the ramp, with the rover and its whole cone on screen", farFromBarrel >= 130 && farthest > 60 && coneOnScreen && facingAway, { farthest, farFromBarrel, coneOnScreen, facingAway });
   g.check("after the song starts, no part of Squatch's body is ever inside the cone, and nobody is caught", bodyHits.length === 0 && !lines.some((l) => /Loose rug|WOOKIE/.test(l)), bodyHits);
   g.check("Mops says \"I'm goating in space.\" while he floats away, between \"Whoa. Low gravity.\" and \"MOPS?!\"", goatWhileFloat && JSON.stringify(lines.filter((l) => /gravity|goating|MOPS/.test(l))) === JSON.stringify(["Whoa. Low gravity.", "I'm goating in space.", "MOPS?!"]), lines);
+  g.check("ramp: every line's bubble, name tag and tail keep clear of the rover, its cone, the ramp, the ship, the barrel, the sign, the other character and the goal outline, and stay on screen at 390x844", lines.length >= 5 && bubbleHits.length === 0, { n: lines.length, hits: bubbleHits.slice(0, 8) });
   g.check("no two characters' boxes overlap during the ramp scene's walks (Squatch, Mops, the rover)", overlaps.size === 0, [...overlaps]);
   g.check("ramp: no page errors", errors.length === 0, errors);
 }
@@ -155,6 +165,48 @@ for (const piece of ["temple", "ch3-found"]) {
   }
   g.check(`${piece}: no two characters' boxes overlap during the scripted play`, hits.size === 0, [...hits]);
   g.check(`${piece}: no page errors`, errors.length === 0, errors);
+}
+
+// ---------- 8. riddles: Zip's bubble sits over Zip and covers nobody else (Chapter 1's bubble rule, Brian 2026-12-12) ----------
+{
+  const { page } = await open("zipriddles");
+  await page.waitForFunction(() => { const f = document.getElementById("ssq-piece"); return !!(f && f.contentWindow && f.contentWindow.__zr); }, { timeout: 8000 });
+  const res = await page.evaluate(() => {
+    const w = document.getElementById("ssq-piece").contentWindow, z = w.__zr;
+    z.manual(true);
+    const W3 = w.eval("WORDS"), ZP = w.eval("ZR_PAD");
+    const texts = [];
+    w.eval("RIDDLES").forEach((r) => { texts.push({ who: "zip", text: r.q }); r.right && texts.push({ who: "zip", text: r.right }); texts.push({ who: "zip", text: W3.wrong[0].replace("{a}", r.show) }); });
+    W3.intro.forEach((b) => texts.push(b));
+    ["echoPre", "echoRight", "echoWrong", "echoTimeout"].forEach((k) => texts.push({ who: "zip", text: W3[k] }));
+    W3.right.concat(W3.rightTyped, W3.timeout.map((t) => t.replace("{a}", "A book"))).forEach((t) => texts.push({ who: "zip", text: t }));
+    const sx = z.sx, sy = z.sy, SPOT = z.SPOT, s = z.L.s;
+    const box = (x0, y0, x1, y1) => ({ x0: sx(x0), y0: sy(y0), x1: sx(x1), y1: sy(y1) });
+    const things = {
+      squatch: box(SPOT.sq.x - 24, SPOT.sq.y - 76, SPOT.sq.x + 24, SPOT.sq.y),
+      mops: box(SPOT.mops.x + 6 - 30, SPOT.mops.y - 80, SPOT.mops.x + 6 + 30, SPOT.mops.y),
+      "Zip's face": z.headBox("zip"),
+      barrels: box(SPOT.counter.x - 64, SPOT.counter.y - 80, SPOT.counter.x + 64, SPOT.counter.y),
+      sign: box(2, ZP.stand.y, 184, ZP.stand.y + ZP.stand.h + 20),
+      ship: box(ZP.shipBox.x, ZP.shipBox.y, ZP.shipBox.x + ZP.shipBox.w, ZP.shipBox.y + ZP.shipBox.h),
+    };
+    const out = [];
+    for (const t of texts) {
+      z.U.card = null; z.U.bubble = t; z.step(0.001, 1);
+      const b = z.U.lastBubble, tag = { x: b.x + 16, y: b.y - 24, w: 70, h: 30 };
+      const hit = [];
+      for (const [k, q] of Object.entries(things)) {
+        if (t.who === "mops" && k === "mops") continue; // (his own bubble sits above his head; the check below covers the face)
+        const ov = (r) => r.x < q.x1 && r.x + r.w > q.x0 && r.y < q.y1 && r.y + r.h > q.y0;
+        if (ov(b) || ov(tag)) hit.push(k);
+      }
+      const W = z.L.scene.w;
+      if (b.x < 0 || b.x + b.w > W || b.y < 0) hit.push("off screen");
+      if (hit.length) out.push({ text: t.text.slice(0, 30), who: t.who, hit });
+    }
+    return { n: texts.length, bad: out };
+  });
+  g.check(`riddles: every bubble (${res.n} lines) clears Squatch, Mops, Zip's face, the barrels, the sign and the ship, and stays on screen at 390x844`, res.n > 40 && res.bad.length === 0, res.bad.slice(0, 5));
 }
 
 // ---------- 6. the ship is fully inside the picture on every Chapter 3 screen ----------
