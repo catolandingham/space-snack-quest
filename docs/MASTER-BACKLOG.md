@@ -3,23 +3,24 @@
 
 | Lines | Heading |
 | --- | --- |
-| 111–117 | # Master backlog |
-| 118–402 | ## Where main is (Chapter 1 redesign) |
-| 403–417 | ## Register |
-| 418–439 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 440–460 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 461–473 | ## Phase 2 (plan section 4, T13 to T18) |
-| 474–496 | ## Phase 1 (plan section 3, T5 to T12) |
-| 497–510 | ## SS40–SS44 |
-| 511–528 | ## Story rows |
-| 529–547 | ## Reset section |
-| 548–561 | ## Still open |
-| 562–565 | ## Chapter 1 replot, recorded and not built |
-| 566–814 | ## Changelog |
+| 112–118 | # Master backlog |
+| 119–403 | ## Where main is (Chapter 1 redesign) |
+| 404–418 | ## Register |
+| 419–440 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 441–461 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 462–474 | ## Phase 2 (plan section 4, T13 to T18) |
+| 475–497 | ## Phase 1 (plan section 3, T5 to T12) |
+| 498–511 | ## SS40–SS44 |
+| 512–529 | ## Story rows |
+| 530–548 | ## Reset section |
+| 549–562 | ## Still open |
+| 563–566 | ## Chapter 1 replot, recorded and not built |
+| 567–815 | ## Changelog |
 <!-- /section-index -->
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): `src/modules/ch3-found.js` opens `pieces/ch3-found.html`. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): `ship/leg2.html` is Zip's hold. Test: `tests/leg2-hold.mjs`. Docs match main: yes. Not yet played by a person.
+2026-12-11 (Leg 3, branch `feat/leg3-hold`, draft, do not merge until Brian says yes): `ship/leg3.html` is Zip's hold, no barrel, no goat line. Test: `tests/leg3-hold.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 file removed, branch `cursor/ch2-retire-40b0`, draft, do not merge until Brian says yes; stacked on the ride): `src/game/20-ch2.js` deleted. The gas stop, diner, kitchen, cones and section restart are in `src/game/25-capture.js`. End note: `docs/later/CH2-END-NOTE.md`. Soup and the tank stay 30. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 ride, branch `cursor/ch2-ride-40b0`, draft, do not merge until Brian says yes; stacked on the note and the bell): `src/modules/ch2-ride.js` opens `pieces/zip-ride.html` instead of the old walk onto the gas ship. A win still reaches the tally that starts Leg 2. Test: `tests/ch2-ride.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 2 search and soup note, branch `cursor/ch2-search-40b0`, draft, do not merge until Brian says yes; stacked on the diner): `src/modules/ch2-search.js` opens the soup note from the soup hand-off and the pump bell from SING · lure song. Test: `tests/ch2-search.mjs`. Docs match main: yes. Not yet played by a person.

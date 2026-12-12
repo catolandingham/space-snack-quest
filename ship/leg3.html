@@ -78,7 +78,6 @@ const TUNING = {
   ostrichBothWays: true,      // the dots can be tapped head-to-foot or foot-to-head
   ostrichRunSeconds: 2.8,     // how long the ostrich takes to run across the window
   humSeconds: 2.2,            // how long Squatch hums the rover back to sleep
-  pretzelPopSeconds: 0.9,     // how long the pretzel takes to hop out of the barrel and drop back
   cueColor: "#ffcf33",        // the ONLY yellow in the file: the game's approved "go here and act" gold (see APPROVED YELLOW)
   volume: 0.55,               // sound volume, 0 to 1
   skipAfterGameSeconds: 1.2,  // (audit) after a game closes, SKIP · trip stays hidden this long, so a double tap on the game's SKIP can't skip the trip
@@ -105,10 +104,8 @@ const WORDS = {
   ],
   board: "Zip's star map. Mars, dead ahead.",     // PROPOSED (Chapter 3: Zip gets his star map back from the temple)
   spot: "Still our song, kiddo.",                 // PROPOSED: Squatch hums the sleepy rover back to sleep (Chapter 3: "...It's still our song. For now.")
-  barrel: "Shh. Barrels don't talk.",             // PROPOSED: a pretzel barrel like the one he hid in (Chapter 3: "...Did that barrel just talk?")
   bleat: "Weeee-eenn-nnttt!",                      // his bleat, as on Legs 1 and 2
   gameWon: "Lucky paws, kiddo.",                   // PROPOSED (Leg 1: "Beginner's luck, kiddo."; Leg 2: "Beginner's luck again, kiddo.")
-  gameLost: "The goat stays champion!",            // PROPOSED (same as Legs 1 and 2)
   donePlaying: "DONE PLAYING",
   standaloneEnd: "Leg 3 is done.",
   playAgain: "PLAY AGAIN",
@@ -669,8 +666,7 @@ function drawPhobosPad(ctx, s) {
    - The Mars dock: Chapter 4's first room (40-ch4.js P6, by day): sky #c96a43, ground #a8553a from y 380 with a dark line, two lamp
      posts (x 200 and 760), the gate (P0 = 900,500), the LOST+FOUND box (ia = 330) and the three trash cans (L6, at xf). The words on
      them ("GATE", "-> CRATER ROW", "LOST+FOUND") are left off (10 to 14 px, and the arrow is gold). PROPOSED: Phobos small in the sky.
-   - The rover asleep in the hold: Chapter 3's rover (30-ch3.js h2) without its 9 px "ROVER" word, and with its gold light white.
-   - The pretzel barrel: Chapter 3's barrel (30-ch3.js d6) without its 11 px "PRETZELS" word. */
+   - The rover asleep in the hold: Chapter 3's rover (30-ch3.js h2) without its 9 px "ROVER" word, and with its gold light white. */
 function drawPretzel(ctx, x, y, k, col) { // the repo's xo(): two loops and a V, brown strokes
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   ctx.strokeStyle = col || "#a8743a"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -753,16 +749,6 @@ function drawRover(ctx, x, y, k, f, awake, t) {
   for (const d of [-20, 0, 20]) { ell(ctx, d, -4, 7, 7); fillStroke(ctx, "#59657d", 2); }
   ctx.beginPath(); ctx.moveTo(-f * 18, -60); ctx.lineTo(-f * 22, -80); ctx.lineWidth = 2.5; ctx.strokeStyle = SC_INK; ctx.stroke();
   ell(ctx, -f * 22, -82, 4, 4); ctx.fillStyle = awake > 0.5 && Math.sin(t * 10) > 0 ? "#e5533d" : "#2bc48a"; ctx.fill();
-  ctx.restore();
-}
-// Chapter 3's pretzel barrel (30-ch3.js d6), bottom middle at (x, y), k = scale ("PRETZELS" left off)
-function drawBarrel(ctx, x, y, k) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ell(ctx, 0, -2, 40, 10); fillStroke(ctx, "#7a4a2a", 3);
-  rrPath(ctx, -40, -92, 80, 90, 14); fillStroke(ctx, "#c98a4b", 3.5);
-  for (const yy of [-70, -26]) { ctx.beginPath(); ctx.moveTo(-40, yy); ctx.lineTo(40, yy); ctx.lineWidth = 4; ctx.strokeStyle = "#7a4a2a"; ctx.stroke(); }
-  ell(ctx, 0, -92, 40, 10); fillStroke(ctx, "#e8b06a", 3);
-  drawPretzel(ctx, 0, -48, 0.7, "#7a4a2a");
   ctx.restore();
 }
 // a sung note (the repo's Pt(): a pale pink disc with a pink note), drawn as shapes
@@ -890,7 +876,6 @@ function makeSound() {
     lid() { S.blip(240, 0.08, "square", 0.07, 420); },
     beep() { S.blip(1040, 0.06, "square", 0.06); setTimeout(() => S.blip(1380, 0.08, "square", 0.06), 110); },
     hum() { [392, 440, 523, 440, 392, 330].forEach((f, i) => setTimeout(() => S.blip(f, 0.3, "triangle", 0.07), i * 330)); }, // a little made-up tune
-    pop() { S.blip(500, 0.08, "sine", 0.08, 900); setTimeout(() => S.blip(700, 0.08, "sine", 0.06, 300), 520); },
     close() { try { S.rumbleOff(); } catch (e) {} if (ac) { const c = ac; ac = null; try { c.close(); } catch (e2) {} } },
   };
   return S;
@@ -910,7 +895,7 @@ function startLeg(canvas, opts) {
     phase: "takeoff", t: 0, cabinT: 0, trip: 0,
     sq: { nx: 0.3, ny: 0.55, tx: 0.3, ty: 0.55, moving: false, mood: "stand", moodT: 0, after: null, stepT: 0 },
     mo: { nx: 0.68, ny: 0.6, tx: 0.68, ty: 0.6, moving: false, mood: "stand", moodT: 0, face: "left", after: null },
-    bubble: null, talkI: -1, talked: false, shelfSeen: false, gamesPlayed: 0, sitT: 0, spot: { t: -1, hums: 0 }, pop: -1,
+    bubble: null, talkI: -1, talked: false, shelfSeen: false, gamesPlayed: 0, sitT: 0, spot: { t: -1, hums: 0 },
     ostrich: { got: [], dir: 0, done: false, runT: -1, fade: 0 },
     buttons: [], landT: 0, ended: false, game: null,
   };
@@ -942,9 +927,8 @@ function startLeg(canvas, opts) {
     const s0 = o.win.y + o.win.h, s1 = o.floorTop, sh = s1 - s0;
     o.shelf = { x: W * 0.04, y: s0 + sh * 0.18, w: port ? W * 0.33 : W * 0.24, h: sh * 0.62 };
     const sgs = port ? Math.max(52, sh * 0.42) : Math.max(56, Math.min(W * 0.1, H * 0.1));
-    // Leg 3 (PROPOSED): Zip's star map on the wall, a pretzel barrel against the back wall, a rover asleep on the floor
+    // Leg 3 (PROPOSED): Zip's star map on the wall, a rover asleep on the floor
     o.board = port ? { x: W * 0.405, y: s0 + sh * 0.06, w: W * 0.31, h: Math.max(60, sh * 0.42) } : { x: W * 0.848, y: H * 0.1, w: W * 0.135, h: H * 0.2 };
-    { const bw = port ? W * 0.19 : W * 0.095, bh = bw * 1.25; o.barrel = { x: W * (port ? 0.775 : 0.865), y: o.floorTop + 4 - bh, w: bw, h: bh }; }
     o.bench = { x: W * 0.36, y: o.floorTop - sh * 0.05, w: W * 0.3, h: (o.floorBot - o.floorTop) * 0.22 };
     o.skip = { x: 10, y: H - 10 - TUNING.minButtonPx, w: 72, h: TUNING.minButtonPx };
     L = o;
@@ -956,7 +940,6 @@ function startLeg(canvas, opts) {
   const spots = {
     shelf: () => [(L.shelf.x + L.shelf.w * 0.55) / L.W, 0.05],
     board: () => [clamp((L.board.x + L.board.w / 2) / L.W, 0.12, 0.88), 0.05],
-    barrel: () => [clamp((L.barrel.x - L.cs * 0.3) / L.W, 0.1, 0.9), 0.08],
     spot: () => [SPOT_NX - (L.cs * 0.78) / L.W, SPOT_NY],
     bench: () => [(L.bench.x + Math.min(L.bench.w * 0.3, L.cs * 0.3)) / L.W, 0.0],
     window: () => [0.47, 0.02],
@@ -1023,21 +1006,17 @@ function startLeg(canvas, opts) {
     walkMo(x, clamp(Math.max(0.58, ny + 0.1), 0, 1), () => faceMopsToSq()); // in front of the props, never covering them
   }
   function useThing(id) {
-    if (spots[id] && id !== "bench" && id !== "board" && id !== "barrel" && id !== "spot") moBeside(...spots[id]());
+    if (spots[id] && id !== "bench" && id !== "board" && id !== "spot") moBeside(...spots[id]());
     if (id === "shelf") return walkSq(...spots.shelf(), () => {
       setSq("peek", 1);
       openShelf();
     });
-    if (id === "board" || id === "barrel") { // (wall things: Mops stands level with Squatch, so his bubble never hides him)
+    if (id === "board") { // (wall things: Mops stands level with Squatch, so his bubble never hides him)
       const [nx, ny] = spots[id](), off = (L.cs * 1.2) / L.W;
       let x = nx + (st.mo.nx >= nx ? off : -off); if (x > 0.9) x = nx - off; if (x < 0.1) x = nx + off;
       walkMo(x, ny + 0.03, () => faceMopsToSq());
     }
     if (id === "board") return walkSq(...spots.board(), () => { setSq("peek happy", 2.2); faceMopsToSq(); setMo("talk", 2); say("mops", WORDS.board); });
-    if (id === "barrel") return walkSq(...spots.barrel(), () => { // he peeks in (Chapter 3: he hid in one), a pretzel hops out and drops back
-      setSq("peek", 1.4); st.pop = 0; snd.pop();
-      setTimeout(() => { if (!stopped && st.phase === "cabin") { faceMopsToSq(); setMo("talk", 2); say("mops", WORDS.barrel); setSq("facepalm", 1.2); } }, 900);
-    });
     if (id === "spot") { // the rover asleep in the hold wakes up; Squatch hums it back to sleep (the song from Chapters 2 and 3)
       if (st.spot.t >= 0) return;
       st.bubble = null;
@@ -1057,7 +1036,7 @@ function startLeg(canvas, opts) {
       const dir = st.mo.nx > st.sq.nx ? -1 : 1;
       return walkSq(st.mo.nx + dir * (L.cs * 1.15) / L.W, st.mo.ny, () => { faceMopsToSq(); setMo("rear", 1.4); say("mops", WORDS.bleat); setSq("cheer", 1.2); });
     }
-    // a tap on Squatch does nothing on this leg: his goat disguise came off in Leg 1's hold (Brian, 2026-12-11)
+    // a tap on Squatch does nothing on this leg: he is plain, as on every leg (Brian, 2026-12-11)
   }
   function sitDown() {
     st.phase = "seating"; st.bubble = null;
@@ -1083,7 +1062,7 @@ function startLeg(canvas, opts) {
       res = res || {};
       faceMopsToSq();
       if (res.won) { setMo("groan", 2.4); say("mops", WORDS.gameWon); setSq("cheer", 1.8); }
-      else { setMo("rear", 2.4); say("mops", WORDS.gameLost); setSq("facepalm", 1.8); }
+      else { setMo("rear", 2.4); setSq("facepalm", 1.8); }
     };
     st.game.back = back;
     if (fn) {
@@ -1122,7 +1101,6 @@ function startLeg(canvas, opts) {
     if (inRect(p, moRect())) return useThing("mops");
     if (inRect(p, pad(L.shelf, 6))) return useThing("shelf");
     if (inRect(p, pad(L.board, 8))) return useThing("board");
-    if (inRect(p, pad(L.barrel, 6))) return useThing("barrel");
     if (st.spot.t < 0 && inRect(p, pad(spotRect(), 6))) return useThing("spot");
     if (inRect(p, pad(benchRect(), 4))) return useThing("bench");
     if (p.y > L.floorTop) {
@@ -1194,7 +1172,6 @@ function startLeg(canvas, opts) {
       for (const c of [st.sq, st.mo]) if (c.moodT > 0 && (c.moodT -= dt) <= 0) { c.moodT = 0; c.mood = "stand"; }
       if (st.bubble) { st.bubble.t += dt; if (!st.bubble.wait && st.bubble.t > TUNING.reactBubbleSeconds) st.bubble = null; }
       if (st.spot.t >= 0) { st.spot.t += dt; if (st.spot.t >= 0.5 + TUNING.humSeconds) { st.spot.t = -1; st.spot.hums++; faceMopsToSq(); setMo("think", 2.6); say("mops", WORDS.spot); } }
-      if (st.pop >= 0 && (st.pop += dt) > TUNING.pretzelPopSeconds) st.pop = -1;
       // Mops keeps an eye on Squatch when he isn't busy
       if (!st.mo.moving && st.mo.mood === "stand" && ph === "cabin") faceMopsToSq();
       const o = st.ostrich;
@@ -1291,13 +1268,13 @@ function startLeg(canvas, opts) {
   function drawRoom(t) {
     const { W, H } = L;
     // back wall
-    ctx.fillStyle = "#d9c7a8"; ctx.fillRect(0, 0, W, L.floorTop); // PROPOSED: Zip's ship, so a warm tan cargo hold (Leg 1's cabin was blue, Leg 2's sea-green)
+    ctx.fillStyle = "#e6c49a"; ctx.fillRect(0, 0, W, L.floorTop); // Zip's hold: warm tan, the same as Leg 2
     ctx.strokeStyle = "rgba(30,36,48,0.18)"; ctx.lineWidth = 2;
     for (let x = W * 0.125; x < W; x += W * 0.25) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, L.floorTop); ctx.stroke(); }
-    ctx.fillStyle = "#bba684"; ctx.fillRect(0, L.floorTop - 14, W, 14);
+    ctx.fillStyle = "#c4a06a"; ctx.fillRect(0, L.floorTop - 14, W, 14);
     ctx.beginPath(); ctx.moveTo(0, L.floorTop - 14); ctx.lineTo(W, L.floorTop - 14); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
     // floor
-    const g = ctx.createLinearGradient(0, L.floorTop, 0, H); g.addColorStop(0, "#6b625c"); g.addColorStop(1, "#4a4440"); ctx.fillStyle = g; ctx.fillRect(0, L.floorTop, W, H - L.floorTop);
+    const g = ctx.createLinearGradient(0, L.floorTop, 0, H); g.addColorStop(0, "#a8743a"); g.addColorStop(1, "#6b4428"); ctx.fillStyle = g; ctx.fillRect(0, L.floorTop, W, H - L.floorTop);
     ctx.beginPath(); ctx.moveTo(0, L.floorTop); ctx.lineTo(W, L.floorTop); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
     ctx.strokeStyle = "rgba(20,25,40,0.25)"; ctx.lineWidth = 2;
     for (let i = 1; i < 4; i++) { const y = L.floorTop + (H - L.floorTop) * (i / 4) ** 1.3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
@@ -1337,14 +1314,10 @@ function startLeg(canvas, opts) {
     // cargo straps on the back wall (PROPOSED: this is Zip's cargo hold)
     ctx.strokeStyle = "#8f7a58"; ctx.lineWidth = 5;
     for (const k of [0.36, 0.66]) { const xx = W * k; ctx.beginPath(); ctx.moveTo(xx, L.win.y + L.win.h + 16); ctx.lineTo(xx, L.floorTop - 16); ctx.stroke(); }
-    // the pretzel barrel (Chapter 3's barrel, d6): a pretzel hops out when Squatch peeks in
-    const br = L.barrel, bk = br.w / 80;
-    drawBarrel(ctx, br.x + br.w / 2, br.y + br.h, bk);
-    if (st.pop >= 0) { const a = st.pop / TUNING.pretzelPopSeconds, hop = Math.sin(Math.PI * clamp(a, 0, 1)); drawPretzel(ctx, br.x + br.w / 2, br.y + br.h - 92 * bk - hop * br.h * 0.75, 0.9 * bk, "#a8743a"); }
-    // bench with two seat belts (PROPOSED: purple on Zip's ship)
+    // bench with two seat belts
     const b = L.bench;
-    rrPath(ctx, b.x, b.y - b.h * 1.15, b.w, b.h * 0.85, 12); fillStroke(ctx, "#7c5cd6", 4);
-    rrPath(ctx, b.x - 4, b.y - b.h * 0.5, b.w + 8, b.h * 0.7, 10); fillStroke(ctx, "#6346b8", 4);
+    rrPath(ctx, b.x, b.y - b.h * 1.15, b.w, b.h * 0.85, 12); fillStroke(ctx, "#a8743a", 4);
+    rrPath(ctx, b.x - 4, b.y - b.h * 0.5, b.w + 8, b.h * 0.7, 10); fillStroke(ctx, "#8a5a32", 4);
     ctx.fillStyle = INK; ctx.fillRect(b.x + 12, b.y + b.h * 0.2, 8, b.h * 0.5); ctx.fillRect(b.x + b.w - 20, b.y + b.h * 0.2, 8, b.h * 0.5);
     ctx.strokeStyle = "#2b3448"; ctx.lineWidth = 4;
     for (const k of [0.3, 0.78]) { ctx.beginPath(); ctx.moveTo(b.x + b.w * k - 14, b.y - b.h * 1.0); ctx.lineTo(b.x + b.w * k - 14, b.y - b.h * 0.4); ctx.stroke(); }
@@ -1464,8 +1437,8 @@ function startLeg(canvas, opts) {
   }
   function drawLanding(arrived) {
     // Arriving at the Mars dock (no words): Chapter 4's first room by day (40-ch4.js P6). Zip's ship comes down on its belly flames
-    // to the spot where P6 parks it (at the left), puts out its legs and settles. The last frame: the door open, Squatch (still in his
-    // goat disguise) and Mops out on the dock, looking toward the gate, and the NEXT button. Chapter 4 opens right here ("Mars dock!").
+    // to the spot where P6 parks it (at the left), puts out its legs and settles. The last frame: the door open, Squatch (plain) and
+    // Mops out on the dock, looking toward the gate, and the NEXT button. Chapter 4 opens right here ("Mars dock!").
     const { W, H } = L, now = performance.now() / 1000;
     const k = arrived ? 1 : clamp(st.t / TUNING.landingSeconds, 0, 1);
     ctx.fillStyle = "#c96a43"; ctx.fillRect(0, 0, W, H); // (P6's day sky; no stars by day)
@@ -1547,6 +1520,7 @@ function startLeg(canvas, opts) {
     raf = requestAnimationFrame(frame);
   }
 
+  canvas.__leg = st;
   canvas.addEventListener("pointerdown", onDown);
   window.addEventListener("resize", onResize);
   fit();
@@ -1557,10 +1531,10 @@ function startLeg(canvas, opts) {
     stop: () => { st.ended = true; stop(); },
     debug: () => ({
       phase: st.phase, talked: st.talked, talkI: st.talkI, shelfSeen: st.shelfSeen, gamesPlayed: st.gamesPlayed, bubble: st.bubble && st.bubble.text,
-      leg: 3, spot: { ...st.spot }, pop: st.pop, roverAwake: st.spot.t >= 0 && st.spot.t < TUNING.humSeconds * 0.8, mo: { nx: st.mo.nx, ny: st.mo.ny, mood: st.mo.mood, moving: st.mo.moving },
+      leg: 3, spot: { ...st.spot }, roverAwake: st.spot.t >= 0 && st.spot.t < TUNING.humSeconds * 0.8, mo: { nx: st.mo.nx, ny: st.mo.ny, mood: st.mo.mood, moving: st.mo.moving },
       ostrich: { got: st.ostrich.got.slice(), done: st.ostrich.done, runT: st.ostrich.runT }, sq: { ...st.sq, after: null }, trip: st.trip,
       buttons: st.buttons.map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h })), minTextPx: textLog.minPx,
-      rects: L && { shelf: L.shelf, board: L.board, barrel: L.barrel, spot: spotRect(), bench: benchRect(), mops: moRect(), squatch: sqRect(), win: L.win },
+      rects: L && { shelf: L.shelf, board: L.board, spot: spotRect(), bench: benchRect(), mops: moRect(), squatch: sqRect(), win: L.win },
       ostrichPts: L && ostrichPts(), W: L && L.W, H: L && L.H,
     }),
   };
