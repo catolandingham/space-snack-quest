@@ -34,6 +34,33 @@ Brian approved these lines and the picture on Dec 11, 2026: in the crate, betwee
 
 Squatch is plain after that line, including on Leg 2 and Leg 3, and in Chapters 2, 3 and 4. Skipping the ride or the cutscene, or opening Chapter 2 without the ride, still leaves the costume off once Chapter 2 starts. Chapter 1 and pickup day still dress him. Mops keeps the snipped beard.
 
+## Classic shelf rules (PROPOSED, Dec 12, 2026)
+
+Seven shelf games use the classic rules, and the start screen has NORMAL and HARD beside the mode buttons. HARD is a real search and does not move at random. The words, including NORMAL and HARD, are PROPOSED.
+
+- Tic-tac-toe, and Big Tic-tac-toe (nine small boards).
+- Crazy Eights, a 52-card deck.
+- Yacht, 12 rows.
+- Reversi, Nine Men's Morris, Hide the Snacks, and Code Breaker.
+
+## Squatch's cabin lines (PROPOSED)
+
+These are the lines he says in the cabin, before any game. They are PROPOSED.
+
+- Leg 1: "Mops? What if nobody's there?" "And this beard itches!" "Weent!"
+- Leg 2: "Mops! The Guardians found me in space!" "But Mars is SO big." "My paws still smell like dish soap."
+- Leg 3: "Mops, what if they don't like me?" "Will they think I'm a goat?" "A whole family. Like ME."
+
+"My disguise!" in the hold is APPROVED (Dec 11, 2026). It is not one of these cabin lines.
+
+## Poses the ship draws that the game does not (PROPOSED ART)
+
+The ship pages carry their own drawing of Squatch and Mops. These poses are not poses the game draws. PROPOSED ART, Dec 12, 2026. A still of them is with the pull request.
+
+- Squatch: cheer, facepalm, fidget, scratch, think, worry, sad, peek, sit, lap (the beard in his paws).
+- Mops: gloat, groan, rear, bow, shrug, bleat, headbutt.
+- The rip: a flying jacket, two horns and a fake beard, drawn as shapes in the hold (`drawRipBits`), not from the game's jacket drawing.
+
 ## Where the rides sit
 
 - Leg 1 plays when Chapter 1's tally card is passed, then Chapter 2 begins.

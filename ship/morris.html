@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Words on this page are PROPOSED. Classic rules, Dec 12, 2026. NORMAL and HARD are PROPOSED. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -12,44 +13,6 @@
 <body>
 <canvas id="game"></canvas>
 <script>
-;(() => {
-  // Hosted inside Space Snack Quest (?host=1): the game starts this page itself.
-  if (/[?&]host=1(?:&|$)/.test(location.search)) {
-    window.SHIP_LEG_HOSTED = true;
-    window.SHIP_GAME_NO_AUTOSTART = true;
-    window.SSQ_EMBEDDED = true;
-    window.DOTS_NO_AUTOSTART = true;
-    window.__SSQ_NO_AUTOSTART = true;
-    window.__noAutoStart = true;
-  }
-  // Sound follows the main game's one speaker button. SHIP_SOUND_ALLOWED is set by the host.
-  // Standalone (no host) still starts sound on the first tap. Every context is listed so the host can close it.
-  const Real = window.AudioContext || window.webkitAudioContext;
-  if (!Real || window.__shipAudioGate) return;
-  window.__shipAudioGate = true;
-  window.__shipOpenAudio = [];
-  function shipMuted() {
-    return typeof window.SHIP_SOUND_ALLOWED === "function" && !window.SHIP_SOUND_ALLOWED();
-  }
-  function Gate() {
-    if (shipMuted()) throw new DOMException("sound off", "NotAllowedError");
-    const ac = new Real();
-    window.__shipOpenAudio.push(ac);
-    const close = ac.close.bind(ac);
-    ac.close = function () {
-      const i = window.__shipOpenAudio.indexOf(ac);
-      if (i >= 0) window.__shipOpenAudio.splice(i, 1);
-      return close();
-    };
-    // A tap inside a game must not turn sound back on after the speaker button is off.
-    const resume = ac.resume.bind(ac), suspend = ac.suspend.bind(ac);
-    ac.resume = function () { return shipMuted() ? suspend() : resume(); };
-    return ac;
-  }
-  window.AudioContext = Gate;
-  window.webkitAudioContext = Gate;
-})();
-
 /* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
    The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
    src/modules/outline.js (OUTLINE, bandPoints, bandOutline, hull, shrink) as it is really drawn by src/modules/bridge.js
@@ -353,11 +316,11 @@ const TUNING = {
   // ---- how hard Mops is ----
   // depth = how many moves ahead he looks; mistakeChance = how often he just plays any move;
   // missMillChance = how often, on a "mistake" turn, he doesn't even see his own mill or a block (believable goat moments)
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about 6 in 10)
+  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
   mops: {
     easy:   { depth: 1, mistakeChance: 0.85, missMillChance: 0.5 },   // kid wins about 8 in 10
-    normal: { depth: 2, mistakeChance: 0.77, missMillChance: 0.5 },   // kid wins about 6 in 10
-    hard:   { depth: 3, mistakeChance: 0.6, missMillChance: 0.3 },    // kid wins about 1 in 5 (with no mistakes at all, depth 3 nearly never loses)
+    normal: { depth: 2, mistakeChance: 0.70, missMillChance: 0.5 },   // kid wins about half the time
+    hard:   { depth: 4, mistakeChance: 0, missMillChance: 0 },        // real lookahead: alpha-beta search 4 moves deep, no slips (a kid almost never wins)
   },
 
   // ---- speed (milliseconds) ----
@@ -388,7 +351,7 @@ const TUNING = {
   titleFont: 34,
 
   // ---- sound ----
-  sound: true,
+  sound: false,               // off by default (rule: sound starts off). PROPOSED: no sound switch on screen yet; set true to hear it
   volume: 0.22,
 };
 
@@ -959,7 +922,7 @@ function startShipGame(canvas, opts) {
     const m = TUNING.boardMargin, trayH = TUNING.traySize + 14;
     L.skip = ssSkipRect(ctx, W, SHIP_RULES.skip); // the repo's SKIP: top right (skip.js)
     if (W / H < 1.05) {           // phone held upright: Mops on top, his tray, the board, Squatch's tray, Squatch at the bottom
-      L.portrait = true;
+      L.portrait = true; L.short = false;
       const topH = Math.round(clamp(H * 0.17, 104, 160));
       L.bs = Math.floor(Math.min(W - 2 * m, H - topH - 2 * trayH - 190, TUNING.maxBoard));
       L.bx = Math.round((W - L.bs) / 2);
@@ -975,7 +938,7 @@ function startShipGame(canvas, opts) {
       const cx = sx + sSize * 0.45 + 8, cw = Math.min(L.bx + L.bs - cx, 230);
       L.chip = { x: L.bx + L.bs - cw, y: y0 + Math.max(0, (H - y0 - 52) / 2 - 8), w: cw, h: 52 };
     } else {                      // iPad sideways / desktop: the board on the left, Mops and Squatch beside it
-      L.portrait = false;
+      L.portrait = false; L.short = false;
       const panelMin = 300;
       L.bs = Math.floor(Math.min(H - 2 * m, W - 3 * m - panelMin, TUNING.maxBoard));
       const pw = Math.min(380, W - L.bs - 3 * m);
@@ -988,6 +951,11 @@ function startShipGame(canvas, opts) {
       L.trayS = { x: pcx, y: H - trayH - 6, h: trayH, align: 'center' };
       const cw = Math.min(pw - 20, 260);
       L.chip = { x: pcx - cw / 2, y: L.trayM.y + trayH + 10, w: cw, h: 52 };
+      if (H < 560) { // a phone on its side (844x390): Mops stands at the left of the panel with his bubble beside him, so the bubble never covers him
+        L.short = true; const ms = L.mops.size; L.mops.x = px + ms * 0.62;
+        L.bubble = { x: L.mops.x + ms * 0.5 + 6, cy: Math.max(L.skip.y + L.skip.h + 40, L.mops.y - ms * 0.62), tail: 'left' };
+        L.bubble.w = Math.max(150, W - L.bubble.x - 10);
+      }
     }
     L.pad = Math.round(L.bs * 0.075);
     L.step = (L.bs - 2 * L.pad) / 6;
@@ -1191,6 +1159,7 @@ function startShipGame(canvas, opts) {
     SFX.tap();
     if (id === 'skip') { exit({ won: false, passed: true, points: 0 }); return; }
     if (id === 'rules' || id === 'help') { openRules(); return; }
+    if (id === 'lvl-normal' || id === 'lvl-hard') { TUNING.mopsLevel = id === 'lvl-hard' ? 'hard' : 'normal'; return; }
     if (id === 'mode-mops') { S.mode = 'mops'; newGame(TUNING.squatchFirst ? 1 : -1); return; }
     if (id === 'mode-two') { S.mode = 'two'; newGame(1); return; }
     if (S.screen !== 'end') return;
@@ -1360,7 +1329,7 @@ function startShipGame(canvas, opts) {
       }
       const dim = play && S.mode === 'two' && !mine;
       let mood = who === 'mops' ? (S.bubble && now() < S.bubble.until && S.mMood === 'idle' ? 'talk' : S.mMood) : S.sMood;
-      if (who === 'mops' && L.portrait) mood += ' right'; // on the phone he stands top left, facing his bubble and the board
+      if (who === 'mops' && (L.portrait || L.short)) mood += ' right'; // on the phone he stands top left, facing his bubble and the board
       drawFigure(who, P, mood, dim);
     }
   }
@@ -1373,6 +1342,16 @@ function startShipGame(canvas, opts) {
     }
   }
   function fitTitle(s, max, maxW) { let f = max; ctx.font = `900 ${f}px ${FONT}`; while (f > 22 && ctx.measureText(s).width > maxW) { f -= 1; ctx.font = `900 ${f}px ${FONT}`; } return f; }
+
+  // PROPOSED: NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  function drawLevelPick() {
+    const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
+    const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;
+    [['lvl-normal', 'NORMAL', 'normal'], ['lvl-hard', 'HARD', 'hard']].forEach(([id, label, lv], i) => {
+      const on = TUNING.mopsLevel === lv;
+      button(id, x0 + i * (w + gap), y, w, h, (on ? '\u2713 ' : '') + label, on ? '#ffffff' : '#3478f6');
+    });
+  }
   function drawStart(t) {
     ctx.save(); ctx.globalAlpha = 0.3; drawBoardPlate(); ctx.restore();
     ctx.fillStyle = 'rgba(20,24,46,0.55)'; ctx.fillRect(0, 0, W, H);
@@ -1408,25 +1387,25 @@ function startShipGame(canvas, opts) {
   }
   function drawEnd() {
     ctx.fillStyle = 'rgba(15,18,36,0.72)'; ctx.fillRect(0, 0, W, H);
-    const r = S.result, w = Math.min(W - 24, 460), px = TUNING.bubbleFont, say1 = S.bubble ? S.bubble.text : '';
-    const nl = wrap(say1, w - 32 - 44, px).length, bubH = nl * (px + 6) + 32; // the repo's bubble (ssBubble), name tag 24 above it
-    const figH = Math.min(170, H * 0.22, w * 0.4), bh = 60, gap = 12;
+    const r = S.result, wideOK = W > H && H < 560, w = wideOK ? Math.min(W - 24, 760) : Math.min(W - 24, 460), cw = wideOK ? Math.round(w * 0.58) : w, px = TUNING.bubbleFont, say1 = S.bubble ? S.bubble.text : '';
+    const nl = wrap(say1, cw - 32 - 44, px).length, bubH = nl * (px + 6) + 32; // the repo's bubble (ssBubble), name tag 24 above it
+    const bh = 60, gap = 12, figH = wideOK ? Math.max(70, Math.min(130, H - 20 - (16 + 24 + bubH + 22) - 64 - 24)) : Math.min(170, H * 0.22, w * 0.4);
     const top = 16 + 24 + bubH + 22;
-    const h = top + figH + 56 + 3 * bh + 2 * gap + 24;
+    const h = wideOK ? Math.max(top + figH + 64 + 24, 3 * bh + 2 * gap + 40) : top + figH + 56 + 3 * bh + 2 * gap + 24;
     const x = (W - w) / 2, y = Math.max(10, (H - h) / 2 - 10);
     rr(x, y, w, h, 22); ctx.fillStyle = '#1e2430'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke(); // the repo's card: dark, white border
-    const mx = x + w * 0.72, sx = x + w * 0.24, fy = y + top + figH;
+    const ccx = x + cw / 2, mx = x + cw * 0.72, sx = x + cw * 0.24, fy = y + top + figH;
     drawSquatch(ctx, sx, fy, figH, S.sMood);
     drawMops(ctx, mx, fy, figH, S.mMood);
-    if (say1) ssBubble(ctx, { text: say1, who: 'mops', head: { x0: mx - 18, y0: fy - figH * 0.92, x1: mx + 18, y1: fy - figH * 0.6 }, W, H, px, maxW: w - 32, small: true,
-      at: (bw2) => ({ x: clamp(mx - bw2 / 2, x + 16, x + w - 16 - bw2), y: y + 16 + 24 }) });
+    if (say1) ssBubble(ctx, { text: say1, who: 'mops', head: { x0: mx - 18, y0: fy - figH * 0.92, x1: mx + 18, y1: fy - figH * 0.6 }, W, H, px, maxW: cw - 32, small: true,
+      at: (bw2) => ({ x: clamp(mx - bw2 / 2, x + 16, x + cw - 16 - bw2), y: y + 16 + 24 }) });
     const title = r.winner === 1 ? (r.mode === 'two' ? WORDS.squatchWins : WORDS.youWin) : r.winner === -1 ? WORDS.mopsWins : WORDS.tie;
-    text(title, W / 2, fy + 32, TUNING.titleFont, '#ffffff', 'center', 900);
+    text(title, ccx, fy + 32, TUNING.titleFont, '#ffffff', 'center', 900);
     const ready = now() - S.endShownAt >= TUNING.endCardTapGuardMs;
-    const by0 = fy + 64, bw = w - 48;
-    button('again', x + 24, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
-    button('switch', x + 24, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
-    button('back', x + 24, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
+    const bx = wideOK ? x + cw + 4 : x + 24, bw = wideOK ? w - cw - 28 : w - 48, by0 = wideOK ? y + (h - (3 * bh + 2 * gap)) / 2 : fy + 64; // (a phone on its side: the buttons in a column on the right)
+    button('again', bx, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
+    button('switch', bx, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
+    button('back', bx, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
   }
   function stepAnims() {
     for (const a of S.anims.slice()) if (now() - a.t0 >= a.dur) S.anims.splice(S.anims.indexOf(a), 1);
@@ -1441,7 +1420,7 @@ function startShipGame(canvas, opts) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     S.buttons = [];
     drawBackground(t);
-    if (S.screen === 'start') drawStart(t);
+    if (S.screen === 'start') { drawStart(t); drawLevelPick(); }
     else {
       drawBoard(t);
       drawTray(-1); drawTray(1);
@@ -1493,7 +1472,7 @@ function startShipGame(canvas, opts) {
   function run() {
     startShipGame(canvas, {
       onEnd: function (result) {
-        if (window.SHIP_DEBUG) window.__lastResult = result;
+        window.__lastResult = result;
         showDone(result);
       },
     });

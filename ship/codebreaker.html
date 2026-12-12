@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Words on this page are PROPOSED. Classic rules, Dec 12, 2026. NORMAL and HARD are PROPOSED. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -12,44 +13,6 @@
 <body>
 <canvas id="game"></canvas>
 <script>
-;(() => {
-  // Hosted inside Space Snack Quest (?host=1): the game starts this page itself.
-  if (/[?&]host=1(?:&|$)/.test(location.search)) {
-    window.SHIP_LEG_HOSTED = true;
-    window.SHIP_GAME_NO_AUTOSTART = true;
-    window.SSQ_EMBEDDED = true;
-    window.DOTS_NO_AUTOSTART = true;
-    window.__SSQ_NO_AUTOSTART = true;
-    window.__noAutoStart = true;
-  }
-  // Sound follows the main game's one speaker button. SHIP_SOUND_ALLOWED is set by the host.
-  // Standalone (no host) still starts sound on the first tap. Every context is listed so the host can close it.
-  const Real = window.AudioContext || window.webkitAudioContext;
-  if (!Real || window.__shipAudioGate) return;
-  window.__shipAudioGate = true;
-  window.__shipOpenAudio = [];
-  function shipMuted() {
-    return typeof window.SHIP_SOUND_ALLOWED === "function" && !window.SHIP_SOUND_ALLOWED();
-  }
-  function Gate() {
-    if (shipMuted()) throw new DOMException("sound off", "NotAllowedError");
-    const ac = new Real();
-    window.__shipOpenAudio.push(ac);
-    const close = ac.close.bind(ac);
-    ac.close = function () {
-      const i = window.__shipOpenAudio.indexOf(ac);
-      if (i >= 0) window.__shipOpenAudio.splice(i, 1);
-      return close();
-    };
-    // A tap inside a game must not turn sound back on after the speaker button is off.
-    const resume = ac.resume.bind(ac), suspend = ac.suspend.bind(ac);
-    ac.resume = function () { return shipMuted() ? suspend() : resume(); };
-    return ac;
-  }
-  window.AudioContext = Gate;
-  window.webkitAudioContext = Gate;
-})();
-
 /* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
    The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
    src/modules/outline.js (OUTLINE, bandPoints, bandOutline, hull, shrink) as it is really drawn by src/modules/bridge.js
@@ -335,24 +298,26 @@ function ssPauser() {
 
 /* =====================================================================
    SHIP GAME 8: CODE BREAKER  (Space Snack Quest)
-   Mops hides a code of 4 snack lights. Crack it in 10 guesses.
+   Classic: hide a code of 4 snack lights; crack the other's code in 10 guesses. Fewer guesses wins.
    Every number you might want to change is in TUNING.
    ===================================================================== */
 const TUNING = {
   // ---- rules ----
   slots: 4,                   // lights in a code
   colors: 6,                  // how many kinds of snack light there are (up to 6)
-  guesses: 10,                // guesses to crack it (Brian's brief: 10). Each level below can add or take away a few.
-  repeatsAllowed: true,       // in 2 players, the code maker may use the same light twice
+  guesses: 10,                // guesses to crack a code (classic: 10), the same for everyone at every level
+  repeatsAllowed: true,       // a code may use the same light twice (classic)
 
-  // ---- how hard Mops is (he only picks the code) ----
-  // noRepeatChance = how often his code has no light twice (kids find repeats hardest);
-  // otherwise his code has between minRepeats and maxRepeats doubled-up lights; extraGuesses = guesses added (or taken away)
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about 6 in 10)
+  // ---- how hard Mops is (classic game, Brian Dec 11 2026: you crack Mops's code, then Mops cracks yours; fewer guesses wins) ----
+  // His code: noRepeatChance = how often it has no light twice (easier); otherwise any code with minRepeats..maxRepeats doubled-up lights.
+  // His guessing: smart = the real thing (only guesses that fit every clue, picked by Knuth's minimax: he always cracks it in 5 or fewer);
+  //   otherwise he guesses like a kid: full = how often he checks EVERY clue (else only the last `mem` rows), fuzzy = how often
+  //   "off by one dot" is close enough, slip = how often he ignores the clues, noRepeat = how often he won't use a light twice.
+  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
   mops: {
-    easy:   { noRepeatChance: 1.0, minRepeats: 0, maxRepeats: 0, extraGuesses: 2 },   // kid wins about 8 in 10
-    normal: { noRepeatChance: 0.35, minRepeats: 0, maxRepeats: 1, extraGuesses: 0 },   // kid wins about 6 in 10
-    hard:   { noRepeatChance: 0.0, minRepeats: 2, maxRepeats: 3, extraGuesses: -3 },  // kid wins about 1 in 3
+    easy:   { noRepeatChance: 1.0, minRepeats: 0, maxRepeats: 0, smart: false, full: 0.05, mem: 1, fuzzy: 0.8, slip: 0.2, noRepeat: 0.8 },
+    normal: { noRepeatChance: 0.0, minRepeats: 0, maxRepeats: 3, smart: false, full: 0.20, mem: 1, fuzzy: 0.6, slip: 0.10, noRepeat: 0.7 },
+    hard:   { noRepeatChance: 0.0, minRepeats: 0, maxRepeats: 3, smart: true },
   },
 
   // ---- speed (milliseconds) ----
@@ -365,6 +330,8 @@ const TUNING = {
   mopsReactMs: 1600,          // how long Mops gloats / groans
   fidgetAfterMs: 6000,        // Squatch fidgets with his beard if the player waits this long
   pulseAfterMs: 3000,         // the CHECK button gets the real game's soft ring after waiting this long with a full row
+  mopsThinkMs: 700,           // Mops cracking: the beat before each guess
+  mopsTapMs: 260,             // Mops cracking: between his lights going in
   smugWhenLeft: 2,            // Mops's smug line when this many guesses are left and nobody is close
 
   // ---- points reported to the main game ----
@@ -384,7 +351,7 @@ const TUNING = {
   titleFont: 34,
 
   // ---- sound ----
-  sound: true,
+  sound: false,               // off by default (rule: sound starts off). PROPOSED: no sound switch on screen yet; set true to hear it
   volume: 0.22,
 };
 
@@ -426,6 +393,8 @@ const WORDS = {
   cracked: 'CRACKED IT!',
   inGuesses: (n) => n === 1 ? 'IN 1 GUESS' : 'IN ' + n + ' GUESSES',
   notCracked: 'NOT CRACKED',
+  notCrackedBest: (n) => 'NOT CRACKED · ' + n + (n === 1 ? ' RIGHT SPOT' : ' RIGHT SPOTS'), // PROPOSED: the tie-break when nobody cracks it
+  hideForMops: 'HIDE A CODE FOR MOPS',  // PROPOSED: vs Mops, round 2 (Dec 11, 2026)
   squatchName: 'SQUATCH',
   mopsName: 'MOPS',
   // Mops's lines (all under 8 words)
@@ -758,7 +727,55 @@ const CB = (() => {
     return pool[Math.floor(rnd() * pool.length)].slice();
   }
   function consistent(code, history) { for (const h of history) { const s = score(code, h.guess); if (s[0] !== h.fb[0] || s[1] !== h.fb[1]) return false; } return true; }
-  return { score, allCodes, repeats, pickCode, consistent };
+
+  /* ---- Mops cracks a code (Brian, Dec 11 2026: classic two-sided game, Mops guesses too) ----
+     Works on code numbers 0..N-1 (N = colors^slots) and a score table built the first time it is needed.
+     o = { smart, full, mem, fuzzy, slip, noRepeat }:
+       smart: true = the real thing: only guesses that fit EVERY clue, chosen by Knuth's minimax (the guess that leaves
+              the fewest codes in the worst case; first guess two-and-two, e.g. heart heart square square). Cracks any code in 5 or fewer.
+       otherwise he thinks like a kid: with chance `full` he checks every clue so far, else only the last `mem` clues;
+              with chance `fuzzy` "off by one dot" is close enough; with chance `noRepeat` he won't use a light twice;
+              with chance `slip` he ignores the clues. */
+  let T = null, TN = 0, TS = 0, TC = 0, EVERY = [], NOREP = [];
+  function table(slots, colors) {
+    if (T && TS === slots && TC === colors) return T;
+    const all = allCodes(slots, colors); TN = all.length; TS = slots; TC = colors; T = new Uint8Array(TN * TN);
+    for (let a = 0; a < TN; a++) for (let b = a; b < TN; b++) { const s = score(all[a], all[b]); T[a * TN + b] = T[b * TN + a] = s[0] * 8 + s[1]; }
+    EVERY = [...Array(TN).keys()]; NOREP = EVERY.filter(c => repeats(all[c]) === 0);
+    return T;
+  }
+  const codeIndex = (code, colors) => code.reduce((v, c, i) => v + c * Math.pow(colors, i), 0);
+  // hist = [{ g: code number, fb: right*8 + near }]; returns a code number
+  function guessIndex(hist, o, slots, colors, rnd) {
+    rnd = rnd || Math.random; const S = table(slots, colors), N = TN, all = allCodes(slots, colors);
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const every = EVERY;
+    if (o.smart) {
+      if (!hist.length) return codeIndex([0, 0, 1, 1].slice(0, slots).concat(Array(Math.max(0, slots - 4)).fill(2)), colors);
+      const cand = every.filter(c => hist.every(h => S[c * N + h.g] === h.fb));
+      if (cand.length <= 2) return cand[0];
+      const isCand = new Uint8Array(N); cand.forEach(c => isCand[c] = 1);
+      let best = -1, bestWorst = Infinity, bestIsCand = false; const cnt = new Int32Array(64);
+      for (let g = 0; g < N; g++) {
+        cnt.fill(0); let worst = 0;
+        for (const c of cand) { const k = S[g * N + c]; if (++cnt[k] > worst) worst = cnt[k]; }
+        if (worst < bestWorst || (worst === bestWorst && isCand[g] && !bestIsCand)) { best = g; bestWorst = worst; bestIsCand = !!isCand[g]; }
+      }
+      return best;
+    }
+    const base = rnd() < (o.noRepeat || 0) ? NOREP : every;
+    if (!hist.length || rnd() < (o.slip || 0)) return pick(base);
+    const use = rnd() < (o.full || 0) ? hist : hist.slice(-(o.mem || 1)), tol = rnd() < (o.fuzzy || 0) ? 1 : 0;
+    const fits = c => use.every(h => { const s = S[c * N + h.g]; return Math.abs((s >> 3) - (h.fb >> 3)) + Math.abs((s & 7) - (h.fb & 7)) <= tol; });
+    let pool = base.filter(fits); if (!pool.length) pool = every.filter(fits);
+    return pool.length ? pick(pool) : pick(every);
+  }
+  // the game's form: history = [{ guess: [..], fb: [right, near] }]; returns a guess as an array of colours
+  function mopsGuess(history, o, slots, colors, rnd) {
+    const hist = history.map(h => ({ g: codeIndex(h.guess, colors), fb: h.fb[0] * 8 + h.fb[1] }));
+    return allCodes(slots, colors)[guessIndex(hist, o || {}, slots, colors, rnd)].slice();
+  }
+  return { score, allCodes, repeats, pickCode, consistent, table, codeIndex, guessIndex, mopsGuess };
 })();
 /* ===== ENGINE END ===== */
 
@@ -767,8 +784,8 @@ const CB = (() => {
    ===================================================================== */
 /* ---------- the rules card (Dec 10, Brian: "simple rules for all the games that can be clicked on"). All words PROPOSED (WORDS.md). ---------- */
 const SHIP_RULES = { title: 'HOW TO PLAY', button: 'GOT IT', how: 'HOW TO PLAY', skip: 'SKIP · game',
-  lines: ['Mops hides a code of 4 snack lights.', 'Tap lights to make a guess. Then tap CHECK.', 'Filled dot: right light, right spot.',
-    'Ring: right light, wrong spot.', 'Crack the code in ' + TUNING.guesses + ' guesses to win!', '2 players: take turns hiding a code. Fewer guesses wins.'] };
+  lines: ['Crack Mops\'s code of 4 snack lights. Then hide one for him.', 'Tap lights to make a guess. Then tap CHECK.', 'Filled dot: right light, right spot.',
+    'Ring: right light, wrong spot.', TUNING.guesses + ' guesses each. Fewer guesses wins!', 'Nobody cracks it? Most lights in the right spot wins.'] };
 // the card's little picture: one guess and its clue dots (1 filled, 2 rings, 1 empty)
 const SHIP_RULES_DIAGRAM = (ctx, x, y, w, h) => {
   const rh = h * 0.62, rw = Math.min(w, rh * 6), ox = x + (w - rw) / 2, ry = y + (h - rh) / 2, pegW = rh * 1.5; ctx.save();
@@ -831,7 +848,7 @@ function startShipGame(canvas, opts) {
   const S = {
     screen: 'start', mode: 'mops', round: 0, cracker: 1, firstCracker: 1, hideStep: 'look',
     code: [], rows: [], cur: [], setCode: [], maxG: TUNING.guesses, busy: false, done: false, revealAt: 0,
-    scores: { s: null, m: null }, said: {}, timers: [], buttons: [], result: null, bubble: null, press: null,
+    scores: { s: null, m: null }, best: { s: 0, m: 0 }, said: {}, timers: [], buttons: [], result: null, bubble: null, press: null,
     sMood: 'idle', sMoodUntil: 0, mMood: 'idle', mMoodUntil: 0, lastInput: now(), fullAt: 0, endShownAt: 0, wiggle: null,
   };
   const dimCanvas = {};
@@ -888,7 +905,7 @@ function startShipGame(canvas, opts) {
     L.skip = ssSkipRect(ctx, W, SHIP_RULES.skip); // the repo's SKIP: top right (skip.js)
     let y;
     if (W / H < 1.05) {           // phone held upright: Mops on top with his code box, the rows, the lights, Squatch and CHECK at the bottom
-      L.portrait = true;
+      L.portrait = true; L.short = false;
       const topH = Math.round(clamp(H * 0.19, 104, 170)), botH = Math.round(clamp(H * 0.15, 100, 170));
       L.bw = Math.min(W - 2 * m, TUNING.maxBoardW); L.bx = Math.round((W - L.bw) / 2);
       const avail = H - topH - lockH - 8 - palH - 10 - botH;
@@ -906,8 +923,24 @@ function startShipGame(canvas, opts) {
       L.squatch = { x: sx, y: H - 6, size: sSize };
       const cx = sx + sSize * 0.42 + 6, cw = Math.min(L.bx + L.bw - cx, 280);
       L.check = { x: L.bx + L.bw - cw, y: y + Math.max(0, (H - y - checkH) / 2 - 6), w: cw, h: checkH };
+    } else if (H < 560) {         // a phone on its side (short): the board fills the height on the left; the lights, CHECK, Mops and Squatch on the right
+      L.portrait = false; L.short = true;
+      L.rowH = Math.floor(clamp((H - 2 * m - lockH - 8 - TUNING.rowHNow - (n - 1) * gap) / (n - 1), 16, TUNING.rowH));
+      const rowsH = (n - 1) * (L.rowH + gap) + TUNING.rowHNow;
+      L.bw = Math.round(Math.min(TUNING.maxBoardW, W * 0.5)); L.bx = m;
+      y = Math.max(m, Math.round((H - (lockH + 8 + rowsH)) / 2));
+      L.lock = { x: L.bx, y, w: L.bw, h: lockH }; y += lockH + 8;
+      L.rows0 = y;
+      const px = L.bx + L.bw + m + 4, pw = W - px - m;
+      L.check = { x: px + pw - Math.min(260, pw - 100), y: H - m - checkH, w: Math.min(260, pw - 100), h: checkH };
+      L.pal = { x: px, y: L.check.y - 22 - palH, w: pw, h: palH };
+      L.squatch = { x: px + 46, y: H - 4, size: Math.max(60, H - 6 - (L.pal.y + palH)) }; // (beside CHECK, under the lights)
+      const ms = Math.max(80, Math.min(150, L.pal.y - 8 - (L.skip.y + L.skip.h) - 4));
+      L.mops = { x: px + ms * 0.45, y: L.pal.y - 8, size: ms };
+      L.bubble = { x: L.mops.x + ms * 0.5 + 6, cy: L.mops.y - ms * 0.6, tail: 'left' };
+      L.bubble.w = Math.max(150, W - L.bubble.x - 10);
     } else {                      // iPad sideways / desktop: the board on the left, Mops and Squatch beside it
-      L.portrait = false;
+      L.portrait = false; L.short = false;
       const need = lockH + 8 + 10 + palH + 12 + checkH, availH = H - 2 * m - need;
       L.rowH = Math.floor(clamp((availH - TUNING.rowHNow - (n - 1) * gap) / (n - 1), 18, TUNING.rowH + 6));
       const rowsH = (n - 1) * (L.rowH + gap) + TUNING.rowHNow, bh = need + rowsH;
@@ -991,10 +1024,10 @@ function startShipGame(canvas, opts) {
     S.bubble = null; sMood('idle'); mMood('idle'); S.lastInput = now();
   }
   function newGame(firstCracker) {
-    S.result = null; S.round = 0; S.scores = { s: null, m: null };
+    S.result = null; S.round = 0; S.scores = { s: null, m: null }; S.best = { s: 0, m: 0 };
     S.firstCracker = firstCracker || 1;
-    if (S.mode === 'mops') {
-      S.maxG = Math.max(1, TUNING.guesses + (level().extraGuesses || 0));
+    if (S.mode === 'mops') { // classic two-sided game: first you crack Mops's code, then he cracks yours (Dec 11, 2026)
+      S.maxG = TUNING.guesses;
       layout(); clearBoard();
       S.cracker = 1; S.code = CB.pickCode(level(), TUNING.slots, TUNING.colors);
       S.screen = 'play'; SFX.lock();
@@ -1004,7 +1037,9 @@ function startShipGame(canvas, opts) {
   function startRound(cracker) { // two players: the other one makes the code first, behind a "look away" screen
     S.maxG = TUNING.guesses; layout(); clearBoard();
     S.cracker = cracker; S.code = []; S.screen = 'hide'; S.hideStep = 'look';
+    if (S.mode === 'mops') { S.screen = 'set'; S.setCode = []; S.fullAt = 0; mMood('shrug'); } // vs Mops: nobody needs to look away, he plays fair
   }
+  const mopsCracking = () => S.mode === 'mops' && S.cracker === -1;
   function hideReady() {
     if (S.hideStep === 'look') { S.screen = 'set'; S.setCode = []; S.fullAt = 0; return; }
     S.screen = 'play'; S.lastInput = now();
@@ -1013,9 +1048,22 @@ function startShipGame(canvas, opts) {
   function lockCode() {
     if (S.setCode.length < TUNING.slots) return;
     S.code = S.setCode.slice(); S.setCode = []; SFX.lock();
+    if (S.mode === 'mops') { // Mops cracks it by himself; your code stays open in the box so you can watch
+      S.screen = 'play'; S.revealAt = now(); S.busy = true; S.lastInput = now();
+      say(WORDS.mStart2, 2); mMood('think'); after(TUNING.mopsThinkMs, mopsStep); return;
+    }
     S.screen = 'hide'; S.hideStep = 'pass';
   }
+  // Mops's guess: he thinks, then his lights go in one at a time, then CHECK
+  function mopsStep() {
+    if (S.screen !== 'play' || S.done || !mopsCracking()) return;
+    const g = CB.mopsGuess(S.rows, level(), TUNING.slots, TUNING.colors);
+    S.cur = [];
+    g.forEach((c, i) => after(TUNING.mopsTapMs * (i + 1), () => { if (S.screen === 'play') { S.cur.push(c); SFX.light(c); } }));
+    after(TUNING.mopsTapMs * (g.length + 1) + 150, () => { if (S.screen === 'play' && !S.done) doCheck(); });
+  }
   function addLight(c) {
+    if (S.screen === 'play' && mopsCracking()) return; // (his turn: the lights are his)
     const list = S.screen === 'set' ? S.setCode : S.cur;
     if (list.length >= TUNING.slots) { S.wiggle = { what: 'check', t0: now() }; SFX.nope(); return; }
     if (S.screen === 'set' && !TUNING.repeatsAllowed && list.includes(c)) { SFX.nope(); return; }
@@ -1028,7 +1076,10 @@ function startShipGame(canvas, opts) {
     list.splice(k, 1); SFX.unlight(); S.fullAt = 0;
   }
   function check() {
-    if (S.screen !== 'play' || S.busy || S.done || S.cur.length < TUNING.slots) return;
+    if (S.screen !== 'play' || S.busy || S.done || S.cur.length < TUNING.slots || mopsCracking()) return;
+    doCheck();
+  }
+  function doCheck() {
     const guess = S.cur.slice(), fb = CB.score(S.code, guess), row = { guess, fb, shown: 0 };
     S.rows.push(row); S.cur = []; S.fullAt = 0; S.busy = true; SFX.check();
     const pops = fb[0] + fb[1];
@@ -1052,30 +1103,25 @@ function startShipGame(canvas, opts) {
       mMood('gloat', TUNING.mopsReactMs); sMood('worry', TUNING.squatchReactMs); sayOnce('smug', WORDS.mSmug, 2);
     } else if (fb[0] >= 2) crackerMood(sq ? 'happy' : 'gloat', TUNING.squatchReactMs);
     else if (!sq) mMood('think');
+    if (mopsCracking()) { S.busy = true; after(TUNING.mopsThinkMs, mopsStep); }
   }
   function finishRound(cracked) {
-    S.busy = true; S.done = true; S.revealAt = now(); layout();
-    const used = S.rows.length, sq = S.cracker === 1;
-    if (S.mode === 'mops') {
-      const spare = S.maxG - used;
-      S.result = { won: cracked, mode: 'mops', points: cracked ? TUNING.pointsWin + TUNING.pointsPerSpareGuess * spare : 0, used, cracked };
-      S.screen = 'over';
-      if (cracked) { say(WORDS.mLose, 9); mMood('bow'); sMood('cheer'); SFX.win(); }
-      else { say(WORDS.mWin, 9); mMood('rear'); sMood('facepalm'); SFX.lose(); }
-      S.bubble.until = Infinity;
-      after(TUNING.endCardDelayMs, () => { S.screen = 'end'; S.endShownAt = now(); });
-      return;
-    }
-    // two players
+    S.busy = true; S.done = true; if (!mopsCracking()) S.revealAt = now(); layout(); // (Mops cracking: your code is already open)
+    const used = S.rows.length, sq = S.cracker === 1, vsMops = S.mode === 'mops';
+    // both modes: each side cracks once; fewer guesses wins
     S.scores[sq ? 's' : 'm'] = cracked ? used : null;
+    S.best[sq ? 's' : 'm'] = S.rows.reduce((b, r) => Math.max(b, r.fb[0]), 0);
     S.screen = 'over';
     if (cracked) { SFX.win(); if (sq) { sMood('cheer'); mMood('groan'); } else { mMood('rear'); sMood('facepalm'); SFX.bleat(); } }
     else { SFX.lose(); if (sq) { sMood('facepalm'); mMood('gloat'); } else { mMood('groan'); sMood('cheer'); say(WORDS.mMissed2, 3); } }
+    if (vsMops && sq) say(cracked ? WORDS.mLose : WORDS.mWin, 3);
     if (S.round === 0) { after(TUNING.endCardDelayMs, () => { S.screen = 'round'; S.endShownAt = now(); }); return; }
-    // both rounds done: fewer guesses wins (not cracked counts as one more than the most guesses)
-    const sc = v => v == null ? S.maxG + 1 : v, a = sc(S.scores.s), b = sc(S.scores.m);
-    const winner = a < b ? 1 : b < a ? -1 : 0;
-    S.result = { won: winner === 1, winner, mode: 'two', points: winner === 1 ? TUNING.pointsWin + TUNING.pointsPerSpareGuess * Math.max(0, S.maxG - a) : 0, s: S.scores.s, m: S.scores.m };
+    // both rounds done: fewer guesses wins. Not cracked counts as one more than the most guesses;
+    // if neither cracked it, the most lights in the right spot in one row wins (PROPOSED tie-break, Dec 11 2026)
+    const sc = k => S.scores[k] != null ? S.scores[k] : S.maxG + 1 - S.best[k] / 10, a = sc('s'), b = sc('m');
+    const winner = a < b ? 1 : b < a ? -1 : 0, spare = S.scores.s != null ? S.maxG - S.scores.s : 0;
+    S.result = { won: winner === 1, winner, mode: vsMops ? 'mops' : 'two', points: winner === 1 ? TUNING.pointsWin + TUNING.pointsPerSpareGuess * spare : 0,
+      s: S.scores.s, m: S.scores.m, bestS: S.best.s, bestM: S.best.m };
     after(TUNING.endCardDelayMs, () => {
       S.screen = 'end'; S.endShownAt = now();
       if (winner === 1) { say(WORDS.mLose, 9); mMood('bow'); sMood('cheer'); }
@@ -1127,6 +1173,7 @@ function startShipGame(canvas, opts) {
     SFX.tap();
     if (id === 'skip') { exit({ won: false, passed: true, points: 0 }); return; }
     if (id === 'rules' || id === 'help') { openRules(); return; }
+    if (id === 'lvl-normal' || id === 'lvl-hard') { TUNING.mopsLevel = id === 'lvl-hard' ? 'hard' : 'normal'; return; }
     if (id === 'mode-mops') { S.mode = 'mops'; newGame(1); return; }
     if (id === 'mode-two') { S.mode = 'two'; newGame(1); return; }
     if (id === 'check') { check(); return; }
@@ -1225,6 +1272,7 @@ function startShipGame(canvas, opts) {
   function wiggleOff() { return S.wiggle && S.wiggle.what === 'check' && now() - S.wiggle.t0 < 350 ? Math.sin((now() - S.wiggle.t0) / 25) * 4 : 0; }
   function drawControls(t) {
     if (S.screen !== 'play' || S.done) { drawPalette(t, false, S.cur); return; }
+    if (mopsCracking()) { drawPalette(t, false, S.cur); goButton('check', L.check, WORDS.check, false, 0); return; } // Mops's turn: you watch
     const can = !S.busy;
     drawPalette(t, can && S.cur.length < TUNING.slots, S.cur);
     ctx.save(); ctx.translate(wiggleOff(), 0);
@@ -1275,7 +1323,7 @@ function startShipGame(canvas, opts) {
       }
       const dim = play && !S.done && S.mode === 'two' && !cracking;
       let mood = who === 'mops' ? (S.bubble && now() < S.bubble.until && S.mMood === 'idle' ? 'talk' : S.mMood) : S.sMood;
-      if (who === 'mops' && L.portrait) mood += ' right'; // on the phone he stands top left, facing his bubble and the board
+      if (who === 'mops' && (L.portrait || L.short)) mood += ' right'; // on the phone he faces his bubble (upright: top left; on its side: in the right panel)
       drawFigure(who, P, mood, dim);
     }
   }
@@ -1286,6 +1334,16 @@ function startShipGame(canvas, opts) {
       ctx.beginPath(); ctx.arc(px, y - s * 0.35, s * 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.roundRect(px - s * 0.3, y - s * 0.08, s * 0.6, s * 0.48, s * 0.2); ctx.fill(); ctx.stroke();
     }
+  }
+
+  // PROPOSED: NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  function drawLevelPick() {
+    const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
+    const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;
+    [['lvl-normal', 'NORMAL', 'normal'], ['lvl-hard', 'HARD', 'hard']].forEach(([id, label, lv], i) => {
+      const on = TUNING.mopsLevel === lv;
+      button(id, x0 + i * (w + gap), y, w, h, (on ? '\u2713 ' : '') + label, on ? '#ffffff' : '#3478f6');
+    });
   }
   function drawStart(t) {
     ctx.save(); ctx.globalAlpha = 0.35; drawLock(t, [], false); drawRows(t); ctx.restore();
@@ -1347,9 +1405,9 @@ function startShipGame(canvas, opts) {
   // two players: the code maker makes the code (the other one is looking away)
   function drawSet(t) {
     const setter = -S.cracker;
-    if (L.portrait) drawFigures(t, setter === -1 ? 'mops' : 'squatch'); else drawFigures(t, setter === -1 ? 'mops' : 'squatch');
+    if (S.mode === 'mops') drawFigures(t); else drawFigures(t, setter === -1 ? 'mops' : 'squatch'); // (vs Mops: no secret, both stand there)
     const top = L.lock.y, cx = L.bx + L.bw / 2;
-    let yy = top + 18; yy += textLines(setter === -1 ? WORDS.mopsMakes : WORDS.squatchMakes, cx, yy, L.bw - 20, 26, '#ffffff');
+    let yy = top + 18; yy += textLines(S.mode === 'mops' ? WORDS.hideForMops : setter === -1 ? WORDS.mopsMakes : WORDS.squatchMakes, cx, yy, L.bw - 20, 26, '#ffffff');
     text(WORDS.makeCode, cx, yy + 10, 18, '#8fdcff', 'center', 800);
     // the code panel: four big windows; tap a light in it to take it out
     const ph = 96, py = Math.max(yy + 36, (yy + 36 + L.pal.y - ph) / 2), sw = Math.min(84, (L.bw - 40) / TUNING.slots), r = Math.min(30, sw * 0.38);
@@ -1384,36 +1442,37 @@ function startShipGame(canvas, opts) {
     goButton('next', { x: x + 24, y: y + h - 24 - bh, w: w - 48, h: bh }, WORDS.next, true, 0);
     ctx.restore();
   }
+  function fitLine(s, x, y, size, maxW, color) { // one line of text, made smaller (never under 14px) until it fits
+    let px = size; ctx.font = `800 ${px}px ${FONT}`; while (px > 14 && ctx.measureText(s).width > maxW) { px--; ctx.font = `800 ${px}px ${FONT}`; }
+    text(s, x, y, px, color, 'center', 800);
+  }
   function drawEnd(t) {
     ctx.fillStyle = 'rgba(15,18,36,0.72)'; ctx.fillRect(0, 0, W, H);
-    const r = S.result, w = Math.min(W - 24, 460), two = r.mode === 'two';
-    const figH = Math.min(150, H * 0.19, w * 0.36), bh = 58, gap = 12, infoH = two ? 66 : 70;
-    const say1 = S.bubble ? S.bubble.text : '', bubH = wrap(say1, w - 32 - 44, TUNING.bubbleFont).length * (TUNING.bubbleFont + 6) + 32, top = 16 + 24 + bubH + 22; // (audit: room for the repo bubble and its name tag)
-    const h = top + figH + 52 + infoH + 3 * bh + 2 * gap + 22;
+    // both modes: each side cracked once, so the card shows both results. A phone on its side: the buttons in a column on the right.
+    const r = S.result, wideOK = W > H && H < 560, w = wideOK ? Math.min(W - 24, 760) : Math.min(W - 24, 460), cw = wideOK ? Math.round(w * 0.58) : w;
+    const bh = 58, gap = 12, infoH = 66, px = TUNING.bubbleFont;
+    const say1 = S.bubble ? S.bubble.text : '', bubH = wrap(say1, cw - 32 - 44, px).length * (px + 6) + 32, top = 16 + 24 + bubH + 22; // (room for the repo bubble and its name tag)
+    const figH = wideOK ? Math.max(60, Math.min(130, H - 20 - top - 52 - infoH - 16)) : Math.min(150, H * 0.19, w * 0.36);
+    const h = wideOK ? Math.max(top + figH + 52 + infoH + 12, 3 * bh + 2 * gap + 40) : top + figH + 52 + infoH + 3 * bh + 2 * gap + 22;
     const x = (W - w) / 2, y = Math.max(10, (H - h) / 2 - 6);
     card(x, y, w, h);
-    const mx = x + w * 0.72, sx = x + w * 0.26, fy = y + top + figH;
+    const ccx = x + cw / 2, mx = x + cw * 0.72, sx = x + cw * 0.26, fy = y + top + figH;
     drawSquatch(ctx, sx, fy, figH, S.sMood);
     drawMops(ctx, mx, fy, figH, S.mMood);
-    // Mops's last line: the repo's bubble (ssBubble, name tag and tail), as on the other ship games' end cards (audit, Dec 10)
-    if (say1) ssBubble(ctx, { text: say1, who: 'mops', head: { x0: mx - 18, y0: fy - figH * 0.92, x1: mx + 18, y1: fy - figH * 0.6 }, W, H, px: TUNING.bubbleFont, maxW: w - 32, small: true,
-      at: (bw2) => ({ x: clamp(mx - bw2 / 2, x + 16, x + w - 16 - bw2), y: y + 16 + 24 }) });
-    const title = two ? (r.winner === 1 ? WORDS.squatchWins : r.winner === -1 ? WORDS.mopsWins : WORDS.tie) : (r.won ? WORDS.youWin : WORDS.mopsWins);
-    text(title, W / 2, fy + 30, TUNING.titleFont, '#ffffff', 'center', 900);
-    let iy = fy + 52;
-    if (two) {
-      const res = (n) => n != null ? WORDS.inGuesses(n) : WORDS.notCracked;
-      text(WORDS.squatchName + ': ' + res(r.s), W / 2, iy + 14, 18, '#8fdcff', 'center', 800);
-      text(WORDS.mopsName + ': ' + res(r.m), W / 2, iy + 44, 18, '#8fdcff', 'center', 800);
-    } else {
-      text(WORDS.theCode, W / 2, iy + 10, 16, '#ffffff', 'center', 800);
-      drawCodeRow(W / 2, iy + 44, S.code, 17);
-    }
+    // Mops's last line: the repo's bubble (ssBubble, name tag, no tail line), as on the other ship games' end cards
+    if (say1) ssBubble(ctx, { text: say1, who: 'mops', head: { x0: mx - 18, y0: fy - figH * 0.92, x1: mx + 18, y1: fy - figH * 0.6 }, W, H, px, maxW: cw - 32, small: true,
+      at: (bw2) => ({ x: clamp(mx - bw2 / 2, x + 16, x + cw - 16 - bw2), y: y + 16 + 24 }) });
+    const title = r.winner === 1 ? (r.mode === 'two' ? WORDS.squatchWins : WORDS.youWin) : r.winner === -1 ? WORDS.mopsWins : WORDS.tie;
+    text(title, ccx, fy + 30, TUNING.titleFont, '#ffffff', 'center', 900);
+    const iy = fy + 52;
+    const res = (n, b) => n != null ? WORDS.inGuesses(n) : r.s == null && r.m == null ? WORDS.notCrackedBest(b) : WORDS.notCracked;
+    fitLine(WORDS.squatchName + ': ' + res(r.s, r.bestS), ccx, iy + 14, 18, cw - 24, '#8fdcff');
+    fitLine(WORDS.mopsName + ': ' + res(r.m, r.bestM), ccx, iy + 44, 18, cw - 24, '#8fdcff');
     const ready = now() - S.endShownAt >= TUNING.endCardTapGuardMs;
-    const by0 = iy + infoH + 4, bw = w - 48;
-    button('again', x + 24, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
-    button('switch', x + 24, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
-    button('back', x + 24, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
+    const bx = wideOK ? x + cw + 4 : x + 24, bw = wideOK ? w - cw - 28 : w - 48, by0 = wideOK ? y + (h - (3 * bh + 2 * gap)) / 2 : iy + infoH + 4;
+    button('again', bx, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
+    button('switch', bx, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
+    button('back', bx, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
   }
   function frame() {
     if (!alive) return;
@@ -1424,11 +1483,11 @@ function startShipGame(canvas, opts) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     S.buttons = [];
     drawBackground(t);
-    if (S.screen === 'start') drawStart(t);
+    if (S.screen === 'start') { drawStart(t); drawLevelPick(); }
     else if (S.screen === 'hide') drawHide(t);
     else if (S.screen === 'set') drawSet(t);
     else {
-      drawLock(t, S.code, S.done);
+      drawLock(t, S.code, S.done || (mopsCracking() && S.screen !== 'round')); // (Mops cracking your code: it stays open so you can watch)
       drawRows(t);
       drawControls(t);
       drawFigures(t);
@@ -1479,7 +1538,7 @@ function startShipGame(canvas, opts) {
   function run() {
     startShipGame(canvas, {
       onEnd: function (result) {
-        if (window.SHIP_DEBUG) window.__lastResult = result;
+        window.__lastResult = result;
         showDone(result);
       },
     });

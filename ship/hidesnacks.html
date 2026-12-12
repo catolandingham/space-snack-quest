@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Words on this page are PROPOSED. Classic rules, Dec 12, 2026. NORMAL and HARD are PROPOSED. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -12,44 +13,6 @@
 <body>
 <canvas id="game"></canvas>
 <script>
-;(() => {
-  // Hosted inside Space Snack Quest (?host=1): the game starts this page itself.
-  if (/[?&]host=1(?:&|$)/.test(location.search)) {
-    window.SHIP_LEG_HOSTED = true;
-    window.SHIP_GAME_NO_AUTOSTART = true;
-    window.SSQ_EMBEDDED = true;
-    window.DOTS_NO_AUTOSTART = true;
-    window.__SSQ_NO_AUTOSTART = true;
-    window.__noAutoStart = true;
-  }
-  // Sound follows the main game's one speaker button. SHIP_SOUND_ALLOWED is set by the host.
-  // Standalone (no host) still starts sound on the first tap. Every context is listed so the host can close it.
-  const Real = window.AudioContext || window.webkitAudioContext;
-  if (!Real || window.__shipAudioGate) return;
-  window.__shipAudioGate = true;
-  window.__shipOpenAudio = [];
-  function shipMuted() {
-    return typeof window.SHIP_SOUND_ALLOWED === "function" && !window.SHIP_SOUND_ALLOWED();
-  }
-  function Gate() {
-    if (shipMuted()) throw new DOMException("sound off", "NotAllowedError");
-    const ac = new Real();
-    window.__shipOpenAudio.push(ac);
-    const close = ac.close.bind(ac);
-    ac.close = function () {
-      const i = window.__shipOpenAudio.indexOf(ac);
-      if (i >= 0) window.__shipOpenAudio.splice(i, 1);
-      return close();
-    };
-    // A tap inside a game must not turn sound back on after the speaker button is off.
-    const resume = ac.resume.bind(ac), suspend = ac.suspend.bind(ac);
-    ac.resume = function () { return shipMuted() ? suspend() : resume(); };
-    return ac;
-  }
-  window.AudioContext = Gate;
-  window.webkitAudioContext = Gate;
-})();
-
 /* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
    The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
    src/modules/outline.js (OUTLINE, bandPoints, bandOutline, hull, shrink) as it is really drawn by src/modules/bridge.js
@@ -348,13 +311,13 @@ const TUNING = {
   startShuffled: true,        // PROPOSED: your crates start already hidden at random; move them or tap READY
 
   // ---- how hard Mops plays ----
-  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about 6 in 10)
+  mopsLevel: 'normal',        // 'easy' | 'normal' | 'hard'   (normal = a kid wins about half the time)
   mops: {
     // smartChance = how often he really thinks (counts every way the crates that are left could still fit, taps the likeliest square);
     // otherwise: followHitChance = how often he remembers to tap next to a hit he hasn't finished off; else he taps any square at random
     easy:   { smartChance: 0.00, followHitChance: 0.25 },   // kid wins about 8 in 10
-    normal: { smartChance: 0.05, followHitChance: 0.45 },   // kid wins about 6 in 10
-    hard:   { smartChance: 1.00, followHitChance: 1.00 },   // kid wins about 1 in 6
+    normal: { smartChance: 0.12, followHitChance: 0.55 },   // kid wins about half the time
+    hard:   { smartChance: 1.00, followHitChance: 1.00 },   // real probability targeting every tap: kid wins about 1 in 6
   },
 
   // ---- speed (milliseconds) ----
@@ -390,7 +353,7 @@ const TUNING = {
   labelFont: 16,
 
   // ---- sound ----
-  sound: true,
+  sound: false,               // off by default (rule: sound starts off). PROPOSED: no sound switch on screen yet; set true to hear it
   volume: 0.22,
 };
 
@@ -948,7 +911,8 @@ function startShipGame(canvas, opts) {
       let cb = Math.floor(Math.min((H - 2 * m - 70) / N, (leftW - 24 - N * co) / N, TUNING.maxCell));
       cb = Math.max(TUNING.minCell, cb);
       const tot = N * cb + 24 + N * co, x0 = Math.round(m + (leftW - tot) / 2);
-      const bigY = Math.round((H - N * cb) / 2 + 16);
+      const short = H < 560; // a phone on its side (844x390): the big hold uses the full height (its name sits in the thin strip above it)
+      const bigY = short ? Math.max(28, H - 6 - N * cb) : Math.round((H - N * cb) / 2 + 16);
       const ownX = x0 + N * cb + 24, ownY = bigY;
       const px = W - pw - m, pcx = px + pw / 2, cs = Math.min(H * 0.26, pw * 0.8);
       Object.assign(L, { portrait: false,
@@ -958,6 +922,13 @@ function startShipGame(canvas, opts) {
         mops: { x: pcx + cs * 0.12, y: H * 0.5, size: cs },
         squatch: { x: pcx - 18, y: H - 16, size: cs },
         bubble: { x: px, w: pw, bottom: H * 0.5 - cs * 1.02, tail: 'down' } });
+      L.short = short; L.labelDy = short ? 14 : 24;
+      if (short) { // Squatch at the left of the panel, Mops lower down at the right with his bubble over him, so the bubble never covers him
+        const ms = Math.min(cs, 92);
+        L.mops = { x: px + pw - 70, y: Math.round(H * 0.77), size: ms };
+        L.squatch = { x: px + 55, y: H - 8, size: Math.min(cs, 100) };
+        L.bubble = { x: px, w: pw, bottom: L.mops.y - ms * 1.02, tail: 'down' };
+      }
     }
     S.markCache = null;
   }
@@ -1182,6 +1153,7 @@ function startShipGame(canvas, opts) {
     SFX.tap();
     if (id === 'skip') { exit({ won: false, passed: true, points: 0 }); return; }
     if (id === 'rules' || id === 'help') { openRules(); return; }
+    if (id === 'lvl-normal' || id === 'lvl-hard') { TUNING.mopsLevel = id === 'lvl-hard' ? 'hard' : 'normal'; return; }
     if (id === 'mode-mops') { newGame('mops', TUNING.firstTurn === 'mops' ? -1 : 1); return; }
     if (id === 'mode-two') { newGame('two', 1); return; }
     if (id === 'shuffle' && S.screen === 'place') { S.layouts[S.placing] = HS.randomLayout(N, TUNING.crates); S.sel = null; S.waitSince = now(); SFX.move(); return; }
@@ -1314,7 +1286,7 @@ function startShipGame(canvas, opts) {
     const G = L.big, sz = N * G.cell, lf = TUNING.labelFont;
     if (S.screen === 'place') {
       drawHold('big', S.placing, t);
-      text(WORDS.hideTitle, G.x, G.y - 24, lf + 2, '#ffffff', 'left', 900);
+      text(WORDS.hideTitle, G.x, G.y - (L.labelDy || 24), lf + 2, '#ffffff', 'left', 900);
       const P = L.place;
       if (L.portrait) { const ls = wrap(WORDS.hideHint, W - 24, lf); ls.forEach((l, i) => text(l, W / 2, P.hintY + i * (lf + 6), lf, '#8fdcff', 'center', 700)); }
       else { const ls = wrap(WORDS.hideHint, P.shuffle.w, lf); ls.forEach((l, i) => text(l, P.shuffle.x, P.hintY + i * (lf + 6), lf, '#8fdcff', 'left', 700)); }
@@ -1325,8 +1297,8 @@ function startShipGame(canvas, opts) {
     const tgt = -S.viewer;
     drawHold('big', tgt, t);
     drawHold('own', S.viewer, t);
-    text(holdName(tgt), G.x, G.y - 24, lf + 2, '#ffffff', 'left', 900);
-    drawTally(tgt, G.x + sz, G.y - 24, L.portrait ? 7 : 9);
+    text(holdName(tgt), G.x, G.y - (L.labelDy || 24), lf + 2, '#ffffff', 'left', 900);
+    drawTally(tgt, G.x + sz, G.y - (L.labelDy || 24), L.portrait ? 7 : 9);
     text(WORDS.holdYours, L.own.x, L.own.y - 16, lf, '#ffffff', 'left', 900);
     // your turn to tap: the big hold is where to act (the approved yellow band round it)
     if (S.screen === 'play' && isHuman(S.turn) && !S.busy && !S.shotDone && !S.anims.length && !RULES.open) {
@@ -1410,6 +1382,16 @@ function startShipGame(canvas, opts) {
       ctx.beginPath(); ctx.roundRect(px - s * 0.3, y - s * 0.08, s * 0.6, s * 0.48, s * 0.2); ctx.fill(); ctx.stroke();
     }
   }
+
+  // PROPOSED: NORMAL or HARD, beside the mode buttons. HARD is the real search. Each button is at least 44 px.
+  function drawLevelPick() {
+    const h = 48, gap = 10, w = Math.max(120, Math.min(150, (W - 36) / 2));
+    const y = H - 112, x0 = (W - (w * 2 + gap)) / 2;
+    [['lvl-normal', 'NORMAL', 'normal'], ['lvl-hard', 'HARD', 'hard']].forEach(([id, label, lv], i) => {
+      const on = TUNING.mopsLevel === lv;
+      button(id, x0 + i * (w + gap), y, w, h, (on ? '\u2713 ' : '') + label, on ? '#ffffff' : '#3478f6');
+    });
+  }
   function drawStart(t) {
     ctx.save(); ctx.globalAlpha = 0.3;
     { const G = L.big, c = G.cell; rr(G.x - 6, G.y - 6, N * c + 12, N * c + 12, 12); ctx.fillStyle = '#59657d'; ctx.fill();
@@ -1460,25 +1442,25 @@ function startShipGame(canvas, opts) {
   }
   function drawEnd() {
     ctx.fillStyle = 'rgba(15,18,36,0.72)'; ctx.fillRect(0, 0, W, H);
-    const r = S.result, w = Math.min(W - 24, 460), px = TUNING.bubbleFont, say1 = S.bubble ? S.bubble.text : '';
-    const nl = wrap(say1, w - 32 - 44, px).length, bubH = nl * (px + 6) + 32; // the repo's bubble (ssBubble), name tag 24 above it
-    const figH = Math.min(170, H * 0.22, w * 0.4), bh = 60, gap = 12;
+    const r = S.result, wideOK = W > H && H < 560, w = wideOK ? Math.min(W - 24, 760) : Math.min(W - 24, 460), cw = wideOK ? Math.round(w * 0.58) : w, px = TUNING.bubbleFont, say1 = S.bubble ? S.bubble.text : '';
+    const nl = wrap(say1, cw - 32 - 44, px).length, bubH = nl * (px + 6) + 32; // the repo's bubble (ssBubble), name tag 24 above it
+    const bh = 60, gap = 12, figH = wideOK ? Math.max(70, Math.min(130, H - 20 - (16 + 24 + bubH + 22) - 64 - 24)) : Math.min(170, H * 0.22, w * 0.4);
     const top = 16 + 24 + bubH + 22;
-    const h = top + figH + 56 + 3 * bh + 2 * gap + 24;
+    const h = wideOK ? Math.max(top + figH + 64 + 24, 3 * bh + 2 * gap + 40) : top + figH + 56 + 3 * bh + 2 * gap + 24;
     const x = (W - w) / 2, y = Math.max(10, (H - h) / 2 - 10);
     rr(x, y, w, h, 22); ctx.fillStyle = '#1e2430'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke(); // the repo's card: dark, white border
-    const mx = x + w * 0.72, sx = x + w * 0.24, fy = y + top + figH;
+    const ccx = x + cw / 2, mx = x + cw * 0.72, sx = x + cw * 0.24, fy = y + top + figH;
     drawSquatch(ctx, sx, fy, figH, S.sMood);
     drawMops(ctx, mx, fy, figH, S.mMood);
-    if (say1) ssBubble(ctx, { text: say1, who: 'mops', head: { x0: mx - 18, y0: fy - figH * 0.92, x1: mx + 18, y1: fy - figH * 0.6 }, W, H, px, maxW: w - 32, small: true,
-      at: (bw2) => ({ x: clamp(mx - bw2 / 2, x + 16, x + w - 16 - bw2), y: y + 16 + 24 }) });
+    if (say1) ssBubble(ctx, { text: say1, who: 'mops', head: { x0: mx - 18, y0: fy - figH * 0.92, x1: mx + 18, y1: fy - figH * 0.6 }, W, H, px, maxW: cw - 32, small: true,
+      at: (bw2) => ({ x: clamp(mx - bw2 / 2, x + 16, x + cw - 16 - bw2), y: y + 16 + 24 }) });
     const title = r.winner === 1 ? (r.mode === 'two' ? WORDS.squatchWins : WORDS.youWin) : WORDS.mopsWins;
-    text(title, W / 2, fy + 32, TUNING.titleFont, '#ffffff', 'center', 900);
+    text(title, ccx, fy + 32, TUNING.titleFont, '#ffffff', 'center', 900);
     const ready = now() - S.endShownAt >= TUNING.endCardTapGuardMs;
-    const by0 = fy + 64, bw = w - 48;
-    button('again', x + 24, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
-    button('switch', x + 24, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
-    button('back', x + 24, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
+    const bx = wideOK ? x + cw + 4 : x + 24, bw = wideOK ? w - cw - 28 : w - 48, by0 = wideOK ? y + (h - (3 * bh + 2 * gap)) / 2 : fy + 64; // (a phone on its side: the buttons in a column on the right)
+    button('again', bx, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
+    button('switch', bx, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
+    button('back', bx, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
   }
   function stepAnims() {
     for (const a of S.anims.slice()) if (now() - a.t0 >= a.dur) { S.anims.splice(S.anims.indexOf(a), 1); a.done && a.done(); }
@@ -1493,7 +1475,7 @@ function startShipGame(canvas, opts) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     S.buttons = [];
     drawBackground();
-    if (S.screen === 'start') drawStart(t);
+    if (S.screen === 'start') { drawStart(t); drawLevelPick(); }
     else if (S.screen === 'pass') drawPass();
     else {
       drawHolds(t);
@@ -1546,7 +1528,7 @@ function startShipGame(canvas, opts) {
   function run() {
     startShipGame(canvas, {
       onEnd: function (result) {
-        if (window.SHIP_DEBUG) window.__lastResult = result;
+        window.__lastResult = result;
         showDone(result);
       },
     });
