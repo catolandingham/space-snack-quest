@@ -465,6 +465,12 @@ while (now() < MAX_S) {
     say(s, "TALLY CARD: Chapter 1 finished (closed by the robot's last tap; now in Chapter 2)");
     break;
   }
+  // The tally's NEXT opens the ship (Leg 1) instead of Chapter 2. That is the chapter finished.
+  if (await page.$("#ssq-ship-leg")) {
+    end = "tally";
+    say(s, "SHIP TRIP is up: Chapter 1's tally was passed");
+    break;
+  }
   loopScene = s.scene;
   // Hit Balloon is a page of its own in a frame over the party (TALK · robot); the robot does not play it. It finishes the game
   // the way the page's NEXT button does (a loss counts), and the party takes over again.

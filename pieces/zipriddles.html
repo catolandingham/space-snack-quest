@@ -1,0 +1,1675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Zip's Riddles - Space Snack Quest</title>
+<style>
+  html,body{margin:0;height:100%;background:#151a2c;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #game{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+/* =====================================================================
+   ZIP'S RIDDLES  (Space Snack Quest, Chapter 3, Phobos, Zip's pretzel stand)
+   Every number Brian might want to change. Times are in seconds unless the name says ms.
+   The riddles are in ONE list (RIDDLES) just below. Add, change or cut a line there and nothing else needs touching.
+   ===================================================================== */
+const TUNING = {
+  disguiseOn: false,      // the pilot rips the disguise off at the end of Leg 1 (PROPOSED STORY, audit/AUDIT.md): plain Squatch here. true = the goat disguise (no cones then, R1)
+  // --- the deal ---
+  pretzelsToWin: 10,          // pretzels needed to win the ride (a picked answer = 1, a typed answer = 2)
+  typedPretzels: 2,           // pretzels for a right answer that was TYPED instead of picked
+  strikesToLose: 3,           // wrong answers (or run-out clocks) before the rover sees Squatch
+  coolEvery: 3,               // this many right answers in a row cool the rover down by one strike
+  riddleSeconds: 20,          // the clock for ONE riddle (picking or typing). It only runs while a riddle is open.
+  // --- which riddles a game uses (easy first, hard last) ---
+  deckLevels: [1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3],   // the level (1 easy, 2 medium, 3 hard) of each question in turn
+  // --- typing ---
+  decoyLetters: 3,            // extra wrong letters mixed in with the answer's letters (tiles total never pass maxTiles)
+  maxTiles: 12,
+  maxTypeLetters: 10,         // an answer longer than this can only be picked
+  // --- points ---
+  pointsPerPretzel: 100,
+  pointsSpeedMax: 60,         // a quick answer earns up to this many extra points
+  pointsPerSpareStrike: 100,  // at a win, for each strike you never used
+  pointsWin: 200,
+  pointsPerPretzelLost: 50,   // on a loss you still keep this for each pretzel
+  // --- the rover (field units, the scene is 400 x 380) ---
+  roverBackX: [352, 384],     // where it patrols while it is calm (strikes 0)
+  roverX: [346, 318, 296],    // where it waits at strikes 1, 2 and 3 (3 = it has found him)
+  coneLength: [70, 120, 200, 238],     // how far its eye reaches at strikes 0, 1, 2, 3
+  coneHalf: [0.2, 0.3, 0.36, 0.3],     // how wide the cone opens (radians)
+  coneSweep: [0.0, 0.1, 0.12, 0.0],    // how far the cone wobbles side to side
+  // --- the feel ---
+  pulseAfterMs: 3000,         // a green button that waited this long gets the soft pulse ring
+  buttonLockMs: 450,          // a card's buttons ignore taps for this long when it opens (no double tap skipping it)
+  minTextPx: 14,
+  volume: 0.5,
+  lastTickSeconds: 5,         // the clock ticks in the last few seconds
+};
+
+/* =====================================================================
+   THE RIDDLES. PROPOSED (all of them: every word is new, none comes from the repo).
+     q      what Zip asks
+     a      the answer, one short word (what typing checks; letters only, no spaces)
+     show   how the answer reads on its button and in Zip's reply ("An echo")
+     alts   other spellings that also count when typed (the answer itself always counts; "a", "an", "the" are ignored)
+     wrong  the two funny wrong buttons
+     lvl    1 easy, 2 medium, 3 hard
+     right  (optional) Zip's own reply when it is right, instead of the usual one
+     echo   true on the echo riddle: Zip makes fun of himself for asking it
+   ===================================================================== */
+const RIDDLES = [
+  // ---------- level 1: easy ----------
+  { lvl: 1, echo: true, q: "I speak without a mouth and hear without ears. Shout at me and I shout right back.", a: "echo", show: "An echo", alts: [], wrong: ["A parrot", "A radio"] },
+  { lvl: 1, q: "I have two hands but I can't clap. I tick all day, and I'm always telling you you're late.", a: "clock", show: "A clock", alts: [], wrong: ["A drummer", "A spider"] },
+  { lvl: 1, q: "I follow you everywhere in the sunshine, but I vanish in the dark.", a: "shadow", show: "A shadow", alts: [], wrong: ["A puppy", "A ghost"] },
+  { lvl: 1, q: "I have no doors and no windows, but something alive can break out of me.", a: "egg", show: "An egg", alts: [], wrong: ["A cage", "A rocket"] },
+  { lvl: 1, q: "Look at me and you see yourself, but backwards. I hang on the wall and never say a word.", a: "mirror", show: "A mirror", alts: [], wrong: ["A window", "A TV"] },
+  { lvl: 1, q: "I have legs but I never walk. You sleep on me every night.", a: "bed", show: "A bed", alts: [], wrong: ["A table", "A horse"] },
+  { lvl: 1, q: "I get shorter the longer I stand, and a little flame sits on my head.", a: "candle", show: "A candle", alts: [], wrong: ["A pencil", "A tree"] },
+  { lvl: 1, q: "I open up when it rains and close when it stops. You hold me over your head.", a: "umbrella", show: "An umbrella", alts: [], wrong: ["A window", "A cloud"] },
+  { lvl: 1, q: "I'm twisted into a knot and sprinkled with salt. Zip sells me by the bagful.", a: "pretzel", show: "A pretzel", alts: [], wrong: ["A donut", "A rope"], right: "Yes! The best snack in the whole galaxy!" },
+  { lvl: 1, q: "I change my shape every few days, and I glow at night without being a lamp.", a: "moon", show: "The moon", alts: ["phobos"], wrong: ["A star", "A lamp"] },
+  { lvl: 1, q: "I have a space bar, but there's no space inside me. You type on me.", a: "keyboard", show: "A keyboard", alts: [], wrong: ["A spaceship", "A piano"] },
+  { lvl: 1, q: "I show you mountains and oceans, and I fold up to fit in your pocket.", a: "map", show: "A map", alts: [], wrong: ["A tent", "A backpack"] },
+  { lvl: 1, q: "I come out of the freezer solid and cold. Leave me on the counter and I turn into water.", a: "ice", show: "Ice", alts: ["ice cube", "icecube"], wrong: ["A lemon", "A straw"] },
+  { lvl: 1, q: "I have a spine and lots of pages, and I tell stories when you open me.", a: "book", show: "A book", alts: [], wrong: ["A skeleton", "A sandwich"] },
+  { lvl: 1, q: "Knock on me before you come in. I have hinges and a handle, but I never answer.", a: "door", show: "A door", alts: [], wrong: ["A cat", "A pizza"] },
+  { lvl: 1, q: "I'm full of air and I float up to the ceiling. Poke me and I go BANG.", a: "balloon", show: "A balloon", alts: [], wrong: ["A cloud", "A bubble"] },
+  { lvl: 1, q: "I go UP with a roar and fire at my bottom. Everybody counts down before I leave.", a: "rocket", show: "A rocket", alts: [], wrong: ["A kite", "A pigeon"] },
+  { lvl: 1, q: "I'm curved, I wear a peel, and monkeys love me.", a: "banana", show: "A banana", alts: [], wrong: ["A boomerang", "An orange"] },
+  { lvl: 1, q: "I have horns and a beard, I'll eat almost anything, and I say Baaa.", a: "goat", show: "A goat", alts: [], wrong: ["A sheep", "A cow"], right: "A goat! Like your friend over there!" },
+  { lvl: 1, q: "I'm big, hairy and shy, and I leave giant footprints in the forest. Some folks think I'm only a story.", a: "sasquatch", show: "A Sasquatch", alts: ["bigfoot", "squatch", "sasquach", "sasquatche"], wrong: ["A gorilla", "A mop"], right: "Ha! Wait... is that YOU? ...Kidding. Mostly." },
+  { lvl: 1, q: "I'm round and cheesy. You cut me into triangles, but I come in a square box.", a: "pizza", show: "A pizza", alts: [], wrong: ["A cookie", "A tire"] },
+  { lvl: 1, q: "I jump and pop when I get hot, and you eat me at the movies.", a: "popcorn", show: "Popcorn", alts: [], wrong: ["A frog", "A cricket"] },
+  { lvl: 1, q: "I beep, I roll, and I'm full of wires and gears.", a: "robot", show: "A robot", alts: [], wrong: ["A goat", "A skateboard"] },
+  { lvl: 1, q: "I show up after the rain. I'm a bridge made of colors, and nobody can walk across me.", a: "rainbow", show: "A rainbow", alts: [], wrong: ["A bridge", "A crayon box"] },
+  { lvl: 1, q: "I'm under your feet in every room. Mops spends all day on me.", a: "floor", show: "The floor", alts: [], wrong: ["The ceiling", "A wall"], right: "The floor! Mops knows it well." },
+  { lvl: 1, q: "I carry water, I have a handle, and Mops keeps me next to his mop.", a: "bucket", show: "A bucket", alts: ["pail"], wrong: ["A boot", "A hat"] },
+  // ---------- level 2: medium ----------
+  { lvl: 2, q: "Wood on the outside, a gray stick on the inside. Sharpen me and I get shorter.", a: "pencil", show: "A pencil", alts: [], wrong: ["A twig", "A crayon"] },
+  { lvl: 2, q: "We're white, we live in a row, and we hide behind your lips.", a: "teeth", show: "Teeth", alts: ["tooth"], wrong: ["Pearls", "Popcorn"] },
+  { lvl: 2, q: "I'm a star you can see in the daytime. Without me, nothing on Earth would grow.", a: "sun", show: "The sun", alts: [], wrong: ["A lamp", "Mars"] },
+  { lvl: 2, q: "You can feel me push your hair, but you can never see me. I blow.", a: "wind", show: "The wind", alts: [], wrong: ["A ghost", "A mouse"] },
+  { lvl: 2, q: "I come in pairs, and one of me always goes missing in the dryer.", a: "sock", show: "A sock", alts: ["socks"], wrong: ["A shoe", "A twin"] },
+  { lvl: 2, q: "I get smaller every time you use me, and I make lots of bubbles.", a: "soap", show: "Soap", alts: [], wrong: ["A pencil", "A balloon"] },
+  { lvl: 2, q: "I'm built, not born. I have a carrot for a nose, and I'm gone when it gets hot.", a: "snowman", show: "A snowman", alts: [], wrong: ["A scarecrow", "An igloo"] },
+  { lvl: 2, q: "I float in the sky and look like cotton, but I'm full of rain.", a: "cloud", show: "A cloud", alts: [], wrong: ["A sheep", "A marshmallow"] },
+  { lvl: 2, q: "I'm lighter than a feather, yet even the strongest kid can't hold me for ten minutes.", a: "breath", show: "Your breath", alts: ["breath"], wrong: ["A balloon", "A sneeze"] },
+  { lvl: 2, q: "The more of me you dig up, the bigger I get.", a: "hole", show: "A hole", alts: [], wrong: ["A mountain", "A garden"] },
+  { lvl: 2, q: "You can catch me, but you can never throw me. Sneezes spread me.", a: "cold", show: "A cold", alts: [], wrong: ["A ball", "A fish"] },
+  { lvl: 2, q: "I have five fingers but no bones, and you wear me when it's chilly.", a: "glove", show: "A glove", alts: ["mitten"], wrong: ["A hand", "A claw"] },
+  { lvl: 2, q: "I have an eye but I can't see, and I pull thread behind me.", a: "needle", show: "A needle", alts: [], wrong: ["A hurricane", "A camera"] },
+  { lvl: 2, q: "I run, but I have no legs. I have a mouth, but I never eat.", a: "river", show: "A river", alts: [], wrong: ["A car", "A dog"] },
+  { lvl: 2, q: "Flip me to decide who goes first. I have a head and a tail, but no body.", a: "coin", show: "A coin", alts: [], wrong: ["A comet", "A snake"] },
+  { lvl: 2, q: "I get licked and stuck in the corner of an envelope, then I travel the whole world.", a: "stamp", show: "A stamp", alts: [], wrong: ["A pilot", "A bee"] },
+  { lvl: 2, q: "I have twelve months, but I never have a birthday. You hang me on the wall.", a: "calendar", show: "A calendar", alts: [], wrong: ["A clock", "A cake"] },
+  { lvl: 2, q: "I have teeth, but I never bite. I hold your jacket shut.", a: "zipper", show: "A zipper", alts: ["zip"], wrong: ["A shark", "A comb"], right: "A zipper! Named after me. Probably." },
+  { lvl: 2, q: "I eat wood, I need air, and water is the only thing that scares me.", a: "fire", show: "Fire", alts: [], wrong: ["A goat", "A fish"] },
+  { lvl: 2, q: "I'm soft, I sit under your head, and I'm there for all of your dreams.", a: "pillow", show: "A pillow", alts: [], wrong: ["A sandwich", "A hat"] },
+  { lvl: 2, q: "I sit on your nose and help you see, but I'm not a bird.", a: "glasses", show: "Glasses", alts: ["glass", "specs", "spectacles", "eyeglasses"], wrong: ["A hat", "A fly"] },
+  { lvl: 2, q: "I'm full of holes, yet I hold water. I live by the kitchen sink.", a: "sponge", show: "A sponge", alts: [], wrong: ["A bucket", "A donut"] },
+  { lvl: 2, q: "I come right after the lightning. I'm loud, but I can't hurt anyone.", a: "thunder", show: "Thunder", alts: [], wrong: ["A drum", "A siren"] },
+  { lvl: 2, q: "I'm a dirty snowball with a long glowing tail, zooming around the Sun.", a: "comet", show: "A comet", alts: [], wrong: ["A firefly", "A broom"] },
+  { lvl: 2, q: "I keep your feet on the floor. On Phobos I'm so weak, you could jump over a house.", a: "gravity", show: "Gravity", alts: [], wrong: ["Glue", "Magic"], right: "Gravity! And ours is TINY here. Boing!" },
+  { lvl: 2, q: "You need me every minute, but you can't see me. Plants make me.", a: "oxygen", show: "Oxygen", alts: ["o2"], wrong: ["Helium", "Glitter"] },
+  { lvl: 2, q: "I'm a mountain with a hot temper. I spit out melted rock.", a: "volcano", show: "A volcano", alts: [], wrong: ["A dragon", "A chimney"] },
+  { lvl: 2, q: "I have eighty-eight keys, but I can't open a single door.", a: "piano", show: "A piano", alts: [], wrong: ["A janitor", "A guitar"], right: "A piano! ...Not a janitor. Sorry, Mops." },
+  { lvl: 2, q: "I have a trunk but no car, and lots of bark, but I never bite.", a: "tree", show: "A tree", alts: [], wrong: ["An elephant", "A dog"] },
+  { lvl: 2, q: "I have a neck but no head, and I hold your drink.", a: "bottle", show: "A bottle", alts: [], wrong: ["A giraffe", "A shirt"] },
+  { lvl: 2, q: "I show up when you're asleep. Nobody else can see me, and some of me are scary.", a: "dream", show: "A dream", alts: [], wrong: ["A ghost", "A movie"] },
+  { lvl: 2, q: "I fill a whole room but take up no space. Flip a switch and I'm there.", a: "light", show: "Light", alts: [], wrong: ["Smoke", "A balloon"] },
+  { lvl: 2, q: "You can make me and you can break me, but you can't hold me.", a: "promise", show: "A promise", alts: [], wrong: ["A plate", "A window"] },
+  { lvl: 2, q: "I fall from clouds, I run in rivers, and you can't live a week without me.", a: "water", show: "Water", alts: ["rain"], wrong: ["Milk", "Juice"] },
+  { lvl: 2, q: "Twenty-six friends line up in the same order every time. Every word you read is made from us.", a: "alphabet", show: "The alphabet", alts: ["abc", "abcs"], wrong: ["A class", "A train"] },
+  { lvl: 2, q: "I'm a tiny room sewn into your pants. You hide snacks in me.", a: "pocket", show: "A pocket", alts: [], wrong: ["A closet", "A hat"] },
+  { lvl: 2, q: "I'm loud, I suck up crumbs, and I live in the closet.", a: "vacuum", show: "A vacuum", alts: ["vacuum cleaner", "hoover"], wrong: ["A cat", "A hippo"] },
+  // ---------- level 3: hard ----------
+  { lvl: 3, q: "It belongs to you, but everyone else uses it more than you do.", a: "name", show: "Your name", alts: ["name"], wrong: ["A bike", "A shadow"] },
+  { lvl: 3, q: "If you share me, I stop being me. Everyone has at least one of me.", a: "secret", show: "A secret", alts: [], wrong: ["A joke", "A pretzel"], right: "A secret! ...Not that I'd know anybody with one." },
+  { lvl: 3, q: "I'm always ahead of you. You can walk toward me all day and never arrive, and you can't see me yet.", a: "future", show: "The future", alts: [], wrong: ["A wall", "The horizon"] },
+  { lvl: 3, q: "I show up once in a minute, twice in a moment, and never in a thousand years. I'm a letter.", a: "m", show: "The letter M", alts: ["letter m", "the letter m"], wrong: ["The letter E", "The letter T"] },
+  { lvl: 3, q: "There's one place where \"today\" always comes before \"yesterday\". Where?", a: "dictionary", show: "A dictionary", alts: [], wrong: ["A calendar", "A time machine"] },
+  { lvl: 3, q: "I'm a word with five letters. Add two more letters to me and I get SHORTER!", a: "short", show: "Short", alts: [], wrong: ["Small", "Tiny"] },
+  { lvl: 3, q: "There's one word that every dictionary spells wrong. Which word?", a: "wrong", show: "Wrong", alts: [], wrong: ["Oops", "Spelling"] },
+  { lvl: 3, q: "I have a bottom at my top.", a: "legs", show: "Your legs", alts: ["leg", "your legs"], wrong: ["A hat", "A mountain"] },
+  { lvl: 3, q: "I go up every birthday, and I never come back down.", a: "age", show: "Your age", alts: ["age"], wrong: ["A kite", "A balloon"] },
+  { lvl: 3, q: "I'm a kind of \"room\" with no doors and no walls. I like to grow in the dark.", a: "mushroom", show: "A mushroom", alts: [], wrong: ["A closet", "A basement"] },
+  { lvl: 3, q: "I begin with the letter T and end with the letter T, and I'm usually full of tea.", a: "teapot", show: "A teapot", alts: [], wrong: ["A tent", "A toast"] },
+  { lvl: 3, q: "Which snack is named after something that goes around a planet?", a: "moonpie", show: "A moon pie", alts: ["moon pie", "moonpies", "moon pies"], wrong: ["A sun chip", "A star cookie"] },
+  { lvl: 3, q: "An astronaut packs her sandwich for the trip in a special ____ box.", a: "launch", show: "A launch box", alts: ["lunch", "launch box", "lunch box", "launchbox", "lunchbox"], wrong: ["A moon boot", "A helmet"], right: "A launch box! Lunch box! Both! Ha!" },
+  { lvl: 3, q: "I'm a band that never plays music. You stretch me.", a: "rubber", show: "A rubber band", alts: ["rubber band", "rubberband", "band"], wrong: ["A drum", "A choir"] },
+  { lvl: 3, q: "Say my name and I disappear.", a: "silence", show: "Silence", alts: ["quiet"], wrong: ["A whisper", "A bubble"] },
+  { lvl: 3, q: "Pull on me and I get tighter. Shoelaces and ropes are full of me.", a: "knot", show: "A knot", alts: [], wrong: ["A spring", "A magnet"] },
+  { lvl: 3, q: "I have steps, but I never take a single one.", a: "stairs", show: "Stairs", alts: ["stair", "steps", "staircase", "ladder"], wrong: ["A snail", "An elevator"] },
+  { lvl: 3, q: "I'm what's left when you turn out the light, and one flashlight scares me away.", a: "darkness", show: "Darkness", alts: ["dark", "the dark"], wrong: ["A shadow", "A cave"] },
+];
+
+/* =====================================================================
+   EVERY WORD ON SCREEN (all PROPOSED; WORDS.md lists them the same way). {a} is filled in with the answer.
+   ===================================================================== */
+const WORDS = {
+  // the opening, one card at a time (each waits for NEXT)
+  intro: [
+    { who: "zip", text: "Whoa! A Squatch! ...Pretzel?" },
+    { who: "mops", text: "He's with me. We need a ride to Mars." },
+    { who: "zip", text: "Mars? Maybe! Beat my riddles first." },
+    { who: "zip", text: "Wrong answers get LOUD. That rover hates LOUD." },
+  ],
+  next: "NEXT",
+  go: "GO",
+  // Zip, when a riddle is right
+  right: ["Ha! Right!", "Yes! Take a pretzel!", "Correct! Rude, how smart.", "Ooh, nice one!", "Right again! I'm impressed.", "You got it! My best one, wasted."],
+  rightTyped: ["You TYPED it?! Take TWO!", "No buttons needed? Show-off! Two!", "Spelled it yourself! Double pretzel!"],
+  // Zip, when a riddle is wrong ({a} = the right answer)
+  wrong: ["NOPE! It was {a}!", "Ha! Wrong! It's {a}!", "So close! ...Not really. It was {a}!", "Whoops! It was {a}! And LOUD!"],
+  timeout: ["Time's up! It was {a}!", "Too slow! It was {a}!"],
+  // the echo riddle: Zip makes fun of himself for asking one so obvious
+  echoPre: "Ugh, the echo riddle? So obvious! Come on, Zip. ...Fine. Here it is.",
+  echoRight: "Of course you got it. It's the ECHO one. I'm so embarrassed.",
+  echoWrong: "You missed the echo one?! It's an ECHO! ...Okay, I'm embarrassed for both of us.",
+  echoTimeout: "Time! It's an echo! The EASY one! I'm so embarrassed.",
+  // the rover, when it nears (a mark over its head, no words)
+  typeIt: "TYPE IT · 2×",
+  choices: "CHOICES",
+  sayIt: "SAY IT",
+  del: "DEL",
+  // end cards
+  winTitle: "ZIP IS IMPRESSED!",
+  winZip: "Sure, if you help me first. My star map's locked in the old temple.",
+  loseTitle: "OUT OF RIDDLES!",          // PROPOSED: the only way to lose now is to run out of riddles (a lockup restarts the section instead)
+  loseMops: "Zip is out of riddles, kiddo. Again?",
+  lockupCause: "A rover saw Squatch on the pad. Security caught him.",   // the repo's CAPTURES.rover1.cause
+  lockupRover: "A rug with legs? Rugs get ROLLED UP!", lockupSquatch: "Mmmf! (Rolled all the way back!)", lockupRover2: "...Resuming patrol.",   // the repo's CAPTURES.rover1.joke
+  lockupCaption: "Seen from the pad.",     // PROPOSED caption (the repo has none for the rover)
+  tryAgain: "TRY AGAIN",
+  pointsLabel: "Points",
+  playAgain: "PLAY AGAIN",
+  backToStory: "BACK TO THE STORY",
+  skip: "SKIP",
+  standaloneEnd: "Back to the story here.",
+};
+
+/* ===== SHIP UI START (Dec 10: approved speech bubble, approved SKIP, rules card, pause; same in all seven ship files) =====
+   Ported from github.com/catolandingham/space-snack-quest:
+   - Speech bubble: src/game/60-frame-draw.js (the bubble: white, dark outline 4 (3 when small), corners 18, width
+     max(110, text + 44), height lines x (size + 6) + 32 with a name tag (18 without), 24 above the speaker's head, never
+     above y 24; the name tag on its top edge at (x + 16, y - 24), 30 high, corners 12, outline 3, 17 px 800, colours from
+     the engine's Ds table (00-core.js): Squatch #b5562a, Mops #2bc48a (dark words), Isfred #e5533d, UPS #2b3a67) and
+     src/modules/bubble-tail.js (the tail: a thin wedge, half width 10, from the bubble's edge facing the speaker to his
+     head box, drawn AFTER the bubble, with a patch over the seam so the tail opens into it; no line across it).
+     No "more" dots (docs/MORNING-LINES-FOR-BRIAN.md line 18: removed; the button is the only cue). No pop/scale.
+   - SKIP: src/modules/skip.js (SKIP_BUTTON_CSS): 44 px high, at least 44 wide, padding 14, white #fff, words #1e2430,
+     2 px #1e2430 border, corners 14, 14 px weight 800, top right 6 px in, words "SKIP · thing", never yellow; on a
+     watch-only stretch it comes up 3 s in (DECISIONS.md "SKIP at 3 seconds"; CLAUDE.md "up 3 s in, white, top right"),
+     a tap jumps to where the stretch would have ended. No tap-anywhere skip.
+   - Rules card: the repo's card look (60-frame-draw.js switch card: #1e2430, white title 800, light-blue #8fdcff lines
+     700); it waits for its button, like every card. The "?" button uses the SKIP button's look. PROPOSED. */
+const SS_INK = "#1e2430";
+const SS_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+const SS_NAMES = { sq: ["Squatch", "#b5562a", "#ffffff"], mops: ["Mops", "#2bc48a", "#1e2430"], official: ["Isfred Bar Neshuman", "#e5533d", "#ffffff"], ups: ["UPS", "#2b3a67", "#ffffff"], pilot: ["Pilot", "#2b3a67", "#ffffff"] };
+const SS_TAIL = { half: 10, inset: 3, edgeKeep: 24, sideKeep: 16 };
+const SS_SKIP = { after: 3, target: 44 };
+function ssClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function ssRR(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function ssPaint(ctx, fill, lw) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } }
+// bubble-tail.js tailPlan + drawBubbleTail (speech), as-is
+function ssTail(ctx, b, t, fill, lw) {
+  const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, below = t.y0 >= b.y + b.h - 4, above = t.y1 <= b.y + 4;
+  const side = below ? "bottom" : above ? "top" : cx > b.x + b.w ? "right" : cx < b.x ? "left" : "bottom";
+  const ek = Math.min(SS_TAIL.edgeKeep, b.w / 2), sk = Math.min(SS_TAIL.sideKeep, b.h / 2);
+  const base = side === "bottom" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y + b.h } : side === "top" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y }
+    : side === "right" ? { x: b.x + b.w, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) } : { x: b.x, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) };
+  const i = SS_TAIL.inset, tip = { x: ssClamp(base.x, Math.min(t.x0 + i, cx), Math.max(t.x1 - i, cx)), y: ssClamp(base.y, Math.min(t.y0 + i, cy), Math.max(t.y1 - i, cy)) };
+  const out = side === "bottom" ? { x: 0, y: 1 } : side === "top" ? { x: 0, y: -1 } : side === "right" ? { x: 1, y: 0 } : { x: -1, y: 0 }, along = { x: Math.abs(out.y), y: Math.abs(out.x) };
+  const h = SS_TAIL.half;
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
+  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
+  ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  return { side, base, tip };
+}
+function ssWrap(ctx, text, maxW) { const words = String(text).split(" "), lines = []; let cur = ""; for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } cur && lines.push(cur); return lines; }
+/* ssBubble(ctx, o): o.text; o.who ("sq", "mops", "official", "ups", "pilot") or o.name/o.color/o.nameInk; o.head = the
+   speaker's head box { x0, y0, x1, y1 } (the tail ends in it); o.W, o.H the screen; o.px the words' size; o.maxW;
+   o.small (outline 3); o.alpha; o.minY (keep its top below this); o.ear (an overheard line: the repo's ear icon, 30 wider); o.at(w, h) -> { x, y } to place it yourself (beside someone, say); o.minX/o.maxX to keep
+   it in part of the screen. Returns { x, y, w, h }. */
+function ssBubble(ctx, o) {
+  const px = o.px || 20, lw = o.small ? 3 : 4, nm = o.who && SS_NAMES[o.who], name = o.name != null ? o.name : nm ? nm[0] : "";
+  const color = o.color || (nm ? nm[1] : "#59657d"), nameInk = o.nameInk || (nm ? nm[2] : "#ffffff");
+  ctx.save(); ctx.globalAlpha *= o.alpha == null ? 1 : Math.max(0, Math.min(1, o.alpha));
+  ctx.font = "800 " + px + "px " + SS_FONT;
+  const maxW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
+  const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
+  const EAR = o.ear ? 30 : 0, w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
+  // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
+  const hd = o.head, cx = (hd.x0 + hd.x1) / 2, lo = o.minX != null ? o.minX : 10, hi = (o.maxX != null ? o.maxX : (o.W || 960) - 10) - w;
+  let x = ssClamp(cx - w / 2, lo, Math.max(lo, hi)), y = Math.max(o.minY != null ? o.minY : name ? 34 : 10, hd.y0 - h - 24);
+  if (o.at) { const p = o.at(w, h, nw); x = p.x; y = p.y; }
+  if (o.W) x = ssClamp(x, 6, Math.max(6, o.W - 6 - w)); // (audit) never past the screen's edge
+  if (o.H) y = Math.min(y, o.H - h - 6);
+  ssRR(ctx, x, y, w, h, 18); ssPaint(ctx, "#ffffff", lw);
+  const bx = { x, y, w, h };
+  const overlaps = hd.x1 > x && hd.x0 < x + w && hd.y1 > y && hd.y0 < y + h;
+  // a tail out of the top must clear the name tag (Brian, Dec 10: "a line ... cuts through red talk box"): aim it at the part of
+  // the head box right of the tag
+  let th = hd; if (name && hd.y1 <= y + 4) { const k = x + 16 + nw + SS_TAIL.half + 8; if (k > (hd.x0 + hd.x1) / 2 - SS_TAIL.half && k <= hd.x1 - SS_TAIL.inset && k <= x + w - SS_TAIL.edgeKeep) th = { x0: k, y0: hd.y0, x1: Math.max(k, Math.min(hd.x1, 2 * k - hd.x0)), y1: hd.y1 }; }
+  if (!overlaps) ssTail(ctx, bx, th, "#ffffff", lw);
+  if (name) {
+    ssRR(ctx, x + 16, y - 24, nw, 30, 12); ssPaint(ctx, color, 3);
+    ctx.font = "800 17px " + SS_FONT; ctx.fillStyle = nameInk; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(name, x + 16 + nw / 2, y - 9);
+  }
+  ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (EAR) { ctx.beginPath(); ctx.arc(x + 22, y + h / 2 - 2, 9, Math.PI * 0.9, Math.PI * 2.3); ctx.strokeStyle = SS_INK; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke(); } // the repo's ear icon (60-frame-draw.js ~1279)
+  lines.forEach((l, i) => ctx.fillText(l, x + EAR + (w - EAR) / 2, y + (name ? 16 : 9) + (px + 6) / 2 + i * (px + 6)));
+  ctx.restore();
+  return bx;
+}
+// SKIP: skip.js's button, drawn in the canvas. label "SKIP · thing".
+function ssSkipRect(ctx, W, label) { ctx.save(); ctx.font = "800 14px " + SS_FONT; const w = Math.max(SS_SKIP.target, Math.ceil(ctx.measureText(label).width) + 32); ctx.restore(); return { x: W - w - 6, y: 6, w, h: SS_SKIP.target }; }
+function ssDrawSkip(ctx, r, label) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// the "?" (rules) button: the same look, left of SKIP
+function ssHelpRect(skipR) { return { x: skipR.x - SS_SKIP.target - 8, y: skipR.y, w: SS_SKIP.target, h: SS_SKIP.target }; }
+function ssDrawHelp(ctx, r) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// a menu button in the same white look (HOW TO PLAY on the start screens)
+function ssDrawWhiteButton(ctx, r, label, px) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 " + (px || 16) + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// ---- buttons, as the real game draws them (repo: 90-input-shell.js big button, scoreboard.js NEXT, continue.js, spacesuit-parkour.js) ----
+// "go": the green go-on button (OK, NEXT, PLAY AGAIN, GOT IT): flat #2bc48a, 3px dark border, white 800 words, a pill; pressed = darker (#1f9a6c), never smaller, no drop shadow.
+// "plain": every other button (a choice, BACK, a mode): flat white, 2px dark border, corner 14, dark 800 words (the SKIP look).
+// A button is never outlined in yellow. The one yellow thing on a button is the soft pulsing ring the real big button gets when
+// it has waited 3 s for a tap ("!NEXT": box-shadow 0 to 14px of rgba(255,207,51,.9) fading, 0.9 s, ease-in-out).
+function ssDrawBtn(ctx, r, label, o) {
+  o = o || {}; const go = o.kind === "go", px = o.px || 18, rad = go ? r.h / 2 : (o.rad || 14), bw = go ? 3 : (o.bw || 2);
+  ctx.save(); if (o.dim) ctx.globalAlpha = 0.4;
+  ssRR(ctx, r.x + bw / 2, r.y + bw / 2, r.w - bw, r.h - bw, rad);
+  ctx.fillStyle = go ? (o.pressed ? "#1f9a6c" : "#2bc48a") : (o.pressed ? "#dfe5ef" : (o.fill || "#ffffff")); ctx.fill();
+  ctx.lineWidth = bw; ctx.strokeStyle = go ? SS_INK : SS_INK; ctx.stroke();
+  if (label) { ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = go ? "#ffffff" : SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); }
+  ctx.restore();
+}
+function ssPulseRing(ctx, r, tSec, rad) {
+  const p = (tSec % 0.9) / 0.9, h = p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5, k = h * h * (3 - 2 * h), sp = 14 * k;
+  if (sp < 0.5) return; rad = rad == null ? r.h / 2 : rad;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - sp, r.y - sp, r.w + 2 * sp, r.h + 2 * sp, rad + sp); ctx.roundRect(r.x, r.y, r.w, r.h, rad);
+  ctx.fillStyle = "rgba(255,207,51," + (0.9 * (1 - k)).toFixed(3) + ")"; ctx.fill("evenodd"); ctx.restore();
+}
+/* The rules card. R = { open, title, lines, button, diagram(ctx, x, y, w, h) }. Draws it over everything; returns the
+   close button's rect (also kept in R.closeRect). Nothing moves on while it is open (the game is paused: ssPauser). */
+function ssDrawRules(ctx, W, H, R) {
+  if (!R.open) return null;
+  ctx.save();
+  ctx.fillStyle = "rgba(10,14,30,0.72)"; ctx.fillRect(0, 0, W, H);
+  const cw = Math.min(W - 24, 560), pad = 22, tp = 26, lp = W < 500 ? 17 : 19, lh = lp * 1.35;
+  ctx.font = "700 " + lp + "px " + SS_FONT;
+  const rows = []; R.lines.forEach((l, i) => ssWrap(ctx, (i + 1) + ". " + l, cw - pad * 2).forEach((r, k) => rows.push({ r, first: k === 0 })));
+  const dh = R.diagram ? Math.min(130, H * 0.16) : 0, bh = 52;
+  const ch = Math.min(H - 24, pad + tp + 18 + rows.length * lh + (dh ? dh + 16 : 0) + 16 + bh + pad);
+  const cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2);
+  ssRR(ctx, cx, cy, cw, ch, 22); ssPaint(ctx, "#1e2430", 0); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "800 " + tp + "px " + SS_FONT;
+  ctx.fillText(R.title, W / 2, cy + pad + tp / 2);
+  let y = cy + pad + tp + 18;
+  if (dh) { R.diagram(ctx, cx + pad, y, cw - pad * 2, dh); y += dh + 16; }
+  ctx.font = "700 " + lp + "px " + SS_FONT; ctx.fillStyle = "#8fdcff"; ctx.textAlign = "left";
+  for (const row of rows) { ctx.fillText(row.r, cx + pad + (row.first ? 0 : 22), y + lh / 2); y += lh; }
+  const bw = Math.min(200, cw - pad * 2), br = { x: W / 2 - bw / 2, y: cy + ch - pad - bh, w: bw, h: bh };
+  ssDrawBtn(ctx, br, R.button || "GOT IT", { kind: "go", px: 20, pressed: R.pressed });
+  ctx.restore();
+  R.closeRect = br; R.cardRect = { x: cx, y: cy, w: cw, h: ch }; R.linePx = lp; return br;
+}
+// a tap while the card is open: only its button does anything. Returns true if the tap belonged to the card.
+function ssRulesTap(R, x, y, onClose) {
+  if (!R.open) return false;
+  const b = R.closeRect; if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { R.open = false; onClose && onClose(); }
+  return true;
+}
+/* A pausable clock for one game: inside startShipGame, `performance`, `setTimeout`, `clearTimeout` and
+   `requestAnimationFrame` are this pauser's, so nothing in the game moves on while the rules card is open. */
+function ssPauser() {
+  let paused = false, off = 0, at = 0, n = 0, frames = 0; const ids = new Map(), held = [];
+  const real = () => window.performance.now();
+  const P = {
+    now: () => (paused ? at : real()) - off,
+    get paused() { return paused; },
+    get frames() { return frames; },
+    pause() { if (!paused) { paused = true; at = real(); } },
+    resume() { if (!paused) return; off += real() - at; paused = false; held.splice(0).forEach(([id, fire]) => { if (ids.has(id)) ids.set(id, window.setTimeout(fire, 250)); }); },
+  };
+  P.perf = { now: P.now };
+  P.setTimeout = (fn, ms, ...a) => { const id = ++n; const fire = () => { if (!ids.has(id)) return; if (paused) { held.push([id, fire]); return; } ids.delete(id); fn(...a); }; ids.set(id, window.setTimeout(fire, ms)); return id; };
+  P.clearTimeout = (id) => { const r = ids.get(id); if (r !== undefined) window.clearTimeout(r); ids.delete(id); };
+  P.raf = (cb) => window.requestAnimationFrame(() => { frames++; cb(P.now()); });
+  return P;
+}
+/* ===== SHIP UI END ===== */
+/* ===== SHARED DRAWING HELPERS (from the ship-trip files) ===== */
+const INK = "#1e2430";
+
+/* ---------------------------------------------- small helpers ---------------------------------------------- */
+function rrPath(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+function fillStroke(ctx, fill, lw) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); }
+}
+function ell(ctx, x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, Math.PI * 2); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+const SC_INK = INK;
+/* ===== APPROVED ART START (same in all ship files; from art-port/characters.js) ===== */
+/* ==================================================================================================================
+   SQUATCH AND MOPS — the approved art from github.com/catolandingham/space-snack-quest, ported as-is.
+   Squatch: the engine's Squatch (function Re, src/game/60-frame-draw.js, look m5), wearing the pickup-day disguise:
+     the spare jacket (src/modules/squatch-jacket.js drawSquatchJacket), Mops's beard worn short
+     (src/modules/pickup-people-art.js drawMopsBeardShape, WORN_BEARD sx 1 sy 0.6, at WORN_BEARD_AT 0,-22.5) and the
+     two toy boomerangs as horns (src/modules/disguise-art.js drawBoomerang, red left, blue right).
+   Mops: the engine's Mops (function Fe, src/game/60-frame-draw.js), blue work shirt with the pocket tag
+     (src/modules/ganitor.js drawGanitorTag, small = two pencil lines), his beard snipped to half length once he gave
+     it to Squatch (src/modules/mops-beard.js SNIPPED_BEARD_LEN 0.5, the engine's beardLen; Brian 2026-12-08).
+   Same shapes, colours, outline widths and proportions. Moods only pose that art (arms, head tilt, bounce, the
+   engine's own eye and mouth options); nothing is redrawn.
+   drawSquatch(ctx, x, y, size, mood): feet at (x, y), size = his height to the top of the boomerangs. Faces us.
+   drawMops(ctx, x, y, size, mood):    hooves at (x, y). Given the same size as Squatch he comes out at the
+     engine's own ratio (1.15 times Squatch's scale). Faces LEFT unless mood has "right".
+   mood: words separated by spaces. Squatch: idle/stand, walk, cheer, happy, facepalm, fidget/lap (beard off, in his
+     paws), scratch (paw at the itchy beard), think, worry, sad, peek, sit, nobeard, nojacket, plain (no disguise).
+     Mops: idle/stand, walk, talk, think, gloat, groan, rear/win, bow/lose, shrug, sit, bleat, headbutt, longbeard,
+     plus left/right.
+   ================================================================================================================== */
+function drawSquatch(ctx, x, y, size, mood) {
+  const INK = "#1e2430";
+  const q = { fur: "#6b4428", dark: "#55351f", mask: "#f4c39a", ear: "#d98c62", head: 15, bodyW: 11.5, bodyH: 14, arm: 12, leg: 7, out: 2, amp: 2.2 };
+  const w = " " + String(mood || "idle").toLowerCase() + " ", has = (s) => w.indexOf(" " + s + " ") >= 0;
+  const t = performance.now() / 1000;
+  const k = size / 53;
+  const o = Math.min(q.out, 6.5 / k), so = o / q.out; // the outline thins a little when he is drawn big (squatch-art.js)
+  const T = q.leg, R = q.bodyH, P = -T - R - q.head * 0.75, sh = -T - R + 3;
+  const walk = has("walk"), cheer = has("cheer"), face = has("facepalm"), lap = has("fidget") || has("lap");
+  const scratch = has("scratch"), think = has("think"), worry = has("worry"), sad = has("sad"), sit = has("sit");
+  const happy = has("happy"), peek = has("peek");
+  const plain = has("plain"); // (no disguise at all: only for checking him against the plain approved drawing)
+  const beardOn = !lap && !has("nobeard") && !plain, jacket = !has("nojacket") && !plain;
+  // engine helpers: a wavy furry outline (XV), fill+stroke (wV), a limb (St), a dot (F)
+  const XV = (cx, cy, rx, ry, n, amp, st) => {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = st + (i / n) * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
+      if (i === 0) { ctx.moveTo(px, py); continue; }
+      const m = st + ((i - 0.5) / n) * Math.PI * 2;
+      ctx.quadraticCurveTo(cx + Math.cos(m) * (rx + amp * 1.6), cy + Math.sin(m) * (ry + amp * 1.6), px, py);
+    }
+    ctx.closePath();
+  };
+  const wV = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke(); } };
+  const St = (x0, y0, x1, y1, lw, col, out) => {
+    ctx.lineCap = "round";
+    if (out) { ctx.strokeStyle = INK; ctx.lineWidth = lw + out * 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  };
+  const F = (cx, cy, r, col) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+  // one arm (as squatch-art.js draws a posed arm: one line through the elbow, then the paw). spec: {a} hangs at
+  // angle a from straight down (the engine's way), or {to:[x,y], bend:+1/-1} reaches for a point (elbow out that way)
+  const armPts = (sx, spec) => {
+    const s0 = { x: sx, y: sh };
+    if (spec.to) {
+      const [tx, ty] = spec.to, dx = tx - sx, dy = ty - sh, d = Math.min(Math.hypot(dx, dy), q.arm - 0.01), half = q.arm / 2;
+      const ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
+      const hand = { x: sx + ux * d, y: sh + uy * d }, h = Math.sqrt(Math.max(0, half * half - (d / 2) * (d / 2)));
+      const elbow = { x: sx + ux * d / 2 - uy * h * (spec.bend || 1), y: sh + uy * d / 2 + ux * h * (spec.bend || 1) };
+      return { s: s0, e: elbow, h: hand };
+    }
+    const hand = { x: sx + Math.sin(spec.a) * q.arm, y: sh + Math.cos(spec.a) * q.arm };
+    return { s: s0, e: hand, h: hand };
+  };
+  const drawArm = (a, col, paw) => {
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const [lw, c] of [[3.6 + o * 2, INK], [3.6, col]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a.s.x, a.s.y); ctx.lineTo(a.e.x, a.e.y); ctx.lineTo(a.h.x, a.h.y); ctx.stroke(); }
+    if (paw !== false) F(a.h.x, a.h.y, 2.2, q.mask);
+  };
+  // Mops's beard shape (pickup-people-art.js drawMopsBeardShape), chin-top at (bx, by)
+  const beard = (bx, by, sx, sy, rot, line) => {
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(sx, 1); ctx.translate(-19, 25);
+    const Y = (v) => (v <= -3 ? -25 + (v + 25) * sy : -25 + 22 * sy + (v + 3));
+    ctx.beginPath();
+    ctx.moveTo(14.5, Y(-25)); ctx.quadraticCurveTo(12.5, Y(-12), 14, Y(-2));
+    ctx.lineTo(15, Y(1)); ctx.lineTo(16.5, Y(-2.5)); ctx.lineTo(18, Y(1.5)); ctx.lineTo(19.5, Y(-2)); ctx.lineTo(21, Y(1)); ctx.lineTo(22.5, Y(-3));
+    ctx.quadraticCurveTo(25, Y(-13), 23.5, Y(-25)); ctx.closePath();
+    ctx.fillStyle = "#f4f5f8"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = line / sx; ctx.lineJoin = "round"; ctx.stroke();
+    ctx.lineCap = "round"; ctx.strokeStyle = "#c9ced8"; ctx.lineWidth = 0.8 / sx;
+    ctx.beginPath(); ctx.moveTo(17, Y(-18)); ctx.lineTo(17.5, Y(-5)); ctx.moveTo(20.5, Y(-16)); ctx.lineTo(20, Y(-5)); ctx.stroke();
+    ctx.restore();
+  };
+  // a toy boomerang worn as a horn (disguise-art.js drawBoomerang)
+  const boomerang = (s, col) => {
+    ctx.save(); ctx.scale(s, 1); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const path = () => { ctx.beginPath(); ctx.moveTo(4, -39.5); ctx.lineTo(8, -50); ctx.lineTo(15.5, -46.5); };
+    path(); ctx.strokeStyle = INK; ctx.lineWidth = 3.2 + 1.8 * so; ctx.stroke();
+    path(); ctx.strokeStyle = col; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.strokeStyle = "#f7f7f2"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(5.6, -43.7); ctx.lineTo(7.9, -44.6); ctx.moveTo(14, -49.2); ctx.lineTo(13.4, -46.8); ctx.stroke();
+    ctx.restore();
+  };
+
+  // ---- the pose ----
+  const d = walk ? t * 11 : 0, A = Math.sin(d) * 0.5;
+  let bob = 0, tilt = 0, sq = 1;
+  let far = { a: -0.35 - A * 0.4 }, near = { a: 0.35 + A * 0.4 }, eyes = "", mouth = "smile", pawOverFace = false;
+  if (cheer) { far = { a: -(Math.PI - 0.6) + Math.sin(t * 9) * 0.12 }; near = { a: Math.PI - 0.5 - Math.sin(t * 9) * 0.12 }; bob = -Math.abs(Math.sin(t * 7)) * 4; eyes = "closed"; mouth = "open"; }
+  if (happy) { eyes = "closed"; bob = -Math.abs(Math.sin(t * 5)) * 1.5; }
+  if (face) { near = { to: [5, P + q.head * 0.12], bend: -1 }; tilt = 0.08; eyes = "flat"; mouth = "frown"; pawOverFace = true; sq = 0.97; }
+  if (scratch) { near = { to: [4 + Math.sin(t * 16) * 1.4, -22], bend: -1 }; eyes = "flat"; mouth = "wobble"; }
+  if (think) { near = { to: [3, -23], bend: -1 }; eyes = "up"; tilt = -0.05; }
+  if (lap) { far = { to: [-8, -12.5], bend: 1 }; near = { to: [7 + Math.sin(t * 10) * 0.5, -12.5], bend: -1 }; eyes = "down"; }
+  if (worry) { far = { to: [-3, -14], bend: 1 }; near = { to: [3, -14], bend: -1 }; eyes = "worry"; mouth = "frown"; }
+  if (sad) { eyes = "worry"; mouth = "frown"; sq = 0.96; tilt = 0.04; }
+  if (peek) eyes = "wide";
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.lineJoin = "round";
+  // shadow, then legs and feet (Re)
+  ctx.beginPath(); ctx.ellipse(0, 1, q.bodyW + 5, 3, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.15)"; ctx.fill();
+  if (sit) ctx.translate(0, T * 0.8);
+  ctx.translate(0, bob);
+  ctx.rotate(tilt);
+  ctx.scale(1, sq);
+  if (sit) { F(-4.5, -T * 0.8 + 1, 2.4, q.mask); F(4.5, -T * 0.8 + 1, 2.4, q.mask); }
+  else {
+    St(-3, -T, -3 + A * 6, 0, 4.2, q.dark, o); St(3, -T, 3 - A * 6, 0, 4.2, q.dark, o);
+    F(-3 + A * 6 + 0.5, 0, 2.4, q.mask); F(3 - A * 6 + 0.5, 0, 2.4, q.mask);
+  }
+  // far arm, body, near arm (Re)
+  const fa = armPts(-q.bodyW + 1, far), na = armPts(q.bodyW - 1, near);
+  drawArm(fa, q.dark);
+  XV(0, -T - R / 2, q.bodyW, R / 2 + 1, 11, q.amp * 0.8, 0.3); wV(q.fur, o);
+  drawArm(na, q.fur, !pawOverFace);
+  // ears, furry head, heart-shaped face mask (Re, G2)
+  for (const ex of [-q.head * 0.95, q.head * 0.95]) { ctx.beginPath(); ctx.arc(ex, P + 1, 3.4, 0, 7); wV(q.ear, o); }
+  XV(0, P, q.head * 0.92, q.head * 0.85, 14, q.amp, -Math.PI / 2); wV(q.fur, o);
+  { const mx = 0, my = P + q.head * 0.18, mw = q.head * 1.25, mh = q.head * 1.05;
+    ctx.beginPath(); ctx.moveTo(mx, my - mh * 0.28);
+    ctx.bezierCurveTo(mx - mw * 0.15, my - mh * 0.62, mx - mw * 0.62, my - mh * 0.55, mx - mw * 0.5, my - mh * 0.05);
+    ctx.bezierCurveTo(mx - mw * 0.45, my + mh * 0.4, mx - mw * 0.2, my + mh * 0.52, mx, my + mh * 0.52);
+    ctx.bezierCurveTo(mx + mw * 0.2, my + mh * 0.52, mx + mw * 0.45, my + mh * 0.4, mx + mw * 0.5, my - mh * 0.05);
+    ctx.bezierCurveTo(mx + mw * 0.62, my - mh * 0.55, mx + mw * 0.15, my - mh * 0.62, mx, my - mh * 0.28);
+    ctx.closePath(); wV(q.mask, 1.5 * so); }
+  // eyes: the engine's dots, "closed" arcs and "wide" eyes; plus small shifts of the dots (looking up/down) and
+  // a flat line, drawn with the same pen
+  const ex = q.head * 0.27, ey = P + q.head * 0.12;
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * so; ctx.lineCap = "round";
+  if (eyes === "closed") for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * ex, P + q.head * 0.1, 1.6, 0.1, Math.PI - 0.1); ctx.stroke(); }
+  else if (eyes === "wide") { F(-q.head * 0.28, P + q.head * 0.1, 3.4, "#ffffff"); F(q.head * 0.28, P + q.head * 0.1, 3.4, "#ffffff"); F(-q.head * 0.28, P + q.head * 0.14, 1.7, INK); F(q.head * 0.28, P + q.head * 0.14, 1.7, INK); }
+  else if (eyes === "flat") for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * ex - 1.6, ey); ctx.lineTo(s * ex + 1.6, ey); ctx.stroke(); }
+  else {
+    const dy = eyes === "up" ? -0.9 : eyes === "down" ? 0.8 : 0, dx = eyes === "up" ? 0.6 : 0;
+    F(-ex + dx, ey + dy, 1.5, INK); F(ex + dx, ey + dy, 1.5, INK);
+    if (eyes === "worry") { ctx.beginPath(); ctx.moveTo(-ex - 1.8, ey - 3); ctx.lineTo(-ex + 1.2, ey - 3.8); ctx.moveTo(ex + 1.8, ey - 3); ctx.lineTo(ex - 1.2, ey - 3.8); ctx.stroke(); }
+  }
+  // mouth: the engine's smile arc or its round singing mouth; a frown is the same arc turned over
+  const my = P + q.head * 0.38;
+  if (mouth === "open") { ctx.beginPath(); ctx.ellipse(0, my + 1.2, 1.8, 2.2 + Math.sin(t * 12) * 0.5, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
+  else if (mouth === "frown") { ctx.beginPath(); ctx.arc(0, my + 2.4, 2.2, Math.PI + 0.35, Math.PI * 2 - 0.35); ctx.stroke(); }
+  else if (mouth === "wobble") { ctx.beginPath(); ctx.moveTo(-2, my + 1); ctx.lineTo(-0.7, my + 1.6); ctx.lineTo(0.7, my + 0.6); ctx.lineTo(2, my + 1.3); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.arc(0, my, 2.2, 0.2, Math.PI - 0.2); ctx.stroke(); }
+  // what he wears (ball-wear.js order): the spare jacket, then Mops's beard, then the boomerangs
+  if (jacket) {
+    const wd = q.bodyW, top = -T - R + 2, hem = -T + 3;
+    const paint = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw * so; ctx.strokeStyle = INK; ctx.stroke(); };
+    ctx.beginPath(); ctx.moveTo(-wd * 0.55, top - 1); ctx.quadraticCurveTo(-wd * 1.04, top, -wd * 1.04, top + 5); ctx.lineTo(-wd * 1.1, hem); ctx.lineTo(wd * 1.1, hem); ctx.lineTo(wd * 1.04, top + 5); ctx.quadraticCurveTo(wd * 1.04, top, wd * 0.55, top - 1); ctx.closePath(); paint("#3478f6", 1.3);
+    ctx.beginPath(); ctx.moveTo(-wd * 0.26, top - 1); ctx.lineTo(-wd * 0.1, hem); ctx.lineTo(wd * 0.1, hem); ctx.lineTo(wd * 0.26, top - 1); ctx.closePath(); paint(q.fur, 1);
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * wd * 0.26, top - 1); ctx.lineTo(s * wd * 0.62, top - 0.5); ctx.lineTo(s * wd * 0.2, top + R * 0.26); ctx.closePath(); paint("#3478f6", 1); }
+    ctx.beginPath(); ctx.rect(wd * 0.36, top + R * 0.3, wd * 0.4, R * 0.2); paint("#2456b0", 0.9);
+    for (const kk of [0.45, 0.72]) F(-wd * 0.2, top + R * kk, 0.9, "#ffffff");
+    // the sleeve over the upper part of his near arm, and over the far arm the same way when it is raised in front
+    const sleeve = (a) => {
+      const bent = a.e !== a.h, ex2 = bent ? a.e.x : a.s.x + (a.h.x - a.s.x) * 0.6, ey2 = bent ? a.e.y : a.s.y + (a.h.y - a.s.y) * 0.6;
+      ctx.lineCap = "round"; ctx.strokeStyle = INK; ctx.lineWidth = 4.2 + 2.2 * so; ctx.beginPath(); ctx.moveTo(a.s.x, a.s.y); ctx.lineTo(ex2, ey2); ctx.stroke();
+      ctx.strokeStyle = "#3478f6"; ctx.lineWidth = 4.2; ctx.stroke();
+    };
+    sleeve(na);
+    if (pawOverFace) F(na.h.x, na.h.y, 2.2, q.mask);
+  } else if (pawOverFace) F(na.h.x, na.h.y, 2.2, q.mask);
+  if (beardOn) {
+    ctx.save();
+    if (scratch) { ctx.translate(0, -22.5); ctx.rotate(Math.sin(t * 16) * 0.08); ctx.translate(0, 22.5); }
+    beard(0, -22.5, 1, 0.6, 0, 2 * so);
+    ctx.restore();
+    if (scratch) F(na.h.x, na.h.y, 2.2, q.mask);
+  } else if (lap) {
+    beard(7, -13, 1, 0.6, Math.PI / 2, 2 * so);
+    F(fa.h.x, fa.h.y, 2.2, q.mask); F(na.h.x, na.h.y, 2.2, q.mask);
+  }
+  if (!plain) { boomerang(-1, "#e23b3b"); boomerang(1, "#3d8cf0"); }
+  ctx.restore();
+}
+
+function drawMops(ctx, x, y, size, mood) {
+  const INK = "#1e2430";
+  const w = " " + String(mood || "idle").toLowerCase() + " ", has = (s) => w.indexOf(" " + s + " ") >= 0;
+  const t = performance.now() / 1000;
+  const k = (size / 53) * 1.15; // the engine draws Mops at 1.15 times Squatch's scale
+  const q = Math.min(2, 6.5 / k), so = q / 2; // outline (2 units), thinner when drawn big
+  const f = has("right") ? 1 : -1;
+  const walk = has("walk"), sit = has("sit"), rear = has("rear") || has("win"), bow = has("bow") || has("lose");
+  const think = has("think"), gloat = has("gloat"), groan = has("groan"), talk = has("talk"), bleat = has("bleat");
+  const shrug = has("shrug"), butt = has("headbutt");
+  const beardLen = has("longbeard") ? 1 : 0.5; // snipped to half once he gave his beard to Squatch (mops-beard.js)
+  const XV = (cx, cy, rx, ry, n, amp, st) => {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = st + (i / n) * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
+      if (i === 0) { ctx.moveTo(px, py); continue; }
+      const m = st + ((i - 0.5) / n) * Math.PI * 2;
+      ctx.quadraticCurveTo(cx + Math.cos(m) * (rx + amp * 1.6), cy + Math.sin(m) * (ry + amp * 1.6), px, py);
+    }
+    ctx.closePath();
+  };
+  const wV = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke(); } };
+  const r = (fill, lw) => { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } };
+  const St = (x0, y0, x1, y1, lw, col, out) => {
+    ctx.lineCap = "round";
+    if (out) { ctx.strokeStyle = INK; ctx.lineWidth = lw + out * 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  };
+  const C = (pts, col, lw) => { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); };
+  const F = (cx, cy, rr, col) => { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+
+  // ---- the pose: head tilt (about his neck), head drop (the engine's headDrop), body lean, bounce ----
+  let A = 0, headRot = 0, bodyRot = 0, bob = 0, pivotX = -12, eyes = "", mouth = "smile", lunge = 0;
+  if (think) { headRot = 0.16 + Math.sin(t * 2) * 0.03; A = 1.5; }
+  if (gloat) { headRot = -0.18; bob = -Math.abs(Math.sin(t * 4)) * 0.8; }
+  if (groan) { A = 5; eyes = "closed"; mouth = "o"; headRot = 0.08; }
+  if (bow) { A = 6; bodyRot = 0.1; pivotX = -12; eyes = "closed"; }
+  if (rear) { bodyRot = -0.42 + Math.sin(t * 6) * 0.04; pivotX = -12; mouth = "o"; headRot = -0.1; }
+  if (talk) mouth = Math.sin(t * 12) > 0 ? "o" : "smile";
+  if (bleat) { headRot = -0.3; mouth = "o"; }
+  if (shrug) { headRot = Math.sin(t * 3) * 0.12; bob = -Math.abs(Math.sin(t * 3)) * 1.2; }
+  if (butt) { headRot = 0.35; lunge = Math.max(0, Math.sin(t * 6)) * 3; }
+  const d = walk ? Math.sin(t * 8) * 2 : 0;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k * f, k);
+  // shadow
+  ctx.beginPath(); ctx.ellipse(0, 1, 22, 3.5, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.15)"; ctx.fill();
+  ctx.translate(lunge + (rear ? 6 : 0), bob + (sit ? 7 : 0)); // (rearing: step forward so his tail stays where it was)
+  if (bodyRot) { ctx.translate(pivotX, 0); ctx.rotate(bodyRot); ctx.translate(-pivotX, 0); }
+  // legs: near legs white, far legs light grey, dark hooves (Fe)
+  [[-12, d], [-6, -d], [6, d], [12, -d]].forEach(([lx, dd], i) => {
+    const front = lx > 0, top = sit ? -4 : -10;
+    let ex = lx + dd, ey = 0;
+    if (rear && front) { ex = lx + 6 + (i === 3 ? 2 : 0); ey = -5; } // front legs lifted off the floor
+    St(lx, top, ex, ey, 3.4, i % 2 ? "#ffffff" : "#dfe3e8", q);
+    St(lx + (ex - lx) * 0.75, ey - 2.5 * (sit ? 0.4 : 1), ex, ey, 3.4, "#4a505c", 0);
+  });
+  // tail, body, blue work shirt, collar, pocket, pocket tag (Fe, ganitor.js)
+  XV(-19, -24, 3, 4.5, 6, 1, 0); wV("#ffffff", q);
+  XV(0, -17, 17, 9, 14, 2, 0); wV("#ffffff", q);
+  ctx.beginPath(); ctx.ellipse(0, -17, 18, 10, 0, Math.PI * 1.09, Math.PI * 1.91); ctx.lineTo(16, -12); ctx.quadraticCurveTo(0, -10, -16, -12); ctx.closePath(); r("#3478f6", 1.2 * so);
+  [[4, -24.6, 8, -18.6, 10.5, -23.8], [9.5, -24.2, 12.5, -18.8, 14.5, -24.6]].forEach(([a, b, c2, d2, f2, g2]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, d2); ctx.lineTo(f2, g2); ctx.closePath(); r("#3478f6", 1 * so); });
+  ctx.beginPath(); ctx.moveTo(4.5, -19); ctx.arcTo(9, -19, 9, -13, 1.5); ctx.arcTo(9, -13, 3, -13, 1.5); ctx.arcTo(3, -13, 3, -19, 1.5); ctx.arcTo(3, -19, 9, -19, 1.5); ctx.closePath(); r("#3478f6", 1 * so);
+  ctx.beginPath(); ctx.moveTo(1.2 + 0.9, -21.9); ctx.arcTo(10.8, -21.9, 10.8, -17.5, 0.9); ctx.arcTo(10.8, -17.5, 1.2, -17.5, 0.9); ctx.arcTo(1.2, -17.5, 1.2, -21.9, 0.9); ctx.arcTo(1.2, -21.9, 10.8, -21.9, 0.9); ctx.closePath();
+  ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 0.8 * so; ctx.strokeStyle = "#1d4fb8"; ctx.stroke();
+  ctx.lineWidth = Math.max(0.35, 0.48 * so); ctx.strokeStyle = "rgba(30,36,48,.6)"; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(2.8, -20.4); ctx.lineTo(9.2, -20.4); ctx.moveTo(2.8, -18.8); ctx.lineTo(7.15, -18.8); ctx.stroke();
+  // head (beard, ears, fluff, horns, eye, cheek, mouth), tilted about his neck
+  ctx.save();
+  ctx.translate(13, -22); ctx.rotate(headRot); ctx.translate(-13, 22);
+  const bs = (beardLen * 26.5 - 4.5) / 22, bY = (v) => (v <= -3 ? -25 + (v + 25) * bs : v - 22 + 22 * bs);
+  ctx.beginPath();
+  ctx.moveTo(14.5, -25 + A); ctx.quadraticCurveTo(12.5, bY(-12), 14, bY(-2));
+  ctx.lineTo(15, bY(1)); ctx.lineTo(16.5, bY(-2.5)); ctx.lineTo(18, bY(1.5)); ctx.lineTo(19.5, bY(-2)); ctx.lineTo(21, bY(1)); ctx.lineTo(22.5, bY(-3));
+  ctx.quadraticCurveTo(25, bY(-13), 23.5, -25 + A); ctx.closePath(); wV("#f4f5f8", q);
+  C([17, bY(-18), 17.5, bY(-5)], "#c9ced8", 0.8); C([20.5, bY(-16), 20, bY(-5)], "#c9ced8", 0.8);
+  [[8.5, -0.35, -1], [25.5, 0.35, 1]].forEach(([x0, rot, kk]) => { ctx.beginPath(); ctx.ellipse(x0, -31 + A, 5, 2.4, rot, 0, 7); wV("#ffffff", 1.6 * so); ctx.beginPath(); ctx.ellipse(x0 + kk * 0.8, -30.8 + A, 3, 1.1, rot, 0, 7); ctx.fillStyle = "#f6b3c2"; ctx.fill(); });
+  XV(17, -29 + A, 7, 7, 10, 1.6, 0); wV("#ffffff", q);
+  ctx.beginPath();
+  ctx.moveTo(13, -34 + A); ctx.quadraticCurveTo(10, -44 + A, 5, -44 + A); ctx.quadraticCurveTo(2, -43 + A, 3, -40 + A);
+  ctx.moveTo(20, -35 + A); ctx.quadraticCurveTo(22, -45 + A, 27, -45 + A); ctx.quadraticCurveTo(30, -44 + A, 29, -41 + A);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.6 + 2 * so; ctx.lineCap = "round"; ctx.stroke();
+  ctx.strokeStyle = "#c9ad84"; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(17.5, -29 + A);
+  eyes === "closed" ? ctx.lineTo(21, -29 + A) : ctx.quadraticCurveTo(19.25, -30.4 + A, 21, -29 + A);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * so; ctx.lineCap = "round"; ctx.stroke();
+  F(23.5, -26.5 + A, 1.1, "#f2a7b6");
+  if (mouth === "o") { ctx.beginPath(); ctx.ellipse(22, -24 + A, 1.4, 1.9, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
+  else { ctx.beginPath(); ctx.moveTo(19.5, -25 + A); ctx.quadraticCurveTo(21.3, -23.4 + A, 23.2, -24.8 + A); ctx.strokeStyle = INK; ctx.lineWidth = 1 * so; ctx.stroke(); }
+  ctx.restore();
+  ctx.restore();
+}
+/* ===== APPROVED ART END ===== */
+/* ===== PIECE COMMON (one shared source for all nine pieces: chapter-pieces/shared/piece-common.js) =====
+   Brian's decisions of 2026-12-10 say the pieces must follow Chapter 1 of the core game exactly for: how a sight cone looks
+   (calm / seen), when it shows (the distance fade), what happens when Squatch is seen (security comes, he can hide, else the
+   LOCKUP card and the section restarts), and stars (a find tally plus "Never caught! +250", never a 1-to-3 rating).
+   Everything here is copied from the repo: src/modules/party-watch.js (drawCones, coneShowFor, coneShow, CONE_FADE, CONE_NEAR),
+   src/game/25-capture.js (capture, qSec, drawSec) and src/game/60-frame-draw.js (the jail card). Sizes scale with Squatch's drawn size
+   (the repo's numbers are for a Squatch about 75 game pixels tall in the party hall). */
+
+/* ---- the disguise: after the pilot rips it off (PROPOSED STORY beat, AUDIT.md) Squatch is plain in every piece. TUNING.disguiseOn = true puts it back. ---- */
+(function () {
+  if (typeof drawSquatch !== "function") return;
+  const orig = drawSquatch;
+  drawSquatch = function (ctx, x, y, size, mood) {
+    const m = String(mood || "idle"), on = typeof TUNING !== "undefined" && TUNING.disguiseOn === true;
+    return orig(ctx, x, y, size, on || /(^| )plain( |$)/.test(m) ? m : "plain " + m);
+  };
+})();
+
+/* ---- the speech-bubble tail, without the gray seam (Brian, Dec 10, 10:52 PM: "get rid of line in speech bubble").
+   ship-ui.js's ssTail paints a small white patch over the bubble's outline where the tail joins it. The patch stopped 1.5 px past
+   the bubble's line, but the line is 4 px wide (2 px each side), so a thin half-covered gray strip stayed across the tail's mouth.
+   This copy is the same function with the patch reaching just past the outline (lw / 2 + 1.2). One change, no other difference. ---- */
+function ssTail(ctx, b, t, fill, lw) {
+  const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, below = t.y0 >= b.y + b.h - 4, above = t.y1 <= b.y + 4;
+  const side = below ? "bottom" : above ? "top" : cx > b.x + b.w ? "right" : cx < b.x ? "left" : "bottom";
+  const ek = Math.min(SS_TAIL.edgeKeep, b.w / 2), sk = Math.min(SS_TAIL.sideKeep, b.h / 2);
+  const base = side === "bottom" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y + b.h } : side === "top" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y }
+    : side === "right" ? { x: b.x + b.w, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) } : { x: b.x, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) };
+  const i = SS_TAIL.inset, tip = { x: ssClamp(base.x, Math.min(t.x0 + i, cx), Math.max(t.x1 - i, cx)), y: ssClamp(base.y, Math.min(t.y0 + i, cy), Math.max(t.y1 - i, cy)) };
+  const out = side === "bottom" ? { x: 0, y: 1 } : side === "top" ? { x: 0, y: -1 } : side === "right" ? { x: 1, y: 0 } : { x: -1, y: 0 }, along = { x: Math.abs(out.y), y: Math.abs(out.x) };
+  const h = SS_TAIL.half;
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
+  const k = h - lw * 0.7, inn = lw + 1.5, o = Math.min(lw / 2 + 1.2, Math.max(1.5, Math.hypot(tip.x - base.x, tip.y - base.y) * 0.35));
+  ctx.beginPath();
+  ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
+  ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  return { side, base, tip };
+}
+
+/* ---- the sight cone, as Chapter 1 draws it ---- */
+const SS_CONE = { full: 40 / 75, gone: 120 / 75, near: 60 / 75 }; // multiples of Squatch's drawn height (repo: CONE_FADE full 40, gone 120, CONE_NEAR 60)
+function ssConeShow(d, S) { const f = SS_CONE.full * S, g = SS_CONE.gone * S; return d <= f ? 1 : d >= g ? 0 : (g - d) / (g - f); }
+function ssDistToCone(px, py, ox, oy, a, half, len) { // the repo's distToCone
+  const dx = px - ox, dy = py - oy; let t = Math.atan2(dy, dx) - a;
+  while (t > Math.PI) t -= 2 * Math.PI; while (t < -Math.PI) t += 2 * Math.PI;
+  if (Math.abs(t) <= half) return Math.max(0, Math.hypot(dx, dy) - len);
+  const toEdge = (ang) => { const ux = Math.cos(ang), uy = Math.sin(ang), s = Math.max(0, Math.min(len, dx * ux + dy * uy)); return Math.hypot(dx - ux * s, dy - uy * s); };
+  return Math.min(toEdge(a - half), toEdge(a + half));
+}
+/* c = { x, y (cone start), a, half, len, kind: "person" | "robot" | "guard" }
+   o = { px, py (the point on Squatch that is seen), S (Squatch's drawn height), inside (he is seen by it), tucked (hidden or rolled up),
+         all (draw whole: a teaching cone), path(ctx) (optional: builds the cone's outline, e.g. cut short by walls), hearts: true (Mops's cone: hearts, same look) }
+   Returns how strongly it was drawn (0 to 1). Calm = a dashed dark outline, the nearer the darker; seen = the repo's yellow fill and solid brown outline
+   (the one yellow the repo keeps on a cone: "yellow means only go here" has this exception, Brian 2026-12-10: copy Chapter 1 exactly). */
+function ssDrawCone(ctx, c, o) {
+  if (typeof TUNING !== "undefined" && TUNING.disguiseOn === true && c.kind !== "guard") return 0; // no cones in a whole disguise (R1)
+  const edge = o.edge != null ? o.edge : ssDistToCone(o.px, o.py, c.x, c.y, c.a, c.half, c.len), S = o.S || 60;
+  let show;
+  if (c.kind === "guard" || o.all) show = 1;
+  else if (o.tucked && c.kind !== "robot") show = 0; // hidden or rolled up: an ordinary person's cone is gone (robots keep the nearness rule)
+  else show = ssConeShow(edge, S);
+  if (o.inside) show = Math.max(show, 1); // a cone that sees him is always fully drawn (rule 8)
+  if (!(show > 0)) return 0;
+  ctx.save(); ctx.globalAlpha *= show;
+  ctx.beginPath();
+  if (o.path) o.path(ctx); else { ctx.moveTo(c.x, c.y); ctx.arc(c.x, c.y, c.len, c.a - c.half, c.a + c.half); ctx.closePath(); }
+  if (o.inside) {
+    ctx.fillStyle = "rgba(255,234,120,.55)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(160,100,10,.95)"; ctx.stroke();
+  } else {
+    const near = Math.max(0, Math.min(1, 1 - edge / (SS_CONE.near * S)));
+    ctx.setLineDash([8 + 4 * near, 7]); ctx.lineWidth = 2 + 2.5 * near;
+    ctx.strokeStyle = "rgba(" + Math.round(90 - 40 * near) + "," + Math.round(96 - 40 * near) + "," + Math.round(110 - 30 * near) + "," + (0.6 + 0.35 * near).toFixed(2) + ")";
+    ctx.fillStyle = "rgba(255,255,255," + (0.08 + 0.17 * near).toFixed(2) + ")"; ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+  return show;
+}
+
+/* ---- security, as Chapter 2 does it (qSec): somebody sees Squatch, security walks in from the side, he has time to hide.
+        hidden or rolled up: security turns round and leaves ("They lost you."); reached: the LOCKUP card ---- */
+function ssSecNew(by, fromX, fromY) { return { x: fromX, y: fromY, mode: "come", hide: 0, by: by || "" }; }
+/* o = { speed (170), speedY (130), reach (48), leaveSpeed (240), midX, minX, maxX } in the piece's own units. Returns "come" | "leave" | "lost" | "caught". */
+function ssSecStep(sec, dt, tx, ty, hidden, o) {
+  if (hidden) {
+    sec.hide += dt; sec.mode = "leave"; sec.x += (sec.x < o.midX ? -1 : 1) * o.leaveSpeed * dt;
+    return sec.hide > 1.6 && (sec.x < o.minX || sec.x > o.maxX) ? "lost" : "leave";
+  }
+  sec.hide = 0; sec.mode = "come";
+  const dx = tx - sec.x, dy = ty - sec.y, d = Math.hypot(dx, dy) || 1;
+  sec.x += (dx / d) * o.speed * dt; sec.y += (dy / d) * (o.speedY || o.speed) * dt;
+  return d < o.reach ? "caught" : "come";
+}
+function ssSecDraw(ctx, sec, k) { // the repo's drawSec: a blue 32 x 54 rounded body with SEC on it (feet at sec.x, sec.y)
+  k = k || 1; ctx.save(); ctx.translate(sec.x, sec.y); ctx.scale(k, k);
+  ssRR(ctx, -16, -70, 32, 54, 8); ctx.fillStyle = "#3478f6"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = SS_INK; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.font = "900 12px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("SEC", 0, -78 + 6); ctx.restore();
+}
+function ssToast(ctx, W, y, text, alpha) { // "They lost you." (the repo's hudNote)
+  ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha == null ? 1 : alpha)); ctx.font = "800 18px " + SS_FONT;
+  const w = ctx.measureText(text).width + 36, x = W / 2 - w / 2;
+  ssRR(ctx, x, y, w, 38, 19); ctx.fillStyle = "#1e2430"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, W / 2, y + 20); ctx.restore();
+}
+
+/* ---- ONE end-card title size for every piece and leg (Brian/Claude, Dec 11): 24 px.
+   The core game's end card (hit-balloon.html, drawCard: 'You win!' / 'Robot wins!', cardLabel size 56 on its 960-wide stage)
+   shows that title at 56 x 390/960 = about 23 px on a 390 px phone; rounded to 24. ---- */
+const SS_ENDTITLE = 24;
+
+/* ---- the LOCKUP card (60-frame-draw.js "jail"): dark card, a cell with bars, LOCKUP, who saw him, the captor's joke ----
+   o = { cause: "Gloop saw Squatch at the sink. Security caught him.", caption: "Seen from the window.", lines: [["Gloop", "text", "#color"], ...], label: "TRY AGAIN", pressed }
+   Draws the card and returns the button rectangle. */
+function ssLockupCard(ctx, W, H, o) {
+  ctx.save();
+  ctx.fillStyle = "#1e2430"; ctx.fillRect(0, 0, W, H);
+  const pad = Math.max(10, W * 0.04), tp = Math.max(26, Math.min(44, W / 11, H / 12));
+  // round 5: the whole card (title, cause, cell, lines, button) is measured first and centred top to bottom, with TRY AGAIN
+  // right under the lines, instead of leaving a big empty gap above a button pinned to the bottom edge on tall screens
+  const cp = Math.max(14, Math.min(22, W / 20)); ctx.font = "800 " + cp + "px " + SS_FONT;
+  const cl = ssWrap(ctx, o.cause, W - pad * 2), btnH = 52, jokeLines = (o.lines || []);
+  const jokeH = jokeLines.length * 34 + (jokeLines.length ? 8 : 0), headH = tp * 1.2 + cl.length * (cp + 4) + 6, btnGap = 22;
+  const y0 = Math.max(8, H * 0.04), botM = Math.max(10, H * 0.025);
+  const cellH = Math.max(90, Math.min(300, H - y0 - headH - btnH - jokeH - pad * 3));
+  const total = headH + cellH + 10 + jokeH + btnGap + btnH;
+  let y = Math.max(y0, Math.min((H - total) / 2, H - botM - total));
+  ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.font = "800 " + tp + "px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText("LOCKUP", W / 2, y); y += tp * 1.2;
+  ctx.font = "800 " + cp + "px " + SS_FONT; ctx.fillStyle = "#8fdcff";
+  cl.forEach((t, i) => ctx.fillText(t, W / 2, y + i * (cp + 4))); y += cl.length * (cp + 4) + 6;
+  const cx = pad + 6, cw = W - cx * 2;
+  ssRR(ctx, cx, y, cw, cellH, 8); ctx.fillStyle = "#2a3348"; ctx.fill();
+  const n = Math.max(4, Math.min(7, Math.round(cw / 64))), gap = cw / n;
+  if (typeof drawSquatch === "function") drawSquatch(ctx, W / 2 + (n % 2 ? gap / 2 : 0), y + cellH - 8, Math.min(cellH * 0.8, 120), "sad closed"); // round 5: stands between two bars (an odd number of bars put one right down his middle), a bit bigger in short cells
+  for (let i = 0; i < n; i++) { ssRR(ctx, cx + gap * (i + 0.5) - 8, y + 6, 16, cellH - 12, 4); ctx.fillStyle = "#d5dbe6"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = SS_INK; ctx.stroke(); }
+  if (o.caption) { ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = "#1e2430"; const w = ctx.measureText(o.caption).width + 20, ccx = cellH < 150 ? cx + cw - w / 2 - 12 : W / 2; /* round 5: on a short (sideways) cell the caption moves to the right so it no longer hides Squatch */ ssRR(ctx, ccx - w / 2, y + cellH - 30, w, 24, 12); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.fillStyle = "#1e2430"; ctx.textBaseline = "middle"; ctx.fillText(o.caption, ccx, y + cellH - 17); }
+  y += cellH + 10;
+  jokeLines.forEach((l, i) => {
+    const px = 15; ctx.font = "800 " + px + "px " + SS_FONT; const name = l[0], tw = ctx.measureText(name).width + 14;
+    ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    const full = W - pad * 2; ssRR(ctx, pad, y + i * 34, full, 30, 10); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke();
+    ssRR(ctx, pad + 4, y + i * 34 + 4, tw, 22, 8); ctx.fillStyle = l[2] || "#59657d"; ctx.fill(); ctx.fillStyle = l[3] || "#ffffff"; ctx.fillText(name, pad + 11, y + i * 34 + 16);
+    ctx.font = "700 " + px + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.fillText(l[1], pad + 4 + tw + 8, y + i * 34 + 16);
+  });
+  const bw = Math.min(220, W - pad * 2), r = { x: W / 2 - bw / 2, y: Math.min(H - btnH - botM, y + jokeH + btnGap - (jokeLines.length ? 8 : 0)), w: bw, h: btnH };
+  ssDrawBtn(ctx, r, o.label || "TRY AGAIN", { kind: "go", px: 20, pressed: o.pressed });
+  ctx.restore();
+  return r;
+}
+const SS_NEVER_CAUGHT = "Never caught! +250"; // the repo's NEVER_CAUGHT line (25-capture.js); only a catch clears it
+
+/* ---- round 5: no lonely last word. The ship UI's word wrap is used as is, then, if the last line is one short word
+   ("Soup's cold. Oh / no."), the word before it moves down too ("Soup's cold. / Oh no."). Same words, same width limit. ---- */
+const ssWrapPlain = ssWrap;
+ssWrap = function (ctx, text, maxW) {
+  const lines = ssWrapPlain(ctx, text, maxW);
+  if (lines.length >= 2) {
+    const last = lines[lines.length - 1], prev = lines[lines.length - 2].split(" ");
+    if (last.indexOf(" ") < 0 && prev.length >= 3) {
+      const moved = prev[prev.length - 1] + " " + last;
+      if (ctx.measureText(moved).width <= maxW) { lines[lines.length - 2] = prev.slice(0, -1).join(" "); lines[lines.length - 1] = moved; }
+    }
+  }
+  return lines;
+};
+
+/* ===== THE SHIP TRIP'S OWN PICTURES (Chapter 3: Mars, the pretzel, Zip's ship, the rover) ===== */
+function drawBandedPlanet(ctx, kind, cx, cy, r, lw) {
+  const bands = kind === "jupiter" ? ["#ffe9c9", "#f2a65a", "#ffd9a8", "#e98a4a", "#ffe9c9", "#f2a65a"] : kind === "mars" ? ["#e56b3d", "#d85a2f", "#ee7f52"] : ["#c9ced8", "#b5bcc8"];
+  const d = (2 * r) / bands.length;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+  bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(cx - r, cy - r + i * d, 2 * r, d + 1); });
+  if (kind === "jupiter") { ctx.beginPath(); ctx.ellipse(cx + r * 0.35, cy + r * 0.25, r * 0.2, r * 0.1, 0, 0, Math.PI * 2); ctx.fillStyle = "#e5533d"; ctx.fill(); }
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.lineWidth = lw; ctx.strokeStyle = SC_INK; ctx.stroke();
+}
+function drawPretzel(ctx, x, y, k, col) { // the repo's xo(): two loops and a V, brown strokes
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.strokeStyle = col || "#a8743a"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.arc(-8, 0, 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(8, 0, 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-14, 12); ctx.lineTo(0, -6); ctx.lineTo(14, 12); ctx.stroke();
+  ctx.restore();
+}
+function drawBarrel(ctx, x, y, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ell(ctx, 0, -2, 40, 10); fillStroke(ctx, "#7a4a2a", 3);
+  rrPath(ctx, -40, -92, 80, 90, 14); fillStroke(ctx, "#c98a4b", 3.5);
+  for (const yy of [-70, -26]) { ctx.beginPath(); ctx.moveTo(-40, yy); ctx.lineTo(40, yy); ctx.lineWidth = 4; ctx.strokeStyle = "#7a4a2a"; ctx.stroke(); }
+  ell(ctx, 0, -92, 40, 10); fillStroke(ctx, "#e8b06a", 3);
+  drawPretzel(ctx, 0, -48, 0.7, "#7a4a2a");
+  ctx.restore();
+}
+function drawZipShip(ctx, x, y, k, o) {
+  o = o || {}; const t = o.t || 0;
+  const lw = (w) => Math.max(w, 1.6 / k);
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  if (o.flame > 0) { // PROPOSED: a flame from the back (left end), orange and cream, never gold
+    const f = o.flame * (80 + Math.sin(t * 40) * 11);
+    ctx.beginPath(); ctx.moveTo(-74, -26); ctx.lineTo(-80 - f, 0); ctx.lineTo(-74, 26); ctx.closePath(); fillStroke(ctx, "#f2a65a", lw(4));
+    ctx.beginPath(); ctx.moveTo(-74, -13); ctx.lineTo(-80 - f * 0.55, 0); ctx.lineTo(-74, 13); ctx.closePath(); ctx.fillStyle = "#ffe9c9"; ctx.fill();
+  }
+  if (o.belly > 0) for (const fx of [-42, 42]) { // PROPOSED: belly flames for lifting off and landing
+    const f = o.belly * (46 + Math.sin(t * 44 + fx) * 8);
+    ctx.beginPath(); ctx.moveTo(fx - 15, 48); ctx.lineTo(fx, 48 + f); ctx.lineTo(fx + 15, 48); ctx.closePath(); fillStroke(ctx, "#f2a65a", lw(4));
+  }
+  if (o.legs > 0) for (const sx of [-1, 1]) { // PROPOSED: two little landing legs
+    const L2 = 30 * o.legs;
+    ctx.beginPath(); ctx.moveTo(sx * 46, 44); ctx.lineTo(sx * (54 + 12 * o.legs), 44 + L2); ctx.lineWidth = lw(7); ctx.strokeStyle = SC_INK; ctx.lineCap = "round"; ctx.stroke();
+    ctx.lineWidth = lw(3.5); ctx.strokeStyle = "#b5bcc8"; ctx.stroke();
+    rrPath(ctx, sx * (54 + 12 * o.legs) - 13, 40 + L2, 26, 9, 4); fillStroke(ctx, "#b5bcc8", lw(3));
+  }
+  if (o.ramp > 0) { // the repo's ramp (m6: a brown trapezoid from the ship down to the pad), folding up as it goes
+    const rl = 125 * o.ramp;
+    ctx.beginPath(); ctx.moveTo(-6, 46); ctx.lineTo(42, 46); ctx.lineTo(52, 46 + rl); ctx.lineTo(-18, 46 + rl); ctx.closePath(); fillStroke(ctx, "#c98a4b", lw(3));
+  }
+  // tail fin (PROPOSED), behind the hull
+  ctx.beginPath(); ctx.moveTo(-70, -30); ctx.lineTo(-86, -74); ctx.lineTo(-48, -74); ctx.lineTo(-30, -40); ctx.closePath(); fillStroke(ctx, "#e5533d", lw(4));
+  // the hull: the repo's box, pretzel orange (the repo's is gold), with a rounder nose
+  ctx.beginPath(); ctx.moveTo(-75 + 20, -50); ctx.lineTo(40, -50); ctx.quadraticCurveTo(84, -48, 84, 0); ctx.quadraticCurveTo(84, 48, 40, 50); ctx.lineTo(-55, 50); ctx.arcTo(-75, 50, -75, 30, 20); ctx.lineTo(-75, -30); ctx.arcTo(-75, -50, -55, -50, 20); ctx.closePath();
+  fillStroke(ctx, "#e39a4b", lw(4));
+  rrPath(ctx, -68, 28, 140, 14, 7); ctx.fillStyle = "#c97f35"; ctx.fill(); // a darker belly stripe
+  // cockpit window (PROPOSED): whoever flies it stays out of sight
+  ctx.beginPath(); ctx.moveTo(40, -42); ctx.quadraticCurveTo(74, -38, 76, -8); ctx.lineTo(40, -8); ctx.closePath(); fillStroke(ctx, "#8fdcff", lw(3));
+  ell(ctx, 52, -28, 5, 4); ctx.fillStyle = "#c8ecff"; ctx.fill();
+  // the repo's pretzel, on a cream plate
+  ell(ctx, -36, -12, 26, 22); fillStroke(ctx, "#fff3d6", lw(3));
+  drawPretzel(ctx, -36, -12, 0.95, "#a8743a");
+  if (o.door != null) { // PROPOSED: the door (it slides open at the Mars dock)
+    rrPath(ctx, 2, -16, 30, 58, 6); fillStroke(ctx, "#c97f35", lw(3));
+    if (o.door > 0) { rrPath(ctx, 2, -16, 30 * o.door, 58, 6); ctx.fillStyle = "#28303a"; ctx.fill(); rrPath(ctx, 2, -16, 30, 58, 6); ctx.lineWidth = lw(3); ctx.strokeStyle = SC_INK; ctx.stroke(); }
+  }
+  ctx.restore();
+}
+function drawRover(ctx, x, y, k, f, awake, t) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ell(ctx, 0, 0, 34, 9); ctx.fillStyle = "rgba(30,36,48,.18)"; ctx.fill();
+  rrPath(ctx, -32, -40, 64, 32, 8); fillStroke(ctx, "#b5bcc8", 3);
+  ctx.beginPath(); ctx.arc(0, -40, 24, Math.PI, 0); ctx.closePath(); fillStroke(ctx, awake > 0.5 ? "#8fdcff" : "#6f93ad", 3);
+  // its light: an open eye when awake, a sleepy line when not (the repo's light is gold; white here)
+  if (awake > 0.5) { ell(ctx, f * 12, -50, 6, 6); fillStroke(ctx, "#ffffff", 2); ell(ctx, f * 13.5, -50, 2.4, 2.4); ctx.fillStyle = SC_INK; ctx.fill(); }
+  else { ctx.beginPath(); ctx.moveTo(f * 12 - 6, -49); ctx.quadraticCurveTo(f * 12, -45, f * 12 + 6, -49); ctx.lineWidth = 2.5; ctx.strokeStyle = SC_INK; ctx.lineCap = "round"; ctx.stroke(); }
+  for (const d of [-20, 0, 20]) { ell(ctx, d, -4, 7, 7); fillStroke(ctx, "#59657d", 2); }
+  ctx.beginPath(); ctx.moveTo(-f * 18, -60); ctx.lineTo(-f * 22, -80); ctx.lineWidth = 2.5; ctx.strokeStyle = SC_INK; ctx.stroke();
+  ell(ctx, -f * 22, -82, 4, 4); ctx.fillStyle = awake > 0.5 && Math.sin(t * 10) > 0 ? "#e5533d" : "#2bc48a"; ctx.fill();
+  ctx.restore();
+}
+const ZR_WORLD = { w: 400, h: 380 };
+/* ---------- the stand's own pictures (the scene is 400 wide x 380 tall; feet on the ground at the bottom) ---------- */
+// ZIP, the space raccoon. The repo draws him in 30-ch3.js c2 (grey body with a red "Z" patch, pointed ears, a pale face
+// with a dark mask, a stripy tail, scale 1.6). This is that drawing, ported as it is, facing f (1 right, -1 left).
+// PROPOSED ART: only his moods (wide eyes, squint, laugh, a mouth that moves while he talks). Feet at (x, y), k = scale (1.6 = the repo's size).
+function drawZip(ctx, x, y, k, f, mood, t) {
+  const has = (s) => (" " + (mood || "idle") + " ").indexOf(" " + s + " ") >= 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  const sway = Math.sin((t || 0) * 3) * (has("laugh") ? 5 : 1.2);
+  ell(ctx, 0, 0, 24, 6); ctx.fillStyle = "rgba(30,36,48,.18)"; ctx.fill();
+  // tail: a stripy rope curling up behind him
+  ctx.beginPath(); ctx.moveTo(-f * 10, -14); ctx.quadraticCurveTo(-f * 40, -20 + sway * 0.4, -f * 36, -46); ctx.lineWidth = 12; ctx.strokeStyle = INK; ctx.lineCap = "round"; ctx.stroke();
+  ctx.lineWidth = 8; ctx.strokeStyle = "#9aa3ad"; ctx.stroke();
+  for (const s of [0.4, 0.7]) { ell(ctx, -f * (10 + 26 * s), -14 - 26 * s, 4, 4); ctx.fillStyle = "#3b414a"; ctx.fill(); }
+  // body with the red patch
+  rrPath(ctx, -14, -40, 28, 36, 10); fillStroke(ctx, "#9aa3ad", 2.5);
+  rrPath(ctx, -10, -30, 20, 16, 4); fillStroke(ctx, "#e5533d", 2);
+  ctx.font = "900 9px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Z", 0, -22);
+  // head tilts a little when he laughs or is smug
+  ctx.save(); ctx.translate(0, -54); ctx.rotate(has("laugh") ? Math.sin((t || 0) * 12) * 0.08 : has("smug") ? -0.12 * f : 0); ctx.translate(0, 54);
+  for (const s of [-12, 12]) { ctx.beginPath(); ctx.moveTo(s - 6, -60); ctx.lineTo(s, -74); ctx.lineTo(s + 6, -60); ctx.closePath(); fillStroke(ctx, "#9aa3ad", 2); }
+  ell(ctx, 0, -54, 15, 15); fillStroke(ctx, "#c3c9d1", 2.5);
+  ell(ctx, f * 2, -56, 13, 5); ctx.fillStyle = "#3b414a"; ctx.fill();
+  const ex = [f * 2 - 5, f * 2 + 6];
+  if (has("laugh")) { // happy arcs
+    for (const e of ex) { ctx.beginPath(); ctx.arc(e, -55, 2.6, Math.PI * 1.05, Math.PI * 1.95); ctx.lineWidth = 1.8; ctx.strokeStyle = "#ffffff"; ctx.stroke(); }
+  } else if (has("surprise")) {
+    for (const e of ex) { ell(ctx, e, -56, 3.7, 3.7); ctx.fillStyle = "#ffffff"; ctx.fill(); ell(ctx, e + f * 0.8, -56, 1.3, 1.3); ctx.fillStyle = INK; ctx.fill(); }
+  } else if (has("smug")) {
+    for (const e of ex) { ell(ctx, e, -56, 2.6, 2.2); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.beginPath(); ctx.moveTo(e - 3.4, -57.6); ctx.lineTo(e + 3.4, -57.6); ctx.lineWidth = 2; ctx.strokeStyle = "#3b414a"; ctx.stroke(); }
+  } else {
+    for (const e of ex) { ell(ctx, e, -56, 2.2, 2.2); ctx.fillStyle = "#ffffff"; ctx.fill(); }
+  }
+  ell(ctx, f * 6, -48, 2.5, 2.5); ctx.fillStyle = INK; ctx.fill();
+  // mouth (PROPOSED ART)
+  const mx = f * 5, my = -43;
+  if (has("surprise")) { ell(ctx, mx, my, 2.6, 3.3); ctx.fillStyle = INK; ctx.fill(); }
+  else if (has("laugh")) { ctx.beginPath(); ctx.moveTo(mx - 5, my - 2); ctx.quadraticCurveTo(mx, my + 7, mx + 5, my - 2); ctx.closePath(); ctx.fillStyle = INK; ctx.fill(); }
+  else if (has("talk")) { const o = 1.5 + Math.abs(Math.sin((t || 0) * 14)) * 2.6; ell(ctx, mx, my, 3, o); ctx.fillStyle = INK; ctx.fill(); }
+  else if (has("smug")) { ctx.beginPath(); ctx.moveTo(mx - 4, my); ctx.quadraticCurveTo(mx + f * 2, my + 3, mx + f * 6, my - 2); ctx.lineWidth = 1.8; ctx.strokeStyle = INK; ctx.stroke(); }
+  else { ctx.beginPath(); ctx.moveTo(mx - 3.5, my); ctx.quadraticCurveTo(mx, my + 2.4, mx + 3.5, my); ctx.lineWidth = 1.6; ctx.strokeStyle = INK; ctx.stroke(); }
+  ctx.restore();
+  ctx.restore();
+}
+// The sign board across the front of Zip's two barrels (PROPOSED ART: cream, not the repo's gold board, because gold means "go here").
+// The repo's barrels (30-ch3.js d6) are drawn by drawBarrel (from the ship trip). Centre x, bottom y.
+function drawSignBoard(ctx, x, y) {
+  ctx.save(); rrPath(ctx, x - 56, y - 52, 112, 44, 7); fillStroke(ctx, "#fff3d6", 2.5); ctx.restore();
+}
+// a sight cone from an eye: (x, y) the eye, ang the direction, half the opening, len how far. col = "r,g,b".
+function drawCone(ctx, x, y, ang, half, len, col, alpha, edge) {
+  ctx.save(); ctx.beginPath(); ctx.moveTo(x, y);
+  ctx.lineTo(x + Math.cos(ang - half) * len, y + Math.sin(ang - half) * len);
+  ctx.arc(x, y, len, ang - half, ang + half);
+  ctx.closePath(); ctx.fillStyle = "rgba(" + col + "," + alpha + ")"; ctx.fill();
+  if (edge) { ctx.lineWidth = 2; ctx.strokeStyle = "rgba(" + col + "," + Math.min(1, alpha * 2.6) + ")"; ctx.stroke(); }
+  ctx.restore();
+}
+// a few fixed stars (PROPOSED ART: the repo's Phobos sky is plain dark blue; the stars are only dots)
+const ZR_STARS = [[22, 24], [80, 60], [140, 18], [206, 54], [262, 22], [318, 66], [372, 30], [48, 110], [180, 96], [344, 118], [118, 140], [292, 150], [30, 170], [388, 176]];
+function drawPhobosScene(ctx, o) {
+  // sky and ground are drawn by the caller out to the edges of the picture; here: the planet, the pad line, the far ship
+  const t = o.t;
+  ctx.save();
+  for (const [sx, sy] of ZR_STARS) { ell(ctx, sx, sy, 1.6, 1.6); ctx.fillStyle = "rgba(255,255,255," + (0.5 + 0.4 * Math.sin(t * 1.5 + sx)) + ")"; ctx.fill(); }
+  drawBandedPlanet(ctx, "mars", 340, 62, 34, 3);
+  ctx.restore();
+}
+
+/* =====================================================================
+   ZIP'S RIDDLES: the rules (no drawing, no sound, no page). The page and the win-rate test both run this.
+   Phases: intro (Zip sees Squatch, a few cards) -> [pre (the echo riddle's self-tease)] -> ask (the clock runs)
+           -> result (Zip answers, NEXT) -> ... -> won / lost (then the end card).
+   ===================================================================== */
+function zrNorm(s) {
+  s = String(s || "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+  s = s.replace(/^(a|an|the|your) /, "");
+  return s.replace(/ /g, "");
+}
+function zrMatches(r, typed) {
+  const t = zrNorm(typed); if (!t) return false;
+  const ok = [r.a].concat(r.alts || []).map(zrNorm);
+  return ok.some((k) => k === t || (k + "s") === t || (k + "es") === t || (k === t.replace(/s$/, "") && t.length > 3));
+}
+// the riddles the last game used (so PLAY AGAIN does not give the same ones back)
+let ZR_LAST = [];
+function zrBuildDeck(T, bank, rnd, forced) {
+  if (forced && forced.length) return forced.map((i) => bank[i]).filter(Boolean);
+  const used = new Set(), deck = [], last = new Set(ZR_LAST);
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  for (const lvl of T.deckLevels) {
+    const all = bank.map((r, i) => i).filter((i) => bank[i].lvl === lvl && !used.has(i));
+    let pool = all.filter((i) => !last.has(i)); if (!pool.length) pool = all; if (!pool.length) pool = bank.map((r, i) => i).filter((i) => !used.has(i));
+    const i = shuffle(pool)[0]; used.add(i); deck.push(bank[i]);
+  }
+  ZR_LAST = deck.map((r) => bank.indexOf(r));
+  return deck;
+}
+function zrMakeCore(T, bank, rnd, opts) {
+  rnd = rnd || Math.random; opts = opts || {};
+  const S = {
+    t: 0, phase: "intro", introIdx: 0, deck: zrBuildDeck(T, bank, rnd, opts.deck), q: -1, cur: null, mode: "pick", choices: [], tiles: [], slots: [],
+    timeLeft: T.riddleSeconds, strikes: 0, pretzels: 0, streak: 0, points: 0, events: [], res: null, endReason: "", endAt: 0,
+    stats: { right: 0, wrong: 0, typedRight: 0, timeouts: 0, cooled: 0, asked: 0, lockups: 0 },
+  };
+  const emit = (type, o) => S.events.push(Object.assign({ type, t: S.t }, o || {}));
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const canType = (r) => zrNorm(r.a).length <= T.maxTypeLetters;
+
+  function nextIntro() {
+    if (S.phase !== "intro") return;
+    S.introIdx++;
+    if (S.introIdx >= WORDS.intro.length) openRiddle(); else emit("intro", { i: S.introIdx });
+  }
+  function openRiddle() {
+    S.q++; S.cur = S.deck[S.q];
+    if (!S.cur) { S.phase = "lost"; S.endReason = "out"; S.endAt = S.t; emit("lose", { reason: "out" }); return; }
+    S.mode = "pick"; S.slots = []; S.res = null; S.timeLeft = T.riddleSeconds; S.stats.asked++;
+    const r = S.cur, ch = shuffle([{ text: r.show, ok: true }, { text: r.wrong[0], ok: false }, { text: r.wrong[1], ok: false }]);
+    S.choices = ch; S.tiles = makeTiles(r);
+    if (r.echo) { S.phase = "pre"; emit("pre", { echo: true }); } else { S.phase = "ask"; emit("ask", {}); }
+  }
+  function makeTiles(r) {
+    const word = zrNorm(r.a), letters = word.split("");
+    const nd = Math.max(0, Math.min(T.decoyLetters, T.maxTiles - letters.length));
+    const abc = "abcdefghijklmnopqrstuvwxyz".split("").filter((c) => letters.indexOf(c) < 0);
+    shuffle(abc);
+    const all = letters.concat(abc.slice(0, nd));
+    return shuffle(all).map((ch, i) => ({ ch, used: false, id: i }));
+  }
+  function preDone() { if (S.phase !== "pre") return; S.phase = "ask"; emit("ask", {}); }
+  function update(dt) {
+    S.t += dt;
+    if (S.phase === "ask") {
+      S.timeLeft -= dt;
+      if (S.timeLeft <= 0) { S.timeLeft = 0; resolve(false, "timeout", 1); }
+    }
+  }
+  function resolve(ok, how, typed) {
+    if (S.phase !== "ask") return;
+    const r = S.cur; S.phase = "result";
+    const frac = Math.max(0, S.timeLeft / T.riddleSeconds);
+    S.res = { ok, how, typed: !!typed && how === "typed", gained: 0, cooled: false, pick: S.res && S.res.pick, strikeNow: 0 };
+    if (ok) {
+      const gain = how === "typed" ? T.typedPretzels : 1;
+      S.pretzels += gain; S.res.gained = gain; S.streak++; S.stats.right++; if (how === "typed") S.stats.typedRight++;
+      S.points += gain * T.pointsPerPretzel + Math.round(T.pointsSpeedMax * frac);
+      if (S.streak >= T.coolEvery && S.strikes > 0) { S.strikes--; S.streak = 0; S.res.cooled = true; S.stats.cooled++; }
+      emit("right", { how, gain, cooled: S.res.cooled });
+    } else {
+      S.streak = 0; S.strikes++; S.res.strikeNow = S.strikes; if (how === "timeout") S.stats.timeouts++; else S.stats.wrong++;
+      emit("wrong", { how, strikes: S.strikes });
+    }
+    if (S.pretzels >= T.pretzelsToWin) { S.res.final = "won"; }
+    else if (S.strikes >= T.strikesToLose) { S.res.final = "lost"; emit("found", {}); }
+  }
+  function pick(i) {
+    if (S.phase !== "ask" || S.mode !== "pick") return null;
+    const c = S.choices[i]; if (!c) return null;
+    S.res = { pick: i };
+    resolve(c.ok, "pick"); return c.ok;
+  }
+  function toType() { if (S.phase !== "ask" || !canType(S.cur)) return false; S.mode = "type"; S.slots = []; S.tiles.forEach((t) => (t.used = false)); return true; }
+  function toPick() { if (S.phase !== "ask") return false; S.mode = "pick"; return true; }
+  const want = () => zrNorm(S.cur.a).length;
+  // add a letter: from a tile (by id) or from the keyboard (by letter)
+  function typeTile(id) {
+    if (S.phase !== "ask" || S.mode !== "type") return false;
+    const t = S.tiles.find((x) => x.id === id); if (!t || t.used || S.slots.length >= want()) return false;
+    t.used = true; S.slots.push({ ch: t.ch, tile: t.id }); return true;
+  }
+  function typeKey(ch) {
+    if (S.phase !== "ask") return false;
+    if (S.mode !== "type") { if (!toType()) return false; }
+    ch = String(ch).toLowerCase(); if (!/^[a-z]$/.test(ch) || S.slots.length >= want()) return false;
+    const t = S.tiles.find((x) => !x.used && x.ch === ch);
+    if (t) { t.used = true; S.slots.push({ ch, tile: t.id }); } else S.slots.push({ ch, tile: -1 });
+    return true;
+  }
+  function back() {
+    if (S.phase !== "ask" || S.mode !== "type" || !S.slots.length) return false;
+    const s = S.slots.pop(); if (s.tile >= 0) { const t = S.tiles.find((x) => x.id === s.tile); if (t) t.used = false; } return true;
+  }
+  function typedWord() { return S.slots.map((s) => s.ch).join(""); }
+  function submit() {
+    if (S.phase !== "ask" || S.mode !== "type" || S.slots.length < want()) return null;
+    const ok = zrMatches(S.cur, typedWord()); S.res = { pick: -1 };
+    resolve(ok, ok ? "typed" : "pick", ok); return ok;
+  }
+  function next() {
+    if (S.phase === "pre") return preDone();
+    if (S.phase === "intro") return nextIntro();
+    if (S.phase !== "result") return;
+    const f = S.res && S.res.final;
+    if (f === "won") return win();
+    if (f === "lost") return lockup();
+    openRiddle();
+  }
+  function win() {
+    S.phase = "won"; S.endReason = "won"; S.endAt = S.t;
+    S.points += T.pointsWin + (T.strikesToLose - S.strikes) * T.pointsPerSpareStrike;
+    emit("win");
+  }
+  // The third strike: the rover sees him (the repo: CAPTURES.rover1). The one capture rule: the LOCKUP card, then the section restarts with the coins (pretzels) and points kept.
+  function lockup() { S.phase = "lockup"; S.stats.lockups++; emit("lockup", {}); }
+  function restartSection() { S.strikes = 0; S.streak = 0; S.res = null; openRiddle(); emit("restart", {}); }
+  const start = () => {};
+  return { S, restartSection, update, pick, toType, toPick, typeTile, typeKey, back, submit, next, typedWord, canType, start, want };
+}
+
+/* A pretend player, for the win-rate test (and the page's test hooks). Not used in play.
+   prof: know = chance he knows the answer, by level (1 easy, 2 medium, 3 hard); typeIf = chance he types a riddle he knows
+   (by level); tapSpeed = seconds per typed letter; read = seconds to read; slowGuess = chance that, not knowing it, he
+   keeps thinking and may run the clock out; guess = chance he can wave off one silly button before guessing. */
+const ZR_KIDS = {
+  typical: { know: [0.86, 0.6, 0.34], typeIf: [0.3, 0.12, 0.0], tapSpeed: 0.75, read: 4, think: [3, 9], slowGuess: 0.18, wave: 0.3, slip: 0.04 },
+  sharp:   { know: [0.95, 0.8, 0.55], typeIf: [0.55, 0.3, 0.1], tapSpeed: 0.6, read: 3, think: [2, 7], slowGuess: 0.1, wave: 0.45, slip: 0.02 },
+  rushed:  { know: [0.8, 0.5, 0.26], typeIf: [0.1, 0.0, 0.0], tapSpeed: 0.9, read: 2, think: [1, 4], slowGuess: 0.05, wave: 0.1, slip: 0.12 },
+  slow:    { know: [0.8, 0.5, 0.26], typeIf: [0.25, 0.1, 0.0], tapSpeed: 1.0, read: 6, think: [6, 16], slowGuess: 0.4, wave: 0.2, slip: 0.04 },
+};
+// Returns step(dt): call it each frame BEFORE core.update. hooks (optional): { pick(i), type(word), next() } for the page's own calls.
+function zrMakeKid(core, T, rnd, prof, hooks) {
+  const S = core.S; hooks = hooks || {};
+  const pickF = hooks.pick || core.pick, nextF = hooks.next || core.next;
+  let plan = null, planFor = "", waitNext = 0;
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const rr = (a, b) => a + rnd() * (b - a);
+  function makePlan() {
+    const r = S.cur, L = r.lvl - 1, knows = rnd() < prof.know[L];
+    const lenText = r.q.length, readT = prof.read * (lenText / 80) + 0.5;
+    let at, kind, idx = -1, word = "";
+    if (knows) {
+      const wantType = hooks.canType !== false && core.canType(r) && rnd() < prof.typeIf[L];
+      const n = zrNorm(r.a).length, typeT = readT + 1 + n * prof.tapSpeed;
+      if (wantType && typeT < T.riddleSeconds - 2) { kind = "type"; at = typeT + Math.abs(gauss()) * 0.6; word = r.a; }
+      else { kind = "pick"; at = readT + rr(0.5, 2.5); idx = S.choices.findIndex((c) => c.ok); }
+      if (kind === "pick" && rnd() < prof.slip) idx = S.choices.findIndex((c) => !c.ok); // a finger slip
+    } else {
+      kind = "pick";
+      const open = [0, 1, 2]; // maybe waves one silly button off
+      if (rnd() < prof.wave) { const w = S.choices.map((c, i) => i).filter((i) => !S.choices[i].ok); open.splice(open.indexOf(w[Math.floor(rnd() * w.length)]), 1); }
+      idx = open[Math.floor(rnd() * open.length)];
+      at = readT + rr(prof.think[0], prof.think[1]);
+      if (rnd() < prof.slowGuess) at = rnd() < 0.5 ? T.riddleSeconds + 5 : at + rr(8, 14); // keeps thinking (may time out)
+    }
+    return { kind, at, idx, word, t: 0, typed: 0 };
+  }
+  return function step(dt) {
+    if (S.phase === "intro" || S.phase === "pre") { waitNext += dt; if (waitNext > 0.8) { waitNext = 0; nextF(); } return; }
+    if (S.phase === "result") { waitNext += dt; if (waitNext > 0.8) { waitNext = 0; plan = null; nextF(); } return; }
+    if (S.phase !== "ask") return;
+    if (!plan || planFor !== S.q) { plan = makePlan(); planFor = S.q; }
+    plan.t += dt;
+    if (plan.t < plan.at) return;
+    if (plan.kind === "pick") { pickF(plan.idx); return; }
+    // type: toType, key in, submit
+    if (hooks.type) { hooks.type(plan.word); return; }
+    core.toType(); for (const ch of zrNorm(plan.word)) core.typeKey(ch); core.submit();
+  };
+}
+
+// AUDIT 2026-12-10: the game's sound button rules. startPiece(canvas, { onEnd, sound }): sound false (or a function that
+// returns false) keeps the piece silent, as the game's speaker button says; left out (opened on its own) it plays after the first tap.
+function ssSoundAllowed(o) { const v = o && o.sound; try { return typeof v === "function" ? !!v() : v !== false; } catch (e) { return false; } }
+/* ---------- sound: all made here with the Web Audio API, started by the first tap ---------- */
+function zrMakeAudio(opts) {
+  let ac = null, out = null, noise = null;
+  const A = {
+    get on() { return !!ac; },
+    init() {
+      if (!ssSoundAllowed(opts)) return;
+      if (ac) { if (ac.state === "suspended") ac.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      try { ac = new AC(); } catch (e) { ac = null; return; }
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ac.destination);
+      out = ac.createGain(); out.gain.value = TUNING.volume; out.connect(comp);
+      noise = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      if (ac.state === "suspended") ac.resume();
+    },
+    now() { return ac ? ac.currentTime : 0; },
+    close() { if (ac) { try { ac.close(); } catch (e) {} ac = null; } },
+  };
+  function tone(type, f, when, dur, gain, f2, attack) {
+    if (!ac || !ssSoundAllowed(opts)) return; when = Math.max(when, ac.currentTime);
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, when);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, when + dur);
+    g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(gain, when + (attack || 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g); g.connect(out); o.start(when); o.stop(when + dur + 0.05);
+  }
+  function hiss(when, dur, gain, freq, q, f2) {
+    if (!ac || !ssSoundAllowed(opts)) return; when = Math.max(when, ac.currentTime);
+    const s = ac.createBufferSource(); s.buffer = noise; const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(freq, when); bp.Q.value = q || 1;
+    if (f2) bp.frequency.exponentialRampToValueAtTime(f2, when + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(gain, when); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    s.connect(bp); bp.connect(g); g.connect(out); s.start(when); s.stop(when + dur + 0.02);
+  }
+  const T0 = () => (ac ? ac.currentTime : 0);
+  A.tap = () => tone("triangle", 660, T0(), 0.06, 0.1);
+  A.tile = () => { tone("triangle", 520 + Math.random() * 120, T0(), 0.05, 0.12); hiss(T0(), 0.02, 0.1, 3000, 3); };
+  A.del = () => tone("triangle", 330, T0(), 0.07, 0.1, 240);
+  // Zip's chatter: a few quick squeaks that go up and down, like a raccoon talking
+  A.zip = () => { const t = T0(); const n = 3 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) tone("square", 520 + Math.random() * 480, t + i * 0.075, 0.06, 0.05, 700 + Math.random() * 300); };
+  A.mops = () => { const t = T0(); tone("sawtooth", 300, t, 0.5, 0.08, 270); tone("sawtooth", 312, t, 0.5, 0.05, 282); };
+  A.ask = () => { const t = T0(); tone("triangle", 880, t, 0.12, 0.12); tone("triangle", 1175, t + 0.1, 0.18, 0.12); };
+  A.right = (typed) => { const t = T0(); [659, 784, 988, 1319].slice(0, typed ? 4 : 3).forEach((f, i) => tone("triangle", f, t + i * 0.07, 0.2, 0.17)); hiss(t + 0.02, 0.06, 0.18, 4200, 2); };
+  A.wrong = () => { const t = T0(); tone("sawtooth", 196, t, 0.28, 0.1, 150); tone("square", 147, t + 0.12, 0.34, 0.08, 110); };
+  A.warn = (k) => { const t = T0(); tone("triangle", 600 + k * 120, t, 0.14, 0.12, 900 + k * 140); };
+  A.alarm = () => { const t = T0(); for (let i = 0; i < 3; i++) tone("sawtooth", 520, t + i * 0.3, 0.28, 0.12, 980); hiss(t, 0.4, 0.2, 400, 0.7, 1800); };
+  A.tick = () => hiss(T0(), 0.03, 0.16, 1800, 6);
+  A.pretzel = () => { hiss(T0(), 0.05, 0.22, 2600, 2); hiss(T0() + 0.07, 0.04, 0.16, 2000, 2); };
+  A.win = () => { const t = T0(); [784, 988, 1175, 1568, 1976].forEach((f, i) => tone("triangle", f, t + i * 0.1, 0.32, 0.16)); };
+  A.lose = () => { const t = T0(); [392, 370, 349, 262].forEach((f, i) => tone("triangle", f, t + i * 0.22, i === 3 ? 0.6 : 0.24, 0.14)); };
+  A.gasp = () => { hiss(T0(), 0.18, 0.2, 900, 1.2, 1800); tone("triangle", 700, T0(), 0.14, 0.1, 1200); };
+  return A;
+}
+
+/* =====================================================================
+   ZIP'S RIDDLES: the page. startPiece(canvas, { onEnd }) -> onEnd({ won, passed: true, points })
+   Zip sees Squatch ("Whoa! A Squatch! ...Pretzel?"), then asks riddles. Mops answers for Squatch (he talks to no stranger):
+   you tap one of three answers, or TYPE it for double pretzels. A wrong answer or a run-out clock makes Zip LOUD, and the
+   rover's eye creeps toward Squatch. Three of those and the rover sees him. Enough pretzels and Zip gives them the ride.
+   ===================================================================== */
+SS_NAMES.zip = ["Zip", "#7a4a2a", "#ffffff"];
+function startPiece(canvas, opts) {
+  opts = opts || {};
+  const onEnd = typeof opts.onEnd === "function" ? opts.onEnd : () => {};
+  const ctx = canvas.getContext("2d");
+  const seeded = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const rnd = window.SSQ_SEED != null ? seeded(window.SSQ_SEED) : Math.random;
+  const audio = zrMakeAudio(opts); // the game passes sound:false (or a function) while its one speaker button is off
+  const mkCore = () => zrMakeCore(TUNING, RIDDLES, rnd, { deck: opts.deck || window.SSQ_DECK });
+  let core = mkCore();
+  let W = 0, H = 0, dpr = 1, L = null, ended = false, rafId = 0, lastReal = performance.now();
+  let manual = !!opts.manualClock, autoKid = null;
+  const U = { buttons: [], bubble: null, waitSince: performance.now(), lockUntil: 0, press: null, card: null, flash: 0, flashCol: "", shake: 0, floats: [],
+    textMin: 99, t: 0, roverX: TUNING.roverBackX[0], roverF: 1, sweep: 0, seenZip: 0, tickAt: 99, mood: { zip: "idle", mops: "idle", sq: "idle" }, moodUntil: 0,
+    zipTalk: 0, found: 0, hop: 0, ping: 0, qMark: 0, replyKey: "", lastRightLine: -1, lastWrongLine: -1, cardAt: 0, popAt: [] };
+
+  /* ---------------- layout ---------------- */
+  function layout() {
+    const r = canvas.getBoundingClientRect();
+    W = Math.max(200, r.width || window.innerWidth); H = Math.max(200, r.height || window.innerHeight);
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const land = W > H * 1.05, o = { land };
+    if (!land) { o.scene = { x: 0, y: 0, w: W, h: Math.round(H * 0.52) }; o.panel = { x: 0, y: o.scene.h, w: W, h: H - o.scene.h }; }
+    else { const sw = Math.round(W * 0.5); o.scene = { x: 0, y: 0, w: sw, h: H }; o.panel = { x: sw, y: 0, w: W - sw, h: H }; }
+    const keep = land ? 54 : 0; // sideways: the bottom-left corner belongs to SKIP, so the picture stands above it
+    o.s = Math.min(o.scene.w / ZR_WORLD.w, (o.scene.h - keep) / ZR_WORLD.h);
+    o.ox = o.scene.x + (o.scene.w - ZR_WORLD.w * o.s) / 2; o.oy = o.scene.y + o.scene.h - keep - ZR_WORLD.h * o.s;
+    o.skip = { x: 10, y: H - 54, w: 0, h: 44 };
+    ctx.save(); ctx.font = "800 15px " + SS_FONT; o.skip.w = Math.max(64, Math.ceil(ctx.measureText(WORDS.skip).width) + 36); ctx.restore();
+    o.phone = Math.min(W, H) < 500;
+    L = o;
+  }
+  const sx = (x) => L.ox + x * L.s, sy = (y) => L.oy + y * L.s;
+  function font(px, w) { px = Math.max(TUNING.minTextPx, px); U.textMin = Math.min(U.textMin, px); ctx.font = (w || 800) + " " + px + "px " + SS_FONT; return px; }
+  function btn(id, r, label, o) { U.buttons.push(Object.assign({ id }, r)); ssDrawBtn(ctx, r, label, Object.assign({ pressed: U.press === id }, o || {})); U.textMin = Math.min(U.textMin, (o && o.px) || 18); }
+  const pulseT = () => { const d = performance.now() - U.waitSince; return d >= TUNING.pulseAfterMs ? (d - TUNING.pulseAfterMs) / 1000 + 0.001 : 0; };
+  const inR = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const newCard = () => { U.waitSince = performance.now(); U.lockUntil = performance.now() + TUNING.buttonLockMs; };
+
+  /* ---------------- the scene's fixed spots (field units) ---------------- */
+  const SPOT = { zip: { x: 262, y: 300 }, counter: { x: 262, y: 352 }, mops: { x: 52, y: 352 }, sq: { x: 140, y: 354 }, roverY: 368 };
+  const zipHead = () => ({ x0: sx(SPOT.zip.x - 20), y0: sy(SPOT.zip.y - 116), x1: sx(SPOT.zip.x + 20), y1: sy(SPOT.zip.y - 84) });
+  const mopsHead = () => ({ x0: sx(SPOT.mops.x + 40), y0: sy(SPOT.mops.y - 110), x1: sx(SPOT.mops.x + 76), y1: sy(SPOT.mops.y - 80) });
+  function headBox(who) { return who === "zip" ? zipHead() : mopsHead(); }
+
+  /* ---------------- what is said now (one bubble, over the one speaking) ---------------- */
+  function bubbleNow() {
+    const S = core.S;
+    if (S.phase === "intro") return WORDS.intro[S.introIdx];
+    if (S.phase === "pre") return { who: "zip", text: WORDS.echoPre };
+    if (S.phase === "ask") return { who: "zip", text: S.cur.q };
+    if (S.phase === "result") return { who: "zip", text: U.reply || "" };
+    return null;
+  }
+  function replyText() {
+    const S = core.S, r = S.cur, res = S.res, ans = r.show.charAt(0).toLowerCase() + r.show.slice(1);
+    if (res.ok) {
+      if (r.echo) return WORDS.echoRight;
+      if (r.right && !res.typed) return r.right;
+      if (res.typed) return pick(WORDS.rightTyped);
+      return WORDS.right[(++U.lastRightLine) % WORDS.right.length];
+    }
+    if (r.echo) return res.how === "timeout" ? WORDS.echoTimeout : WORDS.echoWrong;
+    const pool = res.how === "timeout" ? WORDS.timeout : WORDS.wrong;
+    return pool[(++U.lastWrongLine) % pool.length].replace("{a}", ans);
+  }
+
+  /* ---------------- input ---------------- */
+  function toLocal(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function down(e) {
+    if (ended) return;
+    e.preventDefault && e.preventDefault();
+    audio.init();
+    const { x, y } = toLocal(e);
+    const hit = U.buttons.find((b) => inR(b, x, y));
+    if (hit) {
+      if (hit.id !== "skip" && performance.now() < U.lockUntil) return; // a card's buttons wait a moment (no double tap skipping it)
+      U.press = hit.id; click(hit.id);
+    }
+  }
+  function up() { U.press = null; }
+  function key(e) {
+    if (ended || U.card || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const S = core.S; if (S.phase !== "ask") return; // Space and Enter never move a card on
+    const k = e.key;
+    if (/^[a-zA-Z]$/.test(k)) { audio.init(); if (core.typeKey(k)) audio.tile(); e.preventDefault(); }
+    else if (k === "Backspace") { if (core.back()) audio.del(); e.preventDefault(); }
+    else if (k === "Enter" && S.mode === "type") { e.preventDefault(); doSubmit(); }
+    else if ((k === "1" || k === "2" || k === "3") && S.mode === "pick") { e.preventDefault(); doPick(+k - 1); }
+  }
+  function click(id) {
+    const S = core.S;
+    if (id === "skip") return finish({ won: false, passed: true, points: 0 });
+    if (id === "again" && U.card === "lockup") { audio.tap(); U.card = null; U.flash = 0; U.shake = 0; U.found = 0; U.mood = { zip: "idle", mops: "idle", sq: "idle" }; core.restartSection(); handleEvents(); newCard(); syncBubble(); return; }
+    if (id === "again" && U.card) { audio.tap(); restart(); return; }
+    if (id === "back" && U.card) return finish({ won: S.phase === "won", passed: true, points: Math.max(0, Math.round(S.points)) });
+    if (id === "next") { audio.tap(); doNext(); return; }
+    if (id.startsWith("choice")) return doPick(+id.slice(6));
+    if (id === "type") { if (core.toType()) audio.tap(); return; }
+    if (id === "choices") { core.toPick(); audio.tap(); return; }
+    if (id.startsWith("tile")) { if (core.typeTile(+id.slice(4))) audio.tile(); return; }
+    if (id === "del") { if (core.back()) audio.del(); return; }
+    if (id === "say") return doSubmit();
+  }
+  function doPick(i) { const ok = core.pick(i); if (ok != null) afterAnswer(); }
+  function doSubmit() { const S = core.S; if (S.mode !== "type" || S.slots.length < core.want()) return; core.submit(); afterAnswer(); }
+  function doNext() {
+    const S = core.S, was = S.phase;
+    core.next(); handleEvents();
+    newCard();
+    if (S.phase === "won" || S.phase === "lost" || S.phase === "lockup") { U.card = S.phase; U.cardAt = U.t; U.bubble = null; return; }
+    syncBubble(was);
+  }
+  function afterAnswer() { U.resultFor = core.S.q; U.reply = replyText(); handleEvents(); newCard(); syncBubble(); }
+  function restart() {
+    core = mkCore(); U.card = null; U.bubble = null; U.floats = []; U.flash = 0; U.shake = 0; U.found = 0; U.roverX = TUNING.roverBackX[0]; U.roverF = 1;
+    U.mood = { zip: "idle", mops: "idle", sq: "idle" }; U.reply = ""; U.popAt = [];
+    if (autoKid) { const prof = autoKid.prof; autoKid = zrMakeKid(core, TUNING, rnd, prof, kidHooks()); autoKid.prof = prof; }
+    // a replay skips the first meeting: Zip already knows Squatch, so it goes straight to the first riddle
+    core.S.introIdx = WORDS.intro.length - 1; core.next(); handleEvents(); newCard(); syncBubble();
+  }
+  function finish(res) {
+    if (ended) return; ended = true;
+    cancelAnimationFrame(rafId);
+    canvas.removeEventListener("pointerdown", down); window.removeEventListener("pointerup", up); window.removeEventListener("keydown", key); window.removeEventListener("resize", onResize);
+    setTimeout(() => audio.close(), 400);
+    onEnd(res);
+  }
+  const onResize = () => layout();
+  canvas.addEventListener("pointerdown", down); window.addEventListener("pointerup", up); window.addEventListener("keydown", key); window.addEventListener("resize", onResize);
+
+  /* ---------------- what the rules just did: sound, moods, the rover ---------------- */
+  function setMood(zip, mops, sq, secs) { U.mood = { zip, mops, sq }; U.moodUntil = U.t + (secs || 99); }
+  function syncBubble() {
+    const S = core.S, b = bubbleNow();
+    U.bubble = b ? (b.who ? b : { who: "zip", text: b.text }) : null;
+    if (U.bubble) { if (U.bubble.who === "zip") { audio.zip(); U.zipTalk = 1.2; } else if (U.bubble.who === "mops") audio.mops(); }
+    if (S.phase === "ask") { setMood("idle", "think right", "think", 99); }
+  }
+  function handleEvents() {
+    const S = core.S;
+    for (const ev of S.events.splice(0)) {
+      switch (ev.type) {
+        case "intro": if (ev.i === 1) setMood("idle", "talk right", "worry", 99); else setMood("talk", "idle right", "worry", 99); if (ev.i === 3) { U.qMark = 1.5; audio.warn(1); } break;
+        case "pre": setMood("smug", "shrug right", "think", 99); break;
+        case "ask": audio.ask(); break;
+        case "right": {
+          audio.right(ev.how === "typed"); audio.pretzel();
+          setMood("laugh", "rear right", "cheer", 99); U.popAt[S.pretzels - 1] = U.t;
+          U.floats.push({ text: "+" + ev.gain, x: "pretz", t: U.t, col: "#ffffff" });
+          if (ev.cooled) U.floats.push({ text: "COOLER", x: "rover", t: U.t, col: "#8fdcff" });
+          break; }
+        case "wrong":
+          audio.wrong(); setMood("smug", "groan right", "worry", 99); U.flash = 0.8; U.flashCol = "229,83,61"; U.shake = 0.3; U.ping = 1; U.qMark = 1.6;
+          if (ev.strikes < TUNING.strikesToLose) audio.warn(ev.strikes);
+          break;
+        case "found": audio.alarm(); U.flash = 1; U.flashCol = "229,83,61"; U.shake = 0.7; setMood("surprise", "bow right", "sad", 99); U.found = 1; break;
+        case "lockup": audio.lose(); break;
+        case "win": audio.win(); setMood("laugh", "rear right", "cheer", 99); break;
+        case "lose": audio.lose(); setMood("smug", "shrug right", "sad", 99); break;
+      }
+    }
+  }
+  function kidHooks() {
+    return { pick: (i) => doPick(i), next: () => doNext(), type: (w) => { core.toType(); for (const ch of zrNorm(w)) core.typeKey(ch); doSubmit(); } };
+  }
+
+  /* ---------------- the frame ---------------- */
+  function step(dt) {
+    U.t += dt;
+    if (autoKid) autoKid(dt);
+    core.update(dt); handleEvents();
+    const S = core.S;
+    if (S.phase === "result" && U.resultFor !== S.q) afterAnswer(); // the clock ran out: Zip answers anyway
+    if (U.t > U.moodUntil && S.phase === "ask") U.mood = { zip: "idle", mops: "think right", sq: "think" };
+    U.zipTalk = Math.max(0, U.zipTalk - dt); U.flash = Math.max(0, U.flash - dt * 1.6); U.shake = Math.max(0, U.shake - dt);
+    U.ping = Math.max(0, U.ping - dt * 1.5); U.qMark = Math.max(0, U.qMark - dt);
+    U.floats = U.floats.filter((f) => U.t - f.t < 1.1);
+    // the rover creeps to where the strikes put it
+    const st = Math.min(S.strikes, TUNING.strikesToLose);
+    const tx = st === 0 ? TUNING.roverBackX[0] + (TUNING.roverBackX[1] - TUNING.roverBackX[0]) * (0.5 + 0.5 * Math.sin(U.t * 0.6)) : TUNING.roverX[st - 1];
+    U.roverX += (tx - U.roverX) * Math.min(1, dt * (st === 0 ? 1.2 : 3));
+    U.roverF = st === 0 ? (Math.cos(U.t * 0.6) > 0 ? -1 : 1) * 1 : -1;
+    // the clock's ticks
+    if (S.phase === "ask") { const sec = Math.ceil(S.timeLeft); if (S.timeLeft <= TUNING.lastTickSeconds && sec !== U.tickAt) { U.tickAt = sec; audio.tick(); } }
+    else U.tickAt = 99;
+  }
+  function frame() {
+    if (ended) return;
+    const nowR = performance.now(); let dt = (nowR - lastReal) / 1000; lastReal = nowR;
+    if (!manual && !document.hidden) step(Math.min(0.05, Math.max(0, dt)));
+    draw();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  /* ---------------- drawing ---------------- */
+  function ssDrawSkipBtn() { const r = { x: L.skip.x, y: L.skip.y, w: L.skip.w, h: L.skip.h }; ssDrawSkip(ctx, r, WORDS.skip); U.buttons.push(Object.assign({ id: "skip" }, r)); U.textMin = Math.min(U.textMin, 14); }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    U.buttons = [];
+    ctx.fillStyle = "#151a2c"; ctx.fillRect(0, 0, W, H);
+    drawScene();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawHud();
+    drawBubble();
+    drawPanel();
+    if (U.card === "lockup") { const r = ssLockupCard(ctx, W, H, { cause: WORDS.lockupCause, caption: WORDS.lockupCaption, label: WORDS.tryAgain, pressed: U.press === "again", lines: [["Rover", WORDS.lockupRover, "#59657d", "#ffffff"], ["Squatch", WORDS.lockupSquatch, "#b5562a", "#ffffff"], ["Rover", WORDS.lockupRover2, "#59657d", "#ffffff"]] }); U.buttons.push(Object.assign({ id: "again" }, r)); const p = pulseT(); if (p) ssPulseRing(ctx, r, p); U.textMin = Math.min(U.textMin, 15); }
+    else if (U.card) drawCard();
+    if (!U.card || U.card === "lockup") ssDrawSkipBtn();
+    if (U.flash > 0) { ctx.fillStyle = "rgba(" + U.flashCol + "," + (0.28 * Math.min(1, U.flash)).toFixed(3) + ")"; ctx.fillRect(0, 0, W, H); }
+  }
+  function worldT() { const k = L.s, sh = U.shake > 0 ? Math.sin(U.t * 70) * 5 * U.shake : 0; ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * (L.ox + sh), dpr * L.oy); }
+  function roverPose() {
+    const S = core.S, st = Math.min(S.strikes, TUNING.strikesToLose), t = U.t;
+    const x = U.roverX, y = SPOT.roverY, f = U.roverF, k = 1;
+    const ex = x + f * 12, ey = y - 50;
+    let ang, len = TUNING.coneLength[st], half = TUNING.coneHalf[st];
+    const sq = { x: SPOT.sq.x, y: SPOT.sq.y - 40 };
+    const aimSq = Math.atan2(sq.y - ey, sq.x - ex);
+    if (st === 0) ang = f > 0 ? -0.5 : Math.PI + 0.5;
+    else if (st === 1) ang = Math.PI + 0.12 + Math.sin(t * 1.7) * TUNING.coneSweep[1];
+    else if (st === 2) ang = aimSq + Math.sin(t * 2.2) * TUNING.coneSweep[2] + 0.08;
+    else ang = aimSq;
+    return { x, y, f, k, ex, ey, ang, len, half, st };
+  }
+  function drawScene() {
+    const S = core.S, t = U.t;
+    ctx.save(); ctx.beginPath(); ctx.rect(L.scene.x, L.scene.y, L.scene.w, L.scene.h); ctx.clip();
+    // sky out to the edges, then the picture
+    ctx.fillStyle = "#151a2c"; ctx.fillRect(L.scene.x, L.scene.y, L.scene.w, L.scene.h);
+    worldT();
+    drawPhobosScene(ctx, { t });
+    // ground (PROPOSED ART: the repo's grey Phobos pad, 30-ch3.js m6, #8a8378 with a dark line and craters)
+    ctx.fillStyle = "#8a8378"; ctx.fillRect(-1500, 232, 3400, 1200);
+    ctx.beginPath(); ctx.moveTo(-1500, 232); ctx.lineTo(1900, 232); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    for (let i = 0; i < 6; i++) { ell(ctx, 30 + i * 80, 262 + (i % 3) * 8, 22, 5); ctx.fillStyle = "#766f65"; ctx.fill(); }
+    drawZipShip(ctx, 78, 214, 0.62, { legs: 1, t });                  // Zip's ship, parked far back (from the ship trip)
+    // Zip behind his counter
+    const zm = U.zipTalk > 0 && !/laugh|surprise|smug/.test(U.mood.zip) ? "talk" : U.mood.zip;
+    const surprise = S.phase === "intro" && S.introIdx === 0;
+    drawZip(ctx, SPOT.zip.x, SPOT.zip.y, 1.6, -1, surprise ? "surprise" : zm, t);
+    if (surprise) { const hop = Math.abs(Math.sin(t * 9)) * 6; void hop; }
+    drawBarrel(ctx, SPOT.counter.x - 30, SPOT.counter.y, 0.85); drawBarrel(ctx, SPOT.counter.x + 30, SPOT.counter.y, 0.85); // the repo's pretzel barrels (30-ch3.js d6)
+    drawSignBoard(ctx, SPOT.counter.x, SPOT.counter.y);
+    const spx = Math.max(TUNING.minTextPx, 13 * L.s) / L.s; U.textMin = Math.min(U.textMin, spx * L.s);
+    ctx.font = "900 " + spx + "px " + SS_FONT; ctx.fillStyle = "#7a4a2a"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("ZIP'S", SPOT.counter.x, SPOT.counter.y - 36); ctx.fillText("PRETZELS", SPOT.counter.x, SPOT.counter.y - 19);
+    // sight cones: Zip's eye on Squatch (always: he sees him), then the rover's
+    const zeye = { x: SPOT.zip.x - 1.6 * 2, y: SPOT.zip.y - 56 * 1.6 };
+    const zang = Math.atan2(SPOT.sq.y - 50 - zeye.y, SPOT.sq.x - zeye.x);
+    // Chapter 1's cone look everywhere (ssDrawCone): Zip's eye is a teaching cone, shown whole on the first meeting only; the rover's shows as it comes near
+    const sqp = { x: SPOT.sq.x, y: SPOT.sq.y - 40 };
+    if (S.phase === "intro" && !U.card) ssDrawCone(ctx, { x: zeye.x, y: zeye.y, a: zang, half: 0.16, len: Math.hypot(SPOT.sq.x - zeye.x, SPOT.sq.y - 50 - zeye.y) + 16, kind: "person" }, { px: sqp.x, py: sqp.y, S: 76, inside: surprise, all: true });
+    const rv = roverPose();
+    if (!U.card || U.card === "won") { const edge = ssDistToCone(sqp.x, sqp.y, rv.ex, rv.ey, rv.ang, rv.half, rv.len); ssDrawCone(ctx, { x: rv.ex, y: rv.ey, a: rv.ang, half: rv.half, len: rv.len, kind: "robot" }, { px: sqp.x, py: sqp.y, S: 76, inside: edge <= 0, edge }); }
+    // Mops and Squatch (only drawMops and drawMopsSquatch's own functions draw them)
+    drawMops(ctx, SPOT.mops.x + 6, SPOT.mops.y, 78, U.mood.mops);
+    const shake = U.found > 0 ? Math.sin(t * 40) * 2 : 0;
+    drawSquatch(ctx, SPOT.sq.x + shake, SPOT.sq.y, 76, U.mood.sq);
+    // the pretzel Zip offers (his first meeting only)
+    if (S.phase === "intro" && S.introIdx <= 1) drawPretzel(ctx, 206 - Math.min(1, U.t * 0.3) * 0, 288 + Math.sin(t * 3) * 3, 0.9, "#a8743a");
+    // the rover (the ship trip's, from the repo: 30-ch3.js h2)
+    drawRover(ctx, rv.x, rv.y, rv.k, rv.f, 1, t * (rv.st >= 2 ? 1.6 : 0.6));
+    if (rv.st >= 3 || U.found > 0) { fieldMark("!", rv.x, rv.y - 108, "#e5533d", 40); }
+    else if (U.qMark > 0 || rv.st >= 1) { fieldMark("?", rv.x, rv.y - 108, rv.st >= 2 ? "#e5533d" : "#ffffff", 30, rv.st === 1 && U.qMark <= 0 ? 0.0 : 1); }
+    if (surprise) fieldMark("!", SPOT.zip.x, SPOT.zip.y - 134, "#ffffff", 36);
+    ctx.restore();
+  }
+  function fieldMark(txt, x, y, col, px, a) {
+    if (a === 0) return;
+    ctx.save(); ctx.font = "900 " + px + "px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.lineJoin = "round";
+    const bob = Math.sin(U.t * 8) * 3; ctx.strokeText(txt, x, y + bob); ctx.fillStyle = col; ctx.fillText(txt, x, y + bob); ctx.restore();
+  }
+  // the pretzel meter (left) and the rover's three lights (right), over the picture
+  function drawHud() {
+    const S = core.S, n = TUNING.pretzelsToWin, sc = L.scene;
+    const sz = Math.max(24, Math.min(30, (sc.w * 0.62 - 20) / n));
+    const x0 = sc.x + 12, y0 = sc.y + 14;
+    ctx.save();
+    ssRR(ctx, x0 - 6, y0 - 6, n * sz + 12, sz + 12, 12); ctx.fillStyle = "rgba(30,36,48,.78)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+    for (let i = 0; i < n; i++) {
+      const got = i < S.pretzels, pop = U.popAt[i] != null ? Math.max(0, 1 - (U.t - U.popAt[i]) * 2.2) : 0;
+      drawPretzel(ctx, x0 + i * sz + sz / 2, y0 + sz / 2, sz / 52 * (1 + pop * 0.5), got ? "#c98a4b" : "rgba(255,255,255,0.5)");
+    }
+    // the rover's lights: one goes red for each strike
+    const lw = 3 * 26 + 40, rx = sc.x + sc.w - lw - 10;
+    ssRR(ctx, rx, y0 - 6, lw, sz + 12, 12); ctx.fillStyle = "rgba(30,36,48,.78)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+    drawRover(ctx, rx + 22, y0 + sz - 2, 0.34, -1, 1, 0);
+    for (let i = 0; i < TUNING.strikesToLose; i++) {
+      // AUDIT 2026-12-10: the same eye per chance as pieces 1 to 4, 7 (white, red once used); was a green light going red
+      const on = i < S.strikes, ex = rx + 52 + i * 26, ey = y0 + sz / 2;
+      ctx.beginPath(); ctx.moveTo(ex - 12, ey); ctx.quadraticCurveTo(ex, ey - 11, ex + 12, ey); ctx.quadraticCurveTo(ex, ey + 11, ex - 12, ey); ctx.closePath();
+      ctx.fillStyle = on ? "#e5533d" : "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = on ? "#ffffff" : INK; ctx.stroke();
+      ctx.beginPath(); ctx.arc(ex, ey, 3.8, 0, 7); ctx.fillStyle = on ? "#ffffff" : INK; ctx.fill();
+    }
+    for (const f of U.floats) {
+      const a = 1 - (U.t - f.t) / 1.1, fx = f.x === "pretz" ? x0 + Math.max(0, S.pretzels - 1) * sz + sz / 2 : rx + 52; const fy = y0 + sz + 22 + (U.t - f.t) * -14;
+      ctx.globalAlpha = Math.max(0, a); font(18, 900); ctx.fillStyle = f.col; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.strokeText(f.text, fx, fy); ctx.fillText(f.text, fx, fy); ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+  function drawBubble() {
+    const b = U.bubble; if (!b || U.card) return;
+    const px = L.phone ? 16 : 18, sc = L.scene, h = headBox(b.who);
+    U.textMin = Math.min(U.textMin, px);
+    ssBubble(ctx, { text: b.text, who: b.who, head: h, W, H, px, maxW: Math.min(sc.w - 20, 380), minX: sc.x + 8, maxX: sc.x + sc.w - 8, minY: sc.y + 78 });
+  }
+  // ----- the panel under (or beside) the picture: the clock, the answers, NEXT -----
+  function panelRows() {
+    const P = L.panel, pad = 12, bottom = { y: H - 54, h: 44 };
+    return { P, pad, bottom, x: P.x + pad, w: P.w - 2 * pad, top: P.y + (L.land ? 16 : 14), right: P.x + P.w - pad };
+  }
+  function drawTimer(R) {
+    const S = core.S, y = R.top, h = 16, f = Math.max(0, S.timeLeft / TUNING.riddleSeconds), low = S.timeLeft <= TUNING.lastTickSeconds;
+    ssRR(ctx, R.x, y, R.w, h, 8); ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fill();
+    if (f > 0) { ssRR(ctx, R.x, y, Math.max(h, R.w * f), h, 8); ctx.fillStyle = low ? "#e5533d" : "#8fdcff"; ctx.fill(); }
+    ssRR(ctx, R.x, y, R.w, h, 8); ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+    return y + h + 12;
+  }
+  function drawPanel() {
+    const S = core.S, R = panelRows(), P = R.P;
+    if (!U.card) {
+      ctx.fillStyle = "#1b2140"; if (L.land) ctx.fillRect(P.x, P.y, P.w, P.h); else ctx.fillRect(P.x, P.y, P.w, P.h);
+      ctx.fillStyle = "#ffffff"; if (L.land) ctx.fillRect(P.x, P.y, 3, P.h); else ctx.fillRect(P.x, P.y, P.w, 3);
+    }
+    if (U.card) return;
+    const bw = R.w;
+    if (S.phase === "intro" || S.phase === "pre") {
+      const last = S.phase === "intro" && S.introIdx === WORDS.intro.length - 1;
+      const r = { x: R.x + (bw - Math.min(bw, 300)) / 2, y: P.y + P.h / 2 - (L.land ? 40 : 10), w: Math.min(bw, 300), h: 60 };
+      const p = pulseT(); if (p) ssPulseRing(ctx, r, p);
+      btn("next", r, S.phase === "pre" ? WORDS.next : last ? WORDS.go : WORDS.next, { kind: "go", px: 22 });
+      return;
+    }
+    const compact = L.land && H < 520, bh = compact ? 46 : L.phone ? 54 : 60, gap = compact ? 6 : 10;
+    let y = drawTimer(R);
+    if (S.phase === "ask" && S.mode === "pick") {
+      S.choices.forEach((c, i) => btn("choice" + i, { x: R.x, y: y + i * (bh + gap), w: bw, h: bh }, c.text, { px: 19 }));
+      if (core.canType(S.cur)) { const tw = 168, r = { x: R.right - tw, y: R.bottom.y, w: tw, h: R.bottom.h }; btn("type", r, WORDS.typeIt, { px: 16 }); }
+    } else if (S.phase === "ask") { // typing
+      const n = core.want(), sw = Math.min(40, (bw - (n - 1) * 5) / n), tot = n * sw + (n - 1) * 5, sx0 = R.x + (bw - tot) / 2, sh = compact ? 40 : 48;
+      for (let i = 0; i < n; i++) {
+        const rr = { x: sx0 + i * (sw + 5), y, w: sw, h: sh };
+        ssRR(ctx, rr.x, rr.y, rr.w, rr.h, 8); ctx.fillStyle = S.slots[i] ? "#ffffff" : "rgba(255,255,255,.12)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+        if (S.slots[i]) { font(24, 900); ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(S.slots[i].ch.toUpperCase(), rr.x + rr.w / 2, rr.y + rr.h / 2 + 1); }
+      }
+      y += sh + (compact ? 6 : 12);
+      const cols = Math.min(6, S.tiles.length), tg = 7, tw = Math.max(44, Math.min(compact ? 46 : 58, (bw - (cols - 1) * tg) / cols)), th = compact ? 46 : Math.max(48, tw);
+      const rows = Math.ceil(S.tiles.length / cols), gx = R.x + (bw - (cols * tw + (cols - 1) * tg)) / 2;
+      S.tiles.forEach((tl, i) => {
+        const cx = i % cols, cy = Math.floor(i / cols), r = { x: gx + cx * (tw + tg), y: y + cy * (th + tg), w: tw, h: th };
+        if (tl.used) { ssRR(ctx, r.x, r.y, r.w, r.h, 12); ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fill(); }
+        else btn("tile" + tl.id, r, tl.ch.toUpperCase(), { px: 24 });
+      });
+      y += rows * (th + tg);
+      const ah = compact ? 46 : 54, ay = Math.min(R.bottom.y - ah - 8, y + 4);
+      const w2 = bw - 96 - 10;
+      btn("del", { x: R.x, y: ay, w: 96, h: ah }, WORDS.del, { px: 18 });
+      const full = S.slots.length >= core.want(), sr = { x: R.x + 106, y: ay, w: w2, h: ah };
+      if (full) { const p = pulseT(); if (p) ssPulseRing(ctx, sr, p); }
+      btn("say", sr, WORDS.sayIt, { kind: "go", px: 20, dim: !full });
+      const cw = 150, r2 = { x: R.right - cw, y: R.bottom.y, w: cw, h: R.bottom.h }; btn("choices", r2, WORDS.choices, { px: 16 });
+    } else if (S.phase === "result") {
+      S.choices.forEach((c, i) => {
+        const r = { x: R.x, y: y + i * (bh + gap), w: bw, h: bh }, picked = S.res && S.res.pick === i;
+        ctx.save(); if (!c.ok && !picked) ctx.globalAlpha = 0.4;
+        ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = c.ok ? "#2bc48a" : picked ? "#e5533d" : "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+        font(19, 800); ctx.fillStyle = c.ok || picked ? "#ffffff" : INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(c.text, r.x + r.w / 2, r.y + r.h / 2 + 1);
+        ctx.restore();
+      });
+      const ny = y + 3 * (bh + gap) + 2, nh = compact ? 50 : 58, nw = Math.min(bw, 300);
+      const r = { x: R.x + (bw - nw) / 2, y: Math.min(ny, R.bottom.y - nh - 6), w: nw, h: nh };
+      if (L.land) r.x = R.x + bw - nw;
+      const p = pulseT(); if (p) ssPulseRing(ctx, r, p);
+      btn("next", r, WORDS.next, { kind: "go", px: 22 });
+    }
+  }
+  // ----- the end card -----
+  function drawCard() {
+    const S = core.S, won = U.card === "won";
+    ctx.save();
+    ctx.fillStyle = "rgba(10,14,30,0.7)"; ctx.fillRect(0, 0, W, H);
+    const cw = Math.min(W - 24, 460), ch = Math.min(H - 24, 480), cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2);
+    ssRR(ctx, cx, cy, cw, ch, 22); ctx.fillStyle = "#1e2430"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+    const comp = ch < 400;
+    font(SS_ENDTITLE, 900); ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(won ? WORDS.winTitle : WORDS.loseTitle, W / 2, cy + (comp ? 24 : 34));
+    const my = cy + (comp ? ch - 186 : Math.min(262, ch - 218));
+    const k = comp ? 0.64 : 1;
+    if (won) { drawZip(ctx, W / 2 + 70 * k, my, 1.5 * k, -1, "laugh", U.t); drawMops(ctx, W / 2 - 74 * k, my, 70 * k, "rear right"); drawSquatch(ctx, W / 2 - 4 * k, my, 62 * k, "cheer"); }
+    else { drawRover(ctx, W / 2 + 90 * k, my, 1.1 * k, -1, 1, U.t * 1.6); drawMops(ctx, W / 2 - 80 * k, my, 70 * k, "shrug right"); drawSquatch(ctx, W / 2 - 6 * k, my, 62 * k, "sad"); }
+    const who = won ? "zip" : "mops", line = won ? WORDS.winZip : WORDS.loseMops;
+    const head = won ? { x0: W / 2 + 70 * k - 20, y0: my - 120 * k, x1: W / 2 + 70 * k + 20, y1: my - 90 * k } : { x0: W / 2 - 80 * k + 40, y0: my - 102 * k, x1: W / 2 - 80 * k + 76, y1: my - 72 * k };
+    ssBubble(ctx, { text: line, who, head, W, H, px: 18, maxW: cw - 40, minX: cx + 10, maxX: cx + cw - 10, minY: cy + (comp ? 58 : 78) }); U.textMin = Math.min(U.textMin, 18);
+    // the pretzels you earned
+    const n = TUNING.pretzelsToWin, sz = Math.min(28, (cw - 40) / n), px0 = W / 2 - (n * sz) / 2, py = my + (comp ? 16 : 28);
+    for (let i = 0; i < n; i++) drawPretzel(ctx, px0 + i * sz + sz / 2, py, sz / 52, i < S.pretzels ? "#c98a4b" : "rgba(255,255,255,0.28)");
+    font(18, 800); ctx.fillStyle = "#8fdcff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.pointsLabel + ": " + Math.max(0, Math.round(S.points)), W / 2, py + (comp ? 24 : 34));
+    const bw = Math.min(cw - 40, 300), bh = comp ? 44 : 52, bx = (W - bw) / 2;
+    const again = { x: bx, y: cy + ch - 2 * bh - (comp ? 20 : 34), w: bw, h: bh }, back = { x: bx, y: cy + ch - bh - (comp ? 8 : 20), w: bw, h: bh };
+    const p = pulseT(); if (p) ssPulseRing(ctx, again, p);
+    btn("again", again, WORDS.playAgain, { kind: "go", px: 20 });
+    btn("back", back, WORDS.backToStory, { px: 18 });
+    ctx.restore();
+  }
+
+  /* ---------------- start ---------------- */
+  layout(); syncBubble(); setMood("surprise", "idle right", "worry", 99); handleEvents(); newCard();
+  rafId = requestAnimationFrame(frame);
+  // hooks for the tests (and nothing else)
+  const api = {
+    get core() { return core; }, get S() { return core.S; }, U, get L() { return L; }, get ended() { return ended; },
+    step(dt, n) { for (let i = 0; i < (n || 1); i++) step(dt); draw(); },
+    manual(on) { manual = !!on; },
+    click, pick: doPick, next: doNext, submit: doSubmit, afterAnswer, replyNow: () => U.reply,
+    autoplay(name) { const prof = ZR_KIDS[name || "typical"]; autoKid = zrMakeKid(core, TUNING, rnd, prof, kidHooks()); autoKid.prof = prof; },
+    stopAuto() { autoKid = null; },
+  };
+  canvas.__zr = api; window.__zr = api;
+  return api;
+}
+
+/* ---------- opened on its own: play the piece; our own onEnd shows a small card ---------- */
+(function standalone() {
+  const canvas = document.getElementById('game');
+  if (!canvas || window.SSQ_EMBEDDED || /(?:^|[?&])host=1(?:&|$)/.test(location.search)) return;
+  function run() { startPiece(canvas, { onEnd: function (result) { window.__lastResult = result; (window.__results = window.__results || []).push(result); showDone(); } }); }
+  function showDone() {
+    const ctx = canvas.getContext('2d'), r = canvas.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1), W = r.width, H = r.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#1b2140'; ctx.fillRect(0, 0, W, H);
+    ctx.font = '900 24px ' + SS_FONT; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(WORDS.standaloneEnd, W / 2, H / 2 - 70);
+    const bw = Math.min(300, W - 40), bh = 56, bx = (W - bw) / 2, by = H / 2 - 10;
+    ssDrawBtn(ctx, { x: bx, y: by, w: bw, h: bh }, WORDS.playAgain, { kind: 'go', px: 20 });
+    function tap(e) { const p = canvas.getBoundingClientRect(), x = e.clientX - p.left, y = e.clientY - p.top; if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) { canvas.removeEventListener('pointerdown', tap); run(); } }
+    canvas.addEventListener('pointerdown', tap);
+  }
+  run();
+})();
+</script>
+</body>
+</html>

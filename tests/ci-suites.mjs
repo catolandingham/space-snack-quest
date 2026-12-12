@@ -38,7 +38,7 @@ const scanner = chooseSuites(["src/modules/scanner-alarm.js"]);
 check("the scanner file runs the scanner suite", scanner.names.includes("scanner-alarm.mjs"), scanner);
 check("the scanner file does not run every suite", !scanner.all && scanner.names.length < all.length / 2, { n: scanner.names.length });
 
-const shared = chooseSuites(["src/game/20-ch2.js"]);
+const shared = chooseSuites(["src/game/25-capture.js"]);
 check("a shared file runs every suite", shared.all && shared.names.length === all.length, shared.why);
 check("an older chapter file runs every suite", chooseSuites(["src/game/14-ch1-day1.js"]).all);
 
@@ -97,7 +97,7 @@ const pr224 = [
   "docs/MASTER-BACKLOG.md",
   "docs/STYLE-GUIDE.md",
   "index.html",
-  "src/game/20-ch2.js",
+  "src/game/25-capture.js",
   "src/modules/bridge.js",
   "src/modules/party-watch.js",
   "tests/ch2-cone-look.mjs",

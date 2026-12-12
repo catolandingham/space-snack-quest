@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cast check</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #c5d4e8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  button {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    min-width: 160px; min-height: 48px; padding: 8px 18px;
+    border-radius: 24px; border: 3px solid #1e2430; background: #ffffff; color: #1e2430;
+    font-size: 16px; font-weight: 800;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="back" type="button">BACK · story</button>
+<script>
+// Stand-in drawers. The game replaces these before startPiece. If they run, the picture goes magenta.
+function drawSquatch(ctx) {
+  ctx.fillStyle = "#ff00ff";
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  window.__pieceOwn = (window.__pieceOwn || 0) + 1;
+}
+function drawMops(ctx) {
+  ctx.fillStyle = "#ff00ff";
+  ctx.fillRect(0, 0, 80, 80);
+  window.__pieceOwn = (window.__pieceOwn || 0) + 1;
+}
+function startPiece(canvas, opts) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth, h = window.innerHeight;
+  canvas.width = Math.max(1, Math.floor(w * dpr));
+  canvas.height = Math.max(1, Math.floor(h * dpr));
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#c5d4e8";
+  ctx.fillRect(0, 0, w, h);
+  const floor = h * 0.78;
+  ctx.fillStyle = "#8aa0b8";
+  ctx.fillRect(0, floor, w, h - floor);
+  drawSquatch(ctx, w * 0.32, floor, 170, "plain idle");
+  drawMops(ctx, w * 0.68, floor, 170, "idle");
+  const back = document.getElementById("back");
+  back.addEventListener("click", () => {
+    if (opts && typeof opts.onEnd === "function") opts.onEnd({ won: true, passed: true, points: 0 });
+  });
+}
+</script>
+</body>
+</html>

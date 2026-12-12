@@ -24,6 +24,13 @@ import { createEggPip } from "./egg-pip.js";
 import { createHomeLooks } from "./home-looks.js";
 import { createHallJokes } from "./hall-jokes.js";
 import { installPartyBalloon } from "./party-balloon.js";
+import { createCh2Lot } from "./ch2-lot.js";
+import { createCh2Diner } from "./ch2-diner.js";
+import { createCh2Note, createCh2Bell } from "./ch2-search.js";
+import { createCh2Ride } from "./ch2-ride.js";
+import { createCh3Found } from "./ch3-found.js";
+import { createCh3Riddles } from "./ch3-riddles.js";
+import { createCh3Rope } from "./ch3-rope.js";
 
 const bridge = createBridge();
 installPartyBalloon(document, window, () => bridge.engine());
@@ -60,5 +67,13 @@ bridge.addEgg({ id: "cards-poke", tapAt: (e, x, y) => ch1Evening.pictureTap(x, y
 bridge.addEgg(homeLooks.tap);
 // Hall jokes (Brian 2026-11-30 "Let's try them all", reworked 2026-12-04): Hypo-Alien-Genic after the TV story, and the memorial plaque with LOOK · plaque on the Day 2 hallway's wall (hall-jokes.js). No GANITOR on Day 1, no wanted poster.
 createHallJokes(bridge);
+bridge.registerBeat("ch2-lot", createCh2Lot(bridge));
+bridge.registerBeat("ch2-diner", createCh2Diner(bridge));
+bridge.registerBeat("ch2-note", createCh2Note(bridge));
+bridge.registerBeat("ch2-bell", createCh2Bell(bridge));
+bridge.registerBeat("ch2-ride", createCh2Ride(bridge));
+bridge.registerBeat("ch3-found", createCh3Found(bridge));
+bridge.registerBeat("ch3-riddles", createCh3Riddles(bridge));
+bridge.registerBeat("ch3-rope", createCh3Rope(bridge));
 // Not writable or replaceable: the older program and every module see the same bridge.
 Object.defineProperty(window, "SSQ", { value: bridge, writable: false, configurable: false, enumerable: true });

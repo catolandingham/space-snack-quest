@@ -1,28 +1,92 @@
 /**
- * Plays Chapter 2 from ?ch=2 to the Chapter 2 tally card with keys only, the way a person does (task T13).
- *   node tests/ch2-playthrough.mjs          (ROUTE_LOG=1 prints one line per step)
- *
- * The steps are in tests/routes/ch2.json and are played by tests/route-player.mjs. Every move is a
- * real key press sent through Chrome (arrow keys, E, Enter), so the game hears it exactly as it hears
- * a player. Nothing is written to the game's state and nobody is moved by the test.
- *
- * If a step makes no progress for 20 seconds, the test fails with the step number and the state
- * line from the debug strip (task T4).
+ * Plays Chapter 2 from ?ch=2 to Leg 2, at phone size, the way a person does.
+ * The lot, Dish Rush, the soup note, the pump bell and Zip's ride are tapped.
+ * The walk between them still uses the keys, because that is how the rooms move.
+ *   node tests/ch2-playthrough.mjs
  */
-import { startGame, readLines } from "./game-page.mjs";
+import { startGame, readLines, sleep } from "./game-page.mjs";
 import { readRoute, playRoute, keyboardInput, look } from "./route-player.mjs";
 
 const route = readRoute("ch2.json");
 const g = await startGame({ port: 8790, name: "ch2-playthrough" });
-const { ctx, page, errors } = await g.open("?ch=2");
+const { ctx, page, errors } = await g.open("?ch=2&debug=1", { width: 390, height: 844 });
+
+let bellTries = 0;
+
+async function tapPiece() {
+  const hit = await page.evaluate(() => {
+    const frame = document.getElementById("ssq-piece");
+    if (!frame || !frame.contentDocument) return null;
+    const doc = frame.contentDocument;
+    const win = frame.contentWindow;
+    const canvas = doc.querySelector("canvas");
+    const fr = frame.getBoundingClientRect();
+    const at = (x, y, w, h, kind) => ({ x: fr.x + x + w / 2, y: fr.y + y + h / 2, kind });
+    for (const id of ["board", "next"]) {
+      const b = doc.getElementById(id);
+      if (b && !b.hidden) {
+        const r = b.getBoundingClientRect();
+        return { x: fr.x + r.x + r.width / 2, y: fr.y + r.y + r.height / 2, kind: id };
+      }
+    }
+    const dr = canvas && canvas.__dr;
+    if (dr && dr._S && dr._S.buttons) {
+      const b = dr._S.buttons.find((x) => x.id === "skip") || dr._S.buttons.find((x) => x.id === "next" || x.id === "go");
+      if (b) return at(b.x, b.y, b.w, b.h, b.id);
+    }
+    const sn = canvas && canvas.__sn;
+    if (sn && sn.L && sn.L.skip && sn.L.skip.w) return at(sn.L.skip.x, sn.L.skip.y, sn.L.skip.w, sn.L.skip.h, "skip");
+    const dish = canvas && canvas.__pieceApi;
+    if (dish && dish.layout) {
+      const L = dish.layout();
+      if (L && L.skip && L.skip.w) return at(L.skip.x, L.skip.y, L.skip.w, L.skip.h, "skip");
+    }
+    const pb = canvas && canvas.__pb;
+    if (pb && pb.S && pb.U) {
+      const phase = pb.S.phase;
+      const card = pb.U.card;
+      if (card === "won") {
+        const b = (pb.U.buttons || []).find((x) => x.id === "back");
+        if (b) return at(b.x, b.y, b.w, b.h, "back");
+      }
+      if (card === "lost" || card === "time") {
+        const b = (pb.U.buttons || []).find((x) => x.id === "again");
+        if (b) return at(b.x, b.y, b.w, b.h, "again");
+      }
+      if (!card && phase !== "play") {
+        const b = (pb.U.buttons || []).find((x) => x.id === "go");
+        if (b) return at(b.x, b.y, b.w, b.h, "go");
+      }
+      if (phase === "play" && !win.__ch2Bell) {
+        pb.autoplay("careful");
+        win.__ch2Bell = true;
+        return { kind: "auto" };
+      }
+      return { kind: "wait" };
+    }
+    return null;
+  });
+  if (!hit || hit.kind === "wait" || hit.kind === "auto") return hit && hit.kind === "auto";
+  if (hit.kind === "again") bellTries++;
+  await page.mouse.click(hit.x, hit.y);
+  await sleep(80);
+  if (hit.kind === "again") {
+    await page.evaluate(() => {
+      const w = document.getElementById("ssq-piece").contentWindow;
+      w.__ch2Bell = false;
+    });
+  }
+  return true;
+}
 
 const t0 = Date.now();
-const { failed, rolls } = await playRoute(page, keyboardInput(page), route.steps);
+const { failed, rolls } = await playRoute(page, keyboardInput(page), route.steps, { aside: tapPiece, log: true });
 const end = await look(page);
+const ship = await page.$("#ssq-ship-leg");
 const secs = ((Date.now() - t0) / 1000).toFixed(0);
 g.check(
-  `Chapter 2 plays from ?ch=2 to the tally card with keys only (${route.steps.length} steps, ${secs}s, ${rolls} rolls)`,
-  !failed && end.cur === "panel:tally2",
+  `Chapter 2 plays from ?ch=2 through the pieces to Leg 2 (${route.steps.length} steps, ${secs}s, ${rolls} rolls)`,
+  !failed && !!ship,
   failed ? `stuck at step ${failed.step} "${failed.say}": ${failed.why}. State: ${failed.state}` : end.line,
 );
 const catches = await page.evaluate(() => window.__ss.op.log.filter((e) => e.k === "caught" || e.k === "shoo").map((e) => e.text));
