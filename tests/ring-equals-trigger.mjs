@@ -186,7 +186,9 @@ for (const [chapter, label, setup] of STATES) {
   g.check(`ch${chapter} ${label}: every usable spot with a place drew its ring`, unringed.length === 0, { unringed, usable: result.usable });
 }
 // (2026-12-11) Chapter 3's temple and ramp are pieces, so the old engine keeps four rings there: the pad's barrel, mug, log and Zip.
-for (const ch of [1, 2, 3, 4]) g.check(`chapter ${ch}: rings checked (${perChapter[ch]})`, perChapter[ch] >= (ch === 3 ? 3 : 5), perChapter);
+// (2026-12-12) Chapter 4's dock, stand, van and house are pieces now, each with its own tap-target checks
+// (tests/ch4-dock.mjs, ch4-stand.mjs, ch4-house.mjs), so the game itself draws no Chapter 4 rings in these states.
+for (const ch of [1, 2, 3]) g.check(`chapter ${ch}: rings checked (${perChapter[ch]})`, perChapter[ch] >= (ch === 3 ? 3 : 5), perChapter);
 g.check("the kitchen dish rack ring (rail) now draws", seen.has("2:rail:GRAB"), [...seen]);
 console.log(`  spots checked: ${[...seen].sort().join(", ")}`);
 g.check("no page errors", errors.length === 0, errors);

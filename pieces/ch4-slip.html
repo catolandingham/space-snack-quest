@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Van - Space Snack Quest</title>
+<style>
+  html,body{margin:0;height:100%;background:#f2d27a;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #game{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+/* =====================================================================
+   THE VAN  (Space Snack Quest, Chapter 4, the pink slip; story pass items 165 and 166)
+   Squatch sent Mops to wait in the van. Mops mops the floor (three taps: old habits), looks under the seat, and finds
+   Squatch's Guardian Box with a slip that fell out of it: the robot order, signed with Squatch's paw. Mops reads it
+   ("...That's his paw." / "He ordered them. To replace me."), and walks out of the van, hurt, with no words (166).
+   Every word on screen is a line, label, chip or sign the old van already had (src/game/40-ch4.js p2, O6, the vmop,
+   pine and seat spots, Y6), word for word. The slip is the old slip4 picture, drawn by the game itself
+   (window.drawOldPicture, handed over by the piece host), as it is.
+   Nothing moves the story on by itself: every line and the picture wait for NEXT, every mop and the look are taps.
+   The one stretch with nothing to tap is Mops's walk out (about four seconds, no words, no music); it ends on the empty
+   van and then waits for NEXT. SKIP is bottom left the whole time.
+   The van is the old van's room (Y6), redrawn for a phone in the same shapes and colours (PROPOSED ART).
+   startPiece(canvas, { onEnd, sound }) -> onEnd({ passed: true, played, skipped, heard, pine, slip })
+     heard = how many steps of WORDS.seq (lines and the slip picture, in order) were seen, so after a SKIP the story
+     shows the rest.
+   ===================================================================== */
+const TUNING = {
+  mopsWalkSpeed: 120,    // world px per second
+  mopSeconds: 0.8,       // one mop of one spot (his head down, the beard sweeping)
+  dirtNeeded: 3,         // the old van's three mops (40-ch4.js vmop: H.scrub to 3)
+  stillSeconds: 1.0,     // after his last line he stands still a moment before he goes
+  walkOffSpeed: 55,      // his walk out: slow (about four seconds)
+  emptySeconds: 1.2,     // the empty van, after the door shuts, before NEXT shows
+  chipAfterSeconds: 20,  // the goal chip shows after this long with nothing done (the dock's rule)
+};
+const WORDS = {
+  seq: [ // what the story shows, in order, word for word (40-ch4.js); heard counts these
+    { who: "mops", text: "Old habits." },                                 // the third mop (vmop)
+    { who: "mops", text: "His Guardian Box. Something fell out." },       // O6
+    { panel: "slip4" },                                                   // the old slip picture
+    { who: "mops", text: "...That's his paw." },
+    { who: "mops", text: "He ordered them. To replace me." },
+  ],
+  pineLine: { who: "mops", text: "\"Pine-ish.\" Smells like raccoon." }, // the pine spot (a funny find)
+  chips: { dirt: "Mops: mop the van floor", seat: "Mops: look under the seat" },
+  verbs: { dirt: "MOP · floor", seat: "LOOK · under the seat" },
+  signs: { pine: "PINE-ISH" },
+  next: "NEXT", skip: "SKIP",
+};
+// The piece's own stand-ins: never called in the game (piece-host swaps in the game's drawing). Magenta if ever seen.
+function drawSquatch(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
+function drawMops(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
+/* ===== SHIP UI START (Dec 10: approved speech bubble, approved SKIP, rules card, pause; same in all seven ship files) =====
+   Ported from github.com/catolandingham/space-snack-quest:
+   - Speech bubble: src/game/60-frame-draw.js (the bubble: white, dark outline 4 (3 when small), corners 18, width
+     max(110, text + 44), height lines x (size + 6) + 32 with a name tag (18 without), 24 above the speaker's head, never
+     above y 24; the name tag on its top edge at (x + 16, y - 24), 30 high, corners 12, outline 3, 17 px 800, colours from
+     the engine's Ds table (00-core.js): Squatch #b5562a, Mops #2bc48a (dark words), Isfred #e5533d, UPS #2b3a67) and
+     src/modules/bubble-tail.js (the tail: a thin wedge, half width 10, from the bubble's edge facing the speaker to his
+     head box, drawn AFTER the bubble, with a patch over the seam so the tail opens into it; no line across it).
+     No "more" dots (docs/MORNING-LINES-FOR-BRIAN.md line 18: removed; the button is the only cue). No pop/scale.
+   - SKIP: src/modules/skip.js (SKIP_BUTTON_CSS): 44 px high, at least 44 wide, padding 14, white #fff, words #1e2430,
+     2 px #1e2430 border, corners 14, 14 px weight 800, top right 6 px in, words "SKIP · thing", never yellow; on a
+     watch-only stretch it comes up 3 s in (DECISIONS.md "SKIP at 3 seconds"; CLAUDE.md "up 3 s in, white, top right"),
+     a tap jumps to where the stretch would have ended. No tap-anywhere skip.
+   - Rules card: the repo's card look (60-frame-draw.js switch card: #1e2430, white title 800, light-blue #8fdcff lines
+     700); it waits for its button, like every card. The "?" button uses the SKIP button's look. PROPOSED. */
+const SS_INK = "#1e2430";
+const SS_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+const SS_NAMES = { sq: ["Squatch", "#b5562a", "#ffffff"], mops: ["Mops", "#2bc48a", "#1e2430"], official: ["Isfred Bar Neshuman", "#e5533d", "#ffffff"], ups: ["UPS", "#2b3a67", "#ffffff"], pilot: ["Pilot", "#2b3a67", "#ffffff"] };
+const SS_TAIL = { half: 10, inset: 3, edgeKeep: 24, sideKeep: 16 };
+const SS_SKIP = { after: 3, target: 44 };
+function ssClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function ssRR(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function ssPaint(ctx, fill, lw) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } }
+// bubble-tail.js tailPlan + drawBubbleTail (speech), as-is
+function ssTail(ctx, b, t, fill, lw) {
+  const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, below = t.y0 >= b.y + b.h - 4, above = t.y1 <= b.y + 4;
+  const side = below ? "bottom" : above ? "top" : cx > b.x + b.w ? "right" : cx < b.x ? "left" : "bottom";
+  const ek = Math.min(SS_TAIL.edgeKeep, b.w / 2), sk = Math.min(SS_TAIL.sideKeep, b.h / 2);
+  const base = side === "bottom" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y + b.h } : side === "top" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y }
+    : side === "right" ? { x: b.x + b.w, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) } : { x: b.x, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) };
+  const i = SS_TAIL.inset, tip = { x: ssClamp(base.x, Math.min(t.x0 + i, cx), Math.max(t.x1 - i, cx)), y: ssClamp(base.y, Math.min(t.y0 + i, cy), Math.max(t.y1 - i, cy)) };
+  const out = side === "bottom" ? { x: 0, y: 1 } : side === "top" ? { x: 0, y: -1 } : side === "right" ? { x: 1, y: 0 } : { x: -1, y: 0 }, along = { x: Math.abs(out.y), y: Math.abs(out.x) };
+  const h = SS_TAIL.half;
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
+  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
+  ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  return { side, base, tip };
+}
+function ssWrap(ctx, text, maxW) { const words = String(text).split(" "), lines = []; let cur = ""; for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } cur && lines.push(cur); return lines; }
+/* ssBubble(ctx, o): o.text; o.who ("sq", "mops", "official", "ups", "pilot") or o.name/o.color/o.nameInk; o.head = the
+   speaker's head box { x0, y0, x1, y1 } (the tail ends in it); o.W, o.H the screen; o.px the words' size; o.maxW;
+   o.small (outline 3); o.alpha; o.minY (keep its top below this); o.ear (an overheard line: the repo's ear icon, 30 wider); o.at(w, h) -> { x, y } to place it yourself (beside someone, say); o.minX/o.maxX to keep
+   it in part of the screen. Returns { x, y, w, h }. */
+function ssBubble(ctx, o) {
+  const px = o.px || 20, lw = o.small ? 3 : 4, nm = o.who && SS_NAMES[o.who], name = o.name != null ? o.name : nm ? nm[0] : "";
+  const color = o.color || (nm ? nm[1] : "#59657d"), nameInk = o.nameInk || (nm ? nm[2] : "#ffffff");
+  ctx.save(); ctx.globalAlpha *= o.alpha == null ? 1 : Math.max(0, Math.min(1, o.alpha));
+  ctx.font = "800 " + px + "px " + SS_FONT;
+  const maxW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
+  const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
+  const EAR = o.ear ? 30 : 0, w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
+  // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
+  const hd = o.head, cx = (hd.x0 + hd.x1) / 2, lo = o.minX != null ? o.minX : 10, hi = (o.maxX != null ? o.maxX : (o.W || 960) - 10) - w;
+  let x = ssClamp(cx - w / 2, lo, Math.max(lo, hi)), y = Math.max(o.minY != null ? o.minY : name ? 34 : 10, hd.y0 - h - 24);
+  if (o.at) { const p = o.at(w, h, nw); x = p.x; y = p.y; }
+  if (o.W) x = ssClamp(x, 6, Math.max(6, o.W - 6 - w)); // (audit) never past the screen's edge
+  if (o.H) y = Math.min(y, o.H - h - 6);
+  ssRR(ctx, x, y, w, h, 18); ssPaint(ctx, "#ffffff", lw);
+  const bx = { x, y, w, h };
+  const overlaps = hd.x1 > x && hd.x0 < x + w && hd.y1 > y && hd.y0 < y + h;
+  // a tail out of the top must clear the name tag (Brian, Dec 10: "a line ... cuts through red talk box"): aim it at the part of
+  // the head box right of the tag
+  let th = hd; if (name && hd.y1 <= y + 4) { const k = x + 16 + nw + SS_TAIL.half + 8; if (k > (hd.x0 + hd.x1) / 2 - SS_TAIL.half && k <= hd.x1 - SS_TAIL.inset && k <= x + w - SS_TAIL.edgeKeep) th = { x0: k, y0: hd.y0, x1: Math.max(k, Math.min(hd.x1, 2 * k - hd.x0)), y1: hd.y1 }; }
+  if (!overlaps) ssTail(ctx, bx, th, "#ffffff", lw);
+  if (name) {
+    ssRR(ctx, x + 16, y - 24, nw, 30, 12); ssPaint(ctx, color, 3);
+    ctx.font = "800 17px " + SS_FONT; ctx.fillStyle = nameInk; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(name, x + 16 + nw / 2, y - 9);
+  }
+  ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (EAR) { ctx.beginPath(); ctx.arc(x + 22, y + h / 2 - 2, 9, Math.PI * 0.9, Math.PI * 2.3); ctx.strokeStyle = SS_INK; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke(); } // the repo's ear icon (60-frame-draw.js ~1279)
+  lines.forEach((l, i) => ctx.fillText(l, x + EAR + (w - EAR) / 2, y + (name ? 16 : 9) + (px + 6) / 2 + i * (px + 6)));
+  ctx.restore();
+  return bx;
+}
+// SKIP: skip.js's button, drawn in the canvas. label "SKIP · thing".
+function ssSkipRect(ctx, W, label) { ctx.save(); ctx.font = "800 14px " + SS_FONT; const w = Math.max(SS_SKIP.target, Math.ceil(ctx.measureText(label).width) + 32); ctx.restore(); return { x: W - w - 6, y: 6, w, h: SS_SKIP.target }; }
+function ssDrawSkip(ctx, r, label) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// the "?" (rules) button: the same look, left of SKIP
+function ssHelpRect(skipR) { return { x: skipR.x - SS_SKIP.target - 8, y: skipR.y, w: SS_SKIP.target, h: SS_SKIP.target }; }
+function ssDrawHelp(ctx, r) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// a menu button in the same white look (HOW TO PLAY on the start screens)
+function ssDrawWhiteButton(ctx, r, label, px) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 " + (px || 16) + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// ---- buttons, as the real game draws them (repo: 90-input-shell.js big button, scoreboard.js NEXT, continue.js, spacesuit-parkour.js) ----
+// "go": the green go-on button (OK, NEXT, PLAY AGAIN, GOT IT): flat #2bc48a, 3px dark border, white 800 words, a pill; pressed = darker (#1f9a6c), never smaller, no drop shadow.
+// "plain": every other button (a choice, BACK, a mode): flat white, 2px dark border, corner 14, dark 800 words (the SKIP look).
+// A button is never outlined in yellow. The one yellow thing on a button is the soft pulsing ring the real big button gets when
+// it has waited 3 s for a tap ("!NEXT": box-shadow 0 to 14px of rgba(255,207,51,.9) fading, 0.9 s, ease-in-out).
+function ssDrawBtn(ctx, r, label, o) {
+  o = o || {}; const go = o.kind === "go", px = o.px || 18, rad = go ? r.h / 2 : (o.rad || 14), bw = go ? 3 : (o.bw || 2);
+  ctx.save(); if (o.dim) ctx.globalAlpha = 0.4;
+  ssRR(ctx, r.x + bw / 2, r.y + bw / 2, r.w - bw, r.h - bw, rad);
+  ctx.fillStyle = go ? (o.pressed ? "#1f9a6c" : "#2bc48a") : (o.pressed ? "#dfe5ef" : (o.fill || "#ffffff")); ctx.fill();
+  ctx.lineWidth = bw; ctx.strokeStyle = go ? SS_INK : SS_INK; ctx.stroke();
+  if (label) { ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = go ? "#ffffff" : SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); }
+  ctx.restore();
+}
+function ssPulseRing(ctx, r, tSec, rad) {
+  const p = (tSec % 0.9) / 0.9, h = p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5, k = h * h * (3 - 2 * h), sp = 14 * k;
+  if (sp < 0.5) return; rad = rad == null ? r.h / 2 : rad;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - sp, r.y - sp, r.w + 2 * sp, r.h + 2 * sp, rad + sp); ctx.roundRect(r.x, r.y, r.w, r.h, rad);
+  ctx.fillStyle = "rgba(255,207,51," + (0.9 * (1 - k)).toFixed(3) + ")"; ctx.fill("evenodd"); ctx.restore();
+}
+/* The rules card. R = { open, title, lines, button, diagram(ctx, x, y, w, h) }. Draws it over everything; returns the
+   close button's rect (also kept in R.closeRect). Nothing moves on while it is open (the game is paused: ssPauser). */
+function ssDrawRules(ctx, W, H, R) {
+  if (!R.open) return null;
+  ctx.save();
+  ctx.fillStyle = "rgba(10,14,30,0.72)"; ctx.fillRect(0, 0, W, H);
+  const cw = Math.min(W - 24, 560), pad = 22, tp = 26, lp = W < 500 ? 17 : 19, lh = lp * 1.35;
+  ctx.font = "700 " + lp + "px " + SS_FONT;
+  const rows = []; R.lines.forEach((l, i) => ssWrap(ctx, (i + 1) + ". " + l, cw - pad * 2).forEach((r, k) => rows.push({ r, first: k === 0 })));
+  const dh = R.diagram ? Math.min(130, H * 0.16) : 0, bh = 52;
+  const ch = Math.min(H - 24, pad + tp + 18 + rows.length * lh + (dh ? dh + 16 : 0) + 16 + bh + pad);
+  const cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2);
+  ssRR(ctx, cx, cy, cw, ch, 22); ssPaint(ctx, "#1e2430", 0); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "800 " + tp + "px " + SS_FONT;
+  ctx.fillText(R.title, W / 2, cy + pad + tp / 2);
+  let y = cy + pad + tp + 18;
+  if (dh) { R.diagram(ctx, cx + pad, y, cw - pad * 2, dh); y += dh + 16; }
+  ctx.font = "700 " + lp + "px " + SS_FONT; ctx.fillStyle = "#8fdcff"; ctx.textAlign = "left";
+  for (const row of rows) { ctx.fillText(row.r, cx + pad + (row.first ? 0 : 22), y + lh / 2); y += lh; }
+  const bw = Math.min(200, cw - pad * 2), br = { x: W / 2 - bw / 2, y: cy + ch - pad - bh, w: bw, h: bh };
+  ssDrawBtn(ctx, br, R.button || "GOT IT", { kind: "go", px: 20, pressed: R.pressed });
+  ctx.restore();
+  R.closeRect = br; R.cardRect = { x: cx, y: cy, w: cw, h: ch }; R.linePx = lp; return br;
+}
+// a tap while the card is open: only its button does anything. Returns true if the tap belonged to the card.
+function ssRulesTap(R, x, y, onClose) {
+  if (!R.open) return false;
+  const b = R.closeRect; if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { R.open = false; onClose && onClose(); }
+  return true;
+}
+/* A pausable clock for one game: inside startShipGame, `performance`, `setTimeout`, `clearTimeout` and
+   `requestAnimationFrame` are this pauser's, so nothing in the game moves on while the rules card is open. */
+function ssPauser() {
+  let paused = false, off = 0, at = 0, n = 0, frames = 0; const ids = new Map(), held = [];
+  const real = () => window.performance.now();
+  const P = {
+    now: () => (paused ? at : real()) - off,
+    get paused() { return paused; },
+    get frames() { return frames; },
+    pause() { if (!paused) { paused = true; at = real(); } },
+    resume() { if (!paused) return; off += real() - at; paused = false; held.splice(0).forEach(([id, fire]) => { if (ids.has(id)) ids.set(id, window.setTimeout(fire, 250)); }); },
+  };
+  P.perf = { now: P.now };
+  P.setTimeout = (fn, ms, ...a) => { const id = ++n; const fire = () => { if (!ids.has(id)) return; if (paused) { held.push([id, fire]); return; } ids.delete(id); fn(...a); }; ids.set(id, window.setTimeout(fire, ms)); return id; };
+  P.clearTimeout = (id) => { const r = ids.get(id); if (r !== undefined) window.clearTimeout(r); ids.delete(id); };
+  P.raf = (cb) => window.requestAnimationFrame(() => { frames++; cb(P.now()); });
+  return P;
+}
+/* ===== SHIP UI END ===== */
+/* ===== SHARED DRAWING HELPERS (from the ship-trip files) ===== */
+const INK = "#1e2430";
+
+/* ---------------------------------------------- small helpers ---------------------------------------------- */
+function rrPath(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+function fillStroke(ctx, fill, lw) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); }
+}
+function ell(ctx, x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, Math.PI * 2); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+/* ---------- from the dock piece (pieces/searchlight.html), unchanged: the hiding eyes ---------- */
+function tpEyes(ctx, x, y, k, t) { // the game's hiding eyes (10-ch1.js ga): two white eyes that blink now and then
+  const shut = Math.sin(t * 2.3) > 0.94 ? 0.25 : 1;
+  for (const s of [-9, 9]) { ell(ctx, x + s * k, y, 6 * k, 6 * k * shut); fillStroke(ctx, "#ffffff", 2); ell(ctx, x + (s + 1) * k, y + k, 2.4 * k, 2.4 * k * shut); ctx.fillStyle = INK; ctx.fill(); }
+}
+
+/* =====================================================================
+   THE VAN (world units: 400 wide, 720 tall; the page scales it to the screen). The old van (40-ch4.js Y6) in the
+   same shapes and colours, laid out for a phone: three dark windows, a stack of plain crates, the pine air freshener
+   on its string, the red seat, the door on the right. PROPOSED ART (the old room was never approved art).
+   ===================================================================== */
+const VW = { w: 400, h: 720, ground: 330 };
+const V_SPOT = {
+  windows: [70, 200, 330],
+  crates: [{ x: 16, y: 274, w: 58, h: 56 }, { x: 76, y: 274, w: 58, h: 56 }, { x: 44, y: 220, w: 58, h: 54 }],
+  pine: { x: 150, top: 118, y0: 168, y1: 214, half: 20 },   // the string from the ceiling, the tree's tip and base
+  seatBack: { x: 156, y: 262, w: 156, h: 58 }, seatBase: { x: 156, y: 320, w: 156, h: 78 },
+  peek: { x: 206, y: 390, w: 56, h: 16 },                    // the Guardian Box, peeking out under the seat
+  box: { x: 206, y: 284, w: 56, h: 36 },                     // the Guardian Box, up on the seat
+  door: { x: 326, y: 182, w: 62, h: 148 },
+  dirt: [{ x: 96, y: 566 }, { x: 176, y: 636 }, { x: 250, y: 560 }],
+  inDoor: { x: 357, y: 338 },                                // where someone comes in or goes out (the door's foot)
+};
+function vanPlace(ctx, o) {
+  // o: { t, dirt: [true, true, true] still dirty, peek, boxUp, glowBox, pine (flipped), door 0..1 open }
+  ctx.fillStyle = "#f2d27a"; ctx.fillRect(0, 0, VW.w, VW.ground);
+  ctx.fillStyle = "#c98a4b"; ctx.fillRect(0, VW.ground, VW.w, VW.h - VW.ground);
+  ctx.beginPath(); ctx.moveTo(-60, VW.ground); ctx.lineTo(VW.w + 60, VW.ground); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  for (const x of V_SPOT.windows) { rrPath(ctx, x - 44, 52, 88, 58, 22); fillStroke(ctx, "#151a2c", 4); ctx.beginPath(); ctx.arc(x - 14, 72, 2, 0, 7); ctx.fillStyle = "#ffffff"; ctx.fill(); }
+  // plain crates (the old van's crates; their stencil words overlapped there, so these carry none)
+  for (const c of V_SPOT.crates) {
+    rrPath(ctx, c.x, c.y, c.w, c.h, 4); fillStroke(ctx, "#d9a35b", 3);
+    ctx.strokeStyle = "#a8743a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c.x + 6, c.y + 6); ctx.lineTo(c.x + c.w - 6, c.y + c.h - 6); ctx.moveTo(c.x + c.w - 6, c.y + 6); ctx.lineTo(c.x + 6, c.y + c.h - 6); ctx.stroke();
+  }
+  // the pine air freshener on its string
+  const p = V_SPOT.pine;
+  ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, p.y0); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p.x, p.y0); ctx.lineTo(p.x - p.half, p.y1); ctx.lineTo(p.x + p.half, p.y1); ctx.closePath(); fillStroke(ctx, "#2bc48a", 3);
+  if (o.pine) { ctx.font = "900 13px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#1d6b48"; ctx.fillText(WORDS.signs.pine, p.x, p.y1 + 14); }
+  // the door: shut, or open (dark inside)
+  const d = V_SPOT.door;
+  rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#2b2f3a", 4);
+  if ((o.door || 0) < 1) { const dw = d.w * (1 - (o.door || 0) * 0.85); rrPath(ctx, d.x, d.y, dw, d.h, 6); fillStroke(ctx, "#59657d", 4); ctx.beginPath(); ctx.arc(d.x + dw - 12, d.y + 80, 5, 0, 7); ctx.fillStyle = "#dfe4ea"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
+  // the seat (the old van's red seat, its back and its base)
+  const b = V_SPOT.seatBack, s = V_SPOT.seatBase;
+  if (o.peek) { const k = V_SPOT.peek; rrPath(ctx, k.x, k.y, k.w, k.h, 3); fillStroke(ctx, "#3478f6", 2.5); }
+  rrPath(ctx, b.x, b.y, b.w, b.h, 12); fillStroke(ctx, "#e5533d", 4);
+  rrPath(ctx, s.x, s.y, s.w, s.h, 8); fillStroke(ctx, "#b83a1d", 4);
+  if (o.boxUp) {
+    const x = V_SPOT.box;
+    rrPath(ctx, x.x + 14, x.y - 12, 28, 16, 2); fillStroke(ctx, "#fffaf0", 2);           // the slip, sticking out
+    rrPath(ctx, x.x, x.y, x.w, x.h, 4); fillStroke(ctx, "#3478f6", 3);                    // the Guardian Box
+    if (o.glowBox) { ctx.save(); ctx.globalAlpha = 0.55 + 0.35 * Math.sin((o.t || 0) * 4); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; rrPath(ctx, x.x - 8, x.y - 20, x.w + 16, x.h + 28, 10); ctx.stroke(); ctx.restore(); } // soft white: what the line names
+  }
+  // the dirt on the floor (the old van's three spots)
+  V_SPOT.dirt.forEach((q, i) => { const a = o.dirt ? o.dirt[i] : 0; if (a > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, a); ell(ctx, q.x, q.y, 26, 9); ctx.fillStyle = "#7a4a2a"; ctx.fill(); ctx.restore(); } });
+}
+
+/* The old full-screen pictures, drawn by the game itself (the piece host hands over window.drawOldPicture): the slip
+   (slip4), the empty frame (photo4), and the Guardian Box drawing with Mops added (gbox4: only its crayon picture,
+   which is what the line is about). Each is the old picture as it is, scaled to fit the phone. */
+const V_PICS = {
+  slip4: { cx: 480, cy: 320, w: 462, h: 480 },
+  photo4: { cx: 480, cy: 320, w: 350, h: 410 },
+  gbox4: { cx: 720, cy: 335, w: 392, h: 442, clip: true },
+};
+function vanPicture(ctx, W, H, id) {
+  ctx.fillStyle = "rgba(30,36,48,.82)"; ctx.fillRect(0, 0, W, H);
+  const P = V_PICS[id], k = Math.min((W - 20) / P.w, (H - 220) / P.h);
+  ctx.save(); ctx.translate(W / 2, (H - 80) / 2 + 20); ctx.scale(k, k); ctx.translate(-P.cx, -P.cy);
+  if (P.clip) { ctx.beginPath(); ctx.rect(P.cx - P.w / 2, P.cy - P.h / 2, P.w, P.h); ctx.clip(); }
+  let ok = false;
+  // (the game's picture code paints its own dark backdrop over its whole 960 x 640 screen first; this page has painted one
+  // already, so that one full-screen rectangle is left out)
+  const fr = ctx.fillRect;
+  ctx.fillRect = function (x, y, w, h) { if (x === 0 && y === 0 && w >= 900 && h >= 600) return; return fr.call(this, x, y, w, h); };
+  try { ok = typeof window.drawOldPicture === "function" && window.drawOldPicture(ctx, id) !== false; } catch (e) { ok = false; } finally { ctx.fillRect = fr; }
+  if (!ok) { rrPath(ctx, P.cx - P.w / 2 + 10, P.cy - P.h / 2 + 10, P.w - 20, P.h - 20, 6); fillStroke(ctx, "#fffaf0", 5); } // played alone (no game): a blank paper
+  ctx.restore();
+  return k;
+}
+const V_SIZE = { mops: 58 };
+
+/* =====================================================================
+   THE RULES (no drawing): a step machine.
+   arrive (Mops walks in) -> mop (three taps on the dirt) -> line 0 -> seat (LOOK) -> found -> line 1 -> the slip
+   picture -> lines 3, 4 -> still -> walkoff (no words) -> empty -> NEXT -> done
+   ===================================================================== */
+function vnMakeCore(T) {
+  const S = {
+    t: 0, step: "arrive", lineAt: 0, progressAt: 0, heard: 0, panel: "", ending: "", stepAt: 0,
+    mo: { x: V_SPOT.inDoor.x, y: V_SPOT.inDoor.y, f: -1, walk: false, to: null, mop: 0, shut: false, gone: false },
+    dirt: [1, 1, 1], cleaned: 0, mopping: -1, door: 1, pine: false, slip: false, boxUp: false, peek: false,
+    cur: null, // the line up now: { who, text, idx } (idx is its place in WORDS.seq, -1 for the pine line)
+  };
+  const C = { S };
+  const go = (o, p) => { o.to = { x: p.x, y: p.y }; o.walk = true; };
+  const show = (idx) => { const l = WORDS.seq[idx]; if (l.panel) { S.panel = l.panel; S.panelIdx = idx; S.cur = null; } else S.cur = { who: l.who, text: l.text, idx }; S.lineAt = S.t; };
+  const to = (step) => { S.step = step; S.stepAt = S.t; };
+  C.start = () => { go(S.mo, { x: 300, y: 540 }); };
+  C.lineUp = () => S.cur;
+  C.progress = () => { S.progressAt = S.t; };
+  C.canAct = () => !S.cur && !S.panel && !S.ending;
+  C.free = () => C.canAct() && !S.mo.walk && S.mopping < 0;
+  /** NEXT: the line or picture up now is read. */
+  C.next = () => {
+    if (S.t - S.lineAt < 0.25) return false; // a double tap reads one line, not two
+    if (S.panel) { const i = S.panelIdx; S.panel = ""; S.mo.shut = true; /* (he has seen the slip: his eyes stay shut from here) */ S.heard = Math.max(S.heard, i + 1); show(i + 1); C.progress(); return true; }
+    if (S.step === "empty" && S.t - S.stepAt >= T.emptySeconds) { to("done"); S.ending = "done"; return true; }
+    if (!S.cur) return false;
+    const i = S.cur.idx; S.cur = null; C.progress();
+    if (i >= 0) S.heard = Math.max(S.heard, i + 1);
+    if (i === 0) { to("seat"); }
+    else if (i === 1) show(2);
+    else if (i === 3) show(4);
+    else if (i === 4) { to("still"); S.mo.shut = true; }
+    return true;
+  };
+  C.tapDirt = () => {
+    if (!C.free() || S.step !== "mop") return false;
+    const i = S.dirt.findIndex((a) => a >= 1);
+    if (i < 0) return false;
+    const q = V_SPOT.dirt[i]; S.target = i; go(S.mo, { x: q.x + 40, y: q.y + 14 }); C.progress(); return true;
+  };
+  C.tapSeat = () => {
+    if (!C.free() || S.step !== "seat") return false;
+    to("seatWalk"); go(S.mo, { x: 300, y: 540 }); C.progress(); return true;
+  };
+  C.tapPine = () => { // a funny find: the air freshener flips over (any time Mops is free before he looks under the seat)
+    if (!C.free() || S.pine || !(S.step === "mop" || S.step === "seat")) return false;
+    S.pine = true; S.cur = { who: WORDS.pineLine.who, text: WORDS.pineLine.text, idx: -1 }; S.lineAt = S.t; C.onFind && C.onFind("pine"); return true;
+  };
+  const toward = (o, sp, dt) => {
+    if (!o.to) return true;
+    const dx = o.to.x - o.x, dy = o.to.y - o.y, d = Math.hypot(dx, dy);
+    if (Math.abs(dx) > 0.5) o.f = dx > 0 ? 1 : -1;
+    if (d <= sp * dt) { o.x = o.to.x; o.y = o.to.y; o.to = null; o.walk = false; return true; }
+    o.x += (dx / d) * sp * dt; o.y += (dy / d) * sp * dt; return false;
+  };
+  C.tick = (dt) => {
+    S.t += dt;
+    const was = S.mo.walk;
+    toward(S.mo, S.step === "walkoff" ? T.walkOffSpeed : T.mopsWalkSpeed, dt);
+    // the door: open while he comes in, shut once he is in; open again as he reaches it on his way out
+    if (S.step === "arrive") { if (Math.hypot(S.mo.x - V_SPOT.inDoor.x, S.mo.y - V_SPOT.inDoor.y) > 40) S.door = Math.max(0, S.door - dt * 3); if (!S.mo.walk) { S.mo.f = -1; to("mop"); C.progress(); } }
+    if (S.step === "mop" && was && !S.mo.walk && S.target != null) { S.mo.f = -1; S.mopping = S.target; S.mopT = 0; S.target = null; C.onMop && C.onMop(); }
+    if (S.mopping >= 0) {
+      S.mopT += dt; S.dirt[S.mopping] = Math.max(0.0001, 1 - S.mopT / T.mopSeconds);
+      if (S.mopT >= T.mopSeconds) { S.dirt[S.mopping] = 0; S.mopping = -1; S.cleaned++; if (S.cleaned >= T.dirtNeeded) { S.peek = true; to("mopped"); show(0); } }
+    }
+    if (S.step === "seatWalk" && !S.mo.walk) { S.mo.f = -1; S.peek = false; S.boxUp = true; S.slip = true; to("found"); show(1); C.onFind && C.onFind("slip"); }
+    if (S.step === "still" && S.t - S.stepAt >= T.stillSeconds) { to("walkoff"); go(S.mo, V_SPOT.inDoor); }
+    if (S.step === "walkoff") {
+      const d = Math.hypot(S.mo.x - V_SPOT.inDoor.x, S.mo.y - V_SPOT.inDoor.y);
+      if (d < 60) S.door = Math.min(1, S.door + dt * 2.5);
+      if (!S.mo.walk) { S.mo.gone = true; to("shut"); }
+    }
+    if (S.step === "shut") { S.door = Math.max(0, S.door - dt * 2.5); if (S.door <= 0) to("empty"); }
+  };
+  C.goal = () => {
+    if (!C.free()) return null;
+    if (S.step === "mop") return "dirt";
+    if (S.step === "seat") return "seat";
+    return null;
+  };
+  C.taps = () => (C.free() && !S.pine && (S.step === "mop" || S.step === "seat") ? ["pine"] : []);
+  C.chip = () => {
+    if (!C.free() || S.t - S.progressAt < T.chipAfterSeconds) return "";
+    return S.step === "mop" ? WORDS.chips.dirt : S.step === "seat" ? WORDS.chips.seat : "";
+  };
+  C.waitingNext = () => !!S.cur || !!S.panel || (S.step === "empty" && S.t - S.stepAt >= T.emptySeconds);
+  return C;
+}
+
+/* =====================================================================
+   THE PAGE
+   ===================================================================== */
+function startPiece(canvas, opts) {
+  opts = opts || {};
+  const onEnd = typeof opts.onEnd === "function" ? opts.onEnd : () => {};
+  const core = vnMakeCore(TUNING);
+  const S = core.S;
+  const ctx = canvas.getContext("2d");
+  const U = { W: 0, H: 0, dpr: 1, k: 1, ox: 0, oy: 0, buttons: [], targets: {}, labels: {}, press: "", frame: 0 };
+  let ended = false, last = performance.now(), raf = 0, ac = null;
+  const soundOn = () => { try { return typeof opts.sound === "function" ? opts.sound() !== false : opts.sound !== false; } catch (e) { return false; } };
+  function tone(freq, at, len, type) {
+    if (!soundOn()) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + at;
+      o.type = type || "sine"; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+      o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + len + 0.05);
+    } catch (e) {}
+  }
+  core.onMop = () => { tone(420, 0, 0.12, "triangle"); tone(360, 0.18, 0.12, "triangle"); };
+  core.onFind = () => { tone(784, 0, 0.12); tone(988, 0.1, 0.18); };
+
+  function layout() {
+    U.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    U.W = window.innerWidth; U.H = window.innerHeight;
+    canvas.width = Math.max(1, Math.floor(U.W * U.dpr)); canvas.height = Math.max(1, Math.floor(U.H * U.dpr));
+    const top = 60, bottom = 80;
+    U.k = Math.min(U.W / VW.w, (U.H - top - bottom) / VW.h);
+    U.ox = (U.W - VW.w * U.k) / 2;
+    U.oy = top + Math.max(0, (U.H - top - bottom - VW.h * U.k) / 2);
+  }
+  const sx = (x) => U.ox + x * U.k, sy = (y) => U.oy + y * U.k;
+  function finish(skipped) {
+    if (ended) return;
+    ended = true; cancelAnimationFrame(raf);
+    canvas.removeEventListener("pointerdown", down); window.removeEventListener("keydown", key); window.removeEventListener("resize", layout);
+    onEnd({ passed: true, played: !skipped && S.ending === "done", skipped: !!skipped, heard: S.heard, pine: S.pine, slip: S.slip });
+  }
+
+  /* ---------- drawing ---------- */
+  function drawPlace() {
+    ctx.fillStyle = "#f2d27a"; ctx.fillRect(0, 0, U.W, sy(VW.ground));
+    ctx.fillStyle = "#c98a4b"; ctx.fillRect(0, sy(VW.ground), U.W, U.H - sy(VW.ground));
+    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
+    vanPlace(ctx, { t: S.t, dirt: S.dirt, peek: S.peek, boxUp: S.boxUp, glowBox: !!(S.cur && S.cur.idx === 1), pine: S.pine, door: S.door });
+    ctx.restore();
+  }
+  function headOf(who) {
+    const box = (x, y, z) => ({ x0: sx(x - 0.3 * z), y0: sy(y - 0.95 * z), x1: sx(x + 0.3 * z), y1: sy(y - 0.6 * z) });
+    if (who === "mops") return box(S.mo.x + S.mo.f * 14, S.mo.y, V_SIZE.mops * 1.15);
+    return { x0: U.W / 2 - 10, y0: U.H / 2, x1: U.W / 2 + 10, y1: U.H / 2 + 10 };
+  }
+  function bubble(l) {
+    const px = U.W < 500 ? 18 : 20;
+    return ssBubble(ctx, { text: l.text, who: l.who, head: headOf(l.who), W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 420), minY: 64 });
+  }
+  // What a label must never cover: Mops.
+  function keepClear() {
+    const k = U.k, box = (x, y, w, h) => ({ x: sx(x), y: sy(y), w: w * k, h: h * k });
+    return S.mo.gone ? [] : [box(S.mo.x - 38, S.mo.y - 78, 76, 82)];
+  }
+  const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  function goalRect(id) {
+    const k = U.k, b = (o) => ({ x: sx(o.x), y: sy(o.y), w: o.w * k, h: o.h * k });
+    if (id === "dirt") { const left = V_SPOT.dirt.filter((q, i) => S.dirt[i] >= 1); if (!left.length) return null; const x0 = Math.min(...left.map((q) => q.x)) - 30, x1 = Math.max(...left.map((q) => q.x)) + 30, y0 = Math.min(...left.map((q) => q.y)) - 14, y1 = Math.max(...left.map((q) => q.y)) + 14; return b({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }); }
+    if (id === "seat") { const s = V_SPOT.seatBase, p = V_SPOT.peek; return b({ x: s.x, y: s.y, w: s.w, h: p.y + p.h - s.y }); }
+    if (id === "pine") { const p = V_SPOT.pine; return b({ x: p.x - p.half - 4, y: p.y0 - 6, w: p.half * 2 + 8, h: p.y1 - p.y0 + 12 }); }
+    return null;
+  }
+  function label(text, r) {
+    ctx.save(); ctx.font = "800 16px " + SS_FONT;
+    const w = Math.max(88, ctx.measureText(text).width + 30), h = 44, gap = 8, cx = r.x + r.w / 2;
+    const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x));
+    const cands = [{ x: clampX(cx - w / 2), y: r.y + r.h + gap }, { x: clampX(cx - w / 2), y: r.y - gap - h }, { x: r.x - gap - w, y: r.y + r.h / 2 - h / 2 }, { x: r.x + r.w + gap, y: r.y + r.h / 2 - h / 2 }];
+    const clear = keepClear();
+    let best = null, cost = 1e18;
+    for (const c of cands) { const q = { x: c.x, y: c.y, w, h }; if (q.x < 4 || q.x + w > U.W - 4 || q.y < 62 || q.y + h > U.H - 90) continue; const k = clear.reduce((a, b) => a + overlap(q, b), 0); if (k < cost) { best = q; cost = k; } if (k === 0) break; }
+    best = best || { x: clampX(cx - w / 2), y: r.y + r.h + gap, w, h };
+    ssRR(ctx, best.x, best.y, w, h, 14); ctx.fillStyle = "#ffcf33"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, best.x + w / 2, best.y + h / 2 + 1);
+    ctx.restore(); return best;
+  }
+  function band(r) { ctx.save(); ctx.setLineDash([9, 6]); ctx.lineDashOffset = -S.t * 18; ctx.lineWidth = 4; ctx.strokeStyle = "#ffcf33"; ssRR(ctx, r.x - 4, r.y - 4, r.w + 8, r.h + 8, 12); ctx.stroke(); ctx.restore(); }
+  function finger(r) { const w = Math.max(44, r.w), h = Math.max(44, r.h); return { x: r.x + r.w / 2 - w / 2, y: r.y + r.h / 2 - h / 2, w, h }; }
+  function drawChip(text) {
+    if (!text) return;
+    ctx.save(); ctx.font = "800 15px " + SS_FONT;
+    const w = Math.min(U.W - 20, ctx.measureText(text).width + 32), x = (U.W - w) / 2;
+    ssRR(ctx, x, 10, w, 40, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, U.W / 2, 31); ctx.restore();
+  }
+  function draw() {
+    const k = U.k;
+    U.buttons = []; U.targets = {}; U.labels = {};
+    ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
+    drawPlace();
+    if (!S.mo.gone) {
+      const mood = (S.mo.f > 0 ? "right" : "left") + (S.mo.walk ? " walk" : "") + (S.mopping >= 0 ? " mop" : "") + (S.mo.shut ? " bow" : "");
+      drawMops(ctx, sx(S.mo.x), sy(S.mo.y), V_SIZE.mops * k, mood);
+    }
+    const goal = core.goal();
+    if (goal) {
+      const r = goalRect(goal);
+      if (r) { band(r); U.targets[goal] = [finger(r)]; const text = WORDS.verbs[goal]; if (text) { const L = label(text, r); U.targets[goal].push(L); U.labels[goal] = L; } }
+    }
+    for (const id of core.taps()) if (!U.targets[id]) U.targets[id] = [finger(goalRect(id))];
+    if (S.panel) vanPicture(ctx, U.W, U.H, S.panel);
+    const l = core.lineUp();
+    if (l) bubble(l);
+    drawChip(core.chip());
+    const bh = 52, by = U.H - bh - 18;
+    if (core.waitingNext()) {
+      const w = 140, r = { x: U.W / 2 - w / 2, y: by, w, h: bh };
+      ssDrawBtn(ctx, r, WORDS.next, { kind: "go", px: 20, pressed: U.press === "next" });
+      const wait = S.t - S.lineAt; if (l && wait > 3) ssPulseRing(ctx, r, wait - 3);
+      U.buttons.push(Object.assign({ id: "next" }, r));
+    }
+    if (!S.ending) {
+      ctx.save(); ctx.font = "800 15px " + SS_FONT; const w = Math.max(72, ctx.measureText(WORDS.skip).width + 36); ctx.restore();
+      const r = { x: 10, y: by + (bh - 46) / 2, w, h: 46 };
+      ssDrawWhiteButton(ctx, r, WORDS.skip, 15);
+      U.buttons.push(Object.assign({ id: "skip" }, r));
+    }
+  }
+
+  /* ---------- input ---------- */
+  const inR = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  function click(id) {
+    if (ended) return false;
+    if (id === "skip") { finish(true); return true; }
+    if (id === "next") return core.next();
+    if (id === "dirt") return core.tapDirt();
+    if (id === "seat") return core.tapSeat();
+    if (id === "pine") return core.tapPine();
+    return false;
+  }
+  function tapAt(x, y) {
+    for (const b of U.buttons) if (inR(b, x, y)) { U.press = b.id; setTimeout(() => (U.press = ""), 120); return click(b.id); }
+    if (core.waitingNext()) return false;
+    for (const id in U.targets) if (U.targets[id].some((r) => inR(r, x, y))) return click(id);
+    return false;
+  }
+  function down(e) { const p = canvas.getBoundingClientRect(); tapAt(e.clientX - p.left, e.clientY - p.top); }
+  function key(e) { if (e.repeat) return; if ((e.key === "Enter" || e.key === " ") && core.waitingNext()) click("next"); }
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    core.tick(dt);
+    if (S.ending && !ended) { draw(); finish(false); return; }
+    draw(); U.frame++;
+    raf = requestAnimationFrame(frame);
+  }
+  layout();
+  canvas.addEventListener("pointerdown", down); window.addEventListener("keydown", key); window.addEventListener("resize", layout);
+  core.start(); draw();
+  raf = requestAnimationFrame(frame);
+  const api = {
+    click, core, U, S, D: V_SPOT, T: TUNING,
+    rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },
+    labels: () => Object.assign({}, U.labels),
+    keepClear: () => keepClear(),
+    tick: (dt) => { core.tick(dt); draw(); },
+    stop: () => finish(true),
+  };
+  window.__vn = api;
+  return api;
+}
+if (!/(?:^|[?&])host=1(?:&|$)/.test(location.search)) startPiece(document.getElementById("game"), {});
+</script>
+</body>
+</html>

@@ -35,7 +35,6 @@
             (n.sq.moving = k < 1),
             k >= 1 && ((n.sq.x = hop.x1), (n.sq.y = hop.y1), (n.sqHop = null)));
         })()),
-        n.seeHint && ((n.seeHint.t -= l), n.seeHint.t <= 0 && (n.seeHint = null)),
         ch2.resetHold &&
         ch2.resetHold.on &&
         !ch2.resetHold.fired &&
@@ -334,12 +333,12 @@
     function Fe(l, o, i, s) {
       // C14: Mops's warm cone pops a heart instead of a "!". It is a lookout cone for later chapters.
       // Chapter 1 home, the party, and dress-up are not that beat, so it does not draw there (no pink cone, no stray heart).
-      // Only in play: the title screen draws him too, and the cone and the chef hat are not part of it.
+      // Only in play: the title screen draws him too, and the cone and the chef hat are not part of it. A piece's Mops: noCone.
       p.state === "op" &&
         n.room !== "closet" &&
         (n.scene || "")[0] !== "Q" &&
         i >= he * 0.9 &&
-        s.eyes !== "closed" &&
+        s.eyes !== "closed" && !s.noCone &&
         n.moPose !== "sleep" &&
         !x.mops && !(window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp()) && // (not inside a side piece: its own cones are the ones that count)
         _A(l, o, s.f ?? 1);
@@ -2006,11 +2005,7 @@
                             ? P6()
                             : n.room === "stand"
                               ? Q6()
-                              : n.room === "van"
-                                ? Y6()
-                                : n.room === "inside"
-                                  ? I6()
-                                  : n.room === "hangar"
+                              : n.room === "hangar"
                                     ? n.ch1D
                                       ? drawCh1Delivery()
                                       : e5()
@@ -2108,7 +2103,7 @@
         l && l.k === "panel" && gq(l.id, n.bt > 0.3),
         l && l.k === "bub" ? bq(l.b, !1) : !de() && n.live.length && bq(n.live[0], !0),
         window.__ss && (window.__ss.bubbleFrame = qq));
-      ((e.globalAlpha = 1), zG(), drawSeeHint(), drawTapHeard());
+      ((e.globalAlpha = 1), zG(), drawTapHeard());
     }
     // The white "VERB · thing" label over the spot the big button acts on. Every chapter uses it.
     function drawCap() {
@@ -2134,22 +2129,6 @@
       }
       n.lastCap = { box: { x0: x - d / 2, x1: x + d / 2, y0: y - 14, y1: y + 14 }, text: t };
       (m(x - d / 2, y - 14, d, 28, 8), r("#fffaf0", 3), g(t, x, y, 14, "#1e2430", "center", 800));
-    }
-    function drawSeeHint() {
-      let h = n.seeHint;
-      if (!h || h.t <= 0 || (n.cur && n.cur.k === "card")) return;
-      let bob = Math.sin(n.T * 6) * 6,
-        showBarrel = h.kind === "path" && h.t < 1.6;
-      (e.save(),
-        e.translate(780, 470 + bob),
-        m(-28, -16, 56, 28, 6),
-        r("#8fdcff", 3),
-        L(-16, 16, 7),
-        r("#1e2430", 2),
-        L(16, 16, 7),
-        r("#1e2430", 2),
-        e.restore());
-      showBarrel && (e.save(), e.translate(680, 480 + bob), X(0, 0, 18, 26), r("#c9842a", 3), e.restore());
     }
     function zG() {
       if (!(ch2.dishT > 0) || n.room !== "kitchen" || de()) return;

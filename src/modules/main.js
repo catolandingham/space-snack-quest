@@ -33,6 +33,12 @@ import { createCh3Riddles } from "./ch3-riddles.js";
 import { createCh3Rope } from "./ch3-rope.js";
 import { createCh3Temple } from "./ch3-temple.js";
 import { createCh3Ramp } from "./ch3-ramp.js";
+import { createCh4Dock } from "./ch4-dock.js";
+import { createCh4Stand } from "./ch4-stand.js";
+import { createCh4Slip } from "./ch4-slip.js";
+import { createCh4House } from "./ch4-house.js";
+import { createCh4Reunion } from "./ch4-reunion.js";
+import { createCh4End } from "./ch4-end.js";
 
 const bridge = createBridge();
 installPartyBalloon(document, window, () => bridge.engine());
@@ -79,5 +85,11 @@ bridge.registerBeat("ch3-riddles", createCh3Riddles(bridge));
 bridge.registerBeat("ch3-temple", createCh3Temple(bridge));
 bridge.registerBeat("ch3-ramp", createCh3Ramp(bridge));
 bridge.registerBeat("ch3-rope", createCh3Rope(bridge));
+bridge.registerBeat("ch4-dock", createCh4Dock(bridge));
+bridge.registerBeat("ch4-stand", createCh4Stand(bridge));
+bridge.registerBeat("ch4-slip", createCh4Slip(bridge));
+bridge.registerBeat("ch4-house", createCh4House(bridge));
+bridge.registerBeat("ch4-reunion", createCh4Reunion(bridge));
+bridge.registerBeat("ch4-end", createCh4End(bridge));
 // Not writable or replaceable: the older program and every module see the same bridge.
 Object.defineProperty(window, "SSQ", { value: bridge, writable: false, configurable: false, enumerable: true });

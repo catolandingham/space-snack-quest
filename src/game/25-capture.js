@@ -2418,27 +2418,6 @@
         joke: () => [v("bot", "WOOKIE?!"), v("gloop", "That's the dish goat, you rust buckets!"), v("bot2", "...Re-scanning.")],
       },
       // (the ramp's two catches, the barrel and the ramp, are in its piece since 2026-12-11: pieces/ramp.html, the same lines)
-      // Chapter 4
-      light4: {
-        cause: "The searchlight found Squatch on the dock. Security caught him.",
-        joke: () => [
-          v("pbot", "WOOKIE?! IN THE LIGHT!"),
-          N(() => {
-            n.seeHint = { kind: "van", t: 3 };
-          }),
-          v("pbot", "...Must be a big dog. Resuming sweep."),
-        ],
-      },
-      gate4: {
-        cause: "The gate bot saw Squatch on the dock. Security caught him.",
-        joke: () => [
-          v("pbot", "Say CHEESE! Proof of a Wookiee!"),
-          N(() => {
-            ((H.flash = 1), (n.seeHint = { kind: "path", t: 3 }));
-          }),
-          v("pbot", "...Photo is blurry. Back to my gate."),
-        ],
-      },
     };
     // The LOCKUP card's last line, on the card in every chapter.
     function lockupCause(by) {
@@ -2599,10 +2578,12 @@
       p4: () => window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : q2(), // (a restart on the ramp opens its piece again)
     };
     const CH4_CHECKPOINTS = {
-      m1: () => {
-        let o = H.bot;
-        ((x.sing = !1), (n.sq.x = vo.x), (n.sq.y = vo.y), (n.sqPose = "stand"), (x.spot = -1), o && ((o.x = o.hx), (o.look = 0), (o.f = o.hf)));
-      },
+      m1: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : nq()), // (a restart on the dock opens its piece again)
+      m2i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : b2()), // (and at the stand, its piece)
+      m3i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : p2()), // (the van, its piece)
+      m4i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : A2()), // (the house, its piece)
+      m5i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : g2()), // (the port: the reunion and the dance, its piece)
+      m5e: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : D6()), // (the ending, its piece)
     };
     // Chapter 3, Phobos (scenes P0 to P4): state, hotspots, scenes, room drawing, and the Chapter 3 tally. This block lived in 30-ch3.js until that file was removed. The temple, the ramp, the float, the rope and boarding are pieces (src/modules/ch3-*.js); what is left here is the pad before the ride, the chapter's chain of scenes, its chips and spots, and the tally rows.
     function V6(l) {

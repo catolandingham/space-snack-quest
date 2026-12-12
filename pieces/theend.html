@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The End - Space Snack Quest</title>
+<style>
+  html,body{margin:0;height:100%;background:#0d1020;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #game{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+/* =====================================================================
+   THE END  (Space Snack Quest, Chapter 4's ending; story pass 171 to 173, survey Step 10)
+   Five wordless pictures, one for each part of the old "Ever since" card (each waits for NEXT), then the Chapter 4
+   tally, THE END, the credits, the postcard and the final score; the last NEXT goes back to the title.
+     1  no more hiding: Squatch out in the daylight on Crater Row, arms up, beside an empty trash can
+     2  Squatch sings out loud: Squatch singing, Mom and Dad beside him
+     3  Mops mops the stand (badly): Mops mopping in front of the family's stand, the floor still streaky
+     4  the menu says, in crayon: GOATS EAT FREE (the old card's own words, on the menu board)
+     5  the old Guardian Box drawing with Mops added (the game's own picture, gbox4)
+   Every word on screen is the old code's: the tally rows and the final score's words (40-ch4.js x2 and the "final"
+   panel), "THE END" and "Thanks for playing!" (60-frame-draw.js), the credits (src/modules/credits-lines.js, handed over
+   by the piece host as window.SSQ_CREDITS) and the old postcard (drawn by the game, 25-capture.js "postcard").
+   SKIP (on the pictures only) goes straight to the tally. Nothing moves on by itself.
+   The scores come from the game (opts.data: rows, stars, rating, best); played alone the page uses sample numbers.
+   Characters: the game's own drawings (the piece host swaps these stand-ins). Crater Row in daylight, the stand, the
+   trash can, the menu board: PROPOSED ART.
+   ===================================================================== */
+const WORDS = {
+  next: "NEXT", skip: "SKIP",
+  menu: "GOATS EAT FREE",
+  tallyTitle: "CHAPTER 4 · MARS",
+  end: "THE END", thanks: "Thanks for playing!",
+  finalTitle: "FINAL SCORE", rating: ["Sneaky enough!", "Very sneaky!", "Ghost-level sneaky!"], best: "Best on this device: ★ ",
+};
+const STEPS = ["pic0", "pic1", "pic2", "pic3", "pic4", "tally", "end", "credits", "postcard", "final"];
+const SAMPLE = { rows: ["Secrets found 1/2", "Funny finds 1/1", "Sneaky! 0/1", "Times caught 2", "Chapter score ★ 640", "Total ★ 2140"], stars: 2140, rating: 3, best: 2140, family: "Cakes" };
+function drawSquatch(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
+function drawMops(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
+function drawSquatchPose(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
+const TE_TALL = 47, TE_WIDE = 38, TE_UNIT = 53;
+/* ===== SHIP UI START (Dec 10: approved speech bubble, approved SKIP, rules card, pause; same in all seven ship files) =====
+   Ported from github.com/catolandingham/space-snack-quest:
+   - Speech bubble: src/game/60-frame-draw.js (the bubble: white, dark outline 4 (3 when small), corners 18, width
+     max(110, text + 44), height lines x (size + 6) + 32 with a name tag (18 without), 24 above the speaker's head, never
+     above y 24; the name tag on its top edge at (x + 16, y - 24), 30 high, corners 12, outline 3, 17 px 800, colours from
+     the engine's Ds table (00-core.js): Squatch #b5562a, Mops #2bc48a (dark words), Isfred #e5533d, UPS #2b3a67) and
+     src/modules/bubble-tail.js (the tail: a thin wedge, half width 10, from the bubble's edge facing the speaker to his
+     head box, drawn AFTER the bubble, with a patch over the seam so the tail opens into it; no line across it).
+     No "more" dots (docs/MORNING-LINES-FOR-BRIAN.md line 18: removed; the button is the only cue). No pop/scale.
+   - SKIP: src/modules/skip.js (SKIP_BUTTON_CSS): 44 px high, at least 44 wide, padding 14, white #fff, words #1e2430,
+     2 px #1e2430 border, corners 14, 14 px weight 800, top right 6 px in, words "SKIP · thing", never yellow; on a
+     watch-only stretch it comes up 3 s in (DECISIONS.md "SKIP at 3 seconds"; CLAUDE.md "up 3 s in, white, top right"),
+     a tap jumps to where the stretch would have ended. No tap-anywhere skip.
+   - Rules card: the repo's card look (60-frame-draw.js switch card: #1e2430, white title 800, light-blue #8fdcff lines
+     700); it waits for its button, like every card. The "?" button uses the SKIP button's look. PROPOSED. */
+const SS_INK = "#1e2430";
+const SS_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+const SS_NAMES = { sq: ["Squatch", "#b5562a", "#ffffff"], mops: ["Mops", "#2bc48a", "#1e2430"], official: ["Isfred Bar Neshuman", "#e5533d", "#ffffff"], ups: ["UPS", "#2b3a67", "#ffffff"], pilot: ["Pilot", "#2b3a67", "#ffffff"] };
+const SS_TAIL = { half: 10, inset: 3, edgeKeep: 24, sideKeep: 16 };
+const SS_SKIP = { after: 3, target: 44 };
+function ssClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function ssRR(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function ssPaint(ctx, fill, lw) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } }
+// bubble-tail.js tailPlan + drawBubbleTail (speech), as-is
+function ssTail(ctx, b, t, fill, lw) {
+  const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, below = t.y0 >= b.y + b.h - 4, above = t.y1 <= b.y + 4;
+  const side = below ? "bottom" : above ? "top" : cx > b.x + b.w ? "right" : cx < b.x ? "left" : "bottom";
+  const ek = Math.min(SS_TAIL.edgeKeep, b.w / 2), sk = Math.min(SS_TAIL.sideKeep, b.h / 2);
+  const base = side === "bottom" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y + b.h } : side === "top" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y }
+    : side === "right" ? { x: b.x + b.w, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) } : { x: b.x, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) };
+  const i = SS_TAIL.inset, tip = { x: ssClamp(base.x, Math.min(t.x0 + i, cx), Math.max(t.x1 - i, cx)), y: ssClamp(base.y, Math.min(t.y0 + i, cy), Math.max(t.y1 - i, cy)) };
+  const out = side === "bottom" ? { x: 0, y: 1 } : side === "top" ? { x: 0, y: -1 } : side === "right" ? { x: 1, y: 0 } : { x: -1, y: 0 }, along = { x: Math.abs(out.y), y: Math.abs(out.x) };
+  const h = SS_TAIL.half;
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
+  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
+  ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  return { side, base, tip };
+}
+function ssWrap(ctx, text, maxW) { const words = String(text).split(" "), lines = []; let cur = ""; for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } cur && lines.push(cur); return lines; }
+/* ssBubble(ctx, o): o.text; o.who ("sq", "mops", "official", "ups", "pilot") or o.name/o.color/o.nameInk; o.head = the
+   speaker's head box { x0, y0, x1, y1 } (the tail ends in it); o.W, o.H the screen; o.px the words' size; o.maxW;
+   o.small (outline 3); o.alpha; o.minY (keep its top below this); o.ear (an overheard line: the repo's ear icon, 30 wider); o.at(w, h) -> { x, y } to place it yourself (beside someone, say); o.minX/o.maxX to keep
+   it in part of the screen. Returns { x, y, w, h }. */
+function ssBubble(ctx, o) {
+  const px = o.px || 20, lw = o.small ? 3 : 4, nm = o.who && SS_NAMES[o.who], name = o.name != null ? o.name : nm ? nm[0] : "";
+  const color = o.color || (nm ? nm[1] : "#59657d"), nameInk = o.nameInk || (nm ? nm[2] : "#ffffff");
+  ctx.save(); ctx.globalAlpha *= o.alpha == null ? 1 : Math.max(0, Math.min(1, o.alpha));
+  ctx.font = "800 " + px + "px " + SS_FONT;
+  const maxW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
+  const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
+  const EAR = o.ear ? 30 : 0, w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
+  // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
+  const hd = o.head, cx = (hd.x0 + hd.x1) / 2, lo = o.minX != null ? o.minX : 10, hi = (o.maxX != null ? o.maxX : (o.W || 960) - 10) - w;
+  let x = ssClamp(cx - w / 2, lo, Math.max(lo, hi)), y = Math.max(o.minY != null ? o.minY : name ? 34 : 10, hd.y0 - h - 24);
+  if (o.at) { const p = o.at(w, h, nw); x = p.x; y = p.y; }
+  if (o.W) x = ssClamp(x, 6, Math.max(6, o.W - 6 - w)); // (audit) never past the screen's edge
+  if (o.H) y = Math.min(y, o.H - h - 6);
+  ssRR(ctx, x, y, w, h, 18); ssPaint(ctx, "#ffffff", lw);
+  const bx = { x, y, w, h };
+  const overlaps = hd.x1 > x && hd.x0 < x + w && hd.y1 > y && hd.y0 < y + h;
+  // a tail out of the top must clear the name tag (Brian, Dec 10: "a line ... cuts through red talk box"): aim it at the part of
+  // the head box right of the tag
+  let th = hd; if (name && hd.y1 <= y + 4) { const k = x + 16 + nw + SS_TAIL.half + 8; if (k > (hd.x0 + hd.x1) / 2 - SS_TAIL.half && k <= hd.x1 - SS_TAIL.inset && k <= x + w - SS_TAIL.edgeKeep) th = { x0: k, y0: hd.y0, x1: Math.max(k, Math.min(hd.x1, 2 * k - hd.x0)), y1: hd.y1 }; }
+  if (!overlaps) ssTail(ctx, bx, th, "#ffffff", lw);
+  if (name) {
+    ssRR(ctx, x + 16, y - 24, nw, 30, 12); ssPaint(ctx, color, 3);
+    ctx.font = "800 17px " + SS_FONT; ctx.fillStyle = nameInk; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(name, x + 16 + nw / 2, y - 9);
+  }
+  ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (EAR) { ctx.beginPath(); ctx.arc(x + 22, y + h / 2 - 2, 9, Math.PI * 0.9, Math.PI * 2.3); ctx.strokeStyle = SS_INK; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke(); } // the repo's ear icon (60-frame-draw.js ~1279)
+  lines.forEach((l, i) => ctx.fillText(l, x + EAR + (w - EAR) / 2, y + (name ? 16 : 9) + (px + 6) / 2 + i * (px + 6)));
+  ctx.restore();
+  return bx;
+}
+// SKIP: skip.js's button, drawn in the canvas. label "SKIP · thing".
+function ssSkipRect(ctx, W, label) { ctx.save(); ctx.font = "800 14px " + SS_FONT; const w = Math.max(SS_SKIP.target, Math.ceil(ctx.measureText(label).width) + 32); ctx.restore(); return { x: W - w - 6, y: 6, w, h: SS_SKIP.target }; }
+function ssDrawSkip(ctx, r, label) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// the "?" (rules) button: the same look, left of SKIP
+function ssHelpRect(skipR) { return { x: skipR.x - SS_SKIP.target - 8, y: skipR.y, w: SS_SKIP.target, h: SS_SKIP.target }; }
+function ssDrawHelp(ctx, r) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// a menu button in the same white look (HOW TO PLAY on the start screens)
+function ssDrawWhiteButton(ctx, r, label, px) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 " + (px || 16) + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// ---- buttons, as the real game draws them (repo: 90-input-shell.js big button, scoreboard.js NEXT, continue.js, spacesuit-parkour.js) ----
+// "go": the green go-on button (OK, NEXT, PLAY AGAIN, GOT IT): flat #2bc48a, 3px dark border, white 800 words, a pill; pressed = darker (#1f9a6c), never smaller, no drop shadow.
+// "plain": every other button (a choice, BACK, a mode): flat white, 2px dark border, corner 14, dark 800 words (the SKIP look).
+// A button is never outlined in yellow. The one yellow thing on a button is the soft pulsing ring the real big button gets when
+// it has waited 3 s for a tap ("!NEXT": box-shadow 0 to 14px of rgba(255,207,51,.9) fading, 0.9 s, ease-in-out).
+function ssDrawBtn(ctx, r, label, o) {
+  o = o || {}; const go = o.kind === "go", px = o.px || 18, rad = go ? r.h / 2 : (o.rad || 14), bw = go ? 3 : (o.bw || 2);
+  ctx.save(); if (o.dim) ctx.globalAlpha = 0.4;
+  ssRR(ctx, r.x + bw / 2, r.y + bw / 2, r.w - bw, r.h - bw, rad);
+  ctx.fillStyle = go ? (o.pressed ? "#1f9a6c" : "#2bc48a") : (o.pressed ? "#dfe5ef" : (o.fill || "#ffffff")); ctx.fill();
+  ctx.lineWidth = bw; ctx.strokeStyle = go ? SS_INK : SS_INK; ctx.stroke();
+  if (label) { ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = go ? "#ffffff" : SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); }
+  ctx.restore();
+}
+function ssPulseRing(ctx, r, tSec, rad) {
+  const p = (tSec % 0.9) / 0.9, h = p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5, k = h * h * (3 - 2 * h), sp = 14 * k;
+  if (sp < 0.5) return; rad = rad == null ? r.h / 2 : rad;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - sp, r.y - sp, r.w + 2 * sp, r.h + 2 * sp, rad + sp); ctx.roundRect(r.x, r.y, r.w, r.h, rad);
+  ctx.fillStyle = "rgba(255,207,51," + (0.9 * (1 - k)).toFixed(3) + ")"; ctx.fill("evenodd"); ctx.restore();
+}
+/* The rules card. R = { open, title, lines, button, diagram(ctx, x, y, w, h) }. Draws it over everything; returns the
+   close button's rect (also kept in R.closeRect). Nothing moves on while it is open (the game is paused: ssPauser). */
+function ssDrawRules(ctx, W, H, R) {
+  if (!R.open) return null;
+  ctx.save();
+  ctx.fillStyle = "rgba(10,14,30,0.72)"; ctx.fillRect(0, 0, W, H);
+  const cw = Math.min(W - 24, 560), pad = 22, tp = 26, lp = W < 500 ? 17 : 19, lh = lp * 1.35;
+  ctx.font = "700 " + lp + "px " + SS_FONT;
+  const rows = []; R.lines.forEach((l, i) => ssWrap(ctx, (i + 1) + ". " + l, cw - pad * 2).forEach((r, k) => rows.push({ r, first: k === 0 })));
+  const dh = R.diagram ? Math.min(130, H * 0.16) : 0, bh = 52;
+  const ch = Math.min(H - 24, pad + tp + 18 + rows.length * lh + (dh ? dh + 16 : 0) + 16 + bh + pad);
+  const cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2);
+  ssRR(ctx, cx, cy, cw, ch, 22); ssPaint(ctx, "#1e2430", 0); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "800 " + tp + "px " + SS_FONT;
+  ctx.fillText(R.title, W / 2, cy + pad + tp / 2);
+  let y = cy + pad + tp + 18;
+  if (dh) { R.diagram(ctx, cx + pad, y, cw - pad * 2, dh); y += dh + 16; }
+  ctx.font = "700 " + lp + "px " + SS_FONT; ctx.fillStyle = "#8fdcff"; ctx.textAlign = "left";
+  for (const row of rows) { ctx.fillText(row.r, cx + pad + (row.first ? 0 : 22), y + lh / 2); y += lh; }
+  const bw = Math.min(200, cw - pad * 2), br = { x: W / 2 - bw / 2, y: cy + ch - pad - bh, w: bw, h: bh };
+  ssDrawBtn(ctx, br, R.button || "GOT IT", { kind: "go", px: 20, pressed: R.pressed });
+  ctx.restore();
+  R.closeRect = br; R.cardRect = { x: cx, y: cy, w: cw, h: ch }; R.linePx = lp; return br;
+}
+// a tap while the card is open: only its button does anything. Returns true if the tap belonged to the card.
+function ssRulesTap(R, x, y, onClose) {
+  if (!R.open) return false;
+  const b = R.closeRect; if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { R.open = false; onClose && onClose(); }
+  return true;
+}
+/* A pausable clock for one game: inside startShipGame, `performance`, `setTimeout`, `clearTimeout` and
+   `requestAnimationFrame` are this pauser's, so nothing in the game moves on while the rules card is open. */
+function ssPauser() {
+  let paused = false, off = 0, at = 0, n = 0, frames = 0; const ids = new Map(), held = [];
+  const real = () => window.performance.now();
+  const P = {
+    now: () => (paused ? at : real()) - off,
+    get paused() { return paused; },
+    get frames() { return frames; },
+    pause() { if (!paused) { paused = true; at = real(); } },
+    resume() { if (!paused) return; off += real() - at; paused = false; held.splice(0).forEach(([id, fire]) => { if (ids.has(id)) ids.set(id, window.setTimeout(fire, 250)); }); },
+  };
+  P.perf = { now: P.now };
+  P.setTimeout = (fn, ms, ...a) => { const id = ++n; const fire = () => { if (!ids.has(id)) return; if (paused) { held.push([id, fire]); return; } ids.delete(id); fn(...a); }; ids.set(id, window.setTimeout(fire, ms)); return id; };
+  P.clearTimeout = (id) => { const r = ids.get(id); if (r !== undefined) window.clearTimeout(r); ids.delete(id); };
+  P.raf = (cb) => window.requestAnimationFrame(() => { frames++; cb(P.now()); });
+  return P;
+}
+/* ===== SHIP UI END ===== */
+/* ===== SHARED DRAWING HELPERS (from the ship-trip files) ===== */
+const INK = "#1e2430";
+
+/* ---------------------------------------------- small helpers ---------------------------------------------- */
+function rrPath(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+function fillStroke(ctx, fill, lw) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); }
+}
+function ell(ctx, x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, Math.PI * 2); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+/* ---------- from the riddles piece (pieces/zipriddles.html), unchanged: the pretzel and Zip ---------- */
+function drawPretzel(ctx, x, y, k, col) { // the repo's xo(): two loops and a V, brown strokes
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.strokeStyle = col || "#a8743a"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.arc(-8, 0, 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(8, 0, 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-14, 12); ctx.lineTo(0, -6); ctx.lineTo(14, 12); ctx.stroke();
+  ctx.restore();
+}
+function teHeart(ctx, x, y, s, alpha) {
+  ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha; ctx.translate(x, y); ctx.scale(s, s);
+  ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-12, -2, -8, -12, 0, -6); ctx.bezierCurveTo(8, -12, 12, -2, 0, 6); ctx.closePath();
+  ctx.fillStyle = "#ff5f7a"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); ctx.restore();
+}
+function teNote(ctx, x, y, s, col) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ell(ctx, 0, 0, 6, 4.5, -0.4); fillStroke(ctx, col, 2);
+  ctx.beginPath(); ctx.moveTo(5, -2); ctx.lineTo(5, -20); ctx.lineTo(12, -15); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.restore();
+}
+function teStar(ctx, x, y, r, fill) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, k = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); }
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+}
+/* Crater Row by day (PROPOSED ART): a pale Mars sky, the red ground, and the family's stand behind (a booth with a
+   striped awning and a counter). u: one unit of scenery. */
+function teDay(ctx, W, H, horizon, opts) {
+  const g = ctx.createLinearGradient(0, 0, 0, horizon); g.addColorStop(0, "#f6c9a8"); g.addColorStop(1, "#f2dcc6");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizon);
+  ctx.fillStyle = "#c86a4a"; ctx.fillRect(0, horizon, W, H - horizon);
+  ctx.beginPath(); ctx.moveTo(0, horizon); ctx.lineTo(W, horizon); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  for (let i = 0; i < 4; i++) { ell(ctx, W * (0.15 + i * 0.26), horizon + 30 + (i % 2) * 40, 34, 8); ctx.fillStyle = "rgba(30,36,48,.12)"; ctx.fill(); }
+  if (opts.stand) {
+    const u = Math.min(W, H) / 400, sw = Math.min(W * 0.8, 330 * u), sx = (W - sw) / 2, top = horizon - 190 * u;
+    rrPath(ctx, sx + 10 * u, top + 40 * u, sw - 20 * u, horizon - top - 40 * u, 4); fillStroke(ctx, "#f3e7d3", 4);
+    const n = 7, aw = sw / n; // the awning: red and white stripes
+    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.moveTo(sx + i * aw, top); ctx.lineTo(sx + (i + 1) * aw, top); ctx.lineTo(sx + (i + 1) * aw, top + 42 * u); ctx.quadraticCurveTo(sx + (i + 0.5) * aw, top + 56 * u, sx + i * aw, top + 42 * u); ctx.closePath(); fillStroke(ctx, i % 2 ? "#ffffff" : "#e5533d", 3); }
+    rrPath(ctx, sx, horizon - 70 * u, sw, 70 * u, 4); fillStroke(ctx, "#8b4a1c", 4); // the counter
+    if (opts.menu) return { sx, sw, top, u };
+  }
+  return null;
+}
+/* The trash can from the old port (40-ch4.js L6), its lid off beside it: nobody hides in it now. */
+function teCan(ctx, x, y, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  rrPath(ctx, -26, -64, 52, 64, 6); fillStroke(ctx, "#8d96a6", 4);
+  for (const dx of [-12, 0, 12]) { ctx.beginPath(); ctx.moveTo(dx, -56); ctx.lineTo(dx, -8); ctx.lineWidth = 3; ctx.strokeStyle = "#59657d"; ctx.stroke(); }
+  ell(ctx, -6, -66, 30, 7); fillStroke(ctx, "#1e2430", 3); // the open top, empty
+  ctx.save(); ctx.translate(48, -6); ctx.rotate(0.5); ell(ctx, 0, 0, 30, 8); fillStroke(ctx, "#a9b1bf", 4); ctx.restore();
+  ctx.restore();
+}
+/* Crayon words: each letter a little crooked, in a waxy line (the old card says the menu is in crayon). */
+function teCrayon(ctx, text, cx, cy, px, col, maxW) {
+  ctx.save(); ctx.font = "900 " + px + "px " + SS_FONT; ctx.textBaseline = "middle";
+  let w = ctx.measureText(text).width;
+  if (w > maxW) { px = Math.floor(px * maxW / w); ctx.font = "900 " + px + "px " + SS_FONT; w = ctx.measureText(text).width; }
+  let x = cx - w / 2;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i], cw = ctx.measureText(ch).width;
+    ctx.save(); ctx.translate(x + cw / 2, cy + Math.sin(i * 1.7) * px * 0.06); ctx.rotate(Math.sin(i * 2.3) * 0.09);
+    ctx.textAlign = "center"; ctx.lineWidth = Math.max(2, px * 0.08); ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.strokeText(ch, 0, 0);
+    ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.fillText(ch, 0, 0); ctx.restore();
+    x += cw;
+  }
+  ctx.restore();
+  return px;
+}
+
+function startPiece(canvas, opts) {
+  opts = opts || {};
+  const onEnd = typeof opts.onEnd === "function" ? opts.onEnd : () => {};
+  const data = Object.assign({}, SAMPLE, opts.data || {});
+  const credits = (Array.isArray(window.SSQ_CREDITS) ? window.SSQ_CREDITS : []).filter((l) => l && l.who !== "button");
+  const ctx = canvas.getContext("2d");
+  const S = { i: 0, t: 0, stepAt: 0, ended: false, skipped: false, seen: [] };
+  const U = { W: 0, H: 0, dpr: 1, buttons: [], press: "", frame: 0, rows: [], card: null, text: [] };
+  let raf = 0, last = performance.now();
+  const step = () => STEPS[S.i];
+  function layout() {
+    U.dpr = Math.min(window.devicePixelRatio || 1, 2); U.W = window.innerWidth; U.H = window.innerHeight;
+    canvas.width = Math.max(1, Math.floor(U.W * U.dpr)); canvas.height = Math.max(1, Math.floor(U.H * U.dpr));
+  }
+  function finish() {
+    if (S.ended) return;
+    S.ended = true; cancelAnimationFrame(raf);
+    canvas.removeEventListener("pointerdown", down); window.removeEventListener("keydown", key); window.removeEventListener("resize", layout);
+    onEnd({ passed: true, played: !S.skipped, skipped: S.skipped, seen: S.seen.slice() });
+  }
+  function go(i) { S.i = i; S.stepAt = S.t; S.seen.includes(step()) || S.seen.push(step()); }
+  function next() { if (S.t - S.stepAt < 0.25) return false; if (S.i >= STEPS.length - 1) { finish(); return true; } go(S.i + 1); return true; }
+  function skip() { if (S.i >= 5) return false; S.skipped = true; go(5); return true; }
+
+  const BOTTOM = 84;
+  const wide = () => U.W > U.H * 1.1;
+  const feet = () => U.H - BOTTOM - 44;
+  // the size of a character so that Squatch is `frac` of the free height (and fits `wfrac` of the width)
+  const kFor = (frac, wfrac) => Math.min((U.H - BOTTOM - 70) * frac / TE_TALL, U.W * wfrac / TE_WIDE);
+  function bows(px, py, size) { const h = 0.98 * size; for (const dx of [-14, 6]) { ell(ctx, px + (dx / 150) * h, py - h, (12 / 150) * h, (7 / 150) * h); fillStroke(ctx, "#ff5fa8", 2); } }
+  const pose = (x, y, k, id) => (typeof window.drawSquatchPose === "function" ? window.drawSquatchPose : drawSquatchPose)(ctx, x, y, k * TE_UNIT, id, {});
+
+  function picture(n) {
+    const W = U.W, H = U.H, fy = feet(), horizon = wide() ? H * 0.5 : H * 0.48, t = S.t;
+    if (n === 0) { // no more hiding
+      teDay(ctx, W, H, horizon, { stand: true });
+      const k = kFor(0.5, wide() ? 0.3 : 0.55);
+      teCan(ctx, W * (wide() ? 0.68 : 0.72), fy, k * 0.3);
+      pose(W * (wide() ? 0.42 : 0.38), fy - Math.abs(Math.sin(t * 4)) * 8, k, "cheer");
+    } else if (n === 1) { // Squatch sings out loud
+      teDay(ctx, W, H, horizon, { stand: true });
+      const k = kFor(wide() ? 0.42 : 0.3, 0.3), back = fy - TE_TALL * k * 0.55;
+      for (const [who, fx, kk] of [["mom", wide() ? 0.25 : 0.25, 1.15], ["dad", wide() ? 0.75 : 0.76, 1.25]]) { drawSquatch(ctx, W * fx, back, k * kk * TE_UNIT, fx < 0.5 ? "right" : "left"); if (who === "mom") bows(W * fx, back, k * kk * TE_UNIT); }
+      const k2 = kFor(wide() ? 0.55 : 0.42, wide() ? 0.4 : 0.6);
+      drawSquatch(ctx, W / 2, fy, k2 * TE_UNIT, "sing");
+      for (let i = 0; i < 4; i++) { const a = ((t * 0.5 + i / 4) % 1); teNote(ctx, W / 2 + (i % 2 ? 1 : -1) * (40 + a * W * 0.25), fy - TE_TALL * k2 - 10 - a * 140, 1.8, "#ffffff"); }
+    } else if (n === 2) { // Mops mops the stand (badly)
+      teDay(ctx, W, H, horizon, { stand: true });
+      const k = kFor(wide() ? 0.45 : 0.36, wide() ? 0.45 : 0.62);
+      // the floor: wet streaks, and the dirt he missed
+      for (let i = 0; i < 5; i++) { ctx.save(); ctx.globalAlpha = 0.45; ell(ctx, W * (0.18 + i * 0.16), fy - 6 - (i % 2) * 14, 40, 7, 0.1 * (i - 2)); ctx.fillStyle = "#8fdcff"; ctx.fill(); ctx.restore(); }
+      for (const [fx, dy] of [[0.12, -40], [0.86, -26], [0.62, 4]]) { ell(ctx, W * fx, fy + dy, 18, 6); ctx.fillStyle = "#7a4a2a"; ctx.fill(); }
+      const mx = W * 0.58 + Math.sin(t * 3.4) * 10;
+      drawMops(ctx, mx, fy, k * TE_UNIT, "left mop");
+      // his mop (PROPOSED ART): a wooden handle from his front leg to a grey string head on the floor, swishing
+      const hx = mx - 30 * k + Math.sin(t * 3.4) * 14, hy = fy - 4;
+      ctx.beginPath(); ctx.moveTo(mx - 10 * k, fy - 40 * k); ctx.lineTo(hx, hy - 10); ctx.lineWidth = Math.max(5, k * 1.6); ctx.strokeStyle = INK; ctx.lineCap = "round"; ctx.stroke();
+      ctx.lineWidth = Math.max(3, k * 0.9); ctx.strokeStyle = "#c9955a"; ctx.stroke();
+      for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(hx, hy - 10); ctx.quadraticCurveTo(hx + i * 4, hy, hx + i * 6 + Math.sin(t * 6 + i) * 3, hy + 8); ctx.lineWidth = 4; ctx.strokeStyle = "#dfe4ea"; ctx.stroke(); }
+    } else if (n === 3) { // the menu, in crayon
+      teDay(ctx, W, H, horizon, { stand: true });
+      const u = Math.min(W, H) / 400, bw = Math.min(W - 40, 340 * u * 1.1), bh = bw * 0.62, bx = (W - bw) / 2, by = Math.max(70, horizon - bh * 0.9);
+      ctx.save(); ctx.translate(W / 2, by + bh / 2); ctx.rotate(-0.03);
+      rrPath(ctx, -bw / 2, -bh / 2, bw, bh, 10); fillStroke(ctx, "#2f3b35", 6); // the menu board
+      rrPath(ctx, -bw / 2 + 10, -bh / 2 + 10, bw - 20, bh - 20, 6); ctx.lineWidth = 3; ctx.strokeStyle = "#8b4a1c"; ctx.stroke();
+      teCrayon(ctx, WORDS.menu, 0, 0, Math.round(bw * 0.12), "#ff8fb8", bw - 50);
+      ctx.restore();
+      const k = kFor(wide() ? 0.4 : 0.26, 0.5);
+      drawMops(ctx, W * 0.7, fy, k * TE_UNIT, "left");
+      for (let i = 0; i < 3; i++) { const a = ((t * 0.6 + i / 3) % 1); teHeart(ctx, W * 0.66 + i * 16, fy - 60 * k - a * 90, 1.8, 1 - a); }
+    } else if (n === 4) { // the Guardian Box drawing, with Mops
+      ctx.fillStyle = "#f2dcc6"; ctx.fillRect(0, 0, W, H);
+      const P = { cx: 720, cy: 335, w: 430, h: 470 }, k = Math.min((W - 24) / P.w, (H - BOTTOM - 60) / P.h);
+      ctx.save(); ctx.translate(W / 2, (H - BOTTOM) / 2 - 10); ctx.scale(k, k); ctx.translate(-P.cx, -P.cy);
+      ctx.beginPath(); ctx.rect(P.cx - P.w / 2, P.cy - P.h / 2, P.w, P.h); ctx.clip();
+      oldPicture("gbox4");
+      ctx.restore();
+    }
+  }
+  // The game's own picture (the piece host hands over window.drawOldPicture); its full-screen backdrop is left out.
+  function oldPicture(id) {
+    const fr = ctx.fillRect; let ok = false;
+    ctx.fillRect = function (x, y, w, h) { if (x === 0 && y === 0 && w >= 900 && h >= 600) return; return fr.call(this, x, y, w, h); };
+    try { ok = typeof window.drawOldPicture === "function" && window.drawOldPicture(ctx, id) !== false; } catch (e) { ok = false; } finally { ctx.fillRect = fr; }
+    return ok;
+  }
+  function text(s, x, y, px, col, weight, align) {
+    ctx.font = (weight || 800) + " " + px + "px " + SS_FONT; ctx.fillStyle = col; ctx.textAlign = align || "center"; ctx.textBaseline = "middle"; ctx.fillText(s, x, y);
+    const w = ctx.measureText(s).width, x0 = align === "left" ? x : x - w / 2;
+    U.text.push({ s, x: x0, y: y - px * 0.6, w, h: px * 1.2 });
+  }
+  function card(w, h, fill) {
+    const x = (U.W - w) / 2, y = Math.max(16, (U.H - BOTTOM - h) / 2);
+    rrPath(ctx, x, y, w, h, 18); fillStroke(ctx, fill, 5); U.card = { x, y, w, h };
+    return { x, y, w, h };
+  }
+  function tally() {
+    ctx.fillStyle = "#0d1020"; ctx.fillRect(0, 0, U.W, U.H);
+    const rows = data.rows || [], maxW = Math.min(U.W - 40, 520), pad = 22;
+    // the rows' size: as big as fits (at most 24 px, as the old panel), each wrapped to the card
+    let px = 24, lines;
+    const lay = (p) => { ctx.font = "800 " + p + "px " + SS_FONT; const out = []; rows.forEach((r, i) => ssWrap(ctx, r, maxW - pad * 2).forEach((l, j) => out.push({ l, i, first: j === 0 }))); return out; };
+    const tall = (p, ls) => p * 1.6 + 30 + ls.length * p * 1.25 + ls.filter((q) => q.first).length * p * 0.45 + pad;
+    for (; px > 12; px--) { lines = lay(px); if (tall(px, lines) <= U.H - BOTTOM - 30) break; }
+    lines = lay(px);
+    const c = card(maxW, tall(px, lines), "#fff3d6");
+    text(WORDS.tallyTitle, U.W / 2, c.y + pad + px * 0.6, Math.round(px * 1.15), INK, 900);
+    let y = c.y + pad + px * 1.6 + 18;
+    U.rows = [];
+    lines.forEach((q) => {
+      if (q.first) y += px * 0.45;
+      const r = rows[q.i], green = /^Never caught!/.test(r) || /without being caught/.test(r);
+      text(q.l, U.W / 2, y + px * 0.6, px, green ? "#1d8a5f" : INK, 800);
+      const tb = U.text[U.text.length - 1];
+      const row = U.rows[q.i] || (U.rows[q.i] = { text: r, x: tb.x, y: tb.y, w: tb.w, h: 0 });
+      row.x = Math.min(row.x, tb.x); row.w = Math.max(row.x + row.w, tb.x + tb.w) - row.x; row.h = tb.y + tb.h - row.y;
+      y += px * 1.25;
+    });
+  }
+  function theEnd() {
+    ctx.fillStyle = "#0d1020"; ctx.fillRect(0, 0, U.W, U.H);
+    const px = Math.min(64, U.W * 0.16), cy = (U.H - BOTTOM) / 2;
+    text(WORDS.end, U.W / 2, cy - 30, px, "#ffffff", 900);
+    text(WORDS.thanks, U.W / 2, cy + 40, 24, "#8fdcff", 700);
+  }
+  function creditsPage() {
+    ctx.fillStyle = "#0d1020"; ctx.fillRect(0, 0, U.W, U.H);
+    const maxW = Math.min(U.W - 36, 640), room = U.H - BOTTOM - 24;
+    const body = credits.filter((l) => l.who !== "title"), title = (credits.find((l) => l.who === "title") || {}).text || "";
+    let px = 18, plan;
+    const lay = (p) => { const out = []; for (const l of body) { ctx.font = (l.who === "head" ? 900 : 600) + " " + (l.who === "head" ? p + 2 : p) + "px " + SS_FONT; ssWrap(ctx, l.text, maxW).forEach((s, j) => out.push({ s, head: l.who === "head", gap: j === 0 })); } return out; };
+    const tall = (p, ls) => (title ? p * 2.2 : 0) + ls.reduce((a, q) => a + (q.head ? p * 1.5 : p * 1.25) + (q.gap ? p * 0.5 : 0), 0);
+    for (; px > 10; px--) { plan = lay(px); if (tall(px, plan) <= room) break; }
+    plan = lay(px);
+    let y = Math.max(16, (U.H - BOTTOM - tall(px, plan)) / 2);
+    if (title) { text(title, U.W / 2, y + px, Math.round(px * 1.5), "#ffffff", 900); y += px * 2.2; }
+    for (const q of plan) {
+      if (q.gap) y += px * 0.5;
+      text(q.s, U.W / 2, y + px * 0.6, q.head ? px + 2 : px, q.head ? "#8fdcff" : "#ffffff", q.head ? 900 : 600);
+      y += q.head ? px * 1.5 : px * 1.25;
+    }
+    U.creditsPx = px;
+  }
+  function postcard() {
+    ctx.fillStyle = "#0d1020"; ctx.fillRect(0, 0, U.W, U.H);
+    const P = { cx: 500, cy: 320, w: 640, h: 380 }, k = Math.min((U.W - 16) / P.w, (U.H - BOTTOM - 40) / P.h);
+    ctx.save(); ctx.translate(U.W / 2, (U.H - BOTTOM) / 2 + 6); ctx.scale(k, k); ctx.translate(-P.cx, -P.cy);
+    if (!oldPicture("postcard")) { rrPath(ctx, 220, 150, 520, 340, 10); fillStroke(ctx, "#fff3d6", 5); }
+    ctx.restore();
+  }
+  function finalPage() {
+    ctx.fillStyle = "#0d1020"; ctx.fillRect(0, 0, U.W, U.H);
+    const w = Math.min(U.W - 30, 560), u = w / 560, h = 480 * u, c = card(w, h, "#1e2430"), cx = U.W / 2, cy = c.y + h / 2;
+    text(WORDS.finalTitle, cx, cy - 190 * u, Math.max(20, Math.round(30 * u)), "#8fdcff", 900);
+    text("★ " + data.stars, cx, cy - 110 * u, Math.max(36, Math.round(64 * u)), "#ffffff", 900);
+    // the three stars: light blue when earned (yellow is only for "go here")
+    for (let i = 0; i < 3; i++) teStar(ctx, cx + (-110 + i * 110) * u, cy + 10 * u, 40 * u, i < data.rating ? "#8fdcff" : "#3b414a");
+    text(WORDS.rating[Math.max(0, Math.min(2, (data.rating || 1) - 1))], cx, cy + 100 * u, Math.max(18, Math.round(26 * u)), "#ffffff", 800);
+    text(WORDS.best + data.best, cx, cy + 160 * u, Math.max(16, Math.round(22 * u)), "#8fdcff", 700);
+  }
+  function draw() {
+    U.buttons = []; U.text = []; U.card = null;
+    ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
+    const s = step();
+    if (s.startsWith("pic")) picture(+s.slice(3));
+    else if (s === "tally") tally();
+    else if (s === "end") theEnd();
+    else if (s === "credits") creditsPage();
+    else if (s === "postcard") postcard();
+    else finalPage();
+    const bh = 52, by = U.H - bh - 18;
+    if (s.startsWith("pic")) { // five dots: where we are in the pictures
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(U.W / 2 + (i - 2) * 22, by - 18, 6, 0, 7); ctx.fillStyle = i <= S.i ? INK : "rgba(255,255,255,.6)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
+    }
+    const r = { x: U.W / 2 - 70, y: by, w: 140, h: bh };
+    ssDrawBtn(ctx, r, WORDS.next, { kind: "go", px: 20, pressed: U.press === "next" });
+    const wait = S.t - S.stepAt; if (wait > 3) ssPulseRing(ctx, r, wait - 3);
+    U.buttons.push(Object.assign({ id: "next" }, r));
+    if (s.startsWith("pic")) {
+      ctx.save(); ctx.font = "800 15px " + SS_FONT; const w = Math.max(72, ctx.measureText(WORDS.skip).width + 36); ctx.restore();
+      const q = { x: 10, y: by + (bh - 46) / 2, w, h: 46 };
+      ssDrawWhiteButton(ctx, q, WORDS.skip, 15);
+      U.buttons.push(Object.assign({ id: "skip" }, q));
+    }
+  }
+  const inR = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  function click(id) { if (S.ended) return false; if (id === "next") return next(); if (id === "skip") return skip(); return false; }
+  function tapAt(x, y) { for (const b of U.buttons) if (inR(b, x, y)) { U.press = b.id; setTimeout(() => (U.press = ""), 120); return click(b.id); } return false; }
+  function down(e) { const p = canvas.getBoundingClientRect(); tapAt(e.clientX - p.left, e.clientY - p.top); }
+  function key(e) { if (e.repeat) return; if (e.key === "Enter" || e.key === " ") click("next"); }
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    S.t += dt; draw(); U.frame++;
+    if (!S.ended) raf = requestAnimationFrame(frame);
+  }
+  layout(); go(0);
+  canvas.addEventListener("pointerdown", down); window.addEventListener("keydown", key); window.addEventListener("resize", layout);
+  draw(); raf = requestAnimationFrame(frame);
+  const api = {
+    click, tapAt, S, U, data, step,
+    rects: () => { const o = {}; for (const b of U.buttons) o[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; return o; },
+    rows: () => U.rows.map((r) => ({ ...r })), texts: () => U.text.map((r) => ({ ...r })),
+    stop: () => finish(),
+  };
+  window.__te = api;
+  return api;
+}
+if (!/(?:^|[?&])host=1(?:&|$)/.test(location.search)) startPiece(document.getElementById("game"), {});
+</script>
+</body>
+</html>

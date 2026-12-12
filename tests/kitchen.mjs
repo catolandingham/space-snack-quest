@@ -15,6 +15,8 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromePath } from "./chrome-path.mjs";
+// Chapter 4 opens in its dock piece, so its arrival lines are read from the piece (pieces/searchlight.html).
+const DOCK_PIECE = (await import("node:fs")).readFileSync(new URL("../pieces/searchlight.html", import.meta.url), "utf8");
 
 let puppeteer;
 try {
@@ -515,30 +517,8 @@ const air = await page.evaluate(() => ({ egg: !!window.__ss.op.egg }));
 const airPx = await px(480, 120);
 check("the airlock pull still opens the egg", pull === "PULL" && air.egg && airPx[0] < 40 && airPx[2] < 70, { pull, air, airPx });
 
-await page.evaluate(() => {
-  const ss = window.__ss;
-  const n = ss.op;
-  n.q = []; n.cur = null; n.egg = null; n.ctrl = true; n.sqPose = "stand";
-  n.scene = "M4"; n.room = "inside";
-  n.sq.x = 420; n.sq.y = 540; ss.swapTo(false);
-  ss.ch4.phase = "m4a"; ss.ch4.beam = 1;
-});
-await sleep(120);
-const mars = await page.evaluate(() => {
-  const act = window.__ss.op.act;
-  if (act && act.verb === "ROLL") window.__ss.actionDown();
-  return { verb: act && act.verb, beam: window.__ss.ch4.beam };
-});
-await sleep(200);
-await page.evaluate(() => { window.__ss.op.q = []; window.__ss.op.cur = null; });
-await sleep(150);
-const balled = await page.evaluate(() => ({ pose: window.__ss.op.sqPose, beam: window.__ss.ch4.beam }));
-const ballPx = await px(420, 524);
-check(
-  "Mars duck is a roll that stops the beam",
-  mars.verb === "ROLL" && mars.beam === -1 && balled.pose === "ball" && balled.beam === -1 && ballPx[0] > 70 && ballPx[0] < 150 && ballPx[2] < 60,
-  { mars, balled, ballPx },
-);
+// (2026-12-12) The Mars roll is in the house piece now (pieces/ch4-house.html, ROLL · ball, the searchlight stops);
+// tests/ch4-house.mjs plays it with real taps.
 
 const readQ = () =>
   page.evaluate(() => {
@@ -562,6 +542,7 @@ for (let i = 0; i < 120 && !arrivals.phobos.includes("Which way to the"); i++) {
 await page.evaluate(() => { const n = window.__ss.op; n.q = []; n.cur = null; });
 for (let i = 0; i < 20 && (await skipPiece(page)); i++) await sleep(150);
 await page.evaluate(() => window.__ss.sceneM0());
+// (Chapter 4's opening talk is in its dock piece, pieces/searchlight.html, read below; the queue holds its card)
 arrivals.mars = await readQ();
 await page.evaluate(() => {
   const ss = window.__ss;
@@ -799,7 +780,7 @@ check(
 
 check(
   "the gas stop arrival says they were put off, and drops the trooper line and the chili line",
-  arrivals.gas.includes("They put us off here. This is the gas stop.") && arrivals.gas.includes("Chapter 2") && !arrivals.gas.includes("Troopers are the greater danger") && !arrivals.gas.includes("chili") && arrivals.phobos.includes("Folks here jump at a Squatch.") && arrivals.mars.includes("lock you up") && arrivals.mars.includes("Locals are scared of a Squatch.") && arrivals.mars.includes("I'll use them on purpose.") && !arrivals.gas.includes("Locals and troopers use this stop"),
+  arrivals.gas.includes("They put us off here. This is the gas stop.") && arrivals.gas.includes("Chapter 2") && !arrivals.gas.includes("Troopers are the greater danger") && !arrivals.gas.includes("chili") && arrivals.phobos.includes("Folks here jump at a Squatch.") && arrivals.mars.includes("Chapter 4") && DOCK_PIECE.includes("lock you up") && DOCK_PIECE.includes("Locals are scared of a Squatch.") && DOCK_PIECE.includes("I'll use them on purpose.") && !arrivals.gas.includes("Locals and troopers use this stop"),
   arrivals,
 );
 

@@ -9,7 +9,7 @@ import { startGame, sleep } from "./game-page.mjs";
 const g = await startGame({ port: 8791, name: "room-walk" });
 
 // Each row is one door. setup() puts the character in the old room, away from the door, and starts the change.
-// M6 (port to stand) walks the real feet; the others draw a roomWalk over the destination.
+// The others draw a roomWalk over the destination (the dock to the stand is a fade after the dock piece now).
 const ROWS = [
   ["20-ch2.js diner to kitchen", "diner", "kitchen", "mo", () => {
     const ss = window.__ss, n = ss.op;
@@ -54,51 +54,8 @@ const ROWS = [
     return go("ENTER");
   }],
   // (pad to temple and back: the temple is a piece since 2026-12-11, opened with no room walk; tests/ch3-temple.mjs)
-  ["40-ch4.js port to stand", "port", "stand", "sq", () => {
-    const ss = window.__ss, n = ss.op;
-    quiet();
-    n.scene = "M1"; n.room = "port"; ss.ch4.phase = "m1"; ss.ch4.miss = 1;
-    ss.ch4.bot = { x: 200, y: 500, hx: 200, hf: -1, f: -1, look: 0, pause: 0, alert: 0 };
-    ss.swapTo(false);
-    n.sqPose = "stand"; n.sq.x = 880; n.sq.y = 500; n.ctrl = true;
-    window.__bodyWatch = "sq";
-    return "";
-  }],
-  ["40-ch4.js stand to van", "stand", "van", "mo", () => {
-    const ss = window.__ss, n = ss.op;
-    quiet();
-    n.scene = "M2"; n.room = "stand"; ss.ch4.phase = "m2";
-    ss.swapTo(true);
-    n.moPose = "stand"; n.mo.x = 400; n.mo.y = 540; n.ctrl = true;
-    ss.sceneM3();
-    return "";
-  }],
-  ["40-ch4.js van to inside", "van", "inside", "mo", () => {
-    const ss = window.__ss, n = ss.op;
-    quiet();
-    n.scene = "M3"; n.room = "van"; ss.ch4.phase = "m3";
-    ss.swapTo(true);
-    n.moPose = "stand"; n.mo.x = 400; n.mo.y = 560; n.sqPose = "stand"; n.sq.x = 200; n.sq.y = 540; n.ctrl = true;
-    ss.sceneM4();
-    return "";
-  }],
-  ["40-ch4.js inside to van", "inside", "van", "sq", () => {
-    const ss = window.__ss, n = ss.op;
-    quiet();
-    n.scene = "M4"; n.room = "inside"; ss.ch4.phase = "m4b";
-    ss.swapTo(false);
-    n.sqPose = "stand"; n.sq.x = 300; n.sq.y = 540; n.ctrl = true;
-    return go("EXIT");
-  }],
-  ["40-ch4.js van to port", "van", "port", "sq", () => {
-    const ss = window.__ss, n = ss.op;
-    quiet();
-    n.scene = "M4v"; n.room = "van"; ss.ch4.phase = "m4v";
-    ss.swapTo(false);
-    n.sqPose = "stand"; n.sq.x = 400; n.sq.y = 540; n.moPose = "stand"; n.ctrl = true;
-    ss.sceneM5();
-    return "";
-  }],
+  // (2026-12-12) The van and the house are pieces now (pieces/ch4-slip.html, pieces/ch4-house.html): no room walks
+  // there. tests/ch4-house.mjs plays them.
 ];
 
 function travel(samples, from, to) {
@@ -231,23 +188,6 @@ g.check(
   "the bot timer starts at 2.4 s when control returns",
   after.phase === "g4k" && after.ctrl && !after.walk && after.out === -1 && after.argueT <= 2.4 && after.argueT > 2,
   after,
-);
-
-// Van to inside: the goal chip refreshes when Squatch takes over.
-const chip = await page.evaluate(() => {
-  const ss = window.__ss, n = ss.op;
-  quiet();
-  n.scene = "M3"; n.room = "van"; ss.ch4.phase = "m3";
-  ss.swapTo(true);
-  n.moPose = "stand"; n.mo.x = 400; n.mo.y = 560; n.ctrl = true;
-  n.chip = "STALE CHIP";
-  ss.sceneM4();
-  return { chip: n.chip, mops: !!ss.ch.mops, phase: ss.ch4.phase, walk: !!n.roomWalk, room: n.room };
-});
-g.check(
-  "the goal chip refreshes when Squatch takes the van-to-inside handoff",
-  chip.chip === "Squatch: hide from the searchlight" && !chip.mops && chip.phase === "m4a" && chip.walk && chip.room === "inside",
-  chip,
 );
 
 g.check("no page errors", errors.length === 0, errors);

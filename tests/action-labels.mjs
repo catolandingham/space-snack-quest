@@ -232,7 +232,7 @@ for (const vp of [
     const cap = (head.match(/cap: ([^\n]+?),(?:\n| [a-z]+:)/) || [])[1] || "";
     return { verb, cap };
   };
-  const SRC = { 1: ["10-ch1.js", "11-ch1-hall.js"], 3: ["25-capture.js"], 4: ["40-ch4.js"] };
+  const SRC = { 1: ["10-ch1.js", "11-ch1-hall.js"], 3: ["25-capture.js"], 4: ["../modules/ch4-game.js"] };
   const sourceOnly = [];
   for (const [row, r] of capRows) {
     const ch = Number(r.where.match(/^Chapter (\d)/)[1]);
@@ -250,6 +250,39 @@ for (const vp of [
       const piece = readFileSync(join(root, "pieces", "temple.html"), "utf8");
       const secret = { "WIPE \u00b7 sign": '"sign"', "LOOK \u00b7 mural": '"mural"' }[r.words];
       g.check(secret ? `line ${row} "${r.words}": the temple piece keeps it as a double-tap secret (no label)` : `line ${row} "${r.words}" is drawn by the temple piece, word for word`, secret ? piece.includes(`S.found.push(${secret})`) : piece.includes(JSON.stringify(r.words)), r);
+      continue;
+    }
+    // (2026-12-12) Chapter 4's dock (M1) is a piece, pieces/searchlight.html. Its labels are drawn there, word for word. The
+    // LOST+FOUND sock is not in the piece (an open question for Brian in the draft PR), so LIFT · sock is not drawn.
+    if (ch === 4 && /^Chapter 4, M1:/.test(r.where)) {
+      const piece = readFileSync(join(root, "pieces", "searchlight.html"), "utf8");
+      const [v, c] = r.words.split(" \u00b7 ");
+      if (r.words === "LIFT \u00b7 sock") { g.check(`line ${row} "${r.words}": the dock piece has no sock (open question)`, !piece.includes('"sock"')); continue; }
+      g.check(`line ${row} "${r.words}" is drawn by the dock piece, word for word`, piece.includes(JSON.stringify(r.words)) || piece.includes(`"${v} \u00b7 ${c}"`), r);
+      continue;
+    }
+    // (2026-12-12) Chapter 4's stand (M2) is a piece, pieces/ch4-stand.html; its goal labels are drawn there. The menu is a
+    // secret there with no label (an open question for Brian in the draft PR), so FLIP · menu is not drawn.
+    if (ch === 4 && /^Chapter 4, M2:/.test(r.where)) {
+      const piece = readFileSync(join(root, "pieces", "ch4-stand.html"), "utf8");
+      if (r.words === "FLIP \u00b7 menu") { g.check(`line ${row} "${r.words}": the stand piece's menu is a secret with no label (open question)`, !piece.includes("FLIP")); continue; }
+      g.check(`line ${row} "${r.words}" is drawn by the stand piece, word for word`, piece.includes(JSON.stringify(r.words)) || piece.includes(r.words.replace(" \u00b7 ", " · ")), r);
+      continue;
+    }
+    // (2026-12-12) Chapter 4's van (M3) and house (M4) are pieces, pieces/ch4-slip.html and pieces/ch4-house.html; their
+    // goal labels are drawn there. The air freshener and the photo are secrets there with no label (as the stand's menu).
+    if (ch === 4 && /^Chapter 4, M[34]:/.test(r.where)) {
+      const piece = ["ch4-slip.html", "ch4-house.html"].map((f) => readFileSync(join(root, "pieces", f), "utf8")).join("");
+      if (r.words === "FLIP \u00b7 air freshener" || r.words === "LOOK \u00b7 photo") { g.check(`line ${row} "${r.words}": a secret in the van or house piece with no label (open question)`, !piece.includes(r.words.replace(" \u00b7 ", " · "))); continue; }
+      g.check(`line ${row} "${r.words}" is drawn by the van or house piece, word for word`, piece.includes(r.words.replace(" \u00b7 ", " · ")), r);
+      continue;
+    }
+    // (2026-12-12) Chapter 4's port (M5) is a piece, pieces/reunion.html. It has no action labels: the walk is a tap on Mops
+    // (a yellow band) and the dance's glowing spot needs no word. The old SING, STOP and DANCE labels are not drawn (an
+    // open question for Brian in the draft PR, with the port bot's exchange).
+    if (ch === 4 && /M5/.test(r.where)) {
+      const piece = readFileSync(join(root, "pieces", "reunion.html"), "utf8");
+      g.check(`line ${row} "${r.words}": the port piece draws no action label (open question)`, !piece.includes(r.words.replace(" \u00b7 ", " · ")), r);
       continue;
     }
     const [verb, cap] = r.words.split(" \u00b7 ");

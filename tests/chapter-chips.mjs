@@ -29,6 +29,11 @@ for (const ch of [1, 3, 4])
     g.check(`chapter ${ch} chip ${key} names who acts`, /^(Squatch|Mops): \S/.test(words), words);
     g.check(`chapter ${ch} chip ${key} is line ${r ? r.row : "?"} word for word`, !!r && r.words === words, { words, row: r });
   }
+// (2026-12-12) Chapter 4's dock chips (m1, m1:*) live in its piece, pieces/searchlight.html, not in CH4_CHIPS.
+const dockSrc = readFileSync(join(root, "pieces", "searchlight.html"), "utf8");
+const standSrc = readFileSync(join(root, "pieces", "ch4-stand.html"), "utf8");
+const vanHouseSrc = ["ch4-slip.html", "ch4-house.html"].map((f) => readFileSync(join(root, "pieces", f), "utf8")).join("");
+const reunionSrc = readFileSync(join(root, "pieces", "reunion.html"), "utf8");
 // (2026-12-11) Chapter 3's temple chips (p3, p3:*, p3x) live in its piece, pieces/temple.html, not in CH3_CHIPS; the ramp's
 // (p4a, p4a:*) in pieces/ramp.html.
 const templeSrc = readFileSync(join(root, "pieces", "temple.html"), "utf8");
@@ -51,6 +56,26 @@ for (const [k, r] of Object.entries(chipRows)) {
     g.check(`line ${r.row} (chapter 3, ${rest}) is a chip in the temple piece, word for word`, templeSrc.includes(JSON.stringify(r.words)), r);
     continue;
   }
+  if (ch === "4" && /^m1(:|$)/.test(rest)) {
+    g.check(`line ${r.row} (chapter 4, ${rest}) is a chip in the dock piece, word for word`, dockSrc.includes(JSON.stringify(r.words)), r);
+    continue;
+  }
+  // (2026-12-12) Chapter 4's stand chips (m2, m2:knock, m2h) live in its piece, pieces/ch4-stand.html.
+  if (ch === "4" && /^m2(:|h|$)/.test(rest)) {
+    g.check(`line ${r.row} (chapter 4, ${rest}) is a chip in the stand piece, word for word`, standSrc.includes(JSON.stringify(r.words)), r);
+    continue;
+  }
+  // (2026-12-12) Chapter 4's van and house chips (m3, m3:seat, m4a, m4b, m4v) live in their pieces,
+  // pieces/ch4-slip.html and pieces/ch4-house.html.
+  if (ch === "4" && /^m(3|4a|4b|4v)(:|$)/.test(rest)) {
+    g.check(`line ${r.row} (chapter 4, ${rest}) is a chip in the van or house piece, word for word`, vanHouseSrc.includes(JSON.stringify(r.words)), r);
+    continue;
+  }
+  // (2026-12-12) Chapter 4's port chips (m5, m5d) live in its piece, pieces/reunion.html.
+  if (ch === "4" && /^m5d?(:|$)/.test(rest)) {
+    g.check(`line ${r.row} (chapter 4, ${rest}) is a chip in the reunion piece, word for word`, reunionSrc.includes(JSON.stringify(r.words)), r);
+    continue;
+  }
   g.check(`line ${r.row} (chapter ${ch}, ${rest}) is a chip in the game`, tables[ch][rest] === r.words, { row: r, game: tables[ch][rest] });
 }
 
@@ -63,10 +88,7 @@ const WANT = {
   "S11 door open": "S11:costume",
   "S12 hangar, all snacks": "S12:ship",
   "pad p2 (Mops)": "p2",
-  "stand m2, poster read": "m2:knock",
-  "van m3, floor mopped": "m3:seat",
-  "port m1, singing": "m1:sing",
-  "port m5d": "m5d",
+  // (2026-12-12) the old port, stand, van and house states and the temple and ramp states are in pieces now; their chips are checked above in the pieces.
 };
 for (const [chapter, label, setup] of STATES) {
   if (chapter === 2) continue;
