@@ -111,24 +111,32 @@
     function bf(l, o, i = "bot") {
       (n.sparks.push({ x: (n.room === "hall" ? l - B.camX : l) - 58, y: o - 70, t: 2.2, s: "!" }), kV(i, "FUR DETECTED!"), D.alarm());
     }
+    function ch2InCone(eye, ox, oy, a, half, len) { return vt(n.sq.x, n.sq.y - eye, ox, oy, a, half, len); }
+    // Chapter 2 only. Other chapters keep the colours in Fh and seenCone. Yellow when ch2InCone says he is in it.
+    function ch2ConeLook(l, o, i, s, q, eye) {
+      if ((eye = eye || 40) && ((n.scene || "")[0] !== "G" || !(window.SSQ && window.SSQ.paintSightCone))) return !1;
+      let seen = !sqAway() && n.sqPose !== "hidden" && n.sqPose !== "ball" && n.sq.x > -100 && ch2InCone(eye, l, o, i, s, q);
+      return (window.SSQ.paintSightCone(e, seen, window.SSQ.coneDist(n.sq.x, n.sq.y - eye, l, o, i, s, q)), !0);
+    }
     function Fh(l, o, i, s, q, d, A) {
       (e.beginPath(),
         e.moveTo(l, o),
         e.arc(l, o, q, i - s, i + s),
         e.closePath(),
-        d === "sec"
-          ? ((e.fillStyle = A ? "rgba(229,40,30,.40)" : "rgba(229,83,61,.32)"),
-            e.fill(),
-            (e.strokeStyle = "rgba(170,30,20,.85)"),
-            (e.lineWidth = 2.5),
-            e.stroke())
-          : ((e.fillStyle = A ? "rgba(229,83,61,.20)" : "rgba(130,160,255,.13)"),
-            e.fill(),
-            e.setLineDash([3, 6]),
-            (e.strokeStyle = "rgba(70,90,160,.6)"),
-            (e.lineWidth = 1.5),
-            e.stroke(),
-            e.setLineDash([])));
+        ch2ConeLook(l, o, i, s, q) ||
+          (d === "sec"
+            ? ((e.fillStyle = A ? "rgba(229,40,30,.40)" : "rgba(229,83,61,.32)"),
+              e.fill(),
+              (e.strokeStyle = "rgba(170,30,20,.85)"),
+              (e.lineWidth = 2.5),
+              e.stroke())
+            : ((e.fillStyle = A ? "rgba(229,83,61,.20)" : "rgba(130,160,255,.13)"),
+              e.fill(),
+              e.setLineDash([3, 6]),
+              (e.strokeStyle = "rgba(70,90,160,.6)"),
+              (e.lineWidth = 1.5),
+              e.stroke(),
+              e.setLineDash([]))));
     }
     function Bl(l, o, i, s, q, d) {
       (conesDrawn.push({ ox: l, oy: o, a: i, half: s, len: q, room: n.room, cam: n.room === "hall" ? B.camX : 0 }),
@@ -137,7 +145,7 @@
     // A sight cone drawn as the area that really sees (Phase 3, T19 addition): the same origin, facing,
     // width and length as before, cut short where a pump, crate or wall blocks the sight line (_h), so
     // the shaded area is exactly where a standing Squatch is seen. tests/cone-match.mjs checks it.
-    function seenCone(l, o, i, s, q, d, stroke) {
+    function seenCone(l, o, i, s, q, d, stroke, preview, eye) {
       conesDrawn.push({ ox: l, oy: o, a: i, half: s, len: q, blocked: !0, room: n.room, cam: n.room === "hall" ? B.camX : 0 });
       let N = 40;
       (e.save(), window.SSQ && window.SSQ.clipCone && window.SSQ.clipCone(e), e.beginPath()); // (to the room's wall, R9)
@@ -156,7 +164,7 @@
         else lo = q;
         e.lineTo(l + cx * lo, o + cy * lo);
       }
-      (e.closePath(), (e.fillStyle = d), e.fill(), stroke && ((e.lineWidth = 3), (e.strokeStyle = stroke), e.stroke()), e.restore());
+      (e.closePath(), (preview || !ch2ConeLook(l, o, i, s, q, eye)) && ((e.fillStyle = d), e.fill(), stroke && ((e.lineWidth = 3), (e.strokeStyle = stroke), e.stroke())), e.restore());
     }
     function Jh() {
       return { ox: ch2.rust.x, oy: 400, a: ch2.rust.f > 0 ? 0.5 : Math.PI - 0.5 };
@@ -642,7 +650,7 @@
         : ((o.x += o.f * 55 * l), (o.x > 600 || o.x < 330) && ((o.x = w(o.x, 330, 600)), (o.pause = 1.8)));
       let i = Jh(),
         s = n.sq,
-        rustSees = vt(s.x, s.y - 40, i.ox, i.oy, i.a, 0.85, 280);
+        rustSees = ch2InCone(40, i.ox, i.oy, i.a, 0.85, 280);
       (n.ctrl &&
         !x.mops &&
         n.sqPose !== "hidden" &&
@@ -690,7 +698,7 @@
           } else o.look > 0 ? (o.look -= l) : ((o.x = Math.min(o.hx, o.x + 50 * l)), (o.f = o.x < o.hx ? 1 : -1));
         if (n.ctrl && !x.mops && n.sqPose !== "hidden") {
           for (let o of ch2.bots) {
-            let sees = vt(n.sq.x, n.sq.y - 40, o.x, o.y - 40, o.f > 0 ? 0 : Math.PI, 0.6, 230);
+            let sees = ch2InCone(40, o.x, o.y - 40, o.f > 0 ? 0 : Math.PI, 0.6, 230);
             if (o.look <= 0 && ballOrStand("pump" + o.hx, Math.hypot(n.sq.x - o.x, n.sq.y - o.y), l, sees)) {
               if (!ch2.sec) {
                 ((ch2.sec = { x: o.f > 0 ? 980 : -40, y: 520, hide: 0, mode: "come", by: "pump" }),
@@ -743,7 +751,7 @@
       if (ch2.peek > 0 || ch2.eye > 0) {
         ch2.peek > 0 && (ch2.peek -= l);
         let i = n.sq,
-          seen = n.ctrl && n.sqPose !== "hidden" && n.sqPose !== "ball" && vt(i.x, i.y - 50, xt.x, xt.y + 30, 1.95, 0.75, 520);
+          seen = n.ctrl && n.sqPose !== "hidden" && n.sqPose !== "ball" && ch2InCone(50, xt.x, xt.y + 30, 1.95, 0.75, 520);
         if (seen) {
           ch2.eye || ((ch2.eye = 0.9), kV("gloop", "What is that by the sink?!"));
           if ((ch2.eye -= l) <= 0) {
@@ -1686,7 +1694,7 @@
           n.sqPose === "hidden" ||
           n.sq.x < -100 ||
           n.T - ($s[l] ?? -9) < 3.5 ||
-          !vt(n.sq.x, n.sq.y - 40, T, R, A, 0.42, d))
+          !ch2InCone(40, T, R, A, 0.42, d))
       )
         return;
       $s[l] = n.T;
@@ -2207,17 +2215,9 @@
       ch2.sqBowl === "counter" && (X(KV.x + 108, 324, 14, 6), r("#ffffff", 2));
       ch2.peek > 0 &&
         !x.mops &&
-        (seenCone(xt.x, xt.y + 30, 1.95, 0.75, 520, "rgba(229,83,61,.45)"), g("GLOOP", xt.x, 160, 14, "#b91c1c", "center", 800));
-      // R99: while Gloop calls "Order up?", a faint dashed preview shows where her look will land, so a kid
-      // knows to duck before it catches. It is a warning, not a catching cone, so it leaves conesDrawn alone.
-      ch2.warn > 0 &&
-        !(ch2.peek > 0) &&
-        !x.mops &&
-        (e.save(),
-        e.setLineDash([12, 10]),
-        seenCone(xt.x, xt.y + 30, 1.95, 0.75, 520, "rgba(229,83,61,.10)", "rgba(185,28,28,.55)"),
-        conesDrawn.pop(),
-        e.restore());
+        (seenCone(xt.x, xt.y + 30, 1.95, 0.75, 520, "rgba(229,83,61,.45)", 0, 0, 50), g("GLOOP", xt.x, 160, 14, "#b91c1c", "center", 800));
+      // R99: "Order up?" is a faint dashed preview of where her look will land, not the real cone. It leaves conesDrawn alone.
+      ch2.warn > 0 && !(ch2.peek > 0) && !x.mops && (e.save(), e.setLineDash([12, 10]), seenCone(xt.x, xt.y + 30, 1.95, 0.75, 520, "rgba(229,83,61,.10)", "rgba(185,28,28,.55)", !0), conesDrawn.pop(), e.restore());
       let s = [];
       s.push({
         y: xe.y,

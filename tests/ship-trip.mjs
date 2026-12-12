@@ -3,9 +3,10 @@
  * on a phone (390x844) and an iPad (1024x768). Every shelf game starts and comes back. SKIP works.
  *   node tests/ship-trip.mjs
  */
+import { readFileSync } from "node:fs";
 import { startGame, sleep } from "./game-page.mjs";
 
-const GAMES = ["tictactoe", "connect4", "mancala", "checkers", "dots", "backgammon", "hidesnacks", "codebreaker", "crazyeights", "reversi", "morris", "yacht"];
+const GAMES = ["tictactoe", "connect4", "mancala", "checkers", "dots", "hidesnacks", "codebreaker", "crazyeights", "reversi", "morris", "yacht"];
 const LEGS = [
   { n: 1, panel: "tally", start: "sceneG0", scene: "G", file: "leg1.html" },
   { n: 2, panel: "tally2", start: "sceneP0", scene: "P", file: "leg2.html" },
@@ -126,6 +127,7 @@ async function playLeg(page, leg) {
   const shelf = d.rects.shelf;
   await tap(page, "ssq-ship-leg", shelf.x + shelf.w / 2, shelf.y + shelf.h / 2);
   d = await until(page, (s) => s && s.phase === "shelf", 8000, "shelf");
+  const shelfCount = d.buttons.filter((b) => /^game\d+$/.test(b.id)).length;
   const gameBtn = d.buttons.find((b) => b.id === "game0");
   await tap(page, "ssq-ship-leg", gameBtn.x + gameBtn.w / 2, gameBtn.y + gameBtn.h / 2);
   await page.waitForFunction(
@@ -161,7 +163,7 @@ async function playLeg(page, leg) {
   await tap(page, "ssq-ship-leg", next.x + next.w / 2, next.y + next.h / 2);
   await page.waitForFunction((letter) => String(window.__ss.op.scene || "").startsWith(letter), { timeout: 8000 }, leg.scene);
   await page.waitForFunction(() => !document.getElementById("ssq-ship-leg"), { timeout: 4000 });
-  return { audio, audioAfter, started, quietAgain };
+  return { audio, audioAfter, started, quietAgain, shelfCount };
 }
 
 try {
@@ -174,6 +176,8 @@ try {
         const heard = await playLeg(page, leg);
         const scene = await page.evaluate(() => window.__ss.op.scene);
         g.check(`${name} leg ${leg.n} plays from the tally through a shelf game and lands in chapter ${leg.scene === "G" ? 2 : leg.scene === "P" ? 3 : 4}`, scene.startsWith(leg.scene), { scene, heard });
+        const want = { 1: 5, 2: 8, 3: 11 }[leg.n];
+        g.check(`${name} leg ${leg.n} shelf shows ${want} games (no backgammon)`, heard.shelfCount === want, heard.shelfCount);
         g.check(`${name} leg ${leg.n} stays quiet while the speaker is off`, heard.audio === 0 && heard.audioAfter === 0, heard);
         g.check(`${name} leg ${leg.n} follows the speaker button after the ride has started`, heard.started === true && heard.quietAgain === true, heard);
         const noisy = [...errors, ...logs].filter((t) => !/favicon/i.test(t));
@@ -361,24 +365,213 @@ try {
         if (!end || end.passed !== true || end.points !== 0) bad.push({ id, end, errs });
         else if (errs.length) bad.push({ id, end, errs });
       }
-      g.check(`${name}: all 12 shelf games start and SKIP returns to the ship`, bad.length === 0, bad);
+      g.check(`${name}: all 11 shelf games start and SKIP returns to the ship`, bad.length === 0, bad);
     }
     await ctx.close();
   }
 
-  // The ostrich hook: one card, it waits, and the find is remembered. PROPOSED words.
+  // Legs 2 and 3: Squatch is plain (his goat disguise came off in Leg 1's hold, Brian 2026-12-11).
+  // No lap-beard: drawSquatch's "plain" stops it, the talk never puts him in his lap, and a tap on him does nothing.
+  for (const n of [2, 3]) {
+    const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
+    try {
+      const origin = page.url().split("/").slice(0, 3).join("/");
+      await page.goto(origin + "/ship/leg" + n + ".html?host=1", { waitUntil: "domcontentloaded" });
+      // The same drawing, off screen: the beard's white (#f4f5f8) shows in "lap", never in "lap plain".
+      const drawn = await page.evaluate(() => {
+        const c = document.createElement("canvas");
+        c.width = 300;
+        c.height = 300;
+        const x = c.getContext("2d", { willReadFrequently: true });
+        const count = (mood) => {
+          x.clearRect(0, 0, 300, 300);
+          drawSquatch(x, 150, 260, 200, mood);
+          const d = x.getImageData(0, 0, 300, 300).data;
+          let k = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] === 244 && d[i + 1] === 245 && d[i + 2] === 248) k++;
+          return k;
+        };
+        return { lap: count("lap"), lapPlain: count("lap plain"), fidgetPlain: count("fidget plain"), plain: count("stand plain") };
+      });
+      g.check(`leg ${n}: drawSquatch with "plain" draws no lap-beard`, drawn.lap > 20 && drawn.lapPlain === 0 && drawn.fidgetPlain === 0 && drawn.plain === 0, drawn);
+      await page.evaluate((n) => {
+        window.SHIP_DEBUG = true;
+        window.__shipLeg = startLeg(document.querySelector("canvas"), { leg: n, onEnd() {}, onSecret() {} });
+        window.__tapLeg = (px, py) => {
+          const cv = document.querySelector("canvas");
+          const r = cv.getBoundingClientRect();
+          const base = { bubbles: true, cancelable: true, clientX: r.left + px, clientY: r.top + py, pointerId: 1, pointerType: "touch", isPrimary: true };
+          cv.dispatchEvent(new PointerEvent("pointerdown", { ...base, button: 0, buttons: 1 }));
+          cv.dispatchEvent(new PointerEvent("pointerup", { ...base, button: 0, buttons: 0 }));
+        };
+      }, n);
+      const dbg = () => page.evaluate(() => window.__shipLeg.debug());
+      const wait = async (ok, ms, why) => {
+        const t0 = Date.now();
+        while (Date.now() - t0 < ms) {
+          const d = await dbg();
+          if (ok(d)) return d;
+          await sleep(80);
+        }
+        throw new Error(why);
+      };
+      // The ride's own canvas: no beard white round his paws (Mops's beard, the same white, is left out).
+      const pawWhite = (sq0, mo0) => page.evaluate((sq, mo) => {
+        const cv = document.querySelector("canvas");
+        const k = cv.width / cv.getBoundingClientRect().width;
+        const x0 = Math.round(sq.x * k), y0 = Math.round((sq.y + sq.h * 0.35) * k), w = Math.round(sq.w * k), h = Math.round(sq.h * 0.65 * k);
+        const data = cv.getContext("2d").getImageData(x0, y0, w, h).data;
+        let hits = 0;
+        for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+          const cx = (x0 + xx) / k, cy = (y0 + yy) / k;
+          if (mo && cx >= mo.x && cx <= mo.x + mo.w && cy >= mo.y && cy <= mo.y + mo.h) continue;
+          const i = (yy * w + xx) * 4;
+          if (data[i] === 244 && data[i + 1] === 245 && data[i + 2] === 248) hits++;
+        }
+        return hits;
+      }, sq0, mo0);
+      const moods = new Set();
+      let d = await wait((s) => s.phase === "card", 8000, "card");
+      const ok = d.buttons.find((b) => b.id === "ok");
+      await page.evaluate((x, y) => window.__tapLeg(x, y), ok.x + ok.w / 2, ok.y + ok.h / 2);
+      await wait((s) => s.phase === "cabin", 4000, "cabin");
+      const t0 = Date.now();
+      while (Date.now() - t0 < 15000) {
+        d = await dbg();
+        moods.add(d.sq.mood);
+        if (d.talked) break;
+        const m = d.rects && d.rects.mops;
+        if (d.talkI < 0 && m) await page.evaluate((x, y) => window.__tapLeg(x, y), m.x + m.w / 2, m.y + Math.min(m.h / 2, 40));
+        else await page.evaluate((x, y) => window.__tapLeg(x, y), d.W / 2, Math.min(d.H * 0.4, 280));
+        await sleep(300);
+      }
+      if (!d.talked) throw new Error("talk never finished");
+      await sleep(1500);
+      d = await dbg();
+      moods.add(d.sq.mood);
+      const pawsAfterTalk = await pawWhite(d.rects.squatch, d.rects.mops);
+      const sq = d.rects.squatch;
+      await page.evaluate((x, y) => window.__tapLeg(x, y), sq.x + sq.w / 2, sq.y + sq.h * 0.6);
+      for (let i = 0; i < 20; i++) {
+        await sleep(100);
+        d = await dbg();
+        moods.add(d.sq.mood);
+      }
+      const paws = await pawWhite(d.rects.squatch, d.rects.mops);
+      const list = [...moods];
+      g.check(`leg ${n}: Squatch never reaches the lap or scratch pose (talk and a tap on him)`, !list.some((m) => /lap|scratch|fidget/.test(m)) && !("beard" in d.sq), { list, sq: d.sq });
+      g.check(`leg ${n}: no beard white round Squatch's paws after the talk and after a tap`, pawsAfterTalk === 0 && paws === 0, { pawsAfterTalk, paws });
+    } catch (e) {
+      g.check(`leg ${n}: Squatch is drawn plain`, false, String(e && e.message ? e.message : e));
+    }
+    await ctx.close();
+  }
+
+  // Nothing moves on by itself, and yellow means only "go here and act" (Brian, 2026-12-11).
+  // Dots and Boxes: no yellow hint line shows after the player waits.
   {
     const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
-    await page.evaluate(() => window.SSQ.onShipOstrichSecret(1));
-    const text = await page.$eval("#ssq-ship-secret", (el) => el.innerText);
-    g.check("the ostrich secret shows a card that names Battle Ostriches", /ostrich/i.test(text) && /BATTLE OSTRICHES/.test(text) && /STAY ON THE SHIP/.test(text), text);
+    try {
+      const origin = page.url().split("/").slice(0, 3).join("/");
+      await page.goto(origin + "/ship/dots.html?host=1", { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => window.startShipGame(document.querySelector("canvas"), { onEnd() {} }));
+      await sleep(400);
+      // PLAY MOPS, the top mode card on a phone held upright
+      await page.mouse.click(PHONE.width / 2, Math.round(PHONE.height * 0.135 + Math.min(150, PHONE.height * 0.17) + 76 + 40));
+      await sleep(300);
+      await page.mouse.move(2, PHONE.height - 2);
+      await sleep(11000); // the old hint showed 7 s after the last line drawn, Mops's included
+      // The gold band pulses and blends with the board, so look at several frames and count any yellowish pixel.
+      let gold = 0;
+      for (let f = 0; f < 10; f++) {
+        gold = Math.max(gold, await page.evaluate(() => {
+          const cv = document.querySelector("canvas");
+          const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+          let k = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i] > 220 && d[i + 1] > 170 && d[i + 2] < 150 && d[i] - d[i + 2] > 110) k++;
+          return k;
+        }));
+        await sleep(150);
+      }
+      g.check("Dots and Boxes shows no yellow hint line after 11 s of waiting", gold < 20, { gold });
+    } catch (e) {
+      g.check("Dots and Boxes shows no yellow hint line after 11 s of waiting", false, String(e && e.message ? e.message : e));
+    }
+    await ctx.close();
+  }
+  // Reversi: when Mops has no move, NO MOVES! and PASS wait for a tap; it is not Squatch's turn again until then.
+  {
+    const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
+    try {
+      const origin = page.url().split("/").slice(0, 3).join("/");
+      await page.goto(origin + "/ship/reversi.html?host=1", { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => window.startShipGame(document.querySelector("canvas"), { onEnd() {} }));
+      await sleep(300);
+      const set = await page.evaluate(() => {
+        const api = document.querySelector("canvas").__rv, RV = api._RV, N = 8;
+        let seed = 7;
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        for (let tries = 0; tries < 200000; tries++) {
+          const b = new Int8Array(N * N);
+          for (let i = 0; i < N * N; i++) { const r = rnd(); b[i] = r < 0.3 ? 1 : r < 0.42 ? -1 : 0; }
+          for (const m of RV.legalMoves(b, N, 1)) {
+            const a = Int8Array.from(b);
+            RV.apply(a, N, m.k, 1);
+            if (!RV.hasMove(a, N, -1) && RV.hasMove(a, N, 1)) {
+              api._S.screen = "play";
+              api._S.mode = "mops";
+              api._setBoard(Array.from(b), 1);
+              return { k: m.k, at: api._cell(m.k) };
+            }
+          }
+        }
+        return null;
+      });
+      if (!set) throw new Error("no test position found");
+      await sleep(600); // let a frame redraw the buttons for the play screen before tapping
+      const r = await page.evaluate(() => { const b = document.querySelector("canvas").getBoundingClientRect(); return { x: b.left, y: b.top }; });
+      await page.mouse.click(r.x + set.at.x, r.y + set.at.y);
+      await sleep(3500);
+      const waiting = await page.evaluate(() => {
+        const S = document.querySelector("canvas").__rv._S;
+        return { passFor: S.passFor, turn: S.turn, screen: S.screen, pass: (S.buttons || []).find((b) => b.id === "pass") || null };
+      });
+      g.check("Reversi: when Mops has no move, PASS waits for a tap (no turn change after 3.5 s)", waiting.passFor === -1 && waiting.screen === "play" && !!waiting.pass, waiting);
+      if (waiting.pass) {
+        const p = waiting.pass;
+        await page.mouse.click(r.x + p.x + p.w / 2, r.y + p.y + p.h / 2);
+        await sleep(300);
+        const after = await page.evaluate(() => { const S = document.querySelector("canvas").__rv._S; return { passFor: S.passFor, turn: S.turn }; });
+        g.check("Reversi: tapping PASS gives Squatch his turn", after.passFor === 0 && after.turn === 1, after);
+      }
+    } catch (e) {
+      g.check("Reversi: when Mops has no move, PASS waits for a tap", false, String(e && e.message ? e.message : e));
+    }
+    await ctx.close();
+  }
+
+  // The ostrich hook (Brian, 2026-12-11: card off until he decides). With OSTRICH_CARD_ON false,
+  // finding the ostrich records the find once, shows no card, and opens no window.
+  {
+    const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
+    const src = readFileSync(new URL("../src/modules/ship-trip.js", import.meta.url), "utf8");
+    g.check("OSTRICH_CARD_ON is false in ship-trip.js", /export const OSTRICH_CARD_ON = false;/.test(src));
+    let newTargets = 0;
+    const onTarget = () => newTargets++;
+    ctx.on("targetcreated", onTarget);
+    await page.evaluate(() => {
+      window.__opens = 0;
+      window.open = () => { window.__opens++; return null; };
+      window.SSQ.onShipOstrichSecret(1);
+      window.SSQ.onShipOstrichSecret(1);
+    });
     await sleep(600);
-    const still = await page.$("#ssq-ship-secret");
-    g.check("the ostrich card waits (it does not move on by itself)", !!still);
-    await page.click("#ssq-ship-secret button");
-    g.check("STAY ON THE SHIP closes the card", (await page.$("#ssq-ship-secret")) === null);
+    g.check("with the card off, finding the ostrich shows no card", (await page.$("#ssq-ship-secret")) === null);
+    const opens = await page.evaluate(() => window.__opens);
+    ctx.off("targetcreated", onTarget);
+    g.check("with the card off, no window or tab is opened", opens === 0 && newTargets === 0, { opens, newTargets });
     const found = await page.evaluate(() => window.SSQ.shipOstrichesFound());
-    g.check("the ostrich find is remembered on this device", found.includes("1"), found);
+    g.check("the ostrich find is recorded once on this device", found.length === 1 && found[0] === "1", found);
     await ctx.close();
   }
 } catch (e) {
