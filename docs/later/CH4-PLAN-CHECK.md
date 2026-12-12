@@ -1,3 +1,12 @@
+<!-- section-index -->
+**Section index.** Read this index, then only the section you need. Do not read this file whole.
+
+| Lines | Heading |
+| --- | --- |
+| 10–23 | # Chapter 4 plan, checked against what Chapter 1 got wrong |
+| 24–37 | ## The stand (story pass 159 to 164) |
+| 38–51 | ## The van and the house (story pass 162, 165 to 167) |
+<!-- /section-index -->
 # Chapter 4 plan, checked against what Chapter 1 got wrong
 
 The decisions are in `docs/later/story/CH3-CH4-STORY-PASS.md`. This first section is the Mars dock: the chapter card, Zip's "Mars dock!", Mops wheels the crate (157) and Searchlight Sneak with Mops at the gate (158). It plays as one piece, `pieces/searchlight.html`, opened by `src/modules/ch4-dock.js`.
@@ -25,3 +34,17 @@ The reunion at the family's stand plays as one piece, `pieces/ch4-stand.html`, o
 | The goal is unclear | One yellow band and label at a time. Five heart outlines over the door fill one per hug, so the kid sees how many are left. After 20 seconds idle the old chip shows. |
 | Yellow used for anything else | Yellow only on the band and its label (and the shared NEXT pulse after 3 seconds, the same as every piece). |
 | Text too small, buttons too small | Lines 18 px on a phone, labels 16 px, every tap target at least 44 px, and the label never covers anyone (checked in `tests/ch4-stand.mjs`). |
+
+## The van and the house (story pass 162, 165 to 167)
+
+The van plays as `pieces/ch4-slip.html` and the house as `pieces/ch4-house.html`, opened from the stand's end and the van's end. Every line is the old van's and house's, word for word; story-pass 164, 165 and 166 (the ship, the real pink slip, the walk to Zip's ship) are PROPOSED and not on screen.
+
+| What Chapter 1 got wrong | What this section does |
+| --- | --- |
+| Too much watching | Each line on NEXT. Mops's walk out is the one watch, about four seconds with no words, and it ends on the empty van with a wordless NEXT, so the kid chooses when to move on. |
+| An outcome with no cause | The searchlight never catches him (Decision 162). Squatch's eyes go wide when it nears him, and ROLL · ball makes it fade. Mops leaves because of the slip the kid just saw. |
+| A move used before it is taught | One tap at a time, each named by its yellow label: MOP · floor, LOOK · under the seat, ROLL · ball, EXIT · door, GRAB · Guardian Box. |
+| A line names something not on screen | The Guardian Box glows soft white on "His Guardian Box"; the slip and the drawing are shown full screen; Mom and Dad are on screen for their lines; the van is empty for "Mops? ...Mops?". |
+| The goal is unclear | One yellow band and label at a time. After 20 seconds idle the old chip shows. |
+| Yellow used for anything else | Yellow only on the band and its label. The searchlight is cool white, the glow soft white. |
+| Text too small, buttons too small | Lines 18 px on a phone, labels 16 px, every tap target at least 44 px, bubbles go above anyone they would cover (checked in `tests/ch4-house.mjs`). |

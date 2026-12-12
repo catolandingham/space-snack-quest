@@ -185,7 +185,9 @@ for (const [chapter, label, setup] of STATES) {
   const unringed = result.usable.filter((u) => !result.rings.some((r) => r.want === u));
   g.check(`ch${chapter} ${label}: every usable spot with a place drew its ring`, unringed.length === 0, { unringed, usable: result.usable });
 }
-for (const ch of [1, 2, 3, 4]) g.check(`chapter ${ch}: rings checked (${perChapter[ch]})`, perChapter[ch] >= 5, perChapter);
+// (2026-12-12) Chapter 4's dock, stand, van and house are pieces now, each with its own tap-target checks
+// (tests/ch4-dock.mjs, ch4-stand.mjs, ch4-house.mjs), so the game itself draws no Chapter 4 rings in these states.
+for (const ch of [1, 2, 3]) g.check(`chapter ${ch}: rings checked (${perChapter[ch]})`, perChapter[ch] >= 5, perChapter);
 g.check("the kitchen dish rack ring (rail) now draws", seen.has("2:rail:GRAB"), [...seen]);
 console.log(`  spots checked: ${[...seen].sort().join(", ")}`);
 g.check("no page errors", errors.length === 0, errors);

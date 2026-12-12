@@ -509,30 +509,8 @@ const air = await page.evaluate(() => ({ egg: !!window.__ss.op.egg }));
 const airPx = await px(480, 120);
 check("the airlock pull still opens the egg", pull === "PULL" && air.egg && airPx[0] < 40 && airPx[2] < 70, { pull, air, airPx });
 
-await page.evaluate(() => {
-  const ss = window.__ss;
-  const n = ss.op;
-  n.q = []; n.cur = null; n.egg = null; n.ctrl = true; n.sqPose = "stand";
-  n.scene = "M4"; n.room = "inside";
-  n.sq.x = 420; n.sq.y = 540; ss.swapTo(false);
-  ss.ch4.phase = "m4a"; ss.ch4.beam = 1;
-});
-await sleep(120);
-const mars = await page.evaluate(() => {
-  const act = window.__ss.op.act;
-  if (act && act.verb === "ROLL") window.__ss.actionDown();
-  return { verb: act && act.verb, beam: window.__ss.ch4.beam };
-});
-await sleep(200);
-await page.evaluate(() => { window.__ss.op.q = []; window.__ss.op.cur = null; });
-await sleep(150);
-const balled = await page.evaluate(() => ({ pose: window.__ss.op.sqPose, beam: window.__ss.ch4.beam }));
-const ballPx = await px(420, 524);
-check(
-  "Mars duck is a roll that stops the beam",
-  mars.verb === "ROLL" && mars.beam === -1 && balled.pose === "ball" && balled.beam === -1 && ballPx[0] > 70 && ballPx[0] < 150 && ballPx[2] < 60,
-  { mars, balled, ballPx },
-);
+// (2026-12-12) The Mars roll is in the house piece now (pieces/ch4-house.html, ROLL · ball, the searchlight stops);
+// tests/ch4-house.mjs plays it with real taps.
 
 const arrivals = await page.evaluate(() => {
   const ss = window.__ss;

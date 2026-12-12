@@ -9,12 +9,6 @@
       In = { x: 430, y: 440 },
       Hl = { x: 800, y: 440 },
       Qa = { x: 610, y: 440 },
-      Tt = { x: 640, y: 470 },
-      Kn = { x: 380, y: 540 },
-      Ya = { x: 220, y: 450 },
-      A6 = { x: 900, y: 560 },
-      vf = { x: 260, y: 440 },
-      To = { x: 70, y: 560 },
       H = {
         phase: "",
         caught: 0,
@@ -22,10 +16,7 @@
         miss: 0,
         lt: 0,
         bot: null,
-        pine: !1,
-        scrub: 0,
         gone: !1,
-        beam: -1,
         hug: 0,
         dance: 0,
         mom: !1,
@@ -47,10 +38,7 @@
         miss: 0,
         lt: 0,
         bot: null,
-        pine: !1,
-        scrub: 0,
         gone: !1,
-        beam: -1,
         hug: 0,
         dance: 0,
         mom: !1,
@@ -95,8 +83,7 @@
     }
     function T6(l) {
       (de() ||
-        (H.phase === "m5" && v6(l),
-        (H.phase === "m4a" || H.phase === "m4") && H.beam >= 0 && ((H.beam += l), H.beam > 3.2 && (H.beam = H.phase === "m4a" ? 0 : -1))),
+        (H.phase === "m5" && v6(l)),
         H.phase === "m5" && n.ctrl && !H.met && (n.mo.f = 1),
         n.ctrl && (n.act = S6()));
     }
@@ -105,30 +92,16 @@
     // names only the goal (the chip rule, docs/PHASE-1-LINES-FOR-BRIAN.md). Wording waits for Brian's yes
     // (docs/PHASE-2-LINES-FOR-BRIAN.md). A key with no line shows no new chip.
     const CH4_CHIPS = {
-      m3: "Mops: mop the van floor",
-      "m3:seat": "Mops: look under the seat",
-      m4a: "Squatch: hide from the searchlight",
-      m4b: "Squatch: go out to the van",
-      m4v: "Squatch: look under the seat",
       m5: "Squatch: go get Mops",
       m5d: "Squatch: dance with Mops",
     };
     function ch4ChipKey() {
-      let l = H.phase || "";
-      return l === "m3"
-            ? H.gone
-              ? ""
-              : H.scrub >= 3
-                ? "m3:seat"
-                : "m3"
-            : l;
+      return H.phase || "";
     }
     // Chapter 4's spots, in the order the picker tries them (see spot in 00-core.js).
     function ch4Spots() {
       let l = n.sq,
         i = H.phase,
-        van = n.room === "van" && i === "m3" && x.mops,
-        inside = n.room === "inside" && (i === "m4a" || i === "m4b") && !x.mops,
         sing = (l, o, i) =>
           spot({
             id: "sing",
@@ -149,53 +122,6 @@
       return [
         sing(l, 150, n.room === "port" && i === "m5"),
         spot({ id: "dance", verb: "DANCE", cap: "with Mops", who: "sq", at: [l.x, l.y - 150], when: n.room === "port" && i === "m5d", hot: !0, f: D6 }),
-        spot({
-          id: "vmop",
-          verb: "MOP",
-          cap: "floor",
-          who: "mo",
-          x: Kn.x,
-          y: Kn.y,
-          r: 90,
-          at: [Kn.x, Kn.y - 120],
-          when: van && H.scrub < 3,
-          hot: !0,
-          f: () => {
-            (H.scrub++, D.splash(), H.scrub >= 3 && (n.pulse.delete("vmop"), n.pulse.add("seat"), TV([v("mops", "Old habits.")])));
-          },
-        }),
-        spot({
-          id: "pine",
-          verb: "FLIP",
-          cap: "air freshener",
-          who: "mo",
-          x: Ya.x,
-          y: Ya.y,
-          r: 80,
-          at: [Ya.x, 280],
-          when: van && !H.pine,
-          f: () => {
-            ((H.pine = !0), ee("funny", "pine", Ya.x, 280), TV([v("mops", '"Pine-ish." Smells like raccoon.')]));
-          },
-        }),
-        spot({ id: "seat", verb: "LOOK", cap: "under the seat", who: "mo", x: Tt.x, y: Tt.y + 60, r: 100, at: [Tt.x, 330], when: van && H.scrub >= 3 && !H.slip, hot: !0, f: O6 }),
-        spot({ id: "roll", verb: "ROLL", cap: "ball", who: "sq", at: [l.x, l.y - 150], when: inside && i === "m4a" && H.beam >= 0 && H.beam < 2.4, hot: !0, f: w6 }),
-        spot({
-          id: "photo",
-          verb: "LOOK",
-          cap: "photo",
-          who: "sq",
-          x: vf.x,
-          y: vf.y + 60,
-          r: 90,
-          at: [vf.x, 300],
-          when: inside && !n.found.has("photo"),
-          f: () => {
-            (ee("secret", "photo", vf.x, 300), TV([{ k: "panel", id: "photo4" }, v("sq", "They saved me a spot.", "whisper")]));
-          },
-        }),
-        spot({ id: "iexit", verb: "EXIT", cap: "door", who: "sq", x: To.x, y: To.y, r: 90, at: [To.x + 20, 420], when: inside && i === "m4b", hot: !0, f: N6 }),
-        spot({ id: "seat", verb: "GRAB", cap: "Guardian Box", who: "sq", x: Tt.x, y: Tt.y + 60, r: 100, at: [Tt.x, 330], when: n.room === "van" && i === "m4v" && !x.mops && !H.box, hot: !0, f: R6 }),
       ];
     }
     function S6() {
@@ -286,178 +212,84 @@
             (H.dad = !0),
             (H.dadX = Qa.x + 110),
             h < lines.length && ((n.sqPose = "stand"), (x.spot = -1)),
-            J([...lines.slice(h), N(() => p2(h >= lines.length))]));
+            J([...lines.slice(h), N(p2)]));
         },
         b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-stand");
       b && b.open(done) ? (n.sqPose = "hidden") : done(null);
     }
-    function p2(direct) {
-      // Off the right of the stand, in through the van's right door. A scene jump from anywhere else just arrives, and
-      // so does the end of the stand piece (direct): it already showed the stand, so the old room is not shown again.
-      let live = !direct && n.room === "stand",
-        arrive = () => {
-        ((n.scene = "M3"),
-          (n.room = "van"),
-          (H.phase = "m3"),
-          (H.mom = !1),
-          (H.dad = !1),
-          switchTo("mops"),
-          n.pulse.clear(),
-          n.pulse.add("vmop"),
-          chipNow(),
-          (n.sqPose = "hidden"),
-          (n.sq.x = -300),
-          (n.mo.x = 860),
-          (n.mo.y = 560),
-          (n.mo.f = -1),
-          (n.mo.walk = 0),
-          (n.mo.moving = !1),
-          (n.moPose = "stand"),
-          (n.ctrl = !0));
-      };
-      live
-        ? beginRoomWalk({ outWho: "mo", exitX: 1010, exitY: 560, fromLeft: !1, entryX: 860, entryY: 560, ctrlAfter: !0, arrive })
-        : arrive();
-    }
-    function O6() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        (H.slip = !0),
+    // The van is a piece (story pass 165 and 166): pieces/ch4-slip.html, through the ch4-slip beat. Mops mops, finds the
+    // slip and walks out. The piece shows the van's lines itself; after a SKIP the story shows the rest here, over the
+    // stand, so nothing is lost.
+    function p2() {
+      ((n.scene = "M3"),
+        (n.room = "stand"),
+        (H.phase = "m3i"),
+        (H.mom = !1),
+        (H.dad = !1),
+        switchTo("mops"),
         n.pulse.clear(),
-        J([
+        (n.live = []),
+        (n.ctrl = !1),
+        (n.sqPose = "hidden"),
+        (n.sq.x = -300),
+        (n.mo = { x: Qa.x - 20, y: 560, f: 1, walk: 0, moving: !1 }),
+        (n.moPose = "stand"));
+      let seq = [
+          v("mops", "Old habits."),
           v("mops", "His Guardian Box. Something fell out."),
           { k: "panel", id: "slip4" },
           v("mops", "...That's his paw."),
           v("mops", "He ordered them. To replace me."),
-          N(A2),
-        ]));
+        ],
+        done = (res) => {
+          let h = Math.max(0, Math.min(seq.length, (res && res.heard) || 0));
+          (res && res.pine && ee("funny", "pine", 220, 280), (H.slip = !0), J([...seq.slice(h), N(A2)]));
+        },
+        b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-slip");
+      (b && b.open(done)) || done(null);
     }
+    // The house is a piece (story pass 162 and 167): pieces/ch4-house.html, through the ch4-house beat. The searchlight
+    // scare (nothing catches him), Rule #1, then the van: Mops is gone, and Squatch works out who the Guardians were.
+    // After a SKIP the story shows the rest here, over the stand.
     function A2() {
-      // Mops walks off the right of the van. Squatch walks in from the stand's left door.
-      // A scene jump from anywhere else just arrives.
-      let live = n.room === "van",
-        arrive = () => {
-        ((n.scene = "M4"),
-          (n.room = "inside"),
-          (H.phase = "m4a"),
-          (H.beam = -1),
-          (H.mom = !0),
-          (H.dad = !0),
-          (H.momX = 640),
-          (H.dadX = 780),
-          live && ((n.moPose = "hidden"), (H.gone = !0)),
-          n.pulse.clear(),
-          (n.sq.x = 420),
-          (n.sq.y = 540),
-          (n.sq.f = 1),
-          (n.sq.walk = 0),
-          (n.sq.moving = !1),
-          (n.sqPose = "stand"),
-          switchTo("squatch"),
-          chipNow());
-      };
-      live
-        ? beginRoomWalk({
-            outWho: "mo",
-            inWho: "sq",
-            exitX: 1010,
-            exitY: 560,
-            fromLeft: !0,
-            entryX: 420,
-            entryY: 540,
-            ctrlAfter: !1,
-            arrive,
-          })
-        : arrive();
-      J([
-        cV(() => !n.roomWalk),
-        v("mom", "Eat up, Harry! Three dozen pretzels, and " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " forever."),
-        uV(1.2),
-        N(() => {
-          ((H.beam = 0), D.alarm(), (n.ctrl = !0));
-        }),
-      ]);
-    }
-    function w6() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        (H.beam = -1),
-        (H.phase = "m4"),
-        D.hide(),
-        J([
-          N(() => {
-            ((n.sqPose = "ball"), (x.spot = -1));
-          }),
+      ((n.scene = "M4"),
+        (n.room = "stand"),
+        (H.phase = "m4i"),
+        (H.gone = !0),
+        (H.mom = !0),
+        (H.dad = !0),
+        (H.momX = Qa.x),
+        (H.dadX = Qa.x + 110),
+        switchTo("squatch"),
+        n.pulse.clear(),
+        (n.ctrl = !1),
+        (n.moPose = "hidden"),
+        (n.sq = { x: Qa.x - 90, y: 540, f: 1, walk: 0, moving: !1 }),
+        (n.sqPose = "stand"),
+        (x.spot = -1));
+      let seq = [
+          v("mom", "Eat up, Harry! Three dozen pretzels, and " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " forever."),
           v("dad", "Sweetie? Sasquatches never hide!"),
-          N(() => {
-            ((n.sqPose = "stand"), (x.spot = -1));
-          }),
           v("sq", "But Rule #1... The Guardians said stay hidden."),
           v("sq", "You sent them, right?"),
           v("mom", "Sweetie, we didn't know where you were."),
           v("sq", "...Then who were the Guardians?"),
-          N(() => {
-            ((H.phase = "m4b"), n.pulse.add("iexit"), (n.ctrl = !0));
-          }),
-        ]));
-    }
-    function N6() {
-      // Out the inside room's left door and in through the van's right door. A jump from any other room just arrives.
-      let live = n.room === "inside",
-        arrive = () => {
-          ((n.scene = "M4v"),
-            (n.room = "van"),
-            (H.phase = "m4v"),
-            (H.mom = !1),
-            (H.dad = !1),
-            n.pulse.clear(),
-            n.pulse.add("seat"),
-            (n.sq.x = 860),
-            (n.sq.y = 560),
-            (n.sq.f = -1),
-            (n.sq.walk = 0),
-            (n.sq.moving = !1),
-            (n.sqPose = "stand"));
-        };
-      (n.ctrl = !1), (n.act = null);
-      live
-        ? beginRoomWalk({
-            outWho: "sq",
-            exitX: -40,
-            exitY: 560,
-            fromLeft: !1,
-            entryX: 860,
-            entryY: 560,
-            ctrlAfter: !1,
-            arrive,
-          })
-        : arrive();
-      J([
-          cV(() => !n.roomWalk),
           v("sq", "Mops? ...Mops?"),
-          N(() => {
-            n.ctrl = !0;
-          }),
-        ]);
-    }
-    function R6() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        (H.box = !0),
-        n.pulse.clear(),
-        D.grab(),
-        J([
           { k: "panel", id: "slip4" },
           v("sq", "He found it."),
           { k: "panel", id: "gbox4" },
           v("sq", "Big, furry... and a goat."),
           v("sq", "Mops."),
-          N(g2),
-        ]));
+        ],
+        done = (res) => {
+          let h = Math.max(0, Math.min(seq.length, (res && res.heard) || 0));
+          (res && res.photo && ee("secret", "photo", 260, 300), (H.box = !0), J([...seq.slice(h), N(() => ((H.mom = H.dad = !1), g2()))]));
+        },
+        b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-house");
+      (b && b.open(done)) || done(null);
     }
     function g2() {
-      let live = n.room === "van",
-        arrive = () => {
+      let arrive = () => {
           ((n.scene = "M5"),
             (n.room = "port"),
             (H.phase = "m5i"),
@@ -480,10 +312,8 @@
             (n.moPose = "stand"),
             (H.bot = { x: 860, y: 450, hx: 860, hf: -1, f: -1, look: 0, pause: 0, alert: 0 }));
         };
-      // Out the van's right door, in from the left of the port. A scene jump just arrives.
-      live
-        ? beginRoomWalk({ outWho: "sq", exitX: 1010, exitY: 560, fromLeft: !0, entryX: vo.x, entryY: 575, ctrlAfter: !1, arrive })
-        : arrive();
+      // The van is a piece now (pieces/ch4-house.html ends there), so the port just arrives.
+      arrive();
       J([
         cV(() => !n.roomWalk),
         v("sq", "No more hiding."),
@@ -688,86 +518,6 @@
       let l = [];
       (H.mom && l.push({ y: 520, d: () => So(H.momX, 520, 1.15, -1, !0) }),
         H.dad && l.push({ y: 521, d: () => So(H.dadX, 521, 1.25, -1, !1) }),
-        yn(l),
-        l.sort((o, i) => o.y - i.y).forEach((o) => o.d()));
-    }
-    function Y6() {
-      ((e.fillStyle = "#f2d27a"),
-        e.fillRect(0, 0, c, b),
-        (e.fillStyle = "#c98a4b"),
-        e.fillRect(0, 380, c, b - 380),
-        C([0, 380, c, 380], y, 4));
-      for (let o of [160, 480, 800]) (m(o - 60, 80, 120, 80, 30), r("#151a2c", 4), F(o - 20, 110, 2, "#ffffff"));
-      for (let o = 0; o < 4; o++) Xn(40 + o * 70, 300 - (o % 2) * 40, 64, 80, "");
-      (C([Ya.x, 200, Ya.x, 260], y, 2),
-        e.beginPath(),
-        e.moveTo(Ya.x, 260),
-        e.lineTo(Ya.x - 22, 320),
-        e.lineTo(Ya.x + 22, 320),
-        e.closePath(),
-        r("#2bc48a", 3),
-        H.pine && g("PINE-ISH", Ya.x, 340, 12, "#2b8a5e", "center", 900),
-        ringOf("seat"),
-        m(Tt.x - 100, 330, 200, 60, 12),
-        r("#e5533d", 4),
-        m(Tt.x - 100, 390, 200, 70, 8),
-        r("#b83a1d", 4),
-        H.slip
-          ? (m(Tt.x - 40, 300, 80, 34, 4), r("#3478f6", 3), m(Tt.x - 20, 290, 40, 14, 2), r("#fffaf0", 2))
-          : H.scrub >= 3 && (m(Tt.x - 40, 446, 80, 20, 3), r("#3478f6", 2)),
-        ringOf("vmop"));
-      for (let o = 0; o < 3 - H.scrub; o++) (X(Kn.x - 40 + o * 40, Kn.y + (o % 2) * 10, 26, 9), r("#7a4a2a", 0));
-      (m(A6.x - 30, 400, 60, 180, 6), r("#59657d", 3));
-      let l = [];
-      (yn(l), l.sort((o, i) => o.y - i.y).forEach((o) => o.d()));
-    }
-    function I6() {
-      if (
-        ((e.fillStyle = "#fff0dc"),
-        e.fillRect(0, 0, c, b),
-        (e.fillStyle = "#d9a874"),
-        e.fillRect(0, 380, c, b - 380),
-        C([0, 380, c, 380], y, 4),
-        m(420, 90, 200, 130, 8),
-        r(H.beam >= 0 ? "#fff6a8" : "#151a2c", 4),
-        H.beam >= 0)
-      ) {
-        let o = 420 + (H.beam / 3.2) * 200;
-        (e.beginPath(),
-          e.moveTo(o - 20, 220),
-          e.lineTo(o + 20, 220),
-          e.lineTo(o + 160, 620),
-          e.lineTo(o - 60, 620),
-          e.closePath(),
-          (e.fillStyle = "rgba(255,240,150,.5)"),
-          e.fill());
-      }
-      for (let o = 0; o < 4; o++) {
-        let i = 160 + o * 64;
-        (m(i, 170, 50, 60, 3),
-          r(o === 2 ? "#ffffff" : "#e8c38f", 3),
-          o === 2
-            ? g(n.found.has("photo") ? "HARRY" : "", i + 25, 200, 10, "#e5533d", "center", 900)
-            : (XV(i + 25, 206, 10, 8, 8, 2, 0), wV("#8b4a1c", 1.5)));
-      }
-      (m(560, 430, 300, 30, 6),
-        r("#a8743a", 3),
-        Mo(640, 430, 1),
-        Mo(760, 430, 1),
-        ringOf("iexit"),
-        m(To.x - 30, 400, 60, 170, 6),
-        r("#8b4a1c", 3));
-      let l = [];
-      (H.mom && l.push({ y: 520, d: () => So(H.momX, 520, 1.15, -1, !0) }),
-        H.dad && l.push({ y: 521, d: () => So(H.dadX, 521, 1.25, -1, !1) }),
-        n.sqPose === "hidden" &&
-          x.spot === 96 &&
-          l.push({
-            y: n.sq.y,
-            d: () => {
-              (e.save(), e.translate(n.sq.x, n.sq.y), e.scale(1, 0.6), Re(0, 0, he, { f: n.sq.f, eyes: "closed" }), e.restore());
-            },
-          }),
         yn(l),
         l.sort((o, i) => o.y - i.y).forEach((o) => o.d()));
     }

@@ -63,7 +63,8 @@ const spyText = (page) =>
 const st = (page, expr) => page.evaluate(new Function(`const f = document.getElementById("ssq-piece"); const a = f && f.title === "ch4-stand" && f.contentWindow && f.contentWindow.__st; return (${expr});`));
 const pieceNow = (page) => page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; });
 async function waitFor(page, expr, ms = 8000) { for (let t = 0; t < ms; t += 50) { if (await st(page, expr)) return true; await sleep(50); } return false; }
-async function waitGone(page, ms = 8000) { for (let t = 0; t < ms; t += 100) { if (!(await pieceNow(page))) return true; await sleep(100); } return false; }
+// (2026-12-12) the stand's piece is gone; the van's piece (ch4-slip) may already be up after it
+async function waitGone(page, ms = 8000) { for (let t = 0; t < ms; t += 100) { if ((await pieceNow(page)) !== "ch4-stand") return true; await sleep(100); } return false; }
 async function tap(page, id, i = 0) {
   const r = await st(page, `a && a.U.${id === "next" || id === "skip" ? "buttons.find((b) => b.id === " + JSON.stringify(id) + ")" : "targets[" + JSON.stringify(id) + "] && a.U.targets[" + JSON.stringify(id) + "][" + i + "]"}`);
   if (!r) return false;
@@ -157,7 +158,7 @@ async function openStand(beforeGoto, caught = 0) {
   await sleep(800);
   const after = await page.evaluate(() => { const n = window.__ss.op; return { found: [...n.found].filter((f) => /sneak-m1|poster4|menu/.test(f)), caught: window.__ss.ch4.caught, starsUp: n.stars - window.__starsBefore, q: n.q.length }; });
   g.check("the dock's sneaky star and the catch count come through the stand unchanged; the poster and the menu secret are kept", after.found.includes("sneak-m1") && after.found.includes("poster4") && after.found.includes("menu") && after.caught === 0 && after.starsUp === 50, after);
-  g.check("the story goes on to the van (Mops walks off)", await (async () => { for (let i = 0; i < 80; i++) { const r = await page.evaluate(() => window.__ss.op.room); if (r === "van") return true; await sleep(100); } return false; })());
+  g.check("the story goes on to the van (its piece opens: tests/ch4-house.mjs)", await (async () => { for (let i = 0; i < 80; i++) { const r = await page.evaluate(() => window.__ss.ch4.phase); if (r === "m3i") return true; await sleep(100); } return false; })());
   g.check("nothing hunts him after the hugs (cones off for good)", await page.evaluate(() => window.__ss.op.log.some((l) => /cones off for good: hugged on Mars/.test(l.text))));
   g.check("no page errors on the whole stand", errors.length === 0, errors);
   await ctx.close();
@@ -190,7 +191,7 @@ async function openStand(beforeGoto, caught = 0) {
   g.check("(late skip run) the stand opens", up);
   await st(page, "(() => { a.S.heard = 12; return true; })()");
   await tap(page, "skip");
-  g.check("SKIP at the very end closes the piece and the story says nothing again; it goes on to the van", (await waitGone(page)) && (await (async () => { for (let i = 0; i < 80; i++) { const r = await page.evaluate(() => [window.__ss.op.room, window.__ss.op.cur && window.__ss.op.cur.b ? window.__ss.op.cur.b.text : ""]); if (r[1] && want.some((l) => l[1] === r[1])) return false; if (r[0] === "van") return true; await sleep(100); } return false; })()));
+  g.check("SKIP at the very end closes the piece and the story says nothing again; it goes on to the van", (await waitGone(page)) && (await (async () => { for (let i = 0; i < 80; i++) { const r = await page.evaluate(() => [window.__ss.ch4.phase === "m3i" ? "van" : "", window.__ss.op.cur && window.__ss.op.cur.b ? window.__ss.op.cur.b.text : ""]); if (r[1] && want.some((l) => l[1] === r[1])) return false; if (r[0] === "van") return true; await sleep(100); } return false; })()));
   g.check("no page errors after a late SKIP", errors.length === 0, errors);
   await ctx.close();
 }

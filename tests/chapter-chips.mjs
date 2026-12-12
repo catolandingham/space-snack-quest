@@ -32,6 +32,7 @@ for (const ch of [1, 3, 4])
 // (2026-12-12) Chapter 4's dock chips (m1, m1:*) live in its piece, pieces/searchlight.html, not in CH4_CHIPS.
 const dockSrc = readFileSync(join(root, "pieces", "searchlight.html"), "utf8");
 const standSrc = readFileSync(join(root, "pieces", "ch4-stand.html"), "utf8");
+const vanHouseSrc = ["ch4-slip.html", "ch4-house.html"].map((f) => readFileSync(join(root, "pieces", f), "utf8")).join("");
 for (const [k, r] of Object.entries(chipRows)) {
   const [ch, key] = k.split(":", 2);
   const rest = k.slice(ch.length + 1);
@@ -42,6 +43,12 @@ for (const [k, r] of Object.entries(chipRows)) {
   // (2026-12-12) Chapter 4's stand chips (m2, m2:knock, m2h) live in its piece, pieces/ch4-stand.html.
   if (ch === "4" && /^m2(:|h|$)/.test(rest)) {
     g.check(`line ${r.row} (chapter 4, ${rest}) is a chip in the stand piece, word for word`, standSrc.includes(JSON.stringify(r.words)), r);
+    continue;
+  }
+  // (2026-12-12) Chapter 4's van and house chips (m3, m3:seat, m4a, m4b, m4v) live in their pieces,
+  // pieces/ch4-slip.html and pieces/ch4-house.html.
+  if (ch === "4" && /^m(3|4a|4b|4v)(:|$)/.test(rest)) {
+    g.check(`line ${r.row} (chapter 4, ${rest}) is a chip in the van or house piece, word for word`, vanHouseSrc.includes(JSON.stringify(r.words)), r);
     continue;
   }
   g.check(`line ${r.row} (chapter ${ch}, ${rest}) is a chip in the game`, tables[ch][rest] === r.words, { row: r, game: tables[ch][rest] });
@@ -59,7 +66,6 @@ const WANT = {
   "temple p3 (Mops)": "p3:m1",
   "temple p3, first mirror turned": "p3:m2",
   "pad p4a, singing": "p4a:sing",
-  "van m3, floor mopped": "m3:seat",
   "port m5d": "m5d",
 };
 for (const [chapter, label, setup] of STATES) {

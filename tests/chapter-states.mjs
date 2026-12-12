@@ -67,13 +67,8 @@ ch1("S9 singing", "sceneS9", { op: { scene: "S9", room: "hall", sqPose: "hidden"
 ch1("S12 hangar, all snacks", "sceneS12", { op: { scene: "S12", room: "hangar", sqPose: "stand" }, ch: { coolers: [true, true, true], tarp: false, nachos: false, crates: false, icecream: false }, trip: 3 });
 
 const ch4 = (label, room, phase, mops, extra = {}, found = [], pose = null) => STATES.push([4, label, { kind: "ch4", room, phase, mops, extra, found, pose }]);
-// (2026-12-12) The stand (m2, m2h) is a piece now, pieces/ch4-stand.html; tests/ch4-stand.mjs plays it.
-ch4("van m3", "van", "m3", true);
-ch4("van m3, floor mopped", "van", "m3", true, { scrub: 3 });
-ch4("inside m4a", "inside", "m4a", false);
-ch4("inside m4b", "inside", "m4b", false);
-ch4("van m4v", "van", "m4v", false);
-ch4("inside m4a, searchlight", "inside", "m4a", false, { beam: 0.5 });
+// (2026-12-12) The stand (m2, m2h) is a piece now, pieces/ch4-stand.html; tests/ch4-stand.mjs plays it. The van and the
+// house (m3, m4a, m4b, m4v) are pieces too, pieces/ch4-slip.html and pieces/ch4-house.html; tests/ch4-house.mjs plays them.
 ch4("port m5", "port", "m5", false);
 ch4("port m5, singing", "port", "m5", false, {}, [], { sing: true });
 ch4("port m5d", "port", "m5d", false);

@@ -254,6 +254,14 @@ for (const vp of [
       g.check(`line ${row} "${r.words}" is drawn by the stand piece, word for word`, piece.includes(JSON.stringify(r.words)) || piece.includes(r.words.replace(" \u00b7 ", " · ")), r);
       continue;
     }
+    // (2026-12-12) Chapter 4's van (M3) and house (M4) are pieces, pieces/ch4-slip.html and pieces/ch4-house.html; their
+    // goal labels are drawn there. The air freshener and the photo are secrets there with no label (as the stand's menu).
+    if (ch === 4 && /^Chapter 4, M[34]:/.test(r.where)) {
+      const piece = ["ch4-slip.html", "ch4-house.html"].map((f) => readFileSync(join(root, "pieces", f), "utf8")).join("");
+      if (r.words === "FLIP \u00b7 air freshener" || r.words === "LOOK \u00b7 photo") { g.check(`line ${row} "${r.words}": a secret in the van or house piece with no label (open question)`, !piece.includes(r.words.replace(" \u00b7 ", " · "))); continue; }
+      g.check(`line ${row} "${r.words}" is drawn by the van or house piece, word for word`, piece.includes(r.words.replace(" \u00b7 ", " · ")), r);
+      continue;
+    }
     const [verb, cap] = r.words.split(" \u00b7 ");
     const src = SRC[ch].map((f) => readFileSync(join(root, "src", "game", f), "utf8")).join("");
     const near = objects(src).some((o) => {

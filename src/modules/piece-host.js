@@ -23,6 +23,8 @@ export const PIECES = Object.freeze({
   roperescue: "pieces/roperescue.html",
   searchlight: "pieces/searchlight.html",
   "ch4-stand": "pieces/ch4-stand.html",
+  "ch4-slip": "pieces/ch4-slip.html",
+  "ch4-house": "pieces/ch4-house.html",
 });
 
 const LIVE = "squatch.onrender.com";
@@ -67,7 +69,13 @@ export function installPieceCast(win, engine) {
       beardLen: look.beardLen,
       mop: false,
       eyes: look.eyes || undefined,
+      headDown: look.headDown,
+      sweep: look.headDown ? Math.sin(performance.now() / 1000 * 3.4) * 1.6 : 0,
     });
+  };
+  // An old full-screen picture, drawn by the game itself (the van's slip, the empty frame, the Guardian Box drawing).
+  win.drawOldPicture = function pieceOldPicture(ctx, id) {
+    return typeof engine.drawPanel === "function" ? engine.drawPanel(ctx, id) !== false : false;
   };
   return log;
 }

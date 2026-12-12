@@ -1,0 +1,320 @@
+/**
+ * Chapter 4's van and house, played as two pieces (pieces/ch4-slip.html with src/modules/ch4-slip.js, and
+ * pieces/ch4-house.html with src/modules/ch4-house.js), with real touch taps at 390x844, the way a phone plays it:
+ *   - from the stand's end the story opens the van piece, then the house piece, then goes on to the port (Step 9),
+ *   - nothing moves on by itself: every line and picture waits for NEXT; each of the three mops, the look under the
+ *     seat, the roll, the door and the Guardian Box wait for their tap,
+ *   - Mops's walk out is the one stretch with nothing to tap: it has no words, lasts a few seconds, and ends on the
+ *     empty van, which then waits for NEXT,
+ *   - the lines are the old van's and house's, in order, word for word (read from git), and the slip, the empty frame
+ *     and the Guardian Box drawing are the old pictures, drawn by the game,
+ *   - the house searchlight never catches him: it sweeps over him and nothing happens, and it is never yellow,
+ *   - the air freshener and the photo secrets still work,
+ *   - SKIP closes either piece; the story then shows what was not yet seen, so nothing is lost,
+ *   - ↺ while the story is between the pieces opens the van piece again (the restart checkpoint),
+ *   - every tap target is at least 44 px, no yellow shows while a line is up, and a label never covers anyone,
+ *   - the old van and inside-room code is gone from src/game.
+ *   node tests/ch4-house.mjs     (SSQ_SHOTS=<folder> also saves a still of each step at 2x)
+ */
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { startGame, root, sleep } from "./game-page.mjs";
+
+const g = await startGame({ port: 9198, name: "ch4-house" });
+const PHONE = { width: 390, height: 844 };
+const SHOTS = process.env.SSQ_SHOTS || "";
+SHOTS && mkdirSync(SHOTS, { recursive: true });
+const touch = async (page) => page.setViewport({ ...PHONE, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true });
+let shotN = 0;
+const shot = async (page, name) => { if (!SHOTS) return; shotN++; await page.screenshot({ path: join(SHOTS, `${String(shotN).padStart(2, "0")}-${name}.png`), type: "png" }); };
+
+// The old van and house, before the pieces (the stand's branch head, 632004d6), read from git so the lists cannot drift.
+const OLD_REF = "632004d6";
+const old4 = (() => { try { return execFileSync("git", ["show", `${OLD_REF}:src/game/40-ch4.js`], { cwd: root, encoding: "utf8" }); } catch (e) { return ""; } })();
+const VAN = [
+  ["mops", "Old habits."],
+  ["mops", "His Guardian Box. Something fell out."],
+  ["panel", "slip4"],
+  ["mops", "...That's his paw."],
+  ["mops", "He ordered them. To replace me."],
+];
+const HOUSE = [
+  ["mom", "Eat up, Harry! Three dozen pretzels, and {family} forever."],
+  ["dad", "Sweetie? Sasquatches never hide!"],
+  ["sq", "But Rule #1... The Guardians said stay hidden."],
+  ["sq", "You sent them, right?"],
+  ["mom", "Sweetie, we didn't know where you were."],
+  ["sq", "...Then who were the Guardians?"],
+  ["sq", "Mops? ...Mops?"],
+  ["panel", "slip4"],
+  ["sq", "He found it."],
+  ["panel", "gbox4"],
+  ["sq", "Big, furry... and a goat."],
+  ["sq", "Mops."],
+];
+const PINE = ["mops", '"Pine-ish." Smells like raccoon.'];
+const PHOTO = ["sq", "They saved me a spot."];
+const esc = (t) => t.replace(/"/g, "'");
+const oldHas = (t) => t.split(/\{family\}/).every((part) => !part.trim() || old4.includes(part) || old4.includes(esc(part)));
+const LINES = VAN.concat(HOUSE).filter(([w]) => w !== "panel").concat([PINE, PHOTO]);
+g.check("the van's and house's lines are in the old code, in this order (read from git)", !!old4 && LINES.every(([, t]) => oldHas(t)), LINES.filter(([, t]) => !oldHas(t)));
+const order = (list) => list.filter(([w]) => w !== "panel").map(([, t]) => old4.indexOf('"' + t.split("{family}")[0]));
+g.check("(and in the old order)", [order(VAN), order(HOUSE)].every((o) => o.every((v, i) => v > 0 && (i === 0 || v > o[i - 1]))), [order(VAN), order(HOUSE)]);
+const LABELS = ["MOP · floor", "LOOK · under the seat", "ROLL · ball", "EXIT · door", "GRAB · Guardian Box"];
+const CHIPS = ["Mops: mop the van floor", "Mops: look under the seat", "Squatch: hide from the searchlight", "Squatch: go out to the van", "Squatch: look under the seat"];
+const SIGNS = ["PINE-ISH", "HARRY"];
+// the old pictures' words (slip4, photo4, the Guardian Box drawing and its "+ MOPS!"), drawn by the game itself
+const PICTURE = ["BLEEP-BLOOP BOTS", "ORDER RECEIPT", "Replace remaining janitors:", "[X] GANITOR: MOPS", "(all 1 of them)", "EXPRESS DELIVERY", "Ordered by:", "(saved for)", "HARRY", "+ MOPS!", "MY GARDIANS", "MY GARDIAN", "S", "by Squatch age 6", "Happy birthday, Squatch!", "Eat your veggies.", "Brave Sasquatches", "stay hidden.", "\u2014 The Guardians"];
+const oldSign = (t) => old4.includes(`"${t}"`) || (t.includes(" · ") && t.split(" · ").every((p) => old4.includes(`"${p}"`)));
+g.check("every label, chip and sign the pieces draw is in the old code (read from git)", LABELS.concat(CHIPS, SIGNS).every(oldSign), LABELS.concat(CHIPS, SIGNS).filter((t) => !oldSign(t)));
+const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Mom", "Dad"];
+
+const spyText = (page) =>
+  page.evaluateOnNewDocument(() => {
+    if (!/\/pieces\/ch4-(slip|house)\.html/.test(location.pathname)) return;
+    const seen = (window.top.__vhText = window.top.__vhText || []);
+    const orig = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (t, ...r) {
+      try { const s = String(t); if (!seen.includes(s)) seen.push(s); } catch (e) {}
+      return orig.call(this, t, ...r);
+    };
+  });
+// `a` is the piece's test handle (__vn in the van, __hs in the house).
+const pc = (page, expr) => page.evaluate(new Function(`const f = document.getElementById("ssq-piece"); const w = f && f.contentWindow; const a = w && (f.title === "ch4-slip" ? w.__vn : f.title === "ch4-house" ? w.__hs : null); return (${expr});`));
+const pieceNow = (page) => page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; });
+async function waitFor(page, expr, ms = 8000) { for (let t = 0; t < ms; t += 50) { if (await pc(page, expr)) return true; await sleep(50); } return false; }
+async function waitPiece(page, id, ms = 10000) { for (let t = 0; t < ms; t += 100) { if ((await pieceNow(page)) === id && (await pc(page, "a && a.U.frame > 2"))) return true; await sleep(100); } return false; }
+async function waitGone(page, ms = 8000) { for (let t = 0; t < ms; t += 100) { if (!(await pieceNow(page))) return true; await sleep(100); } return false; }
+async function tap(page, id, i = 0) {
+  const r = await pc(page, `a && a.U.${id === "next" || id === "skip" ? "buttons.find((b) => b.id === " + JSON.stringify(id) + ")" : "targets[" + JSON.stringify(id) + "] && a.U.targets[" + JSON.stringify(id) + "][" + i + "]"}`);
+  if (!r) return false;
+  await page.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2);
+  await sleep(60);
+  return true;
+}
+const yellowCount = (page) =>
+  pc(page, `(() => { const c = f.contentDocument.querySelector("canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (Math.abs(d[i] - 255) < 14 && Math.abs(d[i + 1] - 207) < 18 && Math.abs(d[i + 2] - 51) < 30) n++; return n; })()`);
+const labelHits = (page) => pc(page, `(() => { const L = a.labels(), K = a.keepClear(); let n = 0; for (const id in L) for (const b of K) { const l = L[id]; const w = Math.min(l.x + l.w, b.x + b.w) - Math.max(l.x, b.x), h = Math.min(l.y + l.h, b.y + b.h) - Math.max(l.y, b.y); if (w > 0 && h > 0) n++; } return { n, labels: Object.keys(L).length }; })()`);
+const lineUp = (page) => pc(page, "a.core.lineUp() && [a.core.lineUp().who, a.core.lineUp().text]");
+const panelUp = (page) => pc(page, "a.S.panel");
+// Read one line or picture: it must still be up after a wait (never moves on by itself), then NEXT.
+async function readOne(page, wait = 600, name) {
+  const p = await panelUp(page);
+  const l = p ? ["panel", p] : await lineUp(page);
+  if (!l) return null;
+  await sleep(wait);
+  const p2 = await panelUp(page), l2 = p2 ? ["panel", p2] : await lineUp(page);
+  name && (await shot(page, name));
+  await tap(page, "next");
+  await sleep(220);
+  return l2 && l2[1] === l[1] ? l : ["MOVED ON BY ITSELF", l[1]];
+}
+async function tapBig(page) {
+  const r = await page.evaluate(() => { const b = document.querySelector('[role="button"]'); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
+  if (r) await page.touchscreen.tap(r.x, r.y);
+  return r;
+}
+const storyNow = (page) => page.evaluate(() => { const c = window.__ss.op.cur; return c ? (c.b ? c.b.text : c.k === "panel" ? "panel:" + c.id : "") : ""; });
+const targetsOk = (page) => pc(page, "Object.values(a.rects()).every((r) => r.w >= 44 && r.h >= 44)");
+async function openAt(scene, beforeGoto) {
+  const run = await g.open("?ch=4", PHONE, async (page) => { await touch(page); beforeGoto && (await beforeGoto(page)); });
+  const { page } = run;
+  await sleep(1500);
+  await page.evaluate((scene) => {
+    const ss = window.__ss, n = ss.op;
+    ss.op.q = []; ss.op.cur = null;
+    ss.ch4Start(); n.found.add("sneak-m1");
+    window.__starsBefore = n.stars;
+    ss[scene]();
+  }, scene);
+  const family = await page.evaluate(() => window.SSQ.snack("family"));
+  const fill = (list) => list.map(([w, t]) => [w, t.replace("{family}", family)]);
+  return { ...run, family, van: fill(VAN), house: fill(HOUSE) };
+}
+
+// ---------- 1. From the stand's end, through the van and the house, to the port ----------
+{
+  const { ctx, page, errors, family, van, house } = await openAt("sceneM2", spyText);
+  g.check("(the stand's piece is up)", await (async () => { for (let i = 0; i < 100; i++) { if ((await pieceNow(page)) === "ch4-stand" && (await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return !!(f && f.contentWindow && f.contentWindow.__st); }))) return true; await sleep(100); } return false; })());
+  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__st.S.heard = 12; w.__st.click("skip"); });
+  g.check("at the stand's end the story opens the van piece", await waitPiece(page, "ch4-slip"));
+  await shot(page, "van-mops-comes-in");
+  const got = [];
+  g.check("Mops walks in and waits: the floor is the goal, and nothing is mopped by itself", await waitFor(page, "a.S.step === 'mop' && !a.S.mo.walk", 6000) && (await sleep(1500), await pc(page, "a.S.step === 'mop' && a.S.cleaned === 0 && a.core.goal() === 'dirt' && a.core.taps().includes('pine')")));
+  g.check("the goal shows yellow (its band and label)", (await yellowCount(page)) > 50);
+  await shot(page, "van-mop-goal");
+  const hits = [await labelHits(page)];
+  g.check("every tap target in the van is at least 44 px", await targetsOk(page), await pc(page, "a.rects()"));
+  await tap(page, "pine");
+  const pine = await readOne(page, 600, "van-pine-line");
+  g.check("the air freshener flips (a funny find) and Mops says his old line", JSON.stringify(pine) === JSON.stringify(PINE), pine);
+  const mops = [];
+  for (let i = 0; i < 3; i++) {
+    await tap(page, "dirt");
+    const walking = await pc(page, "a.S.mo.walk || a.S.mopping >= 0");
+    const twice = await pc(page, "a.click('dirt')");
+    await waitFor(page, `a.S.cleaned === ${i + 1}`, 6000);
+    i === 1 && (await shot(page, "van-mopping"));
+    await sleep(700);
+    mops.push([walking, twice, await pc(page, "a.S.cleaned + ':' + a.S.step")]);
+  }
+  g.check("MOP · floor three times: each tap is one mop (a tap while he walks or mops does nothing), and nothing moves on until the third", JSON.stringify(mops) === JSON.stringify([[true, false, "1:mop"], [true, false, "2:mop"], [true, false, "3:mopped"]]), mops);
+  g.check("no yellow while a line is up and there is nothing to tap", (await yellowCount(page)) === 0, await yellowCount(page));
+  got.push(await readOne(page, 600, "van-old-habits"));
+  g.check("the Guardian Box shows under the seat once the floor is clean, and LOOK · under the seat is the goal (he does not look by himself)", (await sleep(1200), await pc(page, "a.S.step === 'seat' && a.S.peek && a.core.goal() === 'seat'")));
+  hits.push(await labelHits(page));
+  await shot(page, "van-look-goal");
+  await tap(page, "seat");
+  g.check("Mops walks to the seat and pulls the box out", await waitFor(page, "a.S.step === 'found' && a.S.boxUp", 6000));
+  got.push(await readOne(page, 600, "van-something-fell-out"));
+  got.push(await readOne(page, 900, "van-slip-picture"));
+  got.push(await readOne(page, 600, "van-thats-his-paw"));
+  got.push(await readOne(page, 600, "van-to-replace-me"));
+  g.check("the van's lines and the slip picture are the old ones, in order, each waiting for NEXT", JSON.stringify(got) === JSON.stringify(van), got);
+  // the walk out: no words, a few seconds, no NEXT until the empty van
+  const t0 = Date.now(), seen = [];
+  let nextAt = 0, midShot = false;
+  for (let i = 0; i < 200; i++) {
+    const s = await pc(page, "({ step: a.S.step, line: !!a.core.lineUp(), panel: a.S.panel, next: a.U.buttons.some((b) => b.id === 'next'), gone: a.S.mo.gone, x: a.S.mo.x })");
+    seen.push(s);
+    if (!midShot && s.step === "walkoff" && s.x > 320) { midShot = true; await shot(page, "van-mops-walks-out"); }
+    if (s.next) { nextAt = Date.now() - t0; break; }
+    await sleep(50);
+  }
+  await shot(page, "van-empty");
+  g.check("Mops walks out with no words: no line, no picture and no NEXT while he goes", seen.slice(0, -1).every((s) => !s.line && !s.panel && !s.next) && seen.some((s) => s.step === "walkoff") && seen[seen.length - 1].gone, seen.filter((s, i) => i % 10 === 0));
+  g.check("the walk out lasts a few seconds (3 to 8), then the empty van waits for NEXT", nextAt >= 3000 && nextAt <= 8000, nextAt);
+  g.check("(the empty van does not move on by itself)", (await sleep(1500), await pc(page, "a.S.step === 'empty' && !a.S.ending")));
+  await tap(page, "next");
+  g.check("then the house piece opens", await waitPiece(page, "ch4-house"));
+  await shot(page, "house-squatch-comes-in");
+  const hgot = [];
+  g.check("Squatch walks in, Mom speaks (the old line)", await waitFor(page, "a.S.step === 'talk' && !!a.core.lineUp()", 6000));
+  hgot.push(await readOne(page, 600, "house-eat-up"));
+  g.check("then the searchlight comes in through the window; ROLL · ball is the goal", await waitFor(page, "a.S.step === 'roll' && a.S.beam >= 0 && a.core.goal() === 'roll'", 4000));
+  hits.push(await labelHits(page));
+  g.check("every tap target in the house is at least 44 px", await targetsOk(page), await pc(page, "a.rects()"));
+  // the searchlight never catches him: two sweeps over him and nothing happens
+  const sweep = [];
+  let beamShot = false;
+  for (let i = 0; i < 80; i++) {
+    const s = await pc(page, "({ bx: a.core.beamX(a.S.sq.y), sq: a.S.sq.x, step: a.S.step, ball: a.S.sq.ball })");
+    sweep.push(s);
+    if (!beamShot && s.bx != null && Math.abs(s.bx - s.sq) < 40) { beamShot = true; await shot(page, "house-searchlight-over-him"); }
+    await sleep(90);
+  }
+  const caught = await page.evaluate(() => ({ caught: window.__ss.ch4.caught, lock: (window.__ss.op.log || []).some((l) => /LOCKUP|caught/i.test(l.text || "")), piece: document.getElementById("ssq-piece") && document.getElementById("ssq-piece").title }));
+  g.check("the searchlight sweeps right over him (twice) and nothing happens: no catch, no LOCKUP, the goal is still ROLL", sweep.filter((s) => s.bx != null && Math.abs(s.bx - s.sq) < 40).length >= 2 && sweep.every((s) => s.step === "roll" && !s.ball) && caught.caught === 0 && !caught.lock && caught.piece === "ch4-house", { near: sweep.filter((s) => s.bx != null && Math.abs(s.bx - s.sq) < 40).length, caught });
+  const beamPx = await pc(page, `(() => { const k = a.U.k, x = Math.round((a.U.ox + a.core.beamX() * k) * a.U.dpr), y = Math.round((a.U.oy + 694 * k) * a.U.dpr); const d = f.contentDocument.querySelector("canvas").getContext("2d").getImageData(x, y, 1, 1).data; return [d[0], d[1], d[2]]; })()`);
+  g.check("the searchlight's light is white, not yellow", beamPx[2] > 150 && !(Math.abs(beamPx[0] - 255) < 14 && Math.abs(beamPx[1] - 207) < 18 && Math.abs(beamPx[2] - 51) < 30), beamPx);
+  await tap(page, "photo");
+  g.check("the photo secret: the empty frame picture waits for NEXT", await waitFor(page, "a.S.panel === 'photo4'", 2000));
+  const photoPic = await readOne(page, 700, "house-photo-picture");
+  const photo = await readOne(page, 600, "house-saved-me-a-spot");
+  g.check("then Squatch's old photo line", JSON.stringify(photo) === JSON.stringify(PHOTO) && photoPic && photoPic[1] === "photo4", [photoPic, photo]);
+  await tap(page, "roll");
+  g.check("ROLL · ball: he rolls into a ball, the searchlight goes, and Dad speaks", await waitFor(page, "a.S.sq.ball && a.S.beam < 0 && !!a.core.lineUp()", 4000));
+  hgot.push(await readOne(page, 600, "house-never-hide"));
+  for (let i = 0; i < 4; i++) hgot.push(await readOne(page, 500, i === 0 ? "house-rule-1" : i === 3 ? "house-who-were-the-guardians" : null));
+  g.check("then EXIT · door is the goal (he does not leave by himself)", (await sleep(1200), await pc(page, "a.S.step === 'door' && a.core.goal() === 'door' && a.S.room === 'house'")));
+  hits.push(await labelHits(page));
+  await shot(page, "house-exit-goal");
+  await tap(page, "door");
+  g.check("EXIT · door: he walks out, and comes into the van; Mops is gone", await waitFor(page, "a.S.room === 'van' && a.S.step === 'lookAround'", 9000));
+  hgot.push(await readOne(page, 600, "van-mops-mops"));
+  g.check("GRAB · Guardian Box is the goal (he does not pick it up by himself)", (await sleep(1200), await pc(page, "a.S.step === 'box' && a.core.goal() === 'box'")));
+  hits.push(await labelHits(page));
+  await shot(page, "van-grab-goal");
+  g.check("the yellow label never covers anyone (mop, look, roll, door, box)", hits.every((h) => h && h.labels === 1 && h.n === 0), hits);
+  await tap(page, "box");
+  g.check("he walks to the seat; the slip picture comes up", await waitFor(page, "a.S.panel === 'slip4'", 6000));
+  for (let i = 0; i < 5; i++) hgot.push(await readOne(page, 700, ["van-slip-again", "van-he-found-it", "van-guardian-box-picture", "van-big-furry-and-a-goat", "van-mops"][i]));
+  g.check("the house's and van's lines and pictures are the old ones, in order, each waiting for NEXT", JSON.stringify(hgot) === JSON.stringify(house), hgot);
+  g.check("after the last line the piece closes", await waitGone(page));
+  const drawn = await page.evaluate(() => window.top.__vhText || []);
+  const allowed = van.concat(house).map((l) => l[1]).concat([PINE[1], PHOTO[1]], LABELS, CHIPS, SIGNS, PICTURE, CHROME);
+  const ok = (t) => allowed.some((x) => x === t || (" " + x + " ").includes(" " + t + " ")); // a bubble wraps a line at its spaces
+  g.check("every word the pieces drew is an old line, label, chip, sign, picture word or button, word for word", drawn.length > 20 && drawn.every(ok), drawn.filter((t) => !ok(t)));
+  g.check("the game drew the old pictures (the slip's words, the frame's, the Guardian Box drawing's)", ["BLEEP-BLOOP BOTS", "(saved for)", "+ MOPS!"].every((t) => drawn.includes(t)), drawn);
+  const after = await page.evaluate(() => { const n = window.__ss.op; return { found: [...n.found].filter((f) => /pine|photo|sneak-m1/.test(f)), starsUp: n.stars - window.__starsBefore, slip: window.__ss.ch4.slip, box: window.__ss.ch4.box, gone: window.__ss.ch4.gone }; });
+  g.check("the air freshener and the photo are counted, the dock's sneaky star is kept, and the story knows Mops found the slip and left", after.found.length === 3 && after.starsUp > 0 && after.slip && after.box, after);
+  let port = "";
+  for (let i = 0; i < 60 && !port; i++) { const t = await storyNow(page); if (t === "No more hiding.") port = t; else await sleep(100); }
+  await shot(page, "port-no-more-hiding");
+  g.check("the story goes on to the port and the apology beat (Step 9): \"No more hiding.\"", port === "No more hiding." && (await page.evaluate(() => window.__ss.op.scene)) === "M5", { port, scene: await page.evaluate(() => window.__ss.op.scene) });
+  g.check("no page errors from the stand's end to the port", errors.length === 0, errors);
+  await ctx.close();
+}
+
+// ---------- 2. SKIP in the van: the story shows the rest, then the house ----------
+{
+  const { ctx, page, errors, van } = await openAt("sceneM3");
+  g.check("(skip run) the van piece opens from the van beat", await waitPiece(page, "ch4-slip"));
+  await waitFor(page, "a.S.step === 'mop'", 6000);
+  await tap(page, "skip");
+  g.check("SKIP closes the van piece", await waitGone(page));
+  const said = [];
+  for (let i = 0; i < 40 && said.length < 5; i++) {
+    const t = await storyNow(page);
+    if (t && said[said.length - 1] !== t) said.push(t);
+    await tapBig(page);
+    await sleep(450);
+  }
+  g.check("after a SKIP the story shows the van's lines and the slip, in order", JSON.stringify(said) === JSON.stringify(van.map((l) => (l[0] === "panel" ? "panel:" + l[1] : l[1]))), said);
+  g.check("then the house piece opens", await waitPiece(page, "ch4-house"));
+  g.check("no page errors after a SKIP in the van", errors.length === 0, errors);
+  await ctx.close();
+}
+
+// ---------- 3. SKIP in the house: the story shows the rest, then the port ----------
+{
+  const { ctx, page, errors, house } = await openAt("sceneM4");
+  g.check("(skip run) the house piece opens from the house beat", await waitPiece(page, "ch4-house"));
+  await waitFor(page, "!!a.core.lineUp()", 6000);
+  await readOne(page, 300);
+  await tap(page, "skip");
+  g.check("SKIP closes the house piece", await waitGone(page));
+  const said = [];
+  for (let i = 0; i < 60 && said.length < 11; i++) {
+    const t = await storyNow(page);
+    if (t && said[said.length - 1] !== t) said.push(t);
+    await tapBig(page);
+    await sleep(450);
+  }
+  g.check("after a SKIP the story shows the eleven steps not yet seen, in order", JSON.stringify(said) === JSON.stringify(house.slice(1).map((l) => (l[0] === "panel" ? "panel:" + l[1] : l[1]))), said);
+  let port = "";
+  for (let i = 0; i < 40 && !port; i++) { const t = await storyNow(page); if (t === "No more hiding.") port = t; else { await tapBig(page); await sleep(300); } }
+  g.check("then the story goes on to the port", port === "No more hiding.", port);
+  g.check("no page errors after a SKIP in the house", errors.length === 0, errors);
+  await ctx.close();
+}
+
+// ---------- 4. ↺ between the pieces opens the van piece again (the restart checkpoint) ----------
+{
+  const { ctx, page, errors } = await openAt("sceneM3");
+  await waitPiece(page, "ch4-slip");
+  await waitFor(page, "a.S.step === 'mop'", 6000);
+  await tap(page, "skip");
+  await waitGone(page);
+  await sleep(300);
+  const before = await page.evaluate(() => ({ phase: window.__ss.ch4.phase, line: window.__ss.op.cur && window.__ss.op.cur.b ? window.__ss.op.cur.b.text : "" }));
+  await page.evaluate(() => window.__ss.sectionReset());
+  g.check("↺ while the van's lines are being shown opens the van piece again", before.phase === "m3i" && (await waitPiece(page, "ch4-slip")), before);
+  const twice = await page.evaluate(() => { window.__ss.sectionReset(); return document.querySelectorAll("#ssq-piece").length; });
+  g.check("(↺ while the piece is up does not open a second one)", twice === 1, twice);
+  g.check("no page errors on a restart", errors.length === 0, errors);
+  await ctx.close();
+}
+
+// ---------- 5. The old van and inside-room code is gone ----------
+{
+  const src = readFileSync(join(root, "src", "game", "40-ch4.js"), "utf8");
+  const gone = ["function O6", "function w6", "function N6", "function R6", "function Y6", "function I6", 'id: "vmop"', 'id: "pine"', 'id: "roll"', 'id: "photo"', 'id: "iexit"', 'cap: "Guardian Box"', "m4a:", '"m3:seat"', "H.scrub", "H.beam", "Old habits.\")])"];
+  g.check("the old van's and house's spots, steps, chips and rooms are gone from src/game", gone.every((t) => !src.includes(t)), gone.filter((t) => src.includes(t)));
+  g.check("the van and house beats open their pieces with the fallback pattern", /window\.SSQ\.beat\("ch4-slip"\)/.test(src) && /window\.SSQ\.beat\("ch4-house"\)/.test(src) && (src.match(/\(b && b\.open\(done\)\) \|\| done\(null\)/g) || []).length === 2);
+  const all = ["00-core.js", "60-frame-draw.js"].map((f) => readFileSync(join(root, "src", "game", f), "utf8")).join("");
+  g.check("no room called van or inside is left in the old program", !/n\.room === "van"|n\.room === "inside"/.test(all + src));
+}
+
+await g.finish("ch4-house");
