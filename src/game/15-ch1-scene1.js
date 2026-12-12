@@ -194,7 +194,7 @@
         // one goal outlines trace). (Dot, Bob and Lou are drawn by src/modules/alien-workers.js.)
         drawLocked: (ctx, id) => onCtx(ctx, () => drawLockedRoom(id)),
         // Chapter 4's van and house pieces: an old full-screen picture (slip4, photo4, gbox4) on `ctx`, as it is.
-        drawPanel: (ctx, id) => onCtx(ctx, () => (id === "gbox4" ? gq(id, !1) : v2(id))),
+        drawPanel: (ctx, id) => onCtx(ctx, () => (id === "gbox4" ? gq(id, !1) : id === "postcard" ? $A(id) : v2(id))),
         // Playing as Mops or Squatch (the one switch rule, announced with its card; `byLine` the card's line).
         switchTo: (who, byLine) => ((SWITCH_WHY.__beat = byLine || ""), switchTo(who, byLine ? "__beat" : "")),
         // The evening (src/modules/evening.js): the papers' record (ch1SetPaper), and beat 43 after night one.

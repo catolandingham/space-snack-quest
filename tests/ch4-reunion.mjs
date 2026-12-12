@@ -80,7 +80,7 @@ const pc = (page, expr) => page.evaluate(new Function(`const f = document.getEle
 const pieceNow = (page) => page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; });
 async function waitFor(page, expr, ms = 8000) { for (let t = 0; t < ms; t += 50) { if (await pc(page, expr)) return true; await sleep(50); } return false; }
 async function waitPiece(page, id, ms = 10000) { for (let t = 0; t < ms; t += 100) { if ((await pieceNow(page)) === id && (await pc(page, "a && a.U.frame > 2"))) return true; await sleep(100); } return false; }
-async function waitGone(page, ms = 8000) { for (let t = 0; t < ms; t += 100) { if (!(await pieceNow(page))) return true; await sleep(100); } return false; }
+async function waitGone(page, ms = 8000) { for (let t = 0; t < ms; t += 100) { if ((await pieceNow(page)) !== "ch4-reunion") return true; await sleep(100); } return false; }
 async function tapXY(page, x, y) { await page.touchscreen.tap(x, y); await sleep(60); }
 async function tap(page, id) {
   const r = await pc(page, `a && (a.U.buttons.find((b) => b.id === ${JSON.stringify(id)}) || (a.U.targets[${JSON.stringify(id)}] && a.U.targets[${JSON.stringify(id)}][0]))`);
@@ -228,8 +228,8 @@ async function hitSpot(page) {
   const after = await page.evaluate(() => ({ stars: window.__ss.op.stars, caught: window.__ss.ch4.caught, found: [...window.__ss.op.found].filter((f) => /sneak-m1|photo/.test(f)), before: window.__before }));
   g.check("the stars, the catches and the earlier finds carry over (the dance pays nothing, as the old dance paid nothing)", after.stars === after.before.stars && after.caught === after.before.caught && after.found.includes("sneak-m1"), after);
   let next = "";
-  for (let i = 0; i < 40 && !next; i++) { const t = await storyNow(page); if (t) next = t; else await sleep(100); }
-  g.check("the story goes on to the ending (no line said twice)", next === "card:ever", next);
+  for (let i = 0; i < 60 && !next; i++) { const t = (await storyNow(page)) || (await pieceNow(page)); if (t) next = t; else await sleep(100); }
+  g.check("the story goes on to the ending piece (no line said twice)", next === "ch4-end", next);
   g.check("no page errors from the house's end to the ending", errors.length === 0, errors);
   await ctx.close();
 }
@@ -245,12 +245,12 @@ async function hitSpot(page) {
   g.check("SKIP closes the piece at the dance", await waitGone(page));
   const said = [];
   for (let i = 0; i < 40 && said.length < 8; i++) {
-    const t = await storyNow(page);
+    const t = (await storyNow(page)) || ((await pieceNow(page)) === "ch4-end" ? "piece:ch4-end" : "");
     if (t && said[said.length - 1] !== t) said.push(t);
     await tapBig(page);
     await sleep(400);
   }
-  g.check("after a SKIP the story shows the song (the lines not yet seen), in order, then the ending", JSON.stringify(said.slice(0, 7)) === JSON.stringify(song.map((l) => l[1])) && said[7] === "card:ever", said);
+  g.check("after a SKIP the story shows the song (the lines not yet seen), in order, then the ending", JSON.stringify(said.slice(0, 7)) === JSON.stringify(song.map((l) => l[1])) && said[7] === "piece:ch4-end", said);
   g.check("no page errors after a SKIP", errors.length === 0, errors);
   await ctx.close();
 }
