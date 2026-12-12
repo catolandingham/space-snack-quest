@@ -6,9 +6,10 @@
  * 2026-12-12: one link to test every mini game).
  */
 import { OCTOPUS_SNACKS } from "./party-hall.js";
+import { startMopOffReplay } from "./mopoff2.js";
 
 /** The ids the tester page may ask for, and who each one talks to. */
-export const PLAY_IDS = Object.freeze({ dance: "teal", official: "isfred", octopus: "octopus-guest", snacks: "bartender", balloon: "robot", photo: "camera" });
+export const PLAY_IDS = Object.freeze({ dance: "teal", official: "isfred", octopus: "octopus-guest", snacks: "bartender", balloon: "robot", photo: "camera", mopoff: "" });
 
 let phase = 0;
 let at = 0;
@@ -19,7 +20,7 @@ function wanted() {
   try {
     const q = new URLSearchParams(location.search);
     const p = q.get("play") || "";
-    return PLAY_IDS[p] && q.get("ch") === "1" ? p : "";
+    return p in PLAY_IDS && q.get("ch") === "1" ? p : "";
   } catch (e) {
     return "";
   }
@@ -105,6 +106,7 @@ function step(api) {
 export function installPlayLink(api) {
   id = wanted();
   if (!id) return;
+  if (id === "mopoff") return installMopOff();
   const timer = window.setInterval(() => {
     try {
       step(api);
@@ -113,5 +115,27 @@ export function installPlayLink(api) {
       phase = 3;
     }
     if (phase === 3) window.clearInterval(timer);
+  }, 100);
+}
+
+/**
+ * play=mopoff: the Mop-Off straight away, the way the Continue tile starts it (startMopOffReplay: a fresh round outside
+ * the story, the best kept on the device). GO ON then returns to the games page, because the story behind it is only
+ * the Chapter 1 title and would strand the player (Brian, 2026-12-12: the page starts every game on its own).
+ */
+function installMopOff() {
+  let t0 = 0;
+  const timer = window.setInterval(() => {
+    try {
+      const ss = window.__ss;
+      if (!ss || !ss.op || !ss.op.scene) return;
+      t0 = t0 || performance.now();
+      if (performance.now() - t0 < 1500) return; // let the chapter's own start finish first
+      window.clearInterval(timer);
+      startMopOffReplay({ onExit: () => location.assign(new URL("games/", location.href).href.replace(/\?.*$/, "")) });
+    } catch (e) {
+      window.clearInterval(timer);
+      console.error(e);
+    }
   }, 100);
 }
