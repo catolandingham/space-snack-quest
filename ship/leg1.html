@@ -841,9 +841,13 @@ function startLeg(canvas, opts) {
     st.phase = "seating"; st.bubble = null;
     st.sq.mood = "sit"; snd.click();
     // he sits on Squatch's right, or on his left if there's no room on the right (the approved Mops is long side-on)
+    const { mx, face } = seatSpot();
+    walkMo(mx, 0.0, () => { st.mo.face = face; setMo("sit"); snd.click(); st.sitT = 0.01; });
+  }
+  function seatSpot() {
     let mx = st.sq.nx + (L.cs * 1.15) / L.W, face = "left";
     if (mx * L.W + L.cs * 0.55 > L.W) { mx = st.sq.nx - (L.cs * 1.15) / L.W; face = "right"; }
-    walkMo(mx, 0.0, () => { st.mo.face = face; setMo("sit"); snd.click(); st.sitT = 0.01; });
+    return { mx, face };
   }
 
   /* ---------------------------------------------- the shelf of games ---------------------------------------------- */
@@ -976,7 +980,7 @@ function startLeg(canvas, opts) {
   // a repo sprite with its feet (bottom middle) at x, y, h tall (in whatever units ctx is in)
   function cutSprite(k, x, y, h) { const im = cutImg(k); if (!im.complete || !im.naturalWidth) return; const w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - w / 2, y - h, w, h); }
   function startCut() {
-    st.phase = "cut"; st.cut = { i: -1, t: 0, camX: 480, all: 0 }; st.bubble = null;
+    st.phase = "cut"; st.cut = { i: -1, t: 0, camX: 480, all: 0, home: { nx: st.mo.nx, ny: st.mo.ny, face: st.mo.face }, returning: false }; st.bubble = null;
     cutGo(0);
   }
   function cutGo(i) {
@@ -988,12 +992,21 @@ function startLeg(canvas, opts) {
     who === "mops" ? (text === WORDS.bleat ? snd.bleat() : snd.talkMops()) : who === "sq" ? snd.talkSq() : snd.click();
   }
   function cutTap() {
-    const c = st.cut; if (!c || c.t < TUNING.talkTapDelay) return;
+    const c = st.cut; if (!c || c.returning || c.t < TUNING.talkTapDelay) return;
     snd.tap();
-    if (c.i + 1 >= WORDS.cut.length) return endCut();
+    if (c.i + 1 >= WORDS.cut.length) return mopsWalksBack();
     cutGo(c.i + 1);
   }
+  // 2026-12-11: after Isfred's last line Mops comes back out of the bathroom and walks to where he sat beside Squatch, with no
+  // words and no tap; the landing starts when he gets there (SKIP snaps him there).
+  function mopsWalksBack() {
+    const c = st.cut, m = st.mo; c.returning = true; st.bubble = null;
+    m.hidden = false; m.nx = 0.9; m.ny = 0.25; m.mood = "stand"; m.moodT = 0;
+    walkMo(c.home.nx, c.home.ny, endCut);
+  }
   function endCut() { // to the landing at the gas stop (also what SKIP does)
+    const h = st.cut && st.cut.home;
+    if (h) { const m = st.mo; m.nx = m.tx = h.nx; m.ny = m.ty = h.ny; m.face = h.face; m.moving = false; m.after = null; setMo("sit"); }
     st.cutDone = true; st.mo.hidden = false; st.bubble = null;
     st.phase = "landing"; st.t = 0; snd.rumbleOn();
   }
@@ -1021,6 +1034,7 @@ function startLeg(canvas, opts) {
   function cutBands(S, top, bottom) { const { W, H } = L; ctx.fillStyle = top; ctx.fillRect(0, 0, W, S.oy + 2); ctx.fillStyle = bottom; ctx.fillRect(0, S.oy + 640 * S.s - 2, W, H); }
   function drawCut(t) {
     const c = st.cut, sh = CUT_SHOTS[c.i], [who, text] = WORDS.cut[c.i];
+    if (c.returning) { drawRoom(t); drawCharacters(); return; } // Mops walking back to his seat, no bubble
     const hop = sh.hop ? Math.max(0, Math.sin(Math.min(1, c.t / 0.45) * Math.PI)) * 34 : 0;
     let head = null, at = null; // the speaker's head box ([x0, y0, x1, y1]; stage units until turned into screen units)
     if (sh.place === "card") return drawCutCard(text);
@@ -1443,10 +1457,10 @@ function startLeg(canvas, opts) {
   // a read-only peek for tests: where things are on screen, the phase, the smallest text drawn
   const api = {
     stop: () => { st.ended = true; stop(); },
-    jumpCut: (i) => { if (!window.SHIP_DEBUG) return; startCut(); cutGo(Math.max(0, Math.min(WORDS.cut.length - 1, i | 0))); },
+    jumpCut: (i) => { if (!window.SHIP_DEBUG) return; { const sp = seatSpot(); st.sq.mood = "sit"; st.mo.nx = st.mo.tx = sp.mx; st.mo.ny = st.mo.ty = 0; st.mo.face = sp.face; st.mo.mood = "sit"; } startCut(); cutGo(Math.max(0, Math.min(WORDS.cut.length - 1, i | 0))); },
     debug: () => ({
       phase: st.phase, talked: st.talked, talkI: st.talkI, shelfSeen: st.shelfSeen, gamesPlayed: st.gamesPlayed, bubble: st.bubble && st.bubble.text,
-      cut: st.cut && { i: st.cut.i, place: CUT_SHOTS[st.cut.i].place, who: WORDS.cut[st.cut.i][0], text: WORDS.cut[st.cut.i][1], t: st.cut.t }, cutDone: !!st.cutDone,
+      cut: st.cut && { i: st.cut.i, place: CUT_SHOTS[st.cut.i].place, who: WORDS.cut[st.cut.i][0], text: WORDS.cut[st.cut.i][1], t: st.cut.t }, cutDone: !!st.cutDone, mo: { nx: st.mo.nx, ny: st.mo.ny, moving: st.mo.moving, hidden: !!st.mo.hidden, mood: st.mo.mood }, returning: !!(st.cut && st.cut.returning),
       ostrich: { got: st.ostrich.got.slice(), done: st.ostrich.done, runT: st.ostrich.runT }, sq: { ...st.sq, after: null }, trip: st.trip,
       buttons: st.buttons.map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h })), minTextPx: textLog.minPx,
       rects: L && { shelf: L.shelf, sign: L.sign, panel: L.panel, crate: crateRect(), bench: benchRect(), mops: moRect(), squatch: sqRect(), win: L.win },
