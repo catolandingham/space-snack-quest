@@ -4,10 +4,10 @@
  *   - nothing moves on by itself: each step waits for its tap (each line, HIDE, SING, STOP, BOARD),
  *   - Squatch walks to the barrel himself (HIDE · barrel); he is not put in it,
  *   - SING pulls the rover off the ramp toward the barrel; STOP leaves it looking around; BOARD gets Squatch up the ramp,
- *   - Mops's short sad walk to the edge has no new words, then he floats ("Whoa. Low gravity." / "MOPS?!"),
- *   - Rope Rescue opens once, then the boarding page: Zip's "Rovers, cargo hold!", the catch lines only if the rescue was
- *     skipped, BOARD · ship, and the story ends the chapter (the never-caught +250, the sneaky star, the tally, Chapter 4),
- *   - a catch (the rover reaches the barrel, or sees Squatch) plays the old catch lines and the same step starts again,
+ *   - Mops's short sad walk to the edge has no new words, then he floats ("Whoa. Low gravity." / "I'm goating in space." / "MOPS?!"),
+ *   - Rope Rescue opens once, then the boarding page: the rover rolls off on its own (Zip says nothing), the catch lines only
+ *     if the rescue was skipped, BOARD · ship, and the story ends the chapter (the never-caught +250, the sneaky star, the tally, Chapter 4),
+ *   - a catch (the rover's cone holds any part of Squatch) plays the old catch lines and the same step starts again,
  *   - SKIP during the sneak goes straight to Mops's walk,
  *   - every word the pages draw is a line the old pad already had, word for word; tap targets are 44 px or more.
  *   node tests/ch3-ramp.mjs
@@ -30,15 +30,17 @@ const LINES = [
   "Rover's on the ramp. Go on. Sing it.", "...It's still our song. For now.",
   "WOOKIE?!", "Just a fuzzy mop! In a barrel. Very fuzzy.", "...Back to the ramp.",
   "Loose rug! ROLL IT UP!", "That's pretzel packing! Back in the barrel, uh, pretzels.",
-  "I'll... get some air.", "Whoa. Low gravity.", "MOPS?!",
-  "Rovers, cargo hold!", "I'll always come get you.", "...I know, kiddo.",
+  "I'll... get some air.", "Whoa. Low gravity.", "I'm goating in space.", "MOPS?!",
+  "I'll always come get you.", "...I know, kiddo.",
   "Squatch: hide in the barrel", "Squatch: get the rover off the ramp", "Squatch: run to the ship", "Squatch: get on board",
   "ZIP'S PRETZELS", "Mars deliveries daily!", "PRETZELS", "EDGE", "ZIP",
 ];
 const LABELS = ["HIDE · barrel", "SING · song", "STOP · singing", "BOARD · ship"];
 const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Zip", "Rover", "!", "♪", "Z"];
+// "I'm goating in space." is Brian's Chapter 1 egg line (src/modules/egg-lines.js), used on purpose while Mops floats away.
+const eggs = readFileSync(join(root, "src", "modules", "egg-lines.js"), "utf8");
 const oldHas = (t) => {
-  if (old.includes(t)) return true;
+  if (old.includes(t) || eggs.includes(t)) return true;
   const [verb, thing] = t.split(" · ");
   return !!thing && old.includes(`"${verb}"`) && old.includes(`"${thing}"`);
 };
@@ -157,14 +159,13 @@ function tallyProblems(b) {
   const walk = await tp(page, "({ walking: a.S.mo.walk, sad: a.S.mo.sad, line: a.core.lineUp() })");
   g.check("the short sad walk to the edge: Mops walks with his head down, and no words are on screen", walk.walking && walk.sad && !walk.line, walk);
   g.check("then he floats, and the two old lines wait for NEXT", await waitFor(page, "a.core.lineUp() && a.core.lineUp().text === 'Whoa. Low gravity.'", 15000) && (await tp(page, "a.S.mo.float > 0")));
-  g.check("Whoa. Low gravity. / MOPS?!", JSON.stringify(await readLines(page, 2)) === JSON.stringify(["Whoa. Low gravity.", "MOPS?!"]));
+  g.check("Whoa. Low gravity. / I'm goating in space. / MOPS?!", JSON.stringify(await readLines(page, 3)) === JSON.stringify(["Whoa. Low gravity.", "I'm goating in space.", "MOPS?!"]));
   g.check("then Rope Rescue opens (once)", await waitPiece(page, "roperescue"));
   // win the rope the way the play test does: its end card after a win
   for (let i = 0; i < 40; i++) { if (await page.evaluate(() => { const c = document.getElementById("ssq-piece").contentDocument.querySelector("canvas"); return !!(c && c.__pieceApi && c.__pieceApi.core); })) break; await sleep(100); }
   await page.evaluate(() => { const a = document.getElementById("ssq-piece").contentDocument.querySelector("canvas").__pieceApi; a.core.S.phase = "won"; a.core.S.points = 200; a.U.card = "won"; a.click("back"); });
   g.check("after the rescue the boarding page opens", await waitPiece(page, "ramp:board"));
-  const board = await readLines(page, 4);
-  g.check("boarding after a won rescue: only Zip's line (the rope piece already played the catch lines)", JSON.stringify(board) === JSON.stringify(["Rovers, cargo hold!"]), board);
+  g.check("boarding after a won rescue: no words (Zip's two rover orders are gone; the rope piece already played the catch lines)", await waitFor(page, "a.core.goal() === 'board'", 8000) && !(await lineNow(page)));
   g.check("the rover rolls up into the ship, then BOARD · ship is the goal", await waitFor(page, "a.core.goal() === 'board'", 8000));
   await tap(page, "board");
   let leg = false, tally = false, tallyChecked = false;
@@ -211,17 +212,16 @@ function tallyProblems(b) {
   await readLines(page, 2);
   await waitFor(page, "a.core.goal() === 'hide'"); await tap(page, "hide");
   await waitFor(page, "a.S.sq.inBarrel && a.S.step === 'sneak'");
-  await tap(page, "sing"); // and never STOP: the rover reaches the barrel
-  const lured = await waitFor(page, "a.core.lineUp() && a.core.lineUp().text === 'WOOKIE?!'", 12000);
-  g.check("singing too long: the rover reaches the barrel and sees him (its \"!\"), the old catch lines play", lured && (await tp(page, "a.S.rov.alert > 0")));
-  g.check("the barrel catch's three lines", JSON.stringify(await readLines(page, 3)) === JSON.stringify(["WOOKIE?!", "Just a fuzzy mop! In a barrel. Very fuzzy.", "...Back to the ramp."]));
-  const back = await tp(page, "({ step: a.S.step, inBarrel: a.S.sq.inBarrel, rover: a.S.rov.state, home: a.S.rov.x === 330, catches: a.S.catches, goal: a.core.goal() })");
-  g.check("the same step again: Squatch still in the barrel, the rover back on its ramp, SING is the goal", back.step === "sneak" && back.inBarrel && back.rover === "guard" && back.home && back.catches === 1 && back.goal === "sing", back);
+  g.check("the rover is on its post and SING is the goal", (await tp(page, "a.S.rov.state")) === "guard" && (await tp(page, "a.core.goal()")) === "sing");
   await tap(page, "board"); // BOARD while the rover is on guard: it sees him on the way
   const seen = await waitFor(page, "a.core.lineUp() && a.core.lineUp().text === 'Loose rug! ROLL IT UP!'", 8000);
   const cone = await tp(page, "a.S.rov.alert > 0 && a.S.rov.state === 'guard'");
   g.check("BOARD with the rover still looking: its cone (drawn, red) holds Squatch, the old ramp catch lines play", seen && cone);
   g.check("the ramp catch's two lines", JSON.stringify(await readLines(page, 2)) === JSON.stringify(["Loose rug! ROLL IT UP!", "That's pretzel packing! Back in the barrel, uh, pretzels."]));
+  g.check("the same step again: back in the barrel, the rover back on its post, one catch", (await tp(page, "a.S.step === 'sneak' && a.S.sq.inBarrel && a.S.rov.state === 'guard' && a.S.catches === 1")));
+  await tap(page, "board");
+  await waitFor(page, "a.core.lineUp() && a.core.lineUp().text === 'Loose rug! ROLL IT UP!'", 8000);
+  await readLines(page, 2);
   g.check("again the same step: back in the barrel, two catches", (await tp(page, "a.S.step === 'sneak' && a.S.sq.inBarrel && a.S.catches === 2")));
   await tap(page, "skip");
   await sleep(200);
@@ -231,10 +231,9 @@ function tallyProblems(b) {
   for (let i = 0; i < 40; i++) { if (await page.evaluate(() => { const c = document.getElementById("ssq-piece").contentDocument.querySelector("canvas"); return !!(c && c.__pieceApi); })) break; await sleep(100); }
   await page.evaluate(() => document.getElementById("ssq-piece").contentDocument.querySelector("canvas").__pieceApi.click("skip"));
   g.check("after a skipped rescue the boarding page opens", await waitPiece(page, "ramp:board"));
-  const board = await readLines(page, 1);
   await waitFor(page, "a.core.lineUp()", 8000);
-  const more = await readLines(page, 3);
-  g.check("boarding after a skipped rescue: Zip's line, then the catch lines here", JSON.stringify(board.concat(more)) === JSON.stringify(["Rovers, cargo hold!", "I'll always come get you.", "...I know, kiddo."]), board.concat(more));
+  const more = await readLines(page, 2);
+  g.check("boarding after a skipped rescue: the catch lines here (no Zip order)", JSON.stringify(more) === JSON.stringify(["I'll always come get you.", "...I know, kiddo."]), more);
   await waitFor(page, "a.core.goal() === 'board'", 8000); await tap(page, "board");
   let end = null;
   for (let i = 0; i < 200 && !end; i++) {

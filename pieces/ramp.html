@@ -35,7 +35,7 @@ const TUNING = {
   sadWalkSpeed: 40,       // Mops's short sad walk to the edge (story pass 153): slow, head down
   floatSpeed: 26,         // Mops rising (old pad: 22)
   coneHalf: 0.6,          // the ramp rover's look (30-ch3.js l6: 0.6)
-  coneLength: 130,        // in this picture's units (the old pad's 230 at its scale)
+  coneLength: 90,         // in this picture's units; short enough that the whole cone shows on a phone when the rover is far to the left
   chipAfterSeconds: 20,   // the goal words show only after this long without progress (rulebook S5)
   minTextPx: 14,
 };
@@ -457,21 +457,20 @@ const T_SPOT = {
   ship: SHIP,
   door: { x: GEO.door.mid, y: GEO.rampTop.y },
   ramp: { top: GEO.rampTop, foot: GEO.rampFoot },
-  barrel: { x: 112, y: 484 },
+  barrel: { x: 136, y: 484 },
   edge: { x: 16 },
   sqStart: { x: 44, y: 520 },
-  moStart: { x: 232, y: 552 },
-  moRoute: [{ x: 110, y: 540 }],                 // Mops walks to the edge below the barrel, never through it
-  moEdge: { x: 52, y: 470 },
+  moStart: { x: 266, y: 552 },
+  moRoute: [{ x: 120, y: 540 }],                 // Mops walks to the edge below the barrel, never through it
+  moEdge: { x: 42, y: 470 },
   // The rover keeps its post at the foot of the ramp, facing the pad (left). The song pulls it along a lane behind the
   // barrel (y 372), well past it to the far side; it faces away from the ramp there, and its cone points away from it.
-  rover: { home: { x: GEO.rampFoot.x, y: GEO.rampFoot.y - 14 }, f: -1, lane: 372, far: { x: 34, y: 372 } },
+  rover: { home: { x: GEO.rampFoot.x, y: GEO.rampFoot.y - 14 }, f: -1, lane: 372, far: { x: 78, y: 372 } },
   zipAt: { x: 372, y: 262 },
   board: { sq: { x: 300, y: 470 }, mo: { x: 236, y: 482 } }, // where they stand after the rescue
 };
 const T_SIZE = { squatch: 76, mops: 70, rover: 1, zip: 1.25 };
 const RP_PAST_BARREL = T_SPOT.barrel.x - 45; // STOP shows once the rover is left of this: well past the barrel
-const RP_FOOTPRINT = { barrel: { x0: T_SPOT.barrel.x - 40, x1: T_SPOT.barrel.x + 40, y0: T_SPOT.barrel.y - 12, y1: T_SPOT.barrel.y + 12 } };
 function tpNote(ctx, x, y, k) { // the game's music note (50-story-frame.js Pt): a pink circle with a pink note
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   c3ell(ctx, 0, 0, 16, 16); c3fs(ctx, "#ffe3f1", 2.5);
@@ -632,8 +631,6 @@ function rpMakeCore(T, part, won) {
     // the rover: it keeps its cone every moment it is there, and always faces the way it rolls (away from the ramp when it is pulled off)
     if (rv.state === "lured") {
       roll(rv, T.lureSpeed, dt, -1);
-      const b = RP_FOOTPRINT.barrel, near = rv.x > b.x0 - 34 && rv.x < b.x1 + 34 && rv.y > b.y0 - 12 && rv.y < b.y1 + 12; // (never true on its lane; the old catch, kept as a guard)
-      if (near) { caught("lured"); return; }
     } else if (rv.state === "puzzled") {
       rv.puzzle = Math.max(0, rv.puzzle - dt);
       rv.f = -1;
@@ -830,7 +827,7 @@ function startPiece(canvas, opts) {
     let top = sy(T_SPOT.barrel.y - 100);
     if (!S.rov.gone) top = Math.min(top, sy(S.rov.y - 92));
     if (!S.mo.hidden && S.mo.float <= 0) top = Math.min(top, sy(S.mo.y - 1.3 * T_SIZE.mops));
-    if (!S.sq.hidden && !S.sq.inBarrel) top = Math.min(top, sy(S.sq.y - T_SIZE.squatch));
+    if (!S.sq.hidden && !S.sq.inBarrel && S.sq.y > TW.floor + 40) top = Math.min(top, sy(S.sq.y - T_SIZE.squatch)); // (at the ship door he is up in the picture, not on the ground)
     return top;
   }
   function standRect() { const st = T_SPOT.stand; return { x: sx(st.x - 6), y: sy(st.y), w: (st.w + 12) * U.k, h: (st.h + 20) * U.k }; }
@@ -842,7 +839,7 @@ function startPiece(canvas, opts) {
     // a head high in the picture (floating Mops, Squatch at the ship door, Zip): the bubble goes under it if there is no room above
     o.at = (w, h) => {
       const cx = (hd.x0 + hd.x1) / 2, x = ssClamp(cx - w / 2, 10, U.W - 10 - w);
-      let y = Math.min(hd.y0 - h - 24, ceil - h);
+      let y = S.mo.float > 0 && l.who === "mops" ? hd.y0 - h - 24 : Math.min(hd.y0 - h - 24, ceil - h); // (floating Mops: just over his head)
       if (y < 72) y = hd.y1 + 30;
       // never over Zip's stand or its sign
       return c3Place(x, y, w, h, [standRect()], { W: U.W, H: U.H - 76, minY: 72 }, hd);
@@ -889,7 +886,7 @@ function startPiece(canvas, opts) {
       const r = goalRect(goal);
       band(r, t);
       // BOARD's ring runs up to the ship door, where Zip and the windows are: its label goes under the ramp foot instead
-      const lab = goal === "board" ? label(WORDS.verbs[goal], r.x + r.w / 2, r.y + r.h + 52) : label(WORDS.verbs[goal], r.x + r.w / 2, r.y - 8);
+      const lab = label(WORDS.verbs[goal], r.x + r.w / 2, r.y + r.h + 52); // (under the thing, so it never covers the rover or its cone)
       U.targets[goal] = [finger(r), lab];
     }
     // BOARD can be tapped whenever Squatch is in the barrel and not singing (the band shows only when it is the move)

@@ -2742,10 +2742,10 @@
     }
     function s6() {
       ((n.ctrl = !1), (n.act = null), n.pulse.clear());
-      let go = () =>
+      let go = (res) =>
         J([
           v("mops", "Could you take us to the " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand?"),
-          v("zip", "My star map's locked in the old temple."),
+          ...(res && res.won ? [] : [v("zip", "My star map's locked in the old temple.")]),
           v("zip", "Door only opens for sunlight. Rovers guard the mirrors."),
           v("sq", "I'll sing to the rovers.", "whisper"),
           v("mops", "You sing, I turn."),
@@ -2764,11 +2764,11 @@
             v("zip", "My map! You two are something."),
             { k: "panel", id: "starmap" },
             v("zip", "Sasquatches on Mars? Sure, they buy all my pretzels."),
+            v("zip", "Ship leaves at sunset."),
             v("sq", "A whole family. Like ME. Singing out loud!", "whisper"),
             v("mops", "Will you still sing our song there?", "whisper"),
             v("sq", "Maybe. They'll have their own songs.", "whisper"),
             v("mops", "..."),
-            v("zip", "Ship leaves at sunset. Rovers, load up!"),
             N(q2),
           ]),
         done = (res) => {
@@ -2819,8 +2819,8 @@
             v("mops", "...It's still our song. For now."),
             v("mops", "I'll... get some air."),
             v("mops", "Whoa. Low gravity."),
+            v("mops", "I'm goating in space."),
             v("sq", "MOPS?!"),
-            v("zip", "Rovers, cargo hold!"),
             v("sq", "I'll always come get you."),
             v("mops", "...I know, kiddo."),
             N(end),
@@ -2836,7 +2836,7 @@
     function r2() {
       let l = ["deliverylog", "mural"],
         o = ["mug", "sign"],
-        i = ["sneak-p1", "sneak-p3", "sneak-p4"],
+        i = ["sneak-p3", "sneak-p4"],
         s = Q.caught;
       return [
         "Secrets found " + l.filter((q) => n.found.has(q)).length + "/" + l.length,

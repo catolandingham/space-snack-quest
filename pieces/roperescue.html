@@ -68,8 +68,6 @@ const TUNING = {
 
 /* ---------- every word on screen (see WORDS.md: the first three are the repo's own words, the rest PROPOSED) ---------- */
 const WORDS = {
-  mopsIntro: "Whoa. Low gravity.",                 // repo (30-ch3.js, p4b): Mops, just after he floats up
-  squatchStart: "MOPS?!",                          // repo (30-ch3.js, p4b): Squatch
   squatchWin: "I'll always come get you.",         // repo (30-ch3.js, c6): Squatch, to Mops
   mopsWin: "...I know, kiddo.",                    // repo (30-ch3.js, c6): Mops
   go: "GO",
@@ -1062,6 +1060,10 @@ function c3Place(x, y, w, h, avoid, view, head) {
    Three ways he can be: "ground" (standing), "rope" (hanging and swinging on a rope), "fly" (floating free).
    ===================================================================== */
 const RR_FIELD = { w: 400, h: 600 };
+const RR_PAD = (() => { // Zip's stand, ship and the rover, laid out for this tall field (the ramp screen's pictures at the pad's ground line)
+  const ship = { cx: 322, cy: 355, k: 0.8, ramp: 1.485, slant: 56 }, g = c3ShipGeom(ship.cx, ship.cy, ship.k, ship.ramp, ship.slant);
+  return { ship, geo: g, stand: { x: 76, y: 296, w: 170, h: 54 }, rover: { x: g.rampFoot.x + 6, y: 524, f: -1 } };
+})();
 const RR_GROUND = 540;      // the ground line (his feet stand here)
 const RR_HAND = 29;         // how far his hands are above his feet when he is standing (field units)
 
@@ -1536,7 +1538,7 @@ function startPiece(canvas, opts) {
   function keyup(e) { const k = KEYS[e.key]; if (k) U.keys[k] = 0; }
   function click(id) {
     if (id === "skip") return finish({ won: false, passed: true, points: 0 });
-    if (id === "go" && core.S.phase === "intro") { audio.tap(); U.bubble = null; core.start(); U.waitSince = performance.now(); say("sq", WORDS.squatchStart, 1.6); return; }
+    if (id === "go" && core.S.phase === "intro") { audio.tap(); U.bubble = null; core.start(); U.waitSince = performance.now(); return; }
     if (id === "letgo") { doLetGo(); return; }
     if (id === "again" && U.card) { audio.tap(); restart(); return; }
     if (id === "back" && U.card) { const S = core.S; return finish({ won: S.phase === "won", passed: true, points: Math.max(0, Math.round(S.points)) }); }
@@ -1544,7 +1546,7 @@ function startPiece(canvas, opts) {
   function restart() {
     core = rrMakeCore(TUNING, rnd); U.card = null; U.bubble = null; U.queue = []; U.hearts = []; U.bits = []; U.rings = []; U.flash = 0; U.shake = 0; U.winScene = null; U.finger = null; U.ropeT = 0; U.goneBleat = false;
     if (autoKid) { const prof = autoKid.prof; autoKid = rrMakeKid(core, TUNING, rnd, prof, { leap: doLeap, letGo: doLetGo }); autoKid.prof = prof; }
-    core.start(); U.waitSince = performance.now(); say("sq", WORDS.squatchStart, 1.6);
+    core.start(); U.waitSince = performance.now();
   }
   function finish(res) {
     if (ended) return; ended = true;
@@ -1654,7 +1656,13 @@ function startPiece(canvas, opts) {
     drawBandedPlanet(ctx, "mars", 304, 112, 46, 3);
     drawPadGround(ctx, x0, x1, yBot);
     drawCart(ctx, 52, RR_GROUND - 2);
-    drawZipShip(ctx, 332, RR_GROUND - 36, 0.46, { legs: 1, t });
+    // the same pad as the ramp screen: Zip's pretzel stand, Zip's ship with its door open and its ramp down, and the port rover on
+    // its post at the foot of the ramp. The rover keeps its cone drawn, calm, and takes no notice of Mops (only fur sets it off).
+    c3DrawStand(ctx, RR_PAD.stand, RR_GROUND);
+    c3DrawShip(ctx, RR_PAD.ship.cx, RR_PAD.ship.cy, RR_PAD.ship.k, RR_PAD.ship.ramp, RR_PAD.ship.slant, t);
+    { const rv = RR_PAD.rover, c = c3ConeOf({ x: rv.x, y: rv.y, f: rv.f }, 0.6, 90); U.coneDrawn = c;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(c.ox, c.oy); ctx.arc(c.ox, c.oy, c.len, c.a - c.half, c.a + c.half); ctx.closePath(); ctx.setLineDash([10, 7]); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(60,64,90,.85)"; ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fill(); ctx.stroke(); ctx.restore();
+      drawRover(ctx, rv.x, rv.y, 1, rv.f, 1, t); }
     drawGantry(ctx, core.ropes.map((r) => r.ax), TUNING.railY);
     // Mops's eyes (under everyone)
     drawMopsCone();
@@ -1795,7 +1803,6 @@ function startPiece(canvas, opts) {
 
   /* ---------------- start ---------------- */
   layout();
-  say("mops", WORDS.mopsIntro, 0, true);
   rafId = requestAnimationFrame(frame);
   // hooks for the tests (and nothing else)
   const api = {
