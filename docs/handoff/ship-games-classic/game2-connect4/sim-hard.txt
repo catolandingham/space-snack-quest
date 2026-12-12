@@ -1,0 +1,3 @@
+hard normal win 1.3% loss 98.7% tie 0.0%
+hard careful win 1.3% loss 98.7% tie 0.0%
+hard beginner win 0.0% loss 100.0% tie 0.0%

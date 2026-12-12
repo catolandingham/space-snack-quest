@@ -1,0 +1,26 @@
+ok   {"tag":"phone","slot":1,"id":"yacht","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"phone","slot":2,"id":"morris","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"phone","slot":3,"id":"reversi","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"phone","slot":4,"id":"crazyeights","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"phone","slot":5,"id":"codebreaker","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"phone","slot":6,"id":"hidesnacks","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"phone","slot":7,"id":"tictactoe","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"phone","slot":8,"id":"connect4","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"phone","slot":9,"id":"mancala","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"phone","slot":10,"id":"checkers","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"phone","slot":11,"id":"dots","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"phone","slot":12,"id":"backgammon","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":1,"id":"yacht","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":2,"id":"morris","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":3,"id":"reversi","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":4,"id":"crazyeights","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":5,"id":"codebreaker","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":6,"id":"hidesnacks","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":7,"id":"tictactoe","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":8,"id":"connect4","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":9,"id":"mancala","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":10,"id":"checkers","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":11,"id":"dots","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+ok   {"tag":"ipad","slot":12,"id":"backgammon","real":true,"mid":"game","after":"cabin","bubble":"The goat stays champion!","errs":[]}
+24 launches, 0 failed
+exit 0

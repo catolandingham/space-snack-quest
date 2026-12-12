@@ -1,0 +1,273 @@
+Zip's Riddles checks, Fri Dec 11 2026 03:13:24 GMT-0800 (Pacific Standard Time)
+260 passed, 0 failed
+
+PASS  at least 60 riddles  (81 (easy 26, medium 37, hard 18))
+PASS  every riddle is well formed (2 wrong buttons, level, typed answer matches, wrong buttons never accepted, short enough)  ()
+PASS  the echo riddle is in the list once
+PASS  typed answers ignore a/an/the and capitals, accept a plural, reject near misses
+PASS  the list is far bigger than one game (the riddles change every game)
+PASS  drawSquatch and drawMops each exist exactly once
+PASS  no network use
+PASS  no network calls, no outside files
+PASS  PLAY AGAIN draws different riddles (none of the last game's)  (0 of 16 repeated)
+PASS  PLAY AGAIN goes straight to a riddle (Zip already knows Squatch)
+
+== phone 390x844 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  the start waits for a tap (2.6 s, still on Zip's first line)
+PASS  no stray yellow on the start  ({"bad":0,"where":null})
+PASS  Space and Enter do not move the first card on
+PASS  SKIP on the first card: onEnd once { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  opening: buttons on screen, at least 44 px, none overlapping  ()
+PASS  a tap right as a card opens is ignored (no double tap skipping it)
+PASS  four taps on NEXT/GO bring the first riddle  (zip,mops,zip,zip)
+PASS  only Zip and Mops speak (Squatch talks to no stranger)  (zip,mops,zip,zip)
+PASS  the riddle clock runs in real time  (1.22 s in 1.2 s)
+PASS  no stray yellow on a riddle  ({"bad":0,"where":null})
+PASS  riddle: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no text under 14 px  (14)
+PASS  three answer buttons and TYPE IT
+PASS  a wrong tap: Zip answers, one strike
+PASS  Zip says the right answer out loud  (NOPE! It was a bed!)
+PASS  no stray yellow on a result  ({"bad":0,"where":null})
+PASS  the result card waits for a tap (3.6 s)
+PASS  Space and Enter do not move it on
+PASS  NEXT brings the next riddle
+PASS  TYPE IT shows letter tiles
+PASS  typing: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no stray yellow while typing  ({"bad":0,"where":null})
+PASS  tapping tiles fills the slots  (sasquatch)
+PASS  DEL takes the last letter back
+PASS  SAY IT with the right word: a typed answer is worth 2 pretzels
+PASS  a keyboard letter switches to typing and fills a slot
+PASS  Backspace takes it back
+PASS  typing the answer on a keyboard and Enter works
+PASS  no console errors  ()
+PASS  SKIP during a riddle (picking): onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP while typing: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP on Zip's answer: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP the moment the rover finds him: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  the echo riddle: Zip first makes fun of himself for asking one so obvious  (Ugh, the echo riddle? So obvious! Come on, Zip. ...Fine. Here it is.)
+PASS  no stray yellow on the echo tease  ({"bad":0,"where":null})
+PASS  then he asks it
+PASS  a right echo answer: Zip is embarrassed again  (Of course you got it. It's the ECHO one. I'm so embarrassed.)
+PASS  the clock running out counts as a strike (and Zip teases himself about the echo)  (Time! It's an echo! The EASY one! I'm so embarrassed.)
+PASS  no console errors  ()
+PASS  each strike brings the rover closer and its light turns red  ([{"s":1,"x":346,"flash":false},{"s":2,"x":318,"flash":false},{"s":3,"x":296,"flash":false}])
+PASS  the third strike: the rover has found him
+PASS  no stray yellow when found  ({"bad":0,"where":null})
+PASS  then the LOCKUP card (only after a tap), the repo's: "A rover saw Squatch on the pad. Security caught him."
+PASS  SKIP is still there on the lockup card (bottom-left)
+PASS  lockup card: TRY AGAIN at least 44 px  ([["again",220,52]])
+PASS  no stray yellow on the lockup card  ({"bad":0,"where":null})
+PASS  the lockup card waits: 3.6 s, Space and Enter do nothing
+PASS  TRY AGAIN: the section restarts (strikes cleared, the pretzels and points kept), no lose end (no three-chance rule)
+PASS  out of riddles: the lose card
+PASS  no SKIP on the end card (it has PLAY AGAIN and BACK TO THE STORY)
+PASS  BACK TO THE STORY after a loss: onEnd once { won:false, passed:true, points }  ([{"won":false,"passed":true,"points":0}])
+PASS  a win is reachable (a sharp player)  (points 1742, pretzels 10)
+PASS  no stray yellow on the win card  ({"bad":0,"where":null})
+PASS  win card: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no text under 14 px (whole game)  (14)
+PASS  PLAY AGAIN starts fresh
+PASS  BACK TO THE STORY after a win: onEnd once { won:true, passed:true, points }  ([{"won":true,"passed":true,"points":1889}])
+PASS  no console errors  ()
+
+== iPad 1024x768 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  the start waits for a tap (2.6 s, still on Zip's first line)
+PASS  no stray yellow on the start  ({"bad":0,"where":null})
+PASS  Space and Enter do not move the first card on
+PASS  SKIP on the first card: onEnd once { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  opening: buttons on screen, at least 44 px, none overlapping  ()
+PASS  a tap right as a card opens is ignored (no double tap skipping it)
+PASS  four taps on NEXT/GO bring the first riddle  (zip,mops,zip,zip)
+PASS  only Zip and Mops speak (Squatch talks to no stranger)  (zip,mops,zip,zip)
+PASS  the riddle clock runs in real time  (1.21 s in 1.2 s)
+PASS  no stray yellow on a riddle  ({"bad":0,"where":null})
+PASS  riddle: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no text under 14 px  (14)
+PASS  three answer buttons and TYPE IT
+PASS  a wrong tap: Zip answers, one strike
+PASS  Zip says the right answer out loud  (NOPE! It was a bed!)
+PASS  no stray yellow on a result  ({"bad":0,"where":null})
+PASS  the result card waits for a tap (3.6 s)
+PASS  Space and Enter do not move it on
+PASS  NEXT brings the next riddle
+PASS  TYPE IT shows letter tiles
+PASS  typing: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no stray yellow while typing  ({"bad":0,"where":null})
+PASS  tapping tiles fills the slots  (sasquatch)
+PASS  DEL takes the last letter back
+PASS  SAY IT with the right word: a typed answer is worth 2 pretzels
+PASS  a keyboard letter switches to typing and fills a slot
+PASS  Backspace takes it back
+PASS  typing the answer on a keyboard and Enter works
+PASS  no console errors  ()
+PASS  SKIP during a riddle (picking): onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP while typing: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP on Zip's answer: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP the moment the rover finds him: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  the echo riddle: Zip first makes fun of himself for asking one so obvious  (Ugh, the echo riddle? So obvious! Come on, Zip. ...Fine. Here it is.)
+PASS  no stray yellow on the echo tease  ({"bad":0,"where":null})
+PASS  then he asks it
+PASS  a right echo answer: Zip is embarrassed again  (Of course you got it. It's the ECHO one. I'm so embarrassed.)
+PASS  the clock running out counts as a strike (and Zip teases himself about the echo)  (Time! It's an echo! The EASY one! I'm so embarrassed.)
+PASS  no console errors  ()
+PASS  each strike brings the rover closer and its light turns red  ([{"s":1,"x":346,"flash":false},{"s":2,"x":318,"flash":false},{"s":3,"x":296,"flash":false}])
+PASS  the third strike: the rover has found him
+PASS  no stray yellow when found  ({"bad":0,"where":null})
+PASS  then the LOCKUP card (only after a tap), the repo's: "A rover saw Squatch on the pad. Security caught him."
+PASS  SKIP is still there on the lockup card (bottom-left)
+PASS  lockup card: TRY AGAIN at least 44 px  ([["again",220,52]])
+PASS  no stray yellow on the lockup card  ({"bad":0,"where":null})
+PASS  the lockup card waits: 3.6 s, Space and Enter do nothing
+PASS  TRY AGAIN: the section restarts (strikes cleared, the pretzels and points kept), no lose end (no three-chance rule)
+PASS  out of riddles: the lose card
+PASS  no SKIP on the end card (it has PLAY AGAIN and BACK TO THE STORY)
+PASS  BACK TO THE STORY after a loss: onEnd once { won:false, passed:true, points }  ([{"won":false,"passed":true,"points":0}])
+PASS  a win is reachable (a sharp player)  (points 1742, pretzels 10)
+PASS  no stray yellow on the win card  ({"bad":0,"where":null})
+PASS  win card: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no text under 14 px (whole game)  (14)
+PASS  PLAY AGAIN starts fresh
+PASS  BACK TO THE STORY after a win: onEnd once { won:true, passed:true, points }  ([{"won":true,"passed":true,"points":1889}])
+PASS  no console errors  ()
+
+== phone sideways 844x390 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  the start waits for a tap (2.6 s, still on Zip's first line)
+PASS  no stray yellow on the start  ({"bad":0,"where":null})
+PASS  Space and Enter do not move the first card on
+PASS  SKIP on the first card: onEnd once { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  opening: buttons on screen, at least 44 px, none overlapping  ()
+PASS  a tap right as a card opens is ignored (no double tap skipping it)
+PASS  four taps on NEXT/GO bring the first riddle  (zip,mops,zip,zip)
+PASS  only Zip and Mops speak (Squatch talks to no stranger)  (zip,mops,zip,zip)
+PASS  the riddle clock runs in real time  (1.22 s in 1.2 s)
+PASS  no stray yellow on a riddle  ({"bad":0,"where":null})
+PASS  riddle: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no text under 14 px  (14)
+PASS  three answer buttons and TYPE IT
+PASS  a wrong tap: Zip answers, one strike
+PASS  Zip says the right answer out loud  (NOPE! It was a bed!)
+PASS  no stray yellow on a result  ({"bad":0,"where":null})
+PASS  the result card waits for a tap (3.6 s)
+PASS  Space and Enter do not move it on
+PASS  NEXT brings the next riddle
+PASS  TYPE IT shows letter tiles
+PASS  typing: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no stray yellow while typing  ({"bad":0,"where":null})
+PASS  tapping tiles fills the slots  (sasquatch)
+PASS  DEL takes the last letter back
+PASS  SAY IT with the right word: a typed answer is worth 2 pretzels
+PASS  a keyboard letter switches to typing and fills a slot
+PASS  Backspace takes it back
+PASS  typing the answer on a keyboard and Enter works
+PASS  no console errors  ()
+PASS  SKIP during a riddle (picking): onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP while typing: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP on Zip's answer: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP the moment the rover finds him: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  the echo riddle: Zip first makes fun of himself for asking one so obvious  (Ugh, the echo riddle? So obvious! Come on, Zip. ...Fine. Here it is.)
+PASS  no stray yellow on the echo tease  ({"bad":0,"where":null})
+PASS  then he asks it
+PASS  a right echo answer: Zip is embarrassed again  (Of course you got it. It's the ECHO one. I'm so embarrassed.)
+PASS  the clock running out counts as a strike (and Zip teases himself about the echo)  (Time! It's an echo! The EASY one! I'm so embarrassed.)
+PASS  no console errors  ()
+PASS  each strike brings the rover closer and its light turns red  ([{"s":1,"x":346,"flash":false},{"s":2,"x":318,"flash":false},{"s":3,"x":296,"flash":false}])
+PASS  the third strike: the rover has found him
+PASS  no stray yellow when found  ({"bad":0,"where":null})
+PASS  then the LOCKUP card (only after a tap), the repo's: "A rover saw Squatch on the pad. Security caught him."
+PASS  SKIP is still there on the lockup card (bottom-left)
+PASS  lockup card: TRY AGAIN at least 44 px  ([["again",220,52]])
+PASS  no stray yellow on the lockup card  ({"bad":0,"where":null})
+PASS  the lockup card waits: 3.6 s, Space and Enter do nothing
+PASS  TRY AGAIN: the section restarts (strikes cleared, the pretzels and points kept), no lose end (no three-chance rule)
+PASS  out of riddles: the lose card
+PASS  no SKIP on the end card (it has PLAY AGAIN and BACK TO THE STORY)
+PASS  BACK TO THE STORY after a loss: onEnd once { won:false, passed:true, points }  ([{"won":false,"passed":true,"points":0}])
+PASS  a win is reachable (a sharp player)  (points 1742, pretzels 10)
+PASS  no stray yellow on the win card  ({"bad":0,"where":null})
+PASS  win card: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no text under 14 px (whole game)  (14)
+PASS  PLAY AGAIN starts fresh
+PASS  BACK TO THE STORY after a win: onEnd once { won:true, passed:true, points }  ([{"won":true,"passed":true,"points":1889}])
+PASS  no console errors  ()
+
+== computer with a mouse 1024x768 ==
+PASS  startPiece and TUNING exist
+PASS  one canvas
+PASS  the start waits for a tap (2.6 s, still on Zip's first line)
+PASS  no stray yellow on the start  ({"bad":0,"where":null})
+PASS  Space and Enter do not move the first card on
+PASS  SKIP on the first card: onEnd once { won:false, passed:true, points:0 }  ([{"won":false,"passed":true,"points":0}])
+PASS  onEnd only once after SKIP
+PASS  no console errors  ()
+PASS  opening: buttons on screen, at least 44 px, none overlapping  ()
+PASS  a tap right as a card opens is ignored (no double tap skipping it)
+PASS  four taps on NEXT/GO bring the first riddle  (zip,mops,zip,zip)
+PASS  only Zip and Mops speak (Squatch talks to no stranger)  (zip,mops,zip,zip)
+PASS  the riddle clock runs in real time  (1.20 s in 1.2 s)
+PASS  no stray yellow on a riddle  ({"bad":0,"where":null})
+PASS  riddle: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no text under 14 px  (14)
+PASS  three answer buttons and TYPE IT
+PASS  a wrong tap: Zip answers, one strike
+PASS  Zip says the right answer out loud  (NOPE! It was a bed!)
+PASS  no stray yellow on a result  ({"bad":0,"where":null})
+PASS  the result card waits for a tap (3.6 s)
+PASS  Space and Enter do not move it on
+PASS  NEXT brings the next riddle
+PASS  TYPE IT shows letter tiles
+PASS  typing: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no stray yellow while typing  ({"bad":0,"where":null})
+PASS  tapping tiles fills the slots  (sasquatch)
+PASS  DEL takes the last letter back
+PASS  SAY IT with the right word: a typed answer is worth 2 pretzels
+PASS  a keyboard letter switches to typing and fills a slot
+PASS  Backspace takes it back
+PASS  typing the answer on a keyboard and Enter works
+PASS  no console errors  ()
+PASS  SKIP during a riddle (picking): onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP while typing: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP on Zip's answer: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  SKIP the moment the rover finds him: onEnd once with 0  ([{"won":false,"passed":true,"points":0}])
+PASS  the echo riddle: Zip first makes fun of himself for asking one so obvious  (Ugh, the echo riddle? So obvious! Come on, Zip. ...Fine. Here it is.)
+PASS  no stray yellow on the echo tease  ({"bad":0,"where":null})
+PASS  then he asks it
+PASS  a right echo answer: Zip is embarrassed again  (Of course you got it. It's the ECHO one. I'm so embarrassed.)
+PASS  the clock running out counts as a strike (and Zip teases himself about the echo)  (Time! It's an echo! The EASY one! I'm so embarrassed.)
+PASS  no console errors  ()
+PASS  each strike brings the rover closer and its light turns red  ([{"s":1,"x":346,"flash":false},{"s":2,"x":318,"flash":false},{"s":3,"x":296,"flash":false}])
+PASS  the third strike: the rover has found him
+PASS  no stray yellow when found  ({"bad":0,"where":null})
+PASS  then the LOCKUP card (only after a tap), the repo's: "A rover saw Squatch on the pad. Security caught him."
+PASS  SKIP is still there on the lockup card (bottom-left)
+PASS  lockup card: TRY AGAIN at least 44 px  ([["again",220,52]])
+PASS  no stray yellow on the lockup card  ({"bad":0,"where":null})
+PASS  the lockup card waits: 3.6 s, Space and Enter do nothing
+PASS  TRY AGAIN: the section restarts (strikes cleared, the pretzels and points kept), no lose end (no three-chance rule)
+PASS  out of riddles: the lose card
+PASS  no SKIP on the end card (it has PLAY AGAIN and BACK TO THE STORY)
+PASS  BACK TO THE STORY after a loss: onEnd once { won:false, passed:true, points }  ([{"won":false,"passed":true,"points":0}])
+PASS  a win is reachable (a sharp player)  (points 1742, pretzels 10)
+PASS  no stray yellow on the win card  ({"bad":0,"where":null})
+PASS  win card: buttons on screen, at least 44 px, none overlapping  ()
+PASS  no text under 14 px (whole game)  (14)
+PASS  PLAY AGAIN starts fresh
+PASS  BACK TO THE STORY after a win: onEnd once { won:true, passed:true, points }  ([{"won":true,"passed":true,"points":1889}])
+PASS  no console errors  ()
+PASS  turning the phone sideways mid-game keeps the game and re-lays it out
+PASS  after the turn: buttons fit  ()
+
+260 passed, 0 failed

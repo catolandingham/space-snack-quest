@@ -1,0 +1,119 @@
+===== phone 390x844 =====
+PASS phone: no yellow on the start screen
+PASS phone: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP, all >= 44px [{"id":"mode-mops","w":358,"h":230},{"id":"mode-two","w":358,"h":230},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+PASS phone: every square you tap is >= 44px (46)
+PASS phone: the start screen waits (3 s, still no yellow)
+PASS phone: HOW TO PLAY opens the rules card and pauses (words 17px)
+PASS phone: no yellow on the rules card
+PASS phone: SKIP, Enter and Space under the open rules card do nothing (the card waits for GOT IT)
+PASS phone: GOT IT is >= 44px (200x52)
+PASS phone: GOT IT closes the rules card
+PASS phone: PLAY MOPS starts the game, Squatch first, 4 squares he may use
+PASS phone: Mops's opening line
+PASS phone: the one short line shows under the tray at the start
+PASS phone: your turn: the approved yellow band round the 4 squares you may use, and no yellow anywhere else (5488 px in the tray, 0 outside)
+PASS phone: tapping a square you can't use does nothing (short red edge)
+PASS phone: tapping a square that already has a cookie does nothing
+PASS phone: a move drops the cookie in and flips the trapped one (drop,flip)
+PASS phone: the yellow band goes away as soon as you've moved
+PASS phone: "?" during the game opens the rules card, and Mops waits while it is open
+PASS phone: after GOT IT, Mops takes his turn
+phone: vs Mops: {"moves":29,"yellowMyTurn":11888,"yellowOutsideTray":0,"yellowMops":0,"passes":0,"flipShot":true,"playShot":true,"passShot":false,"maxFlipAnims":5} result {"winner":1,"mode":"mops","counts":{"1":33,"-1":31},"points":133}
+PASS phone: vs Mops game played to the end by taps; the winner has more cookies (33 to 31)
+PASS phone: no yellow while Mops takes his turn
+PASS phone: on your turns the yellow is only round the squares in the tray
+PASS phone: cookies flip one after another (up to 5 at once)
+PASS phone: no yellow on the end card (no yellow outline on any button)
+PASS phone: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS phone: end card says YOU WIN!
+PASS phone: end card still waits after Enter, Space and 3 s
+PASS phone: no pulsing ring on the end card either
+PASS phone: switch -> two players, Squatch first
+PASS phone: two players: after Squatch's move it is the Mops player's turn (no auto move)
+PASS phone: two players: nobody moves for the Mops player (waits 1.2 s)
+PASS phone: two players: the Mops player gets the yellow band round his squares (4206 px)
+phone: two players: {"moves":22,"yellowMyTurn":15899,"yellowOutsideTray":0,"yellowMops":0,"passes":1,"flipShot":true,"playShot":true,"passShot":true,"maxFlipAnims":5} result {"winner":-1,"mode":"two","counts":{"1":0,"-1":27},"points":0}
+PASS phone: two-player game finished by taps (0 to 27)
+PASS phone: two players end card says MOPS WINS!
+PASS phone: after a 2-player game the switch button says PLAY MOPS
+PASS phone: PLAY AGAIN keeps two players and whoever lost goes first (Squatch)
+PASS phone: SKIP in a 2-player game ends with { won: false, passed: true, points: 0 }
+PASS phone: smallest text 14px (>= 14)
+PASS phone: no page errors []
+===== ipad 1024x768 =====
+PASS ipad: no yellow on the start screen
+PASS ipad: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP, all >= 44px [{"id":"mode-mops","w":400,"h":360},{"id":"mode-two","w":400,"h":360},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+PASS ipad: every square you tap is >= 44px (66)
+PASS ipad: the start screen waits (3 s, still no yellow)
+PASS ipad: HOW TO PLAY opens the rules card and pauses (words 19px)
+PASS ipad: no yellow on the rules card
+PASS ipad: SKIP, Enter and Space under the open rules card do nothing (the card waits for GOT IT)
+PASS ipad: GOT IT is >= 44px (200x52)
+PASS ipad: GOT IT closes the rules card
+PASS ipad: PLAY MOPS starts the game, Squatch first, 4 squares he may use
+PASS ipad: Mops's opening line
+PASS ipad: the one short line shows under the tray at the start
+PASS ipad: your turn: the approved yellow band round the 4 squares you may use, and no yellow anywhere else (23252 px in the tray, 0 outside)
+PASS ipad: tapping a square you can't use does nothing (short red edge)
+PASS ipad: tapping a square that already has a cookie does nothing
+PASS ipad: a move drops the cookie in and flips the trapped one (drop,flip)
+PASS ipad: the yellow band goes away as soon as you've moved
+PASS ipad: "?" during the game opens the rules card, and Mops waits while it is open
+PASS ipad: after GOT IT, Mops takes his turn
+ipad: vs Mops: {"moves":30,"yellowMyTurn":64253,"yellowOutsideTray":0,"yellowMops":0,"passes":0,"flipShot":true,"playShot":true,"passShot":false,"maxFlipAnims":7} result {"winner":1,"mode":"mops","counts":{"1":49,"-1":15},"points":149}
+PASS ipad: vs Mops game played to the end by taps; the winner has more cookies (49 to 15)
+PASS ipad: no yellow while Mops takes his turn
+PASS ipad: on your turns the yellow is only round the squares in the tray
+PASS ipad: cookies flip one after another (up to 7 at once)
+PASS ipad: no yellow on the end card (no yellow outline on any button)
+PASS ipad: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS ipad: end card says YOU WIN!
+PASS ipad: end card still waits after Enter, Space and 3 s
+PASS ipad: no pulsing ring on the end card either
+PASS ipad: switch -> two players, Squatch first
+PASS ipad: two players: after Squatch's move it is the Mops player's turn (no auto move)
+PASS ipad: two players: nobody moves for the Mops player (waits 1.2 s)
+PASS ipad: two players: the Mops player gets the yellow band round his squares (17379 px)
+ipad: two players: {"moves":59,"yellowMyTurn":59694,"yellowOutsideTray":0,"yellowMops":0,"passes":2,"flipShot":false,"playShot":false,"passShot":false,"maxFlipAnims":5} result {"winner":-1,"mode":"two","counts":{"1":25,"-1":39},"points":25}
+PASS ipad: two-player game finished by taps (25 to 39)
+PASS ipad: two players end card says MOPS WINS!
+PASS ipad: after a 2-player game the switch button says PLAY MOPS
+PASS ipad: PLAY AGAIN keeps two players and whoever lost goes first (Squatch)
+PASS ipad: SKIP in a 2-player game ends with { won: false, passed: true, points: 0 }
+PASS ipad: smallest text 14px (>= 14)
+PASS ipad: no page errors []
+===== land 844x390 =====
+PASS land: no yellow on the start screen
+PASS land: start has PLAY MOPS, 2 PLAYERS, HOW TO PLAY, SKIP, all >= 44px [{"id":"mode-mops","w":392,"h":230},{"id":"mode-two","w":392,"h":230},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+PASS land: every square you tap is >= 44px (44)
+PASS land: the start screen waits (3 s, still no yellow)
+PASS land: HOW TO PLAY opens the rules card and pauses (words 19px)
+PASS land: no yellow on the rules card
+PASS land: SKIP, Enter and Space under the open rules card do nothing (the card waits for GOT IT)
+PASS land: GOT IT is >= 44px (200x52)
+PASS land: GOT IT closes the rules card
+PASS land: PLAY MOPS starts the game, Squatch first, 4 squares he may use
+PASS land: Mops's opening line
+PASS land: the one short line shows under the tray at the start
+PASS land: your turn: the approved yellow band round the 4 squares you may use, and no yellow anywhere else (13794 px in the tray, 0 outside)
+PASS land: tapping a square you can't use does nothing (short red edge)
+PASS land: tapping a square that already has a cookie does nothing
+PASS land: a move drops the cookie in and flips the trapped one (drop,flip)
+PASS land: the yellow band goes away as soon as you've moved
+PASS land: "?" during the game opens the rules card, and Mops waits while it is open
+PASS land: after GOT IT, Mops takes his turn
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at G (/workspace/ship-trip/game10-reversi/test/test.mjs:34:35)
+    at st (/workspace/ship-trip/game10-reversi/test/test.mjs:70:20)
+    at waitFor (/workspace/ship-trip/game10-reversi/test/test.mjs:73:55)
+    at playToEnd (/workspace/ship-trip/game10-reversi/test/test.mjs:87:21)
+    at async file:///workspace/ship-trip/game10-reversi/test/test.mjs:166:14 {
+  log: []
+}
+
+Node.js v24.22.3
+exit 1

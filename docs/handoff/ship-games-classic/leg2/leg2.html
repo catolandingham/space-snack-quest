@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Space Snack Quest · Ship trip · Leg 2</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #10152b; overflow: hidden; }
+  #leg { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+</style>
+</head>
+<body>
+<canvas id="leg"></canvas>
+<script>
+"use strict";
+/* =====================================================================================================
+   Space Snack Quest: the ship trip, Leg 2 (the gas stop to Phobos). Built from Leg 1's file (same cabin, window, shelf, rules).
+   Start it with startLeg(canvas, { leg, onEnd, onSecret }). Every number worth changing is in TUNING.
+   All drawing of Squatch is in drawSquatch() and all drawing of Mops is in drawMops(); nothing else draws them.
+   Every word on screen is in WORDS (one place), so lines can be changed without touching code.
+   ===================================================================================================== */
+const TUNING = {
+  takeoffSeconds: 3.2,        // the wordless take-off cutaway
+  landingSeconds: 3.6,        // the wordless landing cutaway
+  nextButtonDelay: 0.7,       // the arrival's last frame shows its NEXT button after this long
+  cruiseSeconds: 120,         // time in the cabin for the gas stop to grow to its largest in the window
+  cruiseMaxProgress: 0.82,    // how far the trip gets in the cabin (the landing does the rest)
+  walkSpeed: 2.3,             // Squatch's walking speed, in his own heights per second
+  mopsWalkSpeed: 1.9,         // Mops's walking speed, in his own heights per second
+  charSizePortrait: 0.165,    // character height as a share of screen height (phone upright)
+  charSizeLandscape: 0.20,    // character height as a share of screen height (sideways / desktop)
+  reactBubbleSeconds: 2.8,    // a short reaction bubble (not the talk) fades after this long, or at the next tap
+  talkTapDelay: 0.35,         // a talk bubble must be up this long before a tap moves it on
+  starCount: 80,              // drifting stars in the window
+  starSpeed: 0.035,           // how fast the stars drift past (window widths per second, nearest layer)
+  fixedStarCount: 22,         // faint stars that do not drift (the ostrich hides among them)
+  ostrichStarAlpha: 0.42,     // how faint the ostrich's stars are (0 = invisible, 1 = bright)
+  ostrichHitRadius: 30,       // how close a tap must be to an ostrich star, in screen points
+  ostrichBothWays: true,      // the dots can be tapped head-to-foot or foot-to-head
+  ostrichRunSeconds: 2.8,     // how long the ostrich takes to run across the window
+  spotCleanSeconds: 1.5,     // how long Mops scrubs the soup spill with his beard
+  routeShipSpeed: 1,          // (unused by the code; the route board's blip follows the trip)
+  cueColor: "#ffcf33",        // the ONLY yellow in the file: the game's approved "go here and act" gold (see APPROVED YELLOW)
+  volume: 0.55,               // sound volume, 0 to 1
+  skipAfterGameSeconds: 1.2,  // (audit) after a game closes, SKIP · trip stays hidden this long, so a double tap on the game's SKIP can't skip the trip
+  minTextPx: 16,              // no text is drawn smaller than this (the rule is 14)
+  minButtonPx: 48,            // no button is smaller than this (the rule is 44)
+};
+
+/* Every word on screen. All PROPOSED until Brian approves them. (repo) marks the repo's own words. */
+const WORDS = {
+  card: "Next stop: Phobos, the little moon right by Mars.", // PROPOSED. Repo: the route board's "NEXT STOP: PHOBOS (moon of Mars)" (30-ch3.js p6) and L15 "Phobos is named as the little moon by Mars"
+  ok: "OK",
+  skip: "SKIP · trip",          // the repo's SKIP words are "SKIP · thing" (skip.js); same as Leg 1
+  nameSq: "Squatch", nameMops: "Mops", // the name tags over the bubbles (the repo's names)
+  next: "NEXT",
+  walkAway: "WALK AWAY",
+  done: "DONE",
+  talk: [ // PROPOSED. The beat: Chapter 2's soup note ("THE GUARDIANS FOUND ME IN SPACE!", which Mops secretly wrote), the worry that Mars is big and they don't know where to look, and a joke about the dishes and the pots. Hopeful, never sure.
+    ["sq", "Mops! The Guardians found me in space!", "cheer"],
+    ["mops", "...Imagine that, kiddo.", "think"],            // (he wrote that note himself; the repo's "...Eat up, kiddo." tone)
+    ["sq", "But Mars is SO big.", "worry"],
+    ["mops", "One stop at a time.", "talk"],   // Squatch takes the itchy beard off and holds it
+    ["sq", "My paws still smell like dish soap.", "facepalm"],
+    ["mops", "My beard smells like pots.", "gloat"],       // (Chapter 2: he scrubbed the greasy pot with his beard)
+  ],
+  board: "The board says Phobos. Then Mars.",     // (repo, 20-ch2.js line 1570, Mops's last line of Chapter 2)
+  gauge: "We filled the tank. That's our ticket.", // PROPOSED (Chapter 2: Mops pays Rusty, "Full tank.", then they board)
+  spot: "Old habits, kiddo.",                      // PROPOSED: he scrubs a soup spill with his beard
+  bleat: "Weeee-eenn-nnttt!",                      // his bleat, as on Leg 1
+  gameWon: "Beginner's luck again, kiddo.",        // PROPOSED
+  gameLost: "The goat stays champion!",            // PROPOSED (same as Leg 1)
+  donePlaying: "DONE PLAYING",
+  standaloneEnd: "Leg 2 is done.",
+  playAgain: "PLAY AGAIN",
+};
+
+/* The shelf: Leg 2 adds three games, newest at the front (top of the list, left of the shelf). A real game plugs in by putting its
+   startShipGame into window.SHIP_GAMES[id] (or startLeg's opts.games[id]); until then the slot runs the stub (name + DONE). */
+const SHIP_GAME_SLOTS = [
+  { id: "crazyeights", folder: "game8-crazyeights", name: "CRAZY EIGHTS", color: "#db2777", icon: "eights" },     // PROPOSED name; shelf game 9 (folder number PROPOSED)
+  { id: "codebreaker", folder: "game8-codebreaker", name: "CODE BREAKER", color: "#4338ca", icon: "code" },       // PROPOSED name
+  { id: "hidesnacks", folder: "game7-hidesnacks", name: "HIDE THE SNACKS", color: "#8b5a2b", icon: "hide" },      // PROPOSED name
+  { id: "tictactoe", folder: "game1-tictactoe", name: "TIC-TAC-TOE", color: "#e5533d", icon: "ttt" },
+  { id: "connect4", folder: "game2-connect4", name: "STACK FOUR", color: "#3d7be0", icon: "c4" },
+  { id: "mancala", folder: "game3-mancala", name: "MANCALA", color: "#2fae6b", icon: "mancala" },
+  { id: "checkers", folder: "game4-checkers", name: "CHECKERS", color: "#8b5cf6", icon: "checkers" },
+  { id: "dots", folder: "game5-dots", name: "DOTS AND BOXES", color: "#14a3b8", icon: "dots" },
+  { id: "backgammon", folder: "game6-backgammon", name: "BACKGAMMON", color: "#c2410c", icon: "bg" },
+];
+// where the soup spill is on the floor (share of the floor: across, then front-to-back)
+const SPOT_NX = 0.5, SPOT_NY = 0.86;
+
+const INK = "#1e2430";
+
+/* ---------------------------------------------- small helpers ---------------------------------------------- */
+function rrPath(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+function fillStroke(ctx, fill, lw) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); }
+}
+function ell(ctx, x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, Math.PI * 2); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function ease(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+function easeIn(t) { t = clamp(t, 0, 1); return t * t; }
+function easeOut(t) { t = clamp(t, 0, 1); return 1 - (1 - t) * (1 - t); }
+function seeded(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+// a woolly / furry outline: bumps around an ellipse
+function woolPath(ctx, cx, cy, rx, ry, bumps, depth) {
+  ctx.beginPath();
+  for (let i = 0; i <= bumps * 4; i++) {
+    const a = (i / (bumps * 4)) * Math.PI * 2;
+    const k = 1 + depth * Math.abs(Math.sin((a * bumps) / 2));
+    const px = cx + Math.cos(a) * rx * k, py = cy + Math.sin(a) * ry * k;
+    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+}
+
+/* ===== APPROVED ART START (same in all six ship files; from art-port/characters.js) ===== */
+/* ==================================================================================================================
+   SQUATCH AND MOPS — the approved art from github.com/catolandingham/space-snack-quest, ported as-is.
+   Squatch: the engine's Squatch (function Re, src/game/60-frame-draw.js, look m5), wearing the pickup-day disguise:
+     the spare jacket (src/modules/squatch-jacket.js drawSquatchJacket), Mops's beard worn short
+     (src/modules/pickup-people-art.js drawMopsBeardShape, WORN_BEARD sx 1 sy 0.6, at WORN_BEARD_AT 0,-22.5) and the
+     two toy boomerangs as horns (src/modules/disguise-art.js drawBoomerang, red left, blue right).
+   Mops: the engine's Mops (function Fe, src/game/60-frame-draw.js), blue work shirt with the pocket tag
+     (src/modules/ganitor.js drawGanitorTag, small = two pencil lines), his beard snipped to half length once he gave
+     it to Squatch (src/modules/mops-beard.js SNIPPED_BEARD_LEN 0.5, the engine's beardLen; Brian 2026-12-08).
+   Same shapes, colours, outline widths and proportions. Moods only pose that art (arms, head tilt, bounce, the
+   engine's own eye and mouth options); nothing is redrawn.
+   drawSquatch(ctx, x, y, size, mood): feet at (x, y), size = his height to the top of the boomerangs. Faces us.
+   drawMops(ctx, x, y, size, mood):    hooves at (x, y). Given the same size as Squatch he comes out at the
+     engine's own ratio (1.15 times Squatch's scale). Faces LEFT unless mood has "right".
+   mood: words separated by spaces. Squatch: idle/stand, walk, cheer, happy, facepalm, fidget/lap (beard off, in his
+     paws), scratch (paw at the itchy beard), think, worry, sad, peek, sit, nobeard, nojacket, plain (no disguise).
+     Mops: idle/stand, walk, talk, think, gloat, groan, rear/win, bow/lose, shrug, sit, bleat, headbutt, longbeard,
+     plus left/right.
+   ================================================================================================================== */
+function drawSquatch(ctx, x, y, size, mood) {
+  const INK = "#1e2430";
+  const q = { fur: "#6b4428", dark: "#55351f", mask: "#f4c39a", ear: "#d98c62", head: 15, bodyW: 11.5, bodyH: 14, arm: 12, leg: 7, out: 2, amp: 2.2 };
+  const w = " " + String(mood || "idle").toLowerCase() + " ", has = (s) => w.indexOf(" " + s + " ") >= 0;
+  const t = performance.now() / 1000;
+  const k = size / 53;
+  const o = Math.min(q.out, 6.5 / k), so = o / q.out; // the outline thins a little when he is drawn big (squatch-art.js)
+  const T = q.leg, R = q.bodyH, P = -T - R - q.head * 0.75, sh = -T - R + 3;
+  const walk = has("walk"), cheer = has("cheer"), face = has("facepalm"), lap = has("fidget") || has("lap");
+  const scratch = has("scratch"), think = has("think"), worry = has("worry"), sad = has("sad"), sit = has("sit");
+  const happy = has("happy"), peek = has("peek");
+  const plain = true; // PLAIN, ALWAYS (Brian, Dec 11): the crew ripped the disguise off in the Leg 1 hold, so from Leg 2 on there is no jacket, no horns and no fake beard. Was: has("plain")
+  const beardOn = !lap && !has("nobeard") && !plain, jacket = !has("nojacket") && !plain;
+  // engine helpers: a wavy furry outline (XV), fill+stroke (wV), a limb (St), a dot (F)
+  const XV = (cx, cy, rx, ry, n, amp, st) => {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = st + (i / n) * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
+      if (i === 0) { ctx.moveTo(px, py); continue; }
+      const m = st + ((i - 0.5) / n) * Math.PI * 2;
+      ctx.quadraticCurveTo(cx + Math.cos(m) * (rx + amp * 1.6), cy + Math.sin(m) * (ry + amp * 1.6), px, py);
+    }
+    ctx.closePath();
+  };
+  const wV = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke(); } };
+  const St = (x0, y0, x1, y1, lw, col, out) => {
+    ctx.lineCap = "round";
+    if (out) { ctx.strokeStyle = INK; ctx.lineWidth = lw + out * 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  };
+  const F = (cx, cy, r, col) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+  // one arm (as squatch-art.js draws a posed arm: one line through the elbow, then the paw). spec: {a} hangs at
+  // angle a from straight down (the engine's way), or {to:[x,y], bend:+1/-1} reaches for a point (elbow out that way)
+  const armPts = (sx, spec) => {
+    const s0 = { x: sx, y: sh };
+    if (spec.to) {
+      const [tx, ty] = spec.to, dx = tx - sx, dy = ty - sh, d = Math.min(Math.hypot(dx, dy), q.arm - 0.01), half = q.arm / 2;
+      const ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
+      const hand = { x: sx + ux * d, y: sh + uy * d }, h = Math.sqrt(Math.max(0, half * half - (d / 2) * (d / 2)));
+      const elbow = { x: sx + ux * d / 2 - uy * h * (spec.bend || 1), y: sh + uy * d / 2 + ux * h * (spec.bend || 1) };
+      return { s: s0, e: elbow, h: hand };
+    }
+    const hand = { x: sx + Math.sin(spec.a) * q.arm, y: sh + Math.cos(spec.a) * q.arm };
+    return { s: s0, e: hand, h: hand };
+  };
+  const drawArm = (a, col, paw) => {
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const [lw, c] of [[3.6 + o * 2, INK], [3.6, col]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a.s.x, a.s.y); ctx.lineTo(a.e.x, a.e.y); ctx.lineTo(a.h.x, a.h.y); ctx.stroke(); }
+    if (paw !== false) F(a.h.x, a.h.y, 2.2, q.mask);
+  };
+  // Mops's beard shape (pickup-people-art.js drawMopsBeardShape), chin-top at (bx, by)
+  const beard = (bx, by, sx, sy, rot, line) => {
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(sx, 1); ctx.translate(-19, 25);
+    const Y = (v) => (v <= -3 ? -25 + (v + 25) * sy : -25 + 22 * sy + (v + 3));
+    ctx.beginPath();
+    ctx.moveTo(14.5, Y(-25)); ctx.quadraticCurveTo(12.5, Y(-12), 14, Y(-2));
+    ctx.lineTo(15, Y(1)); ctx.lineTo(16.5, Y(-2.5)); ctx.lineTo(18, Y(1.5)); ctx.lineTo(19.5, Y(-2)); ctx.lineTo(21, Y(1)); ctx.lineTo(22.5, Y(-3));
+    ctx.quadraticCurveTo(25, Y(-13), 23.5, Y(-25)); ctx.closePath();
+    ctx.fillStyle = "#f4f5f8"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = line / sx; ctx.lineJoin = "round"; ctx.stroke();
+    ctx.lineCap = "round"; ctx.strokeStyle = "#c9ced8"; ctx.lineWidth = 0.8 / sx;
+    ctx.beginPath(); ctx.moveTo(17, Y(-18)); ctx.lineTo(17.5, Y(-5)); ctx.moveTo(20.5, Y(-16)); ctx.lineTo(20, Y(-5)); ctx.stroke();
+    ctx.restore();
+  };
+  // a toy boomerang worn as a horn (disguise-art.js drawBoomerang)
+  const boomerang = (s, col) => {
+    ctx.save(); ctx.scale(s, 1); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const path = () => { ctx.beginPath(); ctx.moveTo(4, -39.5); ctx.lineTo(8, -50); ctx.lineTo(15.5, -46.5); };
+    path(); ctx.strokeStyle = INK; ctx.lineWidth = 3.2 + 1.8 * so; ctx.stroke();
+    path(); ctx.strokeStyle = col; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.strokeStyle = "#f7f7f2"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(5.6, -43.7); ctx.lineTo(7.9, -44.6); ctx.moveTo(14, -49.2); ctx.lineTo(13.4, -46.8); ctx.stroke();
+    ctx.restore();
+  };
+
+  // ---- the pose ----
+  const d = walk ? t * 11 : 0, A = Math.sin(d) * 0.5;
+  let bob = 0, tilt = 0, sq = 1;
+  let far = { a: -0.35 - A * 0.4 }, near = { a: 0.35 + A * 0.4 }, eyes = "", mouth = "smile", pawOverFace = false;
+  if (cheer) { far = { a: -(Math.PI - 0.6) + Math.sin(t * 9) * 0.12 }; near = { a: Math.PI - 0.5 - Math.sin(t * 9) * 0.12 }; bob = -Math.abs(Math.sin(t * 7)) * 4; eyes = "closed"; mouth = "open"; }
+  if (happy) { eyes = "closed"; bob = -Math.abs(Math.sin(t * 5)) * 1.5; }
+  if (face) { near = { to: [5, P + q.head * 0.12], bend: -1 }; tilt = 0.08; eyes = "flat"; mouth = "frown"; pawOverFace = true; sq = 0.97; }
+  if (scratch) { near = { to: [4 + Math.sin(t * 16) * 1.4, -22], bend: -1 }; eyes = "flat"; mouth = "wobble"; }
+  if (think) { near = { to: [3, -23], bend: -1 }; eyes = "up"; tilt = -0.05; }
+  if (lap) { far = { to: [-8, -12.5], bend: 1 }; near = { to: [7 + Math.sin(t * 10) * 0.5, -12.5], bend: -1 }; eyes = "down"; }
+  if (worry) { far = { to: [-3, -14], bend: 1 }; near = { to: [3, -14], bend: -1 }; eyes = "worry"; mouth = "frown"; }
+  if (sad) { eyes = "worry"; mouth = "frown"; sq = 0.96; tilt = 0.04; }
+  if (peek) eyes = "wide";
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.lineJoin = "round";
+  // shadow, then legs and feet (Re)
+  ctx.beginPath(); ctx.ellipse(0, 1, q.bodyW + 5, 3, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.15)"; ctx.fill();
+  if (sit) ctx.translate(0, T * 0.8);
+  ctx.translate(0, bob);
+  ctx.rotate(tilt);
+  ctx.scale(1, sq);
+  if (sit) { F(-4.5, -T * 0.8 + 1, 2.4, q.mask); F(4.5, -T * 0.8 + 1, 2.4, q.mask); }
+  else {
+    St(-3, -T, -3 + A * 6, 0, 4.2, q.dark, o); St(3, -T, 3 - A * 6, 0, 4.2, q.dark, o);
+    F(-3 + A * 6 + 0.5, 0, 2.4, q.mask); F(3 - A * 6 + 0.5, 0, 2.4, q.mask);
+  }
+  // far arm, body, near arm (Re)
+  const fa = armPts(-q.bodyW + 1, far), na = armPts(q.bodyW - 1, near);
+  drawArm(fa, q.dark);
+  XV(0, -T - R / 2, q.bodyW, R / 2 + 1, 11, q.amp * 0.8, 0.3); wV(q.fur, o);
+  drawArm(na, q.fur, !pawOverFace);
+  // ears, furry head, heart-shaped face mask (Re, G2)
+  for (const ex of [-q.head * 0.95, q.head * 0.95]) { ctx.beginPath(); ctx.arc(ex, P + 1, 3.4, 0, 7); wV(q.ear, o); }
+  XV(0, P, q.head * 0.92, q.head * 0.85, 14, q.amp, -Math.PI / 2); wV(q.fur, o);
+  { const mx = 0, my = P + q.head * 0.18, mw = q.head * 1.25, mh = q.head * 1.05;
+    ctx.beginPath(); ctx.moveTo(mx, my - mh * 0.28);
+    ctx.bezierCurveTo(mx - mw * 0.15, my - mh * 0.62, mx - mw * 0.62, my - mh * 0.55, mx - mw * 0.5, my - mh * 0.05);
+    ctx.bezierCurveTo(mx - mw * 0.45, my + mh * 0.4, mx - mw * 0.2, my + mh * 0.52, mx, my + mh * 0.52);
+    ctx.bezierCurveTo(mx + mw * 0.2, my + mh * 0.52, mx + mw * 0.45, my + mh * 0.4, mx + mw * 0.5, my - mh * 0.05);
+    ctx.bezierCurveTo(mx + mw * 0.62, my - mh * 0.55, mx + mw * 0.15, my - mh * 0.62, mx, my - mh * 0.28);
+    ctx.closePath(); wV(q.mask, 1.5 * so); }
+  // eyes: the engine's dots, "closed" arcs and "wide" eyes; plus small shifts of the dots (looking up/down) and
+  // a flat line, drawn with the same pen
+  const ex = q.head * 0.27, ey = P + q.head * 0.12;
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * so; ctx.lineCap = "round";
+  if (eyes === "closed") for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * ex, P + q.head * 0.1, 1.6, 0.1, Math.PI - 0.1); ctx.stroke(); }
+  else if (eyes === "wide") { F(-q.head * 0.28, P + q.head * 0.1, 3.4, "#ffffff"); F(q.head * 0.28, P + q.head * 0.1, 3.4, "#ffffff"); F(-q.head * 0.28, P + q.head * 0.14, 1.7, INK); F(q.head * 0.28, P + q.head * 0.14, 1.7, INK); }
+  else if (eyes === "flat") for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * ex - 1.6, ey); ctx.lineTo(s * ex + 1.6, ey); ctx.stroke(); }
+  else {
+    const dy = eyes === "up" ? -0.9 : eyes === "down" ? 0.8 : 0, dx = eyes === "up" ? 0.6 : 0;
+    F(-ex + dx, ey + dy, 1.5, INK); F(ex + dx, ey + dy, 1.5, INK);
+    if (eyes === "worry") { ctx.beginPath(); ctx.moveTo(-ex - 1.8, ey - 3); ctx.lineTo(-ex + 1.2, ey - 3.8); ctx.moveTo(ex + 1.8, ey - 3); ctx.lineTo(ex - 1.2, ey - 3.8); ctx.stroke(); }
+  }
+  // mouth: the engine's smile arc or its round singing mouth; a frown is the same arc turned over
+  const my = P + q.head * 0.38;
+  if (mouth === "open") { ctx.beginPath(); ctx.ellipse(0, my + 1.2, 1.8, 2.2 + Math.sin(t * 12) * 0.5, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
+  else if (mouth === "frown") { ctx.beginPath(); ctx.arc(0, my + 2.4, 2.2, Math.PI + 0.35, Math.PI * 2 - 0.35); ctx.stroke(); }
+  else if (mouth === "wobble") { ctx.beginPath(); ctx.moveTo(-2, my + 1); ctx.lineTo(-0.7, my + 1.6); ctx.lineTo(0.7, my + 0.6); ctx.lineTo(2, my + 1.3); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.arc(0, my, 2.2, 0.2, Math.PI - 0.2); ctx.stroke(); }
+  // what he wears (ball-wear.js order): the spare jacket, then Mops's beard, then the boomerangs
+  if (jacket) {
+    const wd = q.bodyW, top = -T - R + 2, hem = -T + 3;
+    const paint = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw * so; ctx.strokeStyle = INK; ctx.stroke(); };
+    ctx.beginPath(); ctx.moveTo(-wd * 0.55, top - 1); ctx.quadraticCurveTo(-wd * 1.04, top, -wd * 1.04, top + 5); ctx.lineTo(-wd * 1.1, hem); ctx.lineTo(wd * 1.1, hem); ctx.lineTo(wd * 1.04, top + 5); ctx.quadraticCurveTo(wd * 1.04, top, wd * 0.55, top - 1); ctx.closePath(); paint("#3478f6", 1.3);
+    ctx.beginPath(); ctx.moveTo(-wd * 0.26, top - 1); ctx.lineTo(-wd * 0.1, hem); ctx.lineTo(wd * 0.1, hem); ctx.lineTo(wd * 0.26, top - 1); ctx.closePath(); paint(q.fur, 1);
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * wd * 0.26, top - 1); ctx.lineTo(s * wd * 0.62, top - 0.5); ctx.lineTo(s * wd * 0.2, top + R * 0.26); ctx.closePath(); paint("#3478f6", 1); }
+    ctx.beginPath(); ctx.rect(wd * 0.36, top + R * 0.3, wd * 0.4, R * 0.2); paint("#2456b0", 0.9);
+    for (const kk of [0.45, 0.72]) F(-wd * 0.2, top + R * kk, 0.9, "#ffffff");
+    // the sleeve over the upper part of his near arm, and over the far arm the same way when it is raised in front
+    const sleeve = (a) => {
+      const bent = a.e !== a.h, ex2 = bent ? a.e.x : a.s.x + (a.h.x - a.s.x) * 0.6, ey2 = bent ? a.e.y : a.s.y + (a.h.y - a.s.y) * 0.6;
+      ctx.lineCap = "round"; ctx.strokeStyle = INK; ctx.lineWidth = 4.2 + 2.2 * so; ctx.beginPath(); ctx.moveTo(a.s.x, a.s.y); ctx.lineTo(ex2, ey2); ctx.stroke();
+      ctx.strokeStyle = "#3478f6"; ctx.lineWidth = 4.2; ctx.stroke();
+    };
+    sleeve(na);
+    if (pawOverFace) F(na.h.x, na.h.y, 2.2, q.mask);
+  } else if (pawOverFace) F(na.h.x, na.h.y, 2.2, q.mask);
+  if (beardOn) {
+    ctx.save();
+    if (scratch) { ctx.translate(0, -22.5); ctx.rotate(Math.sin(t * 16) * 0.08); ctx.translate(0, 22.5); }
+    beard(0, -22.5, 1, 0.6, 0, 2 * so);
+    ctx.restore();
+    if (scratch) F(na.h.x, na.h.y, 2.2, q.mask);
+  } else if (lap) {
+    beard(7, -13, 1, 0.6, Math.PI / 2, 2 * so);
+    F(fa.h.x, fa.h.y, 2.2, q.mask); F(na.h.x, na.h.y, 2.2, q.mask);
+  }
+  if (!plain) { boomerang(-1, "#e23b3b"); boomerang(1, "#3d8cf0"); }
+  ctx.restore();
+}
+
+function drawMops(ctx, x, y, size, mood) {
+  const INK = "#1e2430";
+  const w = " " + String(mood || "idle").toLowerCase() + " ", has = (s) => w.indexOf(" " + s + " ") >= 0;
+  const t = performance.now() / 1000;
+  const k = (size / 53) * 1.15; // the engine draws Mops at 1.15 times Squatch's scale
+  const q = Math.min(2, 6.5 / k), so = q / 2; // outline (2 units), thinner when drawn big
+  const f = has("right") ? 1 : -1;
+  const walk = has("walk"), sit = has("sit"), rear = has("rear") || has("win"), bow = has("bow") || has("lose");
+  const think = has("think"), gloat = has("gloat"), groan = has("groan"), talk = has("talk"), bleat = has("bleat");
+  const shrug = has("shrug"), butt = has("headbutt");
+  const beardLen = has("longbeard") ? 1 : 0.5; // snipped to half once he gave his beard to Squatch (mops-beard.js)
+  const XV = (cx, cy, rx, ry, n, amp, st) => {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = st + (i / n) * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
+      if (i === 0) { ctx.moveTo(px, py); continue; }
+      const m = st + ((i - 0.5) / n) * Math.PI * 2;
+      ctx.quadraticCurveTo(cx + Math.cos(m) * (rx + amp * 1.6), cy + Math.sin(m) * (ry + amp * 1.6), px, py);
+    }
+    ctx.closePath();
+  };
+  const wV = (fill, lw) => { ctx.fillStyle = fill; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke(); } };
+  const r = (fill, lw) => { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } };
+  const St = (x0, y0, x1, y1, lw, col, out) => {
+    ctx.lineCap = "round";
+    if (out) { ctx.strokeStyle = INK; ctx.lineWidth = lw + out * 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  };
+  const C = (pts, col, lw) => { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); };
+  const F = (cx, cy, rr, col) => { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+
+  // ---- the pose: head tilt (about his neck), head drop (the engine's headDrop), body lean, bounce ----
+  let A = 0, headRot = 0, bodyRot = 0, bob = 0, pivotX = -12, eyes = "", mouth = "smile", lunge = 0;
+  if (think) { headRot = 0.16 + Math.sin(t * 2) * 0.03; A = 1.5; }
+  if (gloat) { headRot = -0.18; bob = -Math.abs(Math.sin(t * 4)) * 0.8; }
+  if (groan) { A = 5; eyes = "closed"; mouth = "o"; headRot = 0.08; }
+  if (bow) { A = 6; bodyRot = 0.1; pivotX = -12; eyes = "closed"; }
+  if (rear) { bodyRot = -0.42 + Math.sin(t * 6) * 0.04; pivotX = -12; mouth = "o"; headRot = -0.1; }
+  if (talk) mouth = Math.sin(t * 12) > 0 ? "o" : "smile";
+  if (bleat) { headRot = -0.3; mouth = "o"; }
+  if (shrug) { headRot = Math.sin(t * 3) * 0.12; bob = -Math.abs(Math.sin(t * 3)) * 1.2; }
+  if (butt) { headRot = 0.35; lunge = Math.max(0, Math.sin(t * 6)) * 3; }
+  const d = walk ? Math.sin(t * 8) * 2 : 0;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k * f, k);
+  // shadow
+  ctx.beginPath(); ctx.ellipse(0, 1, 22, 3.5, 0, 0, 7); ctx.fillStyle = "rgba(30,36,48,.15)"; ctx.fill();
+  ctx.translate(lunge + (rear ? 6 : 0), bob + (sit ? 7 : 0)); // (rearing: step forward so his tail stays where it was)
+  if (bodyRot) { ctx.translate(pivotX, 0); ctx.rotate(bodyRot); ctx.translate(-pivotX, 0); }
+  // legs: near legs white, far legs light grey, dark hooves (Fe)
+  [[-12, d], [-6, -d], [6, d], [12, -d]].forEach(([lx, dd], i) => {
+    const front = lx > 0, top = sit ? -4 : -10;
+    let ex = lx + dd, ey = 0;
+    if (rear && front) { ex = lx + 6 + (i === 3 ? 2 : 0); ey = -5; } // front legs lifted off the floor
+    St(lx, top, ex, ey, 3.4, i % 2 ? "#ffffff" : "#dfe3e8", q);
+    St(lx + (ex - lx) * 0.75, ey - 2.5 * (sit ? 0.4 : 1), ex, ey, 3.4, "#4a505c", 0);
+  });
+  // tail, body, blue work shirt, collar, pocket, pocket tag (Fe, ganitor.js)
+  XV(-19, -24, 3, 4.5, 6, 1, 0); wV("#ffffff", q);
+  XV(0, -17, 17, 9, 14, 2, 0); wV("#ffffff", q);
+  ctx.beginPath(); ctx.ellipse(0, -17, 18, 10, 0, Math.PI * 1.09, Math.PI * 1.91); ctx.lineTo(16, -12); ctx.quadraticCurveTo(0, -10, -16, -12); ctx.closePath(); r("#3478f6", 1.2 * so);
+  [[4, -24.6, 8, -18.6, 10.5, -23.8], [9.5, -24.2, 12.5, -18.8, 14.5, -24.6]].forEach(([a, b, c2, d2, f2, g2]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, d2); ctx.lineTo(f2, g2); ctx.closePath(); r("#3478f6", 1 * so); });
+  ctx.beginPath(); ctx.moveTo(4.5, -19); ctx.arcTo(9, -19, 9, -13, 1.5); ctx.arcTo(9, -13, 3, -13, 1.5); ctx.arcTo(3, -13, 3, -19, 1.5); ctx.arcTo(3, -19, 9, -19, 1.5); ctx.closePath(); r("#3478f6", 1 * so);
+  ctx.beginPath(); ctx.moveTo(1.2 + 0.9, -21.9); ctx.arcTo(10.8, -21.9, 10.8, -17.5, 0.9); ctx.arcTo(10.8, -17.5, 1.2, -17.5, 0.9); ctx.arcTo(1.2, -17.5, 1.2, -21.9, 0.9); ctx.arcTo(1.2, -21.9, 10.8, -21.9, 0.9); ctx.closePath();
+  ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 0.8 * so; ctx.strokeStyle = "#1d4fb8"; ctx.stroke();
+  ctx.lineWidth = Math.max(0.35, 0.48 * so); ctx.strokeStyle = "rgba(30,36,48,.6)"; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(2.8, -20.4); ctx.lineTo(9.2, -20.4); ctx.moveTo(2.8, -18.8); ctx.lineTo(7.15, -18.8); ctx.stroke();
+  // head (beard, ears, fluff, horns, eye, cheek, mouth), tilted about his neck
+  ctx.save();
+  ctx.translate(13, -22); ctx.rotate(headRot); ctx.translate(-13, 22);
+  const bs = (beardLen * 26.5 - 4.5) / 22, bY = (v) => (v <= -3 ? -25 + (v + 25) * bs : v - 22 + 22 * bs);
+  ctx.beginPath();
+  ctx.moveTo(14.5, -25 + A); ctx.quadraticCurveTo(12.5, bY(-12), 14, bY(-2));
+  ctx.lineTo(15, bY(1)); ctx.lineTo(16.5, bY(-2.5)); ctx.lineTo(18, bY(1.5)); ctx.lineTo(19.5, bY(-2)); ctx.lineTo(21, bY(1)); ctx.lineTo(22.5, bY(-3));
+  ctx.quadraticCurveTo(25, bY(-13), 23.5, -25 + A); ctx.closePath(); wV("#f4f5f8", q);
+  C([17, bY(-18), 17.5, bY(-5)], "#c9ced8", 0.8); C([20.5, bY(-16), 20, bY(-5)], "#c9ced8", 0.8);
+  [[8.5, -0.35, -1], [25.5, 0.35, 1]].forEach(([x0, rot, kk]) => { ctx.beginPath(); ctx.ellipse(x0, -31 + A, 5, 2.4, rot, 0, 7); wV("#ffffff", 1.6 * so); ctx.beginPath(); ctx.ellipse(x0 + kk * 0.8, -30.8 + A, 3, 1.1, rot, 0, 7); ctx.fillStyle = "#f6b3c2"; ctx.fill(); });
+  XV(17, -29 + A, 7, 7, 10, 1.6, 0); wV("#ffffff", q);
+  ctx.beginPath();
+  ctx.moveTo(13, -34 + A); ctx.quadraticCurveTo(10, -44 + A, 5, -44 + A); ctx.quadraticCurveTo(2, -43 + A, 3, -40 + A);
+  ctx.moveTo(20, -35 + A); ctx.quadraticCurveTo(22, -45 + A, 27, -45 + A); ctx.quadraticCurveTo(30, -44 + A, 29, -41 + A);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.6 + 2 * so; ctx.lineCap = "round"; ctx.stroke();
+  ctx.strokeStyle = "#c9ad84"; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(17.5, -29 + A);
+  eyes === "closed" ? ctx.lineTo(21, -29 + A) : ctx.quadraticCurveTo(19.25, -30.4 + A, 21, -29 + A);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * so; ctx.lineCap = "round"; ctx.stroke();
+  F(23.5, -26.5 + A, 1.1, "#f2a7b6");
+  if (mouth === "o") { ctx.beginPath(); ctx.ellipse(22, -24 + A, 1.4, 1.9, 0, 0, 7); ctx.fillStyle = INK; ctx.fill(); }
+  else { ctx.beginPath(); ctx.moveTo(19.5, -25 + A); ctx.quadraticCurveTo(21.3, -23.4 + A, 23.2, -24.8 + A); ctx.strokeStyle = INK; ctx.lineWidth = 1 * so; ctx.stroke(); }
+  ctx.restore();
+  ctx.restore();
+}
+/* ===== APPROVED ART END ===== */
+
+
+
+/* ================================================ places and things ================================================ */
+/* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
+   The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
+   src/modules/outline.js (OUTLINE, bandPoints, bandOutline, hull, shrink) as it is really drawn by src/modules/bridge.js
+   drawGoalOutline (DECISIONS.md "The yellow highlight is a rubber band round the thing", Brian 2026-12-05, picked "Band"):
+     - the shape: a RUBBER BAND, the convex hull of the thing's own drawn pixels (read from the drawing, never a typed box),
+       padded 4 px, cut down to at most 12 straight sides, corners slightly rounded (radius 7). Never wavy, never a circle or arrow.
+     - the line: gold #ffcf33, 7.5 px wide on the game's 960-wide picture, dashes 12 on / 8.4 off, ROUND dash ends and
+       round corners (what the game really draws: probed in the running game, lineCap and lineJoin "round"), no glow.
+     - the motion: none but a gentle fade in and out (alpha 0.85 + 0.15 sin 4t). The dashes do not march.
+     - whoever stands in front of the thing covers its line (draw it before the people).
+   Our screens are smaller than 960, so width, dashes and padding scale with the screen (same ratios), never under 3 px wide. */
+const GO_YELLOW = "#ffcf33";
+function goScale(screenW) { return Math.max(0.4, Math.min(1, (screenW || 960) / 960)); }
+function goLine(ctx, tSec, screenW) {
+  const k = goScale(screenW);
+  ctx.globalAlpha = 0.85 + 0.15 * Math.sin((tSec || 0) * 4);
+  ctx.setLineDash([12 * k, 12 * 0.7 * k]); ctx.lineDashOffset = 0;
+  ctx.lineWidth = 7.5 * k; ctx.strokeStyle = GO_YELLOW; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.shadowBlur = 0;
+}
+const goCross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+function goHull(p) { // (outline.js hull)
+  p = [...p].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length > 1 && goCross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of [...p].reverse()) { while (up.length > 1 && goCross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function goShrink(p, n) { // (outline.js shrink: cut a convex polygon down to n corners, only ever growing it)
+  p = [...p];
+  while (p.length > n) {
+    const L = p.length; let best = -1, bq = null, ba = Infinity;
+    for (let i = 0; i < L; i++) {
+      const a = p[(i + L - 1) % L], b = p[i], c = p[(i + 1) % L], d = p[(i + 2) % L];
+      const r = [b[0] - a[0], b[1] - a[1]], t = [c[0] - d[0], c[1] - d[1]], den = r[0] * t[1] - r[1] * t[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const u = ((d[0] - a[0]) * t[1] - (d[1] - a[1]) * t[0]) / den, v = ((d[0] - a[0]) * r[1] - (d[1] - a[1]) * r[0]) / den;
+      if (u < 1 || v < 1) continue;
+      const q = [a[0] + r[0] * u, a[1] + r[1] * u], area = Math.abs(goCross(b, q, c)) / 2;
+      if (area < ba) { ba = area; best = i; bq = q; }
+    }
+    if (best < 0) break;
+    p[best] = bq; p.splice((best + 1) % L, 1);
+  }
+  return p;
+}
+// the band's corners round a set of points (the thing's edge pixels or its corners): hull, padded, at most 12 corners (outline.js bandPoints)
+function goBandPoints(pts, screenW) {
+  if (!pts.length) return [];
+  const pad = Math.max(2, 4 * goScale(screenW)), pp = [];
+  for (const [x, y] of goHull(pts)) for (let k = 0; k < 16; k++) pp.push([x + pad * Math.cos((k * Math.PI) / 8), y + pad * Math.sin((k * Math.PI) / 8)]);
+  return goShrink(goHull(pp), 12);
+}
+// strokes the band round P (outline.js bandOutline: straight dashed sides, corners rounded with radius 7)
+function goBand(ctx, P, tSec, screenW) {
+  const n = P.length; if (n < 3) return;
+  const r = 7 * goScale(screenW);
+  ctx.save(); goLine(ctx, tSec, screenW); ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = P[(i + n - 1) % n], b = P[i], d = P[(i + 1) % n];
+    const q = (o, f) => [b[0] + (o[0] - b[0]) * f, b[1] + (o[1] - b[1]) * f];
+    const la = Math.hypot(a[0] - b[0], a[1] - b[1]), ld = Math.hypot(d[0] - b[0], d[1] - b[1]);
+    const p1 = q(a, Math.min(0.4, r / la)), p2 = q(d, Math.min(0.4, r / ld));
+    i ? ctx.lineTo(p1[0], p1[1]) : ctx.moveTo(p1[0], p1[1]);
+    ctx.quadraticCurveTo(b[0], b[1], p2[0], p2[1]);
+  }
+  ctx.closePath(); ctx.stroke(); ctx.restore();
+}
+// a flat box (a square, a button): the band round its corners (round dash ends, like the game)
+function goBox(ctx, x, y, w, h, tSec, screenW) { goBand(ctx, goBandPoints([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], screenW), tSec, screenW); }
+// a round thing: the band round its circle
+function goRound(ctx, cx, cy, rad, tSec, screenW) { const P = []; for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; P.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]); } goBand(ctx, goBandPoints(P, screenW), tSec, screenW); }
+// a pill-shaped thing (a rounded rect of corner radius rr): the band round its real outline
+function goPill(ctx, x, y, w, h, rr, tSec, screenW) {
+  rr = Math.min(rr, w / 2, h / 2); const P = [];
+  for (const [cx, cy, a0] of [[x + w - rr, y + rr, -Math.PI / 2], [x + w - rr, y + h - rr, 0], [x + rr, y + h - rr, Math.PI / 2], [x + rr, y + rr, Math.PI]])
+    for (let k = 0; k <= 6; k++) { const a = a0 + (k / 6) * (Math.PI / 2); P.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); }
+  goBand(ctx, goBandPoints(P, screenW), tSec, screenW);
+}
+// a line between two points (the dots game): the band round the line as it is drawn (halfWidth thick)
+function goSegment(ctx, ax, ay, bx, by, halfWidth, tSec, screenW) {
+  const P = []; for (const [cx, cy] of [[ax, ay], [bx, by]]) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; P.push([cx + halfWidth * Math.cos(a), cy + halfWidth * Math.sin(a)]); }
+  goBand(ctx, goBandPoints(P, screenW), tSec, screenW);
+}
+// The thing's own pixels -> its band. `draw(c)` draws just the thing (in screen units) on a spare canvas; its set pixels are the thing.
+// `key` says when to read them again (the thing moved or changed).
+const GO_CACHE = new Map();
+function goThingDrawn(ctx, key, box, draw, tSec, screenW) {
+  let P = GO_CACHE.get(key);
+  if (!P) {
+    const dpr = (ctx.getTransform && ctx.getTransform().a) || 1, s = Math.min(dpr, 2);
+    const w = Math.max(1, Math.ceil(box.w * s)), h = Math.max(1, Math.ceil(box.h * s));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const c = cv.getContext("2d", { willReadFrequently: true }); c.setTransform(s, 0, 0, s, -box.x * s, -box.y * s); draw(c);
+    const d = c.getImageData(0, 0, w, h).data, pts = [];
+    const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 24;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y) && !(on(x + 1, y) && on(x - 1, y) && on(x, y + 1) && on(x, y - 1))) pts.push([box.x + x / s, box.y + y / s], [box.x + (x + 1) / s, box.y + (y + 1) / s]);
+    P = goBandPoints(pts, screenW);
+    if (GO_CACHE.size > 60) GO_CACHE.clear();
+    GO_CACHE.set(key, P);
+  }
+  goBand(ctx, P, tSec, screenW);
+}
+// The thing as it is on screen right now (drawn before the people): reads the canvas inside `box` (a little bigger than the thing),
+// takes the colours on the box's edge as the floor and wall, and the rest as the thing (outline.js thingMask, without gap closing).
+function goThingOnScreen(ctx, key, box, tSec, screenW) {
+  let P = GO_CACHE.get(key);
+  if (!P) {
+    const m = ctx.getTransform(), X = Math.round(box.x * m.a + m.e), Y = Math.round(box.y * m.d + m.f), w = Math.max(1, Math.round(box.w * m.a)), h = Math.max(1, Math.round(box.h * m.d));
+    let d; try { d = ctx.getImageData(X, Y, w, h).data; } catch (e) { return goBox(ctx, box.x, box.y, box.w, box.h, tSec, screenW); }
+    const at = (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; }, near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= 38;
+    const bg = []; const addBg = (c) => { if (!bg.some((b) => near(b, c))) bg.push(c); };
+    for (let x = 0; x < w; x++) (addBg(at(x, 0)), addBg(at(x, h - 1))); for (let y = 0; y < h; y++) (addBg(at(0, y)), addBg(at(w - 1, y)));
+    const out = new Uint8Array(w * h), st = [];
+    const push = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const k = y * w + x; if (out[k] || !bg.some((b) => near(b, at(x, y)))) return; out[k] = 1; st.push(k); };
+    for (let x = 0; x < w; x++) (push(x, 0), push(x, h - 1)); for (let y = 0; y < h; y++) (push(0, y), push(w - 1, y));
+    while (st.length) { const k = st.pop(), x = k % w, y = (k - x) / w; push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1); }
+    const pts = [], on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && !out[y * w + x];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y) && !(on(x + 1, y) && on(x - 1, y) && on(x, y + 1) && on(x, y - 1))) pts.push([box.x + x / m.a, box.y + y / m.d], [box.x + (x + 1) / m.a, box.y + (y + 1) / m.d]);
+    P = pts.length ? goBandPoints(pts, screenW) : goBandPoints([[box.x, box.y], [box.x + box.w, box.y + box.h], [box.x, box.y + box.h], [box.x + box.w, box.y]], screenW);
+    if (GO_CACHE.size > 60) GO_CACHE.clear();
+    GO_CACHE.set(key, P);
+  }
+  goBand(ctx, P, tSec, screenW);
+}
+/* ===== APPROVED YELLOW END ===== */
+/* ===== SHIP UI START (Dec 10: approved speech bubble, approved SKIP, rules card, pause; same in all seven ship files) =====
+   Ported from github.com/catolandingham/space-snack-quest:
+   - Speech bubble: src/game/60-frame-draw.js (the bubble: white, dark outline 4 (3 when small), corners 18, width
+     max(110, text + 44), height lines x (size + 6) + 32 with a name tag (18 without), 24 above the speaker's head, never
+     above y 24; the name tag on its top edge at (x + 16, y - 24), 30 high, corners 12, outline 3, 17 px 800, colours from
+     the engine's Ds table (00-core.js): Squatch #b5562a, Mops #2bc48a (dark words), Isfred #e5533d, UPS #2b3a67) and
+     src/modules/bubble-tail.js (the tail: a thin wedge, half width 10, from the bubble's edge facing the speaker to his
+     head box, drawn AFTER the bubble, with a patch over the seam so the tail opens into it; no line across it).
+     No "more" dots (docs/MORNING-LINES-FOR-BRIAN.md line 18: removed; the button is the only cue). No pop/scale.
+   - SKIP: src/modules/skip.js (SKIP_BUTTON_CSS): 44 px high, at least 44 wide, padding 14, white #fff, words #1e2430,
+     2 px #1e2430 border, corners 14, 14 px weight 800, top right 6 px in, words "SKIP · thing", never yellow; on a
+     watch-only stretch it comes up 3 s in (DECISIONS.md "SKIP at 3 seconds"; CLAUDE.md "up 3 s in, white, top right"),
+     a tap jumps to where the stretch would have ended. No tap-anywhere skip.
+   - Rules card: the repo's card look (60-frame-draw.js switch card: #1e2430, white title 800, light-blue #8fdcff lines
+     700); it waits for its button, like every card. The "?" button uses the SKIP button's look. PROPOSED. */
+const SS_INK = "#1e2430";
+const SS_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+const SS_NAMES = { sq: ["Squatch", "#b5562a", "#ffffff"], mops: ["Mops", "#2bc48a", "#1e2430"], official: ["Isfred Bar Neshuman", "#e5533d", "#ffffff"], ups: ["UPS", "#2b3a67", "#ffffff"], pilot: ["Pilot", "#2b3a67", "#ffffff"] };
+const SS_TAIL = { half: 10, inset: 3, edgeKeep: 24, sideKeep: 16 };
+const SS_SKIP = { after: 3, target: 44 };
+function ssClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function ssRR(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function ssPaint(ctx, fill, lw) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } }
+// bubble-tail.js tailPlan + drawBubbleTail (speech), as-is
+function ssTail(ctx, b, t, fill, lw) {
+  const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, below = t.y0 >= b.y + b.h - 4, above = t.y1 <= b.y + 4;
+  const side = below ? "bottom" : above ? "top" : cx > b.x + b.w ? "right" : cx < b.x ? "left" : "bottom";
+  const ek = Math.min(SS_TAIL.edgeKeep, b.w / 2), sk = Math.min(SS_TAIL.sideKeep, b.h / 2);
+  const base = side === "bottom" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y + b.h } : side === "top" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y }
+    : side === "right" ? { x: b.x + b.w, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) } : { x: b.x, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) };
+  const i = SS_TAIL.inset, tip = { x: ssClamp(base.x, Math.min(t.x0 + i, cx), Math.max(t.x1 - i, cx)), y: ssClamp(base.y, Math.min(t.y0 + i, cy), Math.max(t.y1 - i, cy)) };
+  const out = side === "bottom" ? { x: 0, y: 1 } : side === "top" ? { x: 0, y: -1 } : side === "right" ? { x: 1, y: 0 } : { x: -1, y: 0 }, along = { x: Math.abs(out.y), y: Math.abs(out.x) };
+  const h = SS_TAIL.half;
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
+  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
+  ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  return { side, base, tip };
+}
+function ssWrap(ctx, text, maxW) { const words = String(text).split(" "), lines = []; let cur = ""; for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } cur && lines.push(cur); return lines; }
+/* ssBubble(ctx, o): o.text; o.who ("sq", "mops", "official", "ups", "pilot") or o.name/o.color/o.nameInk; o.head = the
+   speaker's head box { x0, y0, x1, y1 } (the tail ends in it); o.W, o.H the screen; o.px the words' size; o.maxW;
+   o.small (outline 3); o.alpha; o.minY (keep its top below this); o.ear (an overheard line: the repo's ear icon, 30 wider); o.at(w, h) -> { x, y } to place it yourself (beside someone, say); o.minX/o.maxX to keep
+   it in part of the screen. Returns { x, y, w, h }. */
+function ssBubble(ctx, o) {
+  const px = o.px || 20, lw = o.small ? 3 : 4, nm = o.who && SS_NAMES[o.who], name = o.name != null ? o.name : nm ? nm[0] : "";
+  const color = o.color || (nm ? nm[1] : "#59657d"), nameInk = o.nameInk || (nm ? nm[2] : "#ffffff");
+  ctx.save(); ctx.globalAlpha *= o.alpha == null ? 1 : Math.max(0, Math.min(1, o.alpha));
+  ctx.font = "800 " + px + "px " + SS_FONT;
+  const maxW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
+  const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
+  const EAR = o.ear ? 30 : 0, w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
+  // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
+  const hd = o.head, cx = (hd.x0 + hd.x1) / 2, lo = o.minX != null ? o.minX : 10, hi = (o.maxX != null ? o.maxX : (o.W || 960) - 10) - w;
+  let x = ssClamp(cx - w / 2, lo, Math.max(lo, hi)), y = Math.max(o.minY != null ? o.minY : name ? 34 : 10, hd.y0 - h - 24);
+  if (o.at) { const p = o.at(w, h, nw); x = p.x; y = p.y; }
+  if (o.W) x = ssClamp(x, 6, Math.max(6, o.W - 6 - w)); // (audit) never past the screen's edge
+  if (o.H) y = Math.min(y, o.H - h - 6);
+  ssRR(ctx, x, y, w, h, 18); ssPaint(ctx, "#ffffff", lw);
+  const bx = { x, y, w, h };
+  const overlaps = hd.x1 > x && hd.x0 < x + w && hd.y1 > y && hd.y0 < y + h;
+  // a tail out of the top must clear the name tag (Brian, Dec 10: "a line ... cuts through red talk box"): aim it at the part of
+  // the head box right of the tag
+  let th = hd; if (name && hd.y1 <= y + 4) { const k = x + 16 + nw + SS_TAIL.half + 8; if (k > (hd.x0 + hd.x1) / 2 - SS_TAIL.half && k <= hd.x1 - SS_TAIL.inset && k <= x + w - SS_TAIL.edgeKeep) th = { x0: k, y0: hd.y0, x1: Math.max(k, Math.min(hd.x1, 2 * k - hd.x0)), y1: hd.y1 }; }
+  if (!overlaps) ssTail(ctx, bx, th, "#ffffff", lw);
+  if (name) {
+    ssRR(ctx, x + 16, y - 24, nw, 30, 12); ssPaint(ctx, color, 3);
+    ctx.font = "800 17px " + SS_FONT; ctx.fillStyle = nameInk; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(name, x + 16 + nw / 2, y - 9);
+  }
+  ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (EAR) { ctx.beginPath(); ctx.arc(x + 22, y + h / 2 - 2, 9, Math.PI * 0.9, Math.PI * 2.3); ctx.strokeStyle = SS_INK; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke(); } // the repo's ear icon (60-frame-draw.js ~1279)
+  lines.forEach((l, i) => ctx.fillText(l, x + EAR + (w - EAR) / 2, y + (name ? 16 : 9) + (px + 6) / 2 + i * (px + 6)));
+  ctx.restore();
+  return bx;
+}
+// SKIP: skip.js's button, drawn in the canvas. label "SKIP · thing".
+function ssSkipRect(ctx, W, label) { ctx.save(); ctx.font = "800 14px " + SS_FONT; const w = Math.max(SS_SKIP.target, Math.ceil(ctx.measureText(label).width) + 32); ctx.restore(); return { x: W - w - 6, y: 6, w, h: SS_SKIP.target }; }
+function ssDrawSkip(ctx, r, label) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// the "?" (rules) button: the same look, left of SKIP
+function ssHelpRect(skipR) { return { x: skipR.x - SS_SKIP.target - 8, y: skipR.y, w: SS_SKIP.target, h: SS_SKIP.target }; }
+function ssDrawHelp(ctx, r) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// a menu button in the same white look (HOW TO PLAY on the start screens)
+function ssDrawWhiteButton(ctx, r, label, px) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 " + (px || 16) + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// ---- buttons, as the real game draws them (repo: 90-input-shell.js big button, scoreboard.js NEXT, continue.js, spacesuit-parkour.js) ----
+// "go": the green go-on button (OK, NEXT, PLAY AGAIN, GOT IT): flat #2bc48a, 3px dark border, white 800 words, a pill; pressed = darker (#1f9a6c), never smaller, no drop shadow.
+// "plain": every other button (a choice, BACK, a mode): flat white, 2px dark border, corner 14, dark 800 words (the SKIP look).
+// A button is never outlined in yellow. The one yellow thing on a button is the soft pulsing ring the real big button gets when
+// it has waited 3 s for a tap ("!NEXT": box-shadow 0 to 14px of rgba(255,207,51,.9) fading, 0.9 s, ease-in-out).
+function ssDrawBtn(ctx, r, label, o) {
+  o = o || {}; const go = o.kind === "go", px = o.px || 18, rad = go ? r.h / 2 : (o.rad || 14), bw = go ? 3 : (o.bw || 2);
+  ctx.save(); if (o.dim) ctx.globalAlpha = 0.4;
+  ssRR(ctx, r.x + bw / 2, r.y + bw / 2, r.w - bw, r.h - bw, rad);
+  ctx.fillStyle = go ? (o.pressed ? "#1f9a6c" : "#2bc48a") : (o.pressed ? "#dfe5ef" : (o.fill || "#ffffff")); ctx.fill();
+  ctx.lineWidth = bw; ctx.strokeStyle = go ? SS_INK : SS_INK; ctx.stroke();
+  if (label) { ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = go ? "#ffffff" : SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); }
+  ctx.restore();
+}
+function ssPulseRing(ctx, r, tSec, rad) {
+  const p = (tSec % 0.9) / 0.9, h = p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5, k = h * h * (3 - 2 * h), sp = 14 * k;
+  if (sp < 0.5) return; rad = rad == null ? r.h / 2 : rad;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - sp, r.y - sp, r.w + 2 * sp, r.h + 2 * sp, rad + sp); ctx.roundRect(r.x, r.y, r.w, r.h, rad);
+  ctx.fillStyle = "rgba(255,207,51," + (0.9 * (1 - k)).toFixed(3) + ")"; ctx.fill("evenodd"); ctx.restore();
+}
+/* The rules card. R = { open, title, lines, button, diagram(ctx, x, y, w, h) }. Draws it over everything; returns the
+   close button's rect (also kept in R.closeRect). Nothing moves on while it is open (the game is paused: ssPauser). */
+function ssDrawRules(ctx, W, H, R) {
+  if (!R.open) return null;
+  ctx.save();
+  ctx.fillStyle = "rgba(10,14,30,0.72)"; ctx.fillRect(0, 0, W, H);
+  const cw = Math.min(W - 24, 560), pad = 22, tp = 26, lp = W < 500 ? 17 : 19, lh = lp * 1.35;
+  ctx.font = "700 " + lp + "px " + SS_FONT;
+  const rows = []; R.lines.forEach((l, i) => ssWrap(ctx, (i + 1) + ". " + l, cw - pad * 2).forEach((r, k) => rows.push({ r, first: k === 0 })));
+  const dh = R.diagram ? Math.min(130, H * 0.16) : 0, bh = 52;
+  const ch = Math.min(H - 24, pad + tp + 18 + rows.length * lh + (dh ? dh + 16 : 0) + 16 + bh + pad);
+  const cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2);
+  ssRR(ctx, cx, cy, cw, ch, 22); ssPaint(ctx, "#1e2430", 0); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "800 " + tp + "px " + SS_FONT;
+  ctx.fillText(R.title, W / 2, cy + pad + tp / 2);
+  let y = cy + pad + tp + 18;
+  if (dh) { R.diagram(ctx, cx + pad, y, cw - pad * 2, dh); y += dh + 16; }
+  ctx.font = "700 " + lp + "px " + SS_FONT; ctx.fillStyle = "#8fdcff"; ctx.textAlign = "left";
+  for (const row of rows) { ctx.fillText(row.r, cx + pad + (row.first ? 0 : 22), y + lh / 2); y += lh; }
+  const bw = Math.min(200, cw - pad * 2), br = { x: W / 2 - bw / 2, y: cy + ch - pad - bh, w: bw, h: bh };
+  ssDrawBtn(ctx, br, R.button || "GOT IT", { kind: "go", px: 20, pressed: R.pressed });
+  ctx.restore();
+  R.closeRect = br; R.cardRect = { x: cx, y: cy, w: cw, h: ch }; R.linePx = lp; return br;
+}
+// a tap while the card is open: only its button does anything. Returns true if the tap belonged to the card.
+function ssRulesTap(R, x, y, onClose) {
+  if (!R.open) return false;
+  const b = R.closeRect; if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { R.open = false; onClose && onClose(); }
+  return true;
+}
+/* A pausable clock for one game: inside startShipGame, `performance`, `setTimeout`, `clearTimeout` and
+   `requestAnimationFrame` are this pauser's, so nothing in the game moves on while the rules card is open. */
+function ssPauser() {
+  let paused = false, off = 0, at = 0, n = 0, frames = 0; const ids = new Map(), held = [];
+  const real = () => window.performance.now();
+  const P = {
+    now: () => (paused ? at : real()) - off,
+    get paused() { return paused; },
+    get frames() { return frames; },
+    pause() { if (!paused) { paused = true; at = real(); } },
+    resume() { if (!paused) return; off += real() - at; paused = false; held.splice(0).forEach(([id, fire]) => { if (ids.has(id)) ids.set(id, window.setTimeout(fire, 250)); }); },
+  };
+  P.perf = { now: P.now };
+  P.setTimeout = (fn, ms, ...a) => { const id = ++n; const fire = () => { if (!ids.has(id)) return; if (paused) { held.push([id, fire]); return; } ids.delete(id); fn(...a); }; ids.set(id, window.setTimeout(fire, ms)); return id; };
+  P.clearTimeout = (id) => { const r = ids.get(id); if (r !== undefined) window.clearTimeout(r); ids.delete(id); };
+  P.raf = (cb) => window.requestAnimationFrame(() => { frames++; cb(P.now()); });
+  return P;
+}
+/* ===== SHIP UI END ===== */
+
+/* ===== APPROVED SCENERY START (Leg 1; from art-port-style port of the repo's own drawings, Dec 10) ===== */
+/* ==================================================================================================================
+   SCENERY from github.com/catolandingham/space-snack-quest, ported as drawn there (shapes, colors, outline weights).
+   - Stormtop: the opening card's picture (src/game/60-frame-draw.js, the "jupiter" card in function M5): a white dome
+     with a red flag on white clouds above a banded Jupiter (Ut in src/game/00-core.js).
+   - The ship: the UPS ship docked in the loading bay's window (docs/locked-rooms/delivery_room.py, _window).
+   - The gas stop: Chapter 2's Gloop's Gas & Grub lot (src/game/20-ch2.js, function JA): dark sky, tan ground, cream
+     building with a navy sign, red pump, the ship on its pedestal.
+   - Mars: the title screen's Mars (Ut "mars").
+   - The window: the bay window's look (delivery_room.py): flat navy sky with white dots, dark frame, a sill.
+   PROPOSED (nothing like it is drawn in the repo): the gas stop seen from space as a small rock; the ship's flames;
+   the ship leaving from beside the dome; the whole cabin. A change from the repo: the dome's four windows are the
+   ship's porthole blue (#8fdcff), not the card's gold (#ffcf33), because yellow is only for "go here".
+   ================================================================================================================== */
+const SC_INK = "#1e2430";
+// Ut() in 00-core.js: a banded planet, outlined. (cx, cy, r) in the current units.
+function drawBandedPlanet(ctx, kind, cx, cy, r, lw) {
+  const bands = kind === "jupiter" ? ["#ffe9c9", "#f2a65a", "#ffd9a8", "#e98a4a", "#ffe9c9", "#f2a65a"] : kind === "mars" ? ["#e56b3d", "#d85a2f", "#ee7f52"] : ["#c9ced8", "#b5bcc8"];
+  const d = (2 * r) / bands.length;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+  bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(cx - r, cy - r + i * d, 2 * r, d + 1); });
+  if (kind === "jupiter") { ctx.beginPath(); ctx.ellipse(cx + r * 0.35, cy + r * 0.25, r * 0.2, r * 0.1, 0, 0, Math.PI * 2); ctx.fillStyle = "#e5533d"; ctx.fill(); }
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.lineWidth = lw; ctx.strokeStyle = SC_INK; ctx.stroke();
+}
+// the dome with its flag, in card units (origin: the card's own coordinates)
+function drawDome(ctx, lw) {
+  ctx.beginPath(); ctx.arc(480, 384, 66, Math.PI, 0); ctx.closePath(); fillStroke(ctx, "#eaf2ff", lw(3.5));
+  rrPath(ctx, 404, 380, 152, 20, 6); fillStroke(ctx, "#ffffff", lw(3));
+  for (const wx of [438, 466, 494, 522]) { rrPath(ctx, wx - 6, 352, 12, 14, 3); fillStroke(ctx, "#8fdcff", lw(2)); } // (the card's windows are gold, #ffcf33)
+  ctx.beginPath(); ctx.moveTo(480, 318); ctx.lineTo(480, 288); ctx.lineWidth = lw(2.5); ctx.strokeStyle = SC_INK; ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(480, 288); ctx.lineTo(514, 295); ctx.lineTo(480, 302); ctx.closePath(); fillStroke(ctx, "#e5533d", lw(2));
+}
+// The opening card's picture. Origin = the middle of the dome's flat base-line (card point 480,384); s = scale (1 = the card's own size).
+function drawStormtopOnJupiter(ctx, x, y, s) {
+  const lw = (w) => Math.max(w, 2.2 / s);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-480, -384);
+  drawBandedPlanet(ctx, "jupiter", 480, 1000, 560, lw(2.5));
+  ctx.fillStyle = "#ffffff";
+  for (const [cx, cy, r] of [[370, 440, 50], [440, 420, 62], [530, 422, 58], [600, 446, 44], [480, 456, 70]]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); }
+  drawDome(ctx, lw);
+  ctx.restore();
+}
+// The UPS ship in the bay's window (delivery_room.py _window), hull centre (cx, cy), hull width W. Facing: the picture is front-on, so
+// "dir" only says which side the flame is on. opts: flame (0..1, PROPOSED), down (0..1, PROPOSED), legs (0..1: the pedestal of the gas stop).
+function drawShip(ctx, cx, cy, size, flame, down, legs, t) {
+  const W = size * 1.3, k = W / 460, lw = (w) => Math.max(2, w * k * 1.6);
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); // hull picture units: 460 x 184, centre (0, 0)
+  const hx = -230, hy = -92;
+  if (flame > 0) { // PROPOSED: a small flame from the back
+    const f = flame * (110 + Math.sin(t * 40) * 14);
+    ctx.beginPath(); ctx.moveTo(hx + 4, -40); ctx.lineTo(hx - f, 0); ctx.lineTo(hx + 4, 40); ctx.closePath(); fillStroke(ctx, "#f2a65a", lw(5) / k);
+    ctx.beginPath(); ctx.moveTo(hx + 4, -20); ctx.lineTo(hx - f * 0.55, 0); ctx.lineTo(hx + 4, 20); ctx.closePath(); ctx.fillStyle = "#ffe9c9"; ctx.fill();
+  }
+  if (down > 0) for (const fx of [-130, 130]) { // PROPOSED: belly flames while landing
+    const f = down * (60 + Math.sin(t * 44 + fx) * 10);
+    ctx.beginPath(); ctx.moveTo(fx - 26, 92); ctx.lineTo(fx, 92 + f); ctx.lineTo(fx + 26, 92); ctx.closePath(); fillStroke(ctx, "#f2a65a", lw(5) / k);
+  }
+  if (legs > 0) { // the gas stop's pedestal (20-ch2.js JA): a grey trapezoid under the hull, the same shape stretched to this hull's size
+    const ph = 177 * legs;
+    ctx.beginPath(); ctx.moveTo(-60, 80); ctx.lineTo(60, 80); ctx.lineTo(88, 92 + ph); ctx.lineTo(-88, 92 + ph); ctx.closePath(); fillStroke(ctx, "#b5bcc8", lw(3) / k);
+  }
+  rrPath(ctx, hx, hy, 460, 184, 70); fillStroke(ctx, "#c4c8d2", lw(5) / k);
+  rrPath(ctx, hx + 8, hy + 184 - 40, 460 - 16, 34, 20); ctx.fillStyle = "#969caa"; ctx.fill();
+  for (const px of [70, 150, 310, 390]) {
+    const x = hx + px, y = -6;
+    ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); fillStroke(ctx, "#78aadc", lw(4) / k);
+    ctx.beginPath(); ctx.ellipse(x - 6, y - 10, 4, 4, 0, 0, Math.PI * 2); ctx.fillStyle = "#c8dcf0"; ctx.fill();
+  }
+  rrPath(ctx, -36, 58, 72, 48, 8); fillStroke(ctx, "#28303a", lw(4) / k); // the door
+  rrPath(ctx, -35, hy + 18, 70, 28, 6); fillStroke(ctx, "#ffffff", lw(3) / k); // the UPS plate (its letters are too small to read here)
+  if (legs >= 1) { // the fuel box on the hull's side (JA): grey box, a light that blinks red until the tank is full
+    rrPath(ctx, -230 + 4, 40, 57, 57, 10); fillStroke(ctx, "#59657d", lw(3) / k);
+    rrPath(ctx, -230 + 15, 54, 35, 28, 4); fillStroke(ctx, Math.sin(t * 5) > 0 ? "#e5533d" : "#59657d", lw(2) / k);
+  }
+  ctx.restore();
+}
+// the gas stop seen from space. PROPOSED: a small rock carrying the repo's building and pump (the repo only draws it from the ground)
+function drawGasStop(ctx, cx, cy, r, t) {
+  ctx.save(); ctx.translate(cx, cy);
+  const lw = Math.max(1.5, r * 0.04), rnd = seeded(7);
+  ctx.beginPath();
+  for (let i = 0; i <= 18; i++) { const a = (i / 18) * Math.PI * 2, kk = 1 + (i === 18 ? 0 : (rnd() - 0.5) * 0.12); const px = Math.cos(a) * r * kk, py = Math.sin(a) * r * kk * 0.92; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.closePath(); ctx.fillStyle = "#9c8f80"; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SC_INK; ctx.lineJoin = "round"; ctx.stroke();
+  for (const [x, y, kk] of [[-0.35, 0.2, 0.16], [0.3, 0.35, 0.12], [0.05, 0.55, 0.09], [-0.5, -0.1, 0.08]]) { ell(ctx, x * r, y * r, kk * r, kk * r * 0.3); ctx.fillStyle = "#8a7f74"; ctx.fill(); }
+  const top = -r * 0.86, u = r / 100;
+  // the building (JA: cream body, navy sign, red door, blue window)
+  rrPath(ctx, -52 * u, top - 34 * u, 56 * u, 36 * u, 3 * u); fillStroke(ctx, "#ffe3c4", lw);
+  rrPath(ctx, -50 * u, top - 46 * u, 52 * u, 10 * u, 3 * u); fillStroke(ctx, "#2b3a67", lw * 0.8);
+  rrPath(ctx, -38 * u, top - 28 * u, 16 * u, 12 * u, 2 * u); fillStroke(ctx, "#8fdcff", lw * 0.7);
+  rrPath(ctx, -14 * u, top - 22 * u, 10 * u, 22 * u, 2 * u); fillStroke(ctx, "#e5533d", lw * 0.7);
+  // the pump (JA: red body, cream panel)
+  rrPath(ctx, 14 * u, top - 36 * u, 14 * u, 36 * u, 3 * u); fillStroke(ctx, "#e5533d", lw);
+  rrPath(ctx, 17 * u, top - 30 * u, 8 * u, 9 * u, 1.5 * u); fillStroke(ctx, "#fff3d6", lw * 0.6);
+  ctx.restore();
+}
+// The gas stop's lot, Chapter 2 (20-ch2.js function JA), in its own 960 x 640 units, without Gloop in the window (a character). Text only where it is big enough to read.
+function drawGasLot(ctx, s, t, fontFn) {
+  const lw = (w) => Math.max(w, 1.6 / s);
+  ctx.save();
+  // ground, with its line, and craters
+  ctx.fillStyle = "#9c8f80"; ctx.fillRect(-2000, 370, 4960, 2000);
+  ctx.beginPath(); ctx.moveTo(-2000, 370); ctx.lineTo(2960, 370); ctx.lineWidth = lw(4); ctx.strokeStyle = SC_INK; ctx.stroke();
+  for (let A = 0; A < 8; A++) { ell(ctx, 60 + A * 120, 600 - (A % 3) * 40, 22, 6); ctx.fillStyle = "#8a7f74"; ctx.fill(); }
+  // building: body, sign, window, red door, kitchen door
+  rrPath(ctx, 30, 120, 340, 260, 10); fillStroke(ctx, "#ffe3c4", lw(5));
+  rrPath(ctx, 46, 66, 308, 50, 10); fillStroke(ctx, "#2b3a67", lw(4));
+  const blink = Math.sin(t * 3) > -0.6;
+  fontFn("GLOOP'S GAS & GRUB", 200, 92, 22, blink ? "#ff5fa8" : "#9c4f78", 900);
+  rrPath(ctx, 140, 170, 120, 80, 6); fillStroke(ctx, "#8fdcff", lw(4));
+  rrPath(ctx, 270, 290, 60, 90, 4); fillStroke(ctx, "#e5533d", lw(4));
+  fontFn("OPEN", 300, 318, 12, "#ffffff", 900);
+  rrPath(ctx, 57, 300, 56, 80, 4); fillStroke(ctx, "#a8743a", lw(4));
+  fontFn("KITCHEN", 85, 290, 10, SC_INK, 900);
+  // the pump
+  rrPath(ctx, 510, 300, 60, 120, 8); fillStroke(ctx, "#e5533d", lw(4));
+  rrPath(ctx, 520, 314, 40, 30, 4); fillStroke(ctx, "#fff3d6", lw(2.5));
+  fontFn("GAS", 540, 329, 14, "#e5533d", 900); fontFn("COINS ONLY", 540, 364, 8, "#ffffff", 900);
+  ctx.beginPath(); ctx.moveTo(570, 350); ctx.quadraticCurveTo(557, 440, 574, 370); ctx.strokeStyle = SC_INK; ctx.lineWidth = lw(6); ctx.lineCap = "round"; ctx.stroke();
+  rrPath(ctx, 568, 360, 12, 20, 3); fillStroke(ctx, "#59657d", lw(2));
+  ctx.restore();
+}
+/* ---- Leg 2 scenery (Dec 10) ----
+   - The ride: the ship that waits on its pedestal at Gloop's Gas & Grub in Chapter 2 (20-ch2.js function JA, at C0 = 820,250):
+     a pale grey rounded hull (#dfe4ea, 260 x 120, corners 50), three round sky-blue portholes (#8fdcff), the grey pedestal
+     (#b5bcc8) and the FUEL box with its light (green once the tank is full). This is the ship Mops fills up and they BOARD at
+     the end of Chapter 2 ("Next stop: Phobos!" / "The board says Phobos. Then Mars."). Drawn as the repo draws it.
+     PROPOSED (not in the repo): its flames, its door, its little landing legs, and the ship in flight.
+   - Phobos from space: PROPOSED. The repo draws Phobos only as a plain dot on Zip's star map (30-ch3.js "starmap", #9c8f80) and
+     from the ground (the pad, m6). Here: a lumpy grey moon in the pad's own ground colours (#8a8378, craters #766f65).
+   - The Phobos landing pad: Chapter 3's first room (30-ch3.js function m6): sky #151a2c with white dots, Mars up high
+     (Ut "mars" at 560,120, radius 70), grey ground #8a8378 from y 380 with a dark line, flat craters #766f65, the dark EDGE post
+     at the left. Left out here: Zip's pretzel stand (Zip is first seen in Chapter 3; its sign is gold, and gold is only for
+     "go here") and the tiny "EDGE" word (under 14 px). */
+// The ride, in Chapter 2's own units (C0 is the hull's reference point; the hull centre is C0.y - 30). k = scale.
+// o: { flame (0..1, back flame), belly (0..1), legs (0..1), door (0..1 open; leave out for no door), t }
+function drawRideShip(ctx, x, y, k, o) {
+  o = o || {}; const t = o.t || 0;
+  const lw = (w) => Math.max(w, 1.6 / k);
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); // origin = C0
+  if (o.flame > 0) { // PROPOSED: a flame from the back (left end), orange and cream, never gold
+    const f = o.flame * (90 + Math.sin(t * 40) * 12);
+    ctx.beginPath(); ctx.moveTo(-126, -60); ctx.lineTo(-130 - f, -30); ctx.lineTo(-126, 0); ctx.closePath(); fillStroke(ctx, "#f2a65a", lw(4));
+    ctx.beginPath(); ctx.moveTo(-126, -46); ctx.lineTo(-130 - f * 0.55, -30); ctx.lineTo(-126, -14); ctx.closePath(); ctx.fillStyle = "#ffe9c9"; ctx.fill();
+  }
+  if (o.belly > 0) for (const fx of [-70, 70]) { // PROPOSED: belly flames for lifting off and landing
+    const f = o.belly * (54 + Math.sin(t * 44 + fx) * 9);
+    ctx.beginPath(); ctx.moveTo(fx - 20, 28); ctx.lineTo(fx, 28 + f); ctx.lineTo(fx + 20, 28); ctx.closePath(); fillStroke(ctx, "#f2a65a", lw(4));
+  }
+  if (o.legs > 0) for (const sx of [-1, 1]) { // PROPOSED: two little landing legs
+    const L2 = 46 * o.legs;
+    ctx.beginPath(); ctx.moveTo(sx * 70, 20); ctx.lineTo(sx * (84 + 20 * o.legs), 20 + L2); ctx.lineWidth = lw(7); ctx.strokeStyle = SC_INK; ctx.lineCap = "round"; ctx.stroke();
+    ctx.lineWidth = lw(3.5); ctx.strokeStyle = "#b5bcc8"; ctx.stroke();
+    rrPath(ctx, sx * (84 + 20 * o.legs) - 16, 16 + L2, 32, 10, 4); fillStroke(ctx, "#b5bcc8", lw(3));
+  }
+  rrPath(ctx, -130, -90, 260, 120, 50); fillStroke(ctx, "#dfe4ea", lw(5)); // JA's hull
+  for (const A of [-60, 0, 60]) { ctx.beginPath(); ctx.arc(A, -40, 14, 0, Math.PI * 2); fillStroke(ctx, "#8fdcff", lw(3)); }
+  if (o.door != null) { // PROPOSED: the door under the middle porthole (it slides open on Phobos)
+    rrPath(ctx, -20, -18, 40, 46, 6); fillStroke(ctx, "#b5bcc8", lw(3));
+    if (o.door > 0) { rrPath(ctx, -20, -18, 40 * o.door, 46, 6); ctx.fillStyle = "#28303a"; ctx.fill(); rrPath(ctx, -20, -18, 40, 46, 6); ctx.lineWidth = lw(3); ctx.strokeStyle = SC_INK; ctx.stroke(); }
+  }
+  ctx.restore();
+}
+// The lot's part of it (JA): the pedestal the ship sits on, and the FUEL box (its 10 px "FUEL" word is too small to show; the light
+// is green once the tank is full, as in the repo). part: "pedestal" (drawn before the ship) or "fuel" (drawn after it).
+function drawRidePad(ctx, x, y, k, part, t) {
+  const lw = (w) => Math.max(w, 1.6 / k);
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  if (part === "pedestal") { ctx.beginPath(); ctx.moveTo(-34, 30); ctx.lineTo(34, 30); ctx.lineTo(50, 130); ctx.lineTo(-50, 130); ctx.closePath(); fillStroke(ctx, "#b5bcc8", lw(3)); }
+  else { rrPath(ctx, -136, -6, 32, 32, 6); fillStroke(ctx, "#59657d", lw(3)); rrPath(ctx, -130, 2, 20, 16, 2); fillStroke(ctx, "#2bc48a", lw(2)); }
+  ctx.restore(); void t;
+}
+// Phobos from space (PROPOSED): a lumpy potato moon in the pad's ground colours, with one big crater.
+function drawPhobos(ctx, cx, cy, r, t) {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.35);
+  const lw = Math.max(1.5, r * 0.045), rnd = seeded(31);
+  ctx.beginPath();
+  for (let i = 0; i <= 22; i++) { const a = (i / 22) * Math.PI * 2, kk = 1 + (i === 22 ? 0 : (rnd() - 0.5) * 0.14); const px = Math.cos(a) * r * kk, py = Math.sin(a) * r * 0.74 * kk; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.closePath(); ctx.fillStyle = "#8a8378"; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SC_INK; ctx.lineJoin = "round"; ctx.stroke();
+  // shade on the lower side
+  ctx.save(); ctx.clip(); ell(ctx, r * 0.15, r * 0.55, r * 1.2, r * 0.45); ctx.fillStyle = "rgba(60,55,50,0.18)"; ctx.fill(); ctx.restore();
+  // the big crater, and small ones
+  ell(ctx, -r * 0.5, -r * 0.05, r * 0.26, r * 0.22); ctx.fillStyle = "#766f65"; ctx.fill(); ctx.lineWidth = Math.max(1, lw * 0.6); ctx.strokeStyle = "rgba(30,36,48,0.55)"; ctx.stroke();
+  for (const [x, y, kk] of [[0.25, -0.3, 0.1], [0.5, 0.15, 0.08], [0.05, 0.35, 0.07], [-0.15, -0.42, 0.06], [0.7, -0.15, 0.05]]) { ell(ctx, x * r, y * r, kk * r, kk * r * 0.8); ctx.fillStyle = "#766f65"; ctx.fill(); }
+  ctx.restore();
+  void t;
+}
+// Chapter 3's landing pad (30-ch3.js m6), in its own 960 x 640 units: ground, line, craters, the EDGE post. Sky and Mars are drawn by the caller.
+function drawPhobosPad(ctx, s) {
+  const lw = (w) => Math.max(w, 1.6 / s);
+  ctx.save();
+  ctx.fillStyle = "#8a8378"; ctx.fillRect(-2000, 380, 4960, 2000);
+  ctx.beginPath(); ctx.moveTo(-2000, 380); ctx.lineTo(2960, 380); ctx.lineWidth = lw(4); ctx.strokeStyle = SC_INK; ctx.stroke();
+  for (let i = 0; i < 9; i++) { ell(ctx, 80 + i * 110, 610 - (i % 3) * 50, 24, 7); ctx.fillStyle = "#766f65"; ctx.fill(); }
+  ctx.beginPath(); ctx.moveTo(20, 380); ctx.lineTo(20, 2000); ctx.lineWidth = lw(5); ctx.strokeStyle = "#59657d"; ctx.stroke();
+  // PROPOSED: a landing ring painted on the pad where the ship sets down (white, never gold)
+  ell(ctx, 690, 450, 120, 26); ctx.lineWidth = lw(4); ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.stroke();
+  ctx.restore();
+}
+/* ===== APPROVED SCENERY END ===== */
+
+// the running ostrich (the secret)
+function drawOstrich(ctx, x, y, size, t) {
+  const s = size / 100;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const LW = 4, PINK = "#f6b7c4";
+  const run = t * 16;
+  for (const ph of [0, Math.PI]) { // legs
+    const a = Math.sin(run + ph) * 0.8;
+    const kx = Math.sin(a) * 20, ky = -32 + Math.cos(a) * 4;
+    ctx.beginPath(); ctx.moveTo(0, -50); ctx.lineTo(kx, ky); ctx.lineTo(kx - 12 + Math.cos(run + ph) * 10, -4 + Math.max(0, Math.sin(run + ph)) * -8);
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.stroke(); ctx.strokeStyle = PINK; ctx.lineWidth = 4; ctx.stroke();
+  }
+  // body
+  woolPath(ctx, -4, -62, 26, 16, 7, 0.12); fillStroke(ctx, "#3a3f4d", LW);
+  ctx.beginPath(); ctx.moveTo(-26, -66); ctx.lineTo(-44, -76); ctx.lineTo(-38, -62); ctx.lineTo(-46, -58); ctx.lineTo(-26, -56); ctx.closePath(); fillStroke(ctx, "#ffffff", LW);
+  // neck and head (leaning forward as it runs)
+  ctx.beginPath(); ctx.moveTo(16, -66); ctx.quadraticCurveTo(30, -84, 30, -106); ctx.lineCap = "round"; ctx.strokeStyle = INK; ctx.lineWidth = 11; ctx.stroke(); ctx.strokeStyle = PINK; ctx.lineWidth = 6.5; ctx.stroke();
+  ell(ctx, 33, -110, 9, 8); fillStroke(ctx, PINK, LW);
+  ctx.beginPath(); ctx.moveTo(40, -112); ctx.lineTo(52, -108); ctx.lineTo(40, -105); ctx.closePath(); fillStroke(ctx, "#ff9f6b", 3);
+  ctx.fillStyle = INK; ell(ctx, 35, -112, 1.8, 2); ctx.fill();
+  ctx.restore();
+}
+function drawGameIcon(ctx, kind, cx, cy, r) {
+  ctx.save(); ctx.translate(cx, cy);
+  const lw = Math.max(2, r * 0.12);
+  ctx.lineWidth = lw; ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round";
+  if (kind === "ttt") {
+    ctx.beginPath(); for (const k of [-1, 1]) { ctx.moveTo(k * r / 3, -r); ctx.lineTo(k * r / 3, r); ctx.moveTo(-r, k * r / 3); ctx.lineTo(r, k * r / 3); } ctx.stroke();
+  } else if (kind === "c4") {
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { ell(ctx, (i - 1) * r * 0.66, (j - 1) * r * 0.66, r * 0.24, r * 0.24); ctx.fillStyle = (i + j) % 2 ? "#ffffff" : "#ff8fa0"; ctx.fill(); }
+  } else if (kind === "mancala") {
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { ell(ctx, (i - 1) * r * 0.62, (j - 0.5) * r * 0.7, r * 0.24, r * 0.24); ctx.fillStyle = "#ffffff"; ctx.fill(); }
+  } else if (kind === "checkers") {
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) { ctx.fillStyle = "#ffffff"; ctx.fillRect(-r + i * r / 2, -r + j * r / 2, r / 2, r / 2); }
+  } else if (kind === "dots") {
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { ell(ctx, (i - 1) * r * 0.8, (j - 1) * r * 0.8, r * 0.12, r * 0.12); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(-r * 0.8, -r * 0.8); ctx.lineTo(0, -r * 0.8); ctx.lineTo(0, 0); ctx.stroke();
+  } else if (kind === "eights") { // Crazy Eights: a fanned pair of cards, an 8 drawn as two rings (no words)
+    for (const [dx, rot] of [[-r * 0.28, -0.25], [r * 0.28, 0.2]]) {
+      ctx.save(); ctx.translate(dx, 0); ctx.rotate(rot); rrPath(ctx, -r * 0.42, -r * 0.62, r * 0.84, r * 1.24, r * 0.12); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.restore();
+    }
+    ctx.save(); ctx.translate(r * 0.28, 0); ctx.rotate(0.2); ctx.strokeStyle = "#db2777"; ctx.lineWidth = Math.max(2, r * 0.13);
+    ctx.beginPath(); ctx.arc(0, -r * 0.2, r * 0.17, 0, Math.PI * 2); ctx.moveTo(r * 0.22, r * 0.2); ctx.arc(0, r * 0.2, r * 0.22, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  } else if (kind === "code") { // Code Breaker: a row of four pegs over two small marker dots
+    for (let i = 0; i < 4; i++) { ell(ctx, (i - 1.5) * r * 0.5, -r * 0.2, r * 0.19, r * 0.19); ctx.fillStyle = ["#ffffff", "#ff8fa0", "#8fdcff", "#ffffff"][i]; ctx.fill(); }
+    for (let i = 0; i < 2; i++) { ell(ctx, (i - 0.5) * r * 0.5, r * 0.5, r * 0.1, r * 0.1); ctx.fillStyle = "#ffffff"; ctx.fill(); }
+  } else if (kind === "hide") { // Hide the Snacks: a little grid with one snack crate in it
+    ctx.beginPath(); for (let i = -1; i <= 1; i += 2) { ctx.moveTo(i * r / 3, -r); ctx.lineTo(i * r / 3, r); ctx.moveTo(-r, i * r / 3); ctx.lineTo(r, i * r / 3); } ctx.stroke();
+    rrPath(ctx, r * 0.4, r * 0.4, r * 0.55, r * 0.5, 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.strokeStyle = "#8b5a2b"; ctx.lineWidth = Math.max(1.5, r * 0.07); ctx.beginPath(); ctx.moveTo(r * 0.4, r * 0.58); ctx.lineTo(r * 0.95, r * 0.58); ctx.stroke();
+  } else if (kind === "bg") { // backgammon: the board's long points, top and bottom (no yellow)
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 3; i++) { const x = -r + i * (2 * r / 3);
+      ctx.beginPath(); ctx.moveTo(x, -r); ctx.lineTo(x + r / 3, -r * 0.1); ctx.lineTo(x + 2 * r / 3, -r); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x, r); ctx.lineTo(x + r / 3, r * 0.1); ctx.lineTo(x + 2 * r / 3, r); ctx.closePath(); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+
+/* ======================================================= sound ======================================================= */
+function makeSound() {
+  let ac = null, master = null, rumble = null;
+  const S = {
+    unlock() {
+      if (ac) { if (ac.state === "suspended") ac.resume(); return; }
+      try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = TUNING.volume; master.connect(ac.destination); } catch (e) { ac = null; }
+    },
+    blip(f, dur, type, vol, slideTo) {
+      if (!ac) return;
+      const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime;
+      o.type = type || "square"; o.frequency.setValueAtTime(f, n);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, n + dur);
+      g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(vol || 0.12, n + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
+      o.connect(g); g.connect(master); o.start(n); o.stop(n + dur + 0.02);
+    },
+    noise(dur, vol, freq) {
+      if (!ac) return;
+      const len = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = b; f.type = "lowpass"; f.frequency.value = freq || 800; g.gain.value = vol || 0.2;
+      src.connect(f); f.connect(g); g.connect(master); src.start();
+    },
+    bleat() { // a wobbly goat "Weeee-eenn-nnttt"
+      if (!ac) return;
+      const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(), n = ac.currentTime;
+      o.type = "sawtooth"; o.frequency.setValueAtTime(520, n); o.frequency.linearRampToValueAtTime(430, n + 0.5); o.frequency.linearRampToValueAtTime(360, n + 0.8);
+      lfo.frequency.value = 22; lg.gain.value = 30; lfo.connect(lg); lg.connect(o.frequency);
+      g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(0.09, n + 0.04); g.gain.setValueAtTime(0.09, n + 0.6); g.gain.exponentialRampToValueAtTime(0.0001, n + 0.85);
+      o.connect(g); g.connect(master); o.start(n); lfo.start(n); o.stop(n + 0.9); lfo.stop(n + 0.9);
+    },
+    talkMops() { S.blip(330, 0.07, "triangle", 0.1); setTimeout(() => S.blip(280, 0.08, "triangle", 0.09), 70); },
+    talkSq() { S.blip(620, 0.06, "sine", 0.1); setTimeout(() => S.blip(760, 0.06, "sine", 0.08), 60); },
+    tap() { S.blip(880, 0.05, "square", 0.05); },
+    step() { S.blip(160, 0.04, "triangle", 0.04); },
+    rumbleOn() { if (!ac || rumble) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = "sawtooth"; o.frequency.value = 48; g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(0.06, ac.currentTime + 0.4); o.connect(g); g.connect(master); o.start(); rumble = { o, g }; },
+    rumbleOff() { if (!ac || !rumble) return; const r = rumble; rumble = null; r.g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.4); r.o.stop(ac.currentTime + 0.45); },
+    whoosh() { S.noise(0.9, 0.25, 1200); },
+    thump() { S.noise(0.3, 0.4, 300); S.blip(90, 0.25, "sine", 0.2, 50); },
+    click() { S.blip(1200, 0.03, "square", 0.08); setTimeout(() => S.blip(900, 0.04, "square", 0.08), 60); },
+    star(i) { S.blip(700 + i * 90, 0.12, "sine", 0.08); },
+    secret() { [660, 880, 990, 1320].forEach((f, i) => setTimeout(() => S.blip(f, 0.16, "triangle", 0.1), i * 110)); },
+    lid() { S.blip(240, 0.08, "square", 0.07, 420); },
+    wipe() { for (let i = 0; i < 4; i++) setTimeout(() => S.noise(0.12, 0.12, 2600), i * 170); },
+    sparkle() { [1320, 1760, 2093].forEach((f, i) => setTimeout(() => S.blip(f, 0.09, "sine", 0.05), i * 70)); },
+    close() { if (ac) { try { S.rumbleOff(); } catch (e) {} } },
+  };
+  return S;
+}
+
+/* ===================================================== the leg ===================================================== */
+function startLeg(canvas, opts) {
+  opts = opts || {};
+  const leg = opts.leg || 2;
+  if (leg !== 2) console.warn("startLeg: this file is Leg 2 (the gas stop to Phobos); playing Leg 2.");
+  const onEnd = typeof opts.onEnd === "function" ? opts.onEnd : () => {};
+  const onSecret = typeof opts.onSecret === "function" ? opts.onSecret : () => {};
+  const ctx = canvas.getContext("2d");
+  const snd = makeSound();
+  let L = null, dpr = 1, raf = 0, last = performance.now(), stopped = false;
+  const st = {
+    phase: "takeoff", t: 0, cabinT: 0, trip: 0,
+    sq: { nx: 0.3, ny: 0.55, tx: 0.3, ty: 0.55, moving: false, mood: "stand", moodT: 0, beard: true, after: null, stepT: 0 },
+    mo: { nx: 0.68, ny: 0.6, tx: 0.68, ty: 0.6, moving: false, mood: "stand", moodT: 0, face: "left", after: null },
+    bubble: null, talkI: -1, talked: false, shelfSeen: false, gamesPlayed: 0, sitT: 0, spot: { clean: false, t: -1, sparkle: -1 },
+    ostrich: { got: [], dir: 0, done: false, runT: -1, fade: 0 },
+    buttons: [], landT: 0, ended: false, game: null,
+  };
+  const stars = [], fixed = [];
+  const rnd = seeded(20261210);
+  for (let i = 0; i < TUNING.starCount; i++) stars.push({ x: rnd(), y: rnd(), d: 0.25 + rnd() * 0.75, tw: rnd() * 6 });
+  // the ostrich, in a square box in the window (0..1 of the box): head, neck, chest, back, tail, belly, knee, foot
+  const OSTRICH = [[0.12, 0.05], [0.18, 0.28], [0.30, 0.48], [0.55, 0.40], [0.88, 0.44], [0.66, 0.62], [0.50, 0.78], [0.42, 0.98]];
+  for (let i = 0; fixed.length < TUNING.fixedStarCount && i < 400; i++) {
+    const x = rnd(), y = rnd();
+    if (x > 0.22 && x < 0.72 && y < 0.62) continue; // keep the ostrich's patch clear so its shape reads (Leg 2: upper middle)
+    fixed.push({ x, y, a: 0.25 + rnd() * 0.35, r: 0.9 + rnd() * 1.1 });
+  }
+
+  /* ---------------------------------------------- layout ---------------------------------------------- */
+  function fit() {
+    const W = canvas.clientWidth || window.innerWidth, H = canvas.clientHeight || window.innerHeight;
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+    if (L && L.W === W && L.H === H) return;
+    const port = W / H < 0.9;
+    const o = { W, H, port };
+    o.win = port ? { x: W * 0.05, y: H * 0.055, w: W * 0.9, h: H * 0.34 } : { x: W * 0.17, y: H * 0.05, w: W * 0.66, h: H * 0.41 };
+    o.floorTop = port ? H * 0.585 : H * 0.6;
+    o.floorBot = H * (port ? 0.9 : 0.91);
+    o.cs = H * (port ? TUNING.charSizePortrait : TUNING.charSizeLandscape);
+    if (port) o.cs = Math.min(o.cs, W * 0.34);
+    const s0 = o.win.y + o.win.h, s1 = o.floorTop, sh = s1 - s0;
+    o.shelf = { x: W * 0.04, y: s0 + sh * 0.18, w: port ? W * 0.33 : W * 0.24, h: sh * 0.62 };
+    const sgs = port ? Math.max(52, sh * 0.42) : Math.max(56, Math.min(W * 0.1, H * 0.1));
+    // Leg 2 (PROPOSED): the route board (a screen with the route in pictures), the fuel gauge, and a soup spill on the floor
+    o.board = port ? { x: W * 0.405, y: s0 + sh * 0.06, w: W * 0.31, h: Math.max(60, sh * 0.42) } : { x: W * 0.848, y: H * 0.1, w: W * 0.135, h: H * 0.2 };
+    o.gauge = { x: W * (port ? 0.76 : 0.855), y: s0 + sh * 0.1, w: W * (port ? 0.2 : 0.11), h: sh * 0.8 };
+    o.bench = { x: W * 0.36, y: o.floorTop - sh * 0.05, w: W * 0.3, h: (o.floorBot - o.floorTop) * 0.22 };
+    o.skip = { x: 10, y: H - 10 - TUNING.minButtonPx, w: 72, h: TUNING.minButtonPx };
+    L = o;
+  }
+  const fx = (nx) => nx * L.W;
+  const fy = (ny) => lerp(L.floorTop + L.cs * 0.28, L.floorBot - 4, ny);
+  const toNY = (py) => clamp((py - (L.floorTop + L.cs * 0.28)) / (L.floorBot - 4 - (L.floorTop + L.cs * 0.28)), 0, 1);
+  // where Squatch stands to use each thing
+  const spots = {
+    shelf: () => [(L.shelf.x + L.shelf.w * 0.55) / L.W, 0.05],
+    board: () => [clamp((L.board.x + L.board.w / 2) / L.W, 0.12, 0.88), 0.05],
+    gauge: () => [(L.gauge.x + L.gauge.w * 0.3) / L.W, 0.12],
+    spot: () => [SPOT_NX - (L.cs * 1.0) / L.W, SPOT_NY],
+    bench: () => [(L.bench.x + Math.min(L.bench.w * 0.3, L.cs * 0.3)) / L.W, 0.0],
+    window: () => [0.47, 0.02],
+  };
+
+  /* ---------------------------------------------- characters ---------------------------------------------- */
+  function walkSq(nx, ny, after) {
+    const s = st.sq;
+    s.tx = clamp(nx, 0.07, 0.93); s.ty = clamp(ny, 0, 1); s.moving = true; s.after = after || null; s.mood = "walk";
+  }
+  function walkMo(nx, ny, after) { const m = st.mo; m.tx = clamp(nx, 0.08, 0.92); m.ty = clamp(ny, 0, 1); m.moving = true; m.after = after || null; }
+  function setSq(mood, secs) { st.sq.mood = mood; st.sq.moodT = secs || 0; }
+  function setMo(mood, secs) { st.mo.mood = mood; st.mo.moodT = secs || 0; }
+  function stepChar(c, speed, dt, isSq) {
+    if (!c.moving) return;
+    const px = fx(c.nx), py = fy(c.ny), tx = fx(c.tx), ty = fy(c.ty);
+    const dx = tx - px, dy = ty - py, d = Math.hypot(dx, dy), v = speed * L.cs * dt;
+    if (!isSq && Math.abs(dx) > 2) c.face = dx < 0 ? "left" : "right";
+    if (d <= v || d < 1) {
+      c.nx = c.tx; c.ny = c.ty; c.moving = false;
+      if (isSq && c.mood === "walk") c.mood = "stand";
+      const a = c.after; c.after = null; a && a();
+    } else {
+      c.nx = (px + (dx / d) * v) / L.W; c.ny = toNY(py + (dy / d) * v);
+      if (isSq && (c.stepT += dt) > 0.22) { c.stepT = 0; snd.step(); }
+    }
+  }
+  function sqMood() {
+    const s = st.sq;
+    let m = s.moving ? "walk" : s.mood;
+    if (!s.beard && m.indexOf("lap") < 0 && m.indexOf("scratch") < 0) m += " nobeard";
+    return m;
+  }
+  function moMood() { const m = st.mo; return (m.moving ? "walk" : m.mood) + " " + m.face; }
+  function sqHead() { return [fx(st.sq.nx), fy(st.sq.ny) - L.cs * 1.02]; }
+  function moHead() { const x = fx(st.mo.nx), dir = st.mo.face === "left" ? -1 : 1; return [x + dir * L.cs * 0.42, fy(st.mo.ny) - L.cs * 1.0]; }
+  function faceMopsToSq() { st.mo.face = fx(st.sq.nx) < fx(st.mo.nx) ? "left" : "right"; }
+
+  /* ---------------------------------------------- speech ---------------------------------------------- */
+  function say(who, text, wait) {
+    st.bubble = { who, text, wait: !!wait, t: 0 };
+    who === "mops" ? (text === WORDS.bleat ? snd.bleat() : snd.talkMops()) : snd.talkSq();
+  }
+  function nextTalk() {
+    st.talkI++;
+    if (st.talkI >= WORDS.talk.length) {
+      st.bubble = null; st.talkI = -1; st.talked = true; setSq("stand"); setMo("stand"); return;
+    }
+    const [who, text, mood] = WORDS.talk[st.talkI];
+    if (who === "sq") { setSq(mood); setMo("stand"); } else { setMo(mood); }
+    if (WORDS.talk[st.talkI][3] === "beardoff") { st.sq.beard = false; if (who !== "sq") setSq("lap"); } // he takes the itchy beard off and holds it
+    faceMopsToSq();
+    say(who, text, true);
+  }
+  function startTalk() {
+    const mx = st.mo.nx, dir = mx > 0.5 ? -1 : 1;
+    walkSq(mx + dir * (L.cs * 1.15) / L.W, st.mo.ny, () => { faceMopsToSq(); nextTalk(); });
+  }
+
+  /* ---------------------------------------------- things to tap ---------------------------------------------- */
+  // Mops comes along and stands beside where Squatch is going, so he never hides him
+  function moBeside(nx, ny) {
+    const off = (L.cs * 1.2) / L.W; // (the approved Mops is long side-on)
+    let x = nx + (st.mo.nx >= nx ? off : -off);
+    if (x > 0.9) x = nx - off; if (x < 0.1) x = nx + off;
+    walkMo(x, clamp(Math.max(0.58, ny + 0.1), 0, 1), () => faceMopsToSq()); // in front of the props, never covering them
+  }
+  function useThing(id) {
+    if (spots[id] && id !== "bench" && id !== "board" && id !== "gauge" && id !== "spot") moBeside(...spots[id]());
+    if (id === "shelf") return walkSq(...spots.shelf(), () => {
+      setSq("peek", 1);
+      openShelf();
+    });
+    if (id === "board" || id === "gauge") { // (wall things: Mops stands level with Squatch, so his bubble never hides him)
+      const [nx, ny] = spots[id](), off = (L.cs * 1.2) / L.W;
+      let x = nx + (st.mo.nx >= nx ? off : -off); if (x > 0.9) x = nx - off; if (x < 0.1) x = nx + off;
+      walkMo(x, ny + 0.03, () => faceMopsToSq());
+    }
+    if (id === "board") return walkSq(...spots.board(), () => { setSq("peek happy", 2.2); faceMopsToSq(); setMo("talk", 2); say("mops", WORDS.board); });
+    if (id === "gauge") return walkSq(...spots.gauge(), () => { setSq("cheer", 1.6); faceMopsToSq(); setMo("gloat", 2); say("mops", WORDS.gauge); });
+    if (id === "spot") { // Mops can't help himself: he scrubs the soup spill with his (short) beard, then it shines
+      st.bubble = null;
+      const goRight = st.mo.nx < SPOT_NX; // Mops comes at it from his own side and faces it; Squatch watches from the other side
+      walkSq(SPOT_NX + (goRight ? 1 : -1) * (L.cs * 1.0) / L.W, SPOT_NY, () => { setSq("peek", 2); });
+      walkMo(SPOT_NX + (goRight ? -1 : 1) * (L.cs * 0.42) / L.W, SPOT_NY, () => {
+        st.mo.face = goRight ? "right" : "left"; setMo("headbutt", TUNING.spotCleanSeconds + 0.1); st.spot.t = 0; snd.wipe();
+      });
+      return;
+    }
+    if (id === "bench") return walkSq(...spots.bench(), () => {
+      if (!st.talked) { setSq("sit", 1.2); snd.tap(); return; }
+      sitDown();
+    });
+    if (id === "mops") {
+      if (!st.talked) return startTalk();
+      const dir = st.mo.nx > st.sq.nx ? -1 : 1;
+      return walkSq(st.mo.nx + dir * (L.cs * 1.15) / L.W, st.mo.ny, () => { faceMopsToSq(); setMo("rear", 1.4); say("mops", WORDS.bleat); setSq("cheer", 1.2); });
+    }
+    if (id === "squatch") {
+      // no disguise any more (the crew ripped it off in the Leg 1 hold), so no itchy beard to fiddle with: he just waves happily
+      setSq("happy", 0.8); snd.tap();
+    }
+  }
+  function sitDown() {
+    st.phase = "seating"; st.bubble = null;
+    st.sq.mood = "sit"; snd.click();
+    // he sits on Squatch's right, or on his left if there's no room on the right (the approved Mops is long side-on)
+    let mx = st.sq.nx + (L.cs * 1.15) / L.W, face = "left";
+    if (mx * L.W + L.cs * 0.55 > L.W) { mx = st.sq.nx - (L.cs * 1.15) / L.W; face = "right"; }
+    walkMo(mx, 0.0, () => { st.mo.face = face; setMo("sit"); snd.click(); st.sitT = 0.01; });
+  }
+
+  /* ---------------------------------------------- the shelf of games ---------------------------------------------- */
+  function openShelf() { st.phase = "shelf"; st.shelfSeen = true; snd.tap(); }
+  function pickGame(i) {
+    const slot = SHIP_GAME_SLOTS[i];
+    const fn = (opts.games && opts.games[slot.id]) || (window.SHIP_GAMES && window.SHIP_GAMES[slot.id]) || null;
+    st.phase = "game"; st.game = { i, stub: !fn, back: null };
+    st.gamesPlayed++;
+    snd.tap();
+    const back = (res) => {
+      if (stopped || !st.game) return;
+      st.game = null; st.phase = "cabin"; L = null; fit();
+      st.backAt = performance.now(); // (audit) SKIP · trip waits a moment after a game
+      res = res || {};
+      faceMopsToSq();
+      if (res.won) { setMo("groan", 2.4); say("mops", WORDS.gameWon); setSq("cheer", 1.8); }
+      else { setMo("rear", 2.4); say("mops", WORDS.gameLost); setSq("facepalm", 1.8); }
+    };
+    st.game.back = back;
+    if (fn) {
+      // start the game only once the finger that picked it has lifted, so that lift can't press a button in the game
+      let started = false;
+      const begin = () => {
+        if (started || stopped || !st.game) return; started = true;
+        window.removeEventListener("pointerup", lifted); window.removeEventListener("pointercancel", lifted);
+        try { fn(canvas, { onEnd: back }); } catch (e) { console.error("ship game failed to start", e); st.game.stub = true; }
+      };
+      const lifted = () => setTimeout(begin, 30);
+      window.addEventListener("pointerup", lifted); window.addEventListener("pointercancel", lifted);
+      setTimeout(begin, 700);
+    }
+  }
+
+  /* ---------------------------------------------- input ---------------------------------------------- */
+  function inRect(p, r) { return r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
+  function onDown(ev) {
+    if (stopped) return;
+    if (st.phase === "game" && !(st.game && st.game.stub)) return; // a real game owns the screen
+    snd.unlock();
+    const b = canvas.getBoundingClientRect();
+    const p = { x: ev.clientX - b.left, y: ev.clientY - b.top };
+    ev.preventDefault && ev.preventDefault();
+    // buttons first (SKIP and whatever is on screen)
+    for (const btn of st.buttons) if (inRect(p, btn)) { btn.act(); return; }
+    if (st.phase === "card") { closeCard(); return; }
+    if (st.phase !== "cabin") return;
+    if (st.bubble && st.bubble.wait) { if (st.bubble.t >= TUNING.talkTapDelay) { snd.tap(); nextTalk(); } return; }
+    if (st.bubble) st.bubble = null;
+    // the window: maybe an ostrich star, and Squatch goes to look out
+    if (inRect(p, L.win)) { tapStar(p); walkSq(...spots.window()); return; }
+    // the characters stand in front of everything, so they come first
+    if (inRect(p, sqRect())) return useThing("squatch");
+    if (inRect(p, moRect())) return useThing("mops");
+    if (inRect(p, pad(L.shelf, 6))) return useThing("shelf");
+    if (inRect(p, pad(L.board, 8))) return useThing("board");
+    if (inRect(p, pad(L.gauge, 6))) return useThing("gauge");
+    if (!st.spot.clean && st.spot.t < 0 && inRect(p, pad(spotRect(), 4))) return useThing("spot");
+    if (inRect(p, pad(benchRect(), 4))) return useThing("bench");
+    if (p.y > L.floorTop) {
+      setSq("stand"); walkSq(p.x / L.W, toNY(p.y));
+      if (Math.abs(fx(st.mo.nx) - p.x) < L.cs * 0.8 && Math.abs(fy(st.mo.ny) - fy(st.sq.ty)) < L.cs * 0.5) moBeside(st.sq.tx, st.sq.ty);
+    }
+  }
+  function pad(r, k) { return { x: r.x - k, y: r.y - k, w: r.w + 2 * k, h: r.h + 2 * k }; }
+  function spotRect() { const cx = fx(SPOT_NX), cy = fy(SPOT_NY), w = Math.max(84, L.cs * 0.95), h = Math.max(46, L.cs * 0.32); return { x: cx - w / 2, y: cy - h / 2, w, h }; }
+  function benchRect() { return { x: L.bench.x, y: L.bench.y - L.bench.h * 1.15, w: L.bench.w, h: L.bench.h * 1.95 }; }
+  function moRect() { const x = fx(st.mo.nx), y = fy(st.mo.ny), c = L.cs, d = st.mo.face === "left" ? -1 : 1; return { x: x - c * 0.48 + d * c * 0.1, y: y - c * 0.95, w: c * 0.96, h: c * 0.95 }; }
+  function sqRect() { const x = fx(st.sq.nx), y = fy(st.sq.ny), c = L.cs; return { x: x - c * 0.26, y: y - c * 0.92, w: c * 0.52, h: c * 0.92 }; }
+
+  /* ---------------------------------------------- the ostrich secret ---------------------------------------------- */
+  function ostrichPts() {
+    const w = L.win, side = Math.min(w.w, w.h) * 0.52;
+    const ox = w.x + w.w * 0.47 - side * 0.5, oy = w.y + w.h * 0.05;
+    return OSTRICH.map(([x, y]) => [ox + x * side * 0.95, oy + y * side]);
+  }
+  function tapStar(p) {
+    const o = st.ostrich;
+    if (o.done) return;
+    const pts = ostrichPts();
+    let best = -1, bd = 1e9;
+    pts.forEach(([x, y], i) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = i; } });
+    if (bd > TUNING.ostrichHitRadius) return; // a tap on empty sky changes nothing
+    const n = pts.length;
+    if (o.got.length === 0) {
+      if (best === 0) o.dir = 1; else if (best === n - 1 && TUNING.ostrichBothWays) o.dir = -1; else return;
+      o.got.push(best); snd.star(0); o.fade = 1; return;
+    }
+    const want = o.got[o.got.length - 1] + o.dir;
+    if (best === want) {
+      o.got.push(best); snd.star(o.got.length); o.fade = 1;
+      if (o.got.length === n) { o.done = true; o.runT = 0; snd.secret(); }
+    } else if (o.got.indexOf(best) < 0) { o.got = []; o.dir = 0; } // wrong star: start again, quietly
+  }
+
+  /* ---------------------------------------------- cards and endings ---------------------------------------------- */
+  function closeCard() { st.phase = "cabin"; snd.tap(); }
+  function finish() {
+    if (st.ended) return;
+    st.ended = true; stop();
+    onEnd();
+  }
+  function stop() {
+    stopped = true; cancelAnimationFrame(raf);
+    canvas.removeEventListener("pointerdown", onDown);
+    window.removeEventListener("resize", onResize);
+    snd.close();
+  }
+  function onResize() { L = null; }
+
+
+  /* ---------------------------------------------- update ---------------------------------------------- */
+  function update(dt) {
+    st.t += dt;
+    const ph = st.phase;
+    if (ph === "takeoff") {
+      if (st.t > 0.2) snd.rumbleOn();
+      if (st.t >= TUNING.takeoffSeconds) { snd.rumbleOff(); st.phase = "card"; st.t = 0; snd.whoosh(); }
+      return;
+    }
+    if (ph === "cabin" || ph === "shelf" || ph === "card" || ph === "seating" || (ph === "game" && st.game && st.game.stub)) {
+      if (ph !== "card") st.cabinT += dt;
+      st.trip = Math.min(TUNING.cruiseMaxProgress, st.cabinT / TUNING.cruiseSeconds);
+      stepChar(st.sq, TUNING.walkSpeed, dt, true);
+      stepChar(st.mo, TUNING.mopsWalkSpeed, dt, false);
+      for (const c of [st.sq, st.mo]) if (c.moodT > 0 && (c.moodT -= dt) <= 0) { c.moodT = 0; c.mood = c === st.sq ? (st.sq.beard ? "stand" : "lap") : "stand"; }
+      if (st.bubble) { st.bubble.t += dt; if (!st.bubble.wait && st.bubble.t > TUNING.reactBubbleSeconds) st.bubble = null; }
+      if (st.spot.t >= 0) { st.spot.t += dt; if (st.spot.t >= TUNING.spotCleanSeconds) { st.spot.t = -1; st.spot.clean = true; st.spot.sparkle = 0; snd.sparkle(); setMo("gloat", 2); say("mops", WORDS.spot); } }
+      if (st.spot.sparkle >= 0 && (st.spot.sparkle += dt) > 1.2) st.spot.sparkle = -1;
+      // Mops keeps an eye on Squatch when he isn't busy
+      if (!st.mo.moving && st.mo.mood === "stand" && ph === "cabin") faceMopsToSq();
+      const o = st.ostrich;
+      if (o.fade > 0 && !o.done && o.got.length === 0) o.fade = Math.max(0, o.fade - dt);
+      if (o.runT >= 0) { o.runT += dt; if (o.runT >= TUNING.ostrichRunSeconds) { o.runT = -2; onSecret(); } }
+      if (ph === "seating" && st.sitT > 0 && (st.sitT += dt) > 1.0) { st.phase = "landing"; st.t = 0; st.thumped = false; snd.rumbleOn(); }
+      return;
+    }
+    if (ph === "landing") {
+      st.trip = lerp(TUNING.cruiseMaxProgress, 1, clamp(st.t / TUNING.landingSeconds, 0, 1));
+      if (st.t >= TUNING.landingSeconds * 0.78 && !st.thumped) { st.thumped = true; snd.rumbleOff(); snd.thump(); }
+      if (st.t >= TUNING.landingSeconds) { st.phase = "arrived"; st.t = 0; }
+      return;
+    }
+  }
+
+  /* ---------------------------------------------- drawing ---------------------------------------------- */
+  const textLog = { minPx: 999, count: 0 };
+  function font(px, w) { px = Math.max(TUNING.minTextPx, px); textLog.minPx = Math.min(textLog.minPx, px); textLog.count++; ctx.font = (w || 800) + " " + px + "px system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"; return px; }
+  function wrap(text, maxW) {
+    const words = text.split(" "), lines = []; let cur = "";
+    for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+    cur && lines.push(cur); return lines;
+  }
+  function button(id, x, y, w, h, label, act, opt) { // the real game's two looks (SHIP UI ssDrawBtn): "go" = green pill, white words; plain = white, dark words. Flat, no shadow, never outlined in yellow.
+    w = Math.max(w, TUNING.minButtonPx); h = Math.max(h, TUNING.minButtonPx);
+    opt = opt || {}; const r = { x, y, w, h }, px = Math.max(TUNING.minTextPx, opt.px || 20); textLog.minPx = Math.min(textLog.minPx, px); textLog.count++;
+    if (opt.kind === "go") ssDrawBtn(ctx, r, label, { kind: "go", px });
+    else if (opt.icon) { // a choice tile (Continue-screen look: white, 3px dark border, corner 16), a picture at its left
+      ssDrawBtn(ctx, r, "", { kind: "plain", rad: 16, bw: 3 }); opt.icon(x, y, w, h);
+      font(px, 800); ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(label, x + h + 10, y + h / 2 + 1);
+    } else ssDrawBtn(ctx, r, label, { kind: "plain", px, fill: opt.fill });
+    st.buttons.push({ id, x, y, w, h, act, go: opt.kind === "go" });
+  }
+  function drawCue(cue) { // the "go here and act" outline: the approved dashed gold rubber band round the thing's own pixels (the only yellow)
+    if (window.__shipLegHideCues === true) return; // (tests hide cues to check nothing else is yellow)
+    const t = performance.now() / 1000;
+    if (cue.kind === "mops") { // Mops himself: his own drawing, on a spare canvas (he is drawn after this, so he covers nothing of it)
+      const x = fx(st.mo.nx), y = fy(st.mo.ny), m = moMood(), c = L.cs * 1.02, box = { x: x - c * 1.2, y: y - c * 1.4, w: c * 2.4, h: c * 1.6 };
+      goThingDrawn(ctx, "mops|" + Math.round(x) + "|" + Math.round(y) + "|" + m + "|" + Math.round(c) + "|" + Math.floor(t * 2), box, (k) => drawMops(k, x, y, c, m), t, L.W);
+    } else { // a thing in the room (the shelf, the bench): read off the screen before the people are drawn, so they cover its line
+      const r = cue.box, e = 8, box = { x: r.x - e, y: r.y - e, w: r.w + 2 * e, h: r.h + 2 * e };
+      goThingOnScreen(ctx, cue.kind + "|" + [box.x, box.y, box.w, box.h].map(Math.round).join("|") + "|" + L.W + "x" + L.H, box, t, L.W);
+    }
+  }
+  // The real game's big button, when it has waited 3 s for a tap: a soft yellow ring pulses round it (90-input-shell.js "!NEXT",
+  // ssPulse). A button is never outlined with the dashed band (that is for things in a picture). Dec 10 review.
+  function drawCueButton(id) {
+    if (window.__shipLegHideCues === true) return;
+    const b = st.buttons.find((q) => q.id === id); if (!b) return;
+    const now = performance.now() / 1000; if (!st.cueSince || st.cueSince.id !== id) st.cueSince = { id, t0: now };
+    if (now - st.cueSince.t0 >= 3) ssPulseRing(ctx, b, now - st.cueSince.t0 - 3, b.go ? b.h / 2 : 14);
+  }
+
+  function drawWindow(t) {
+    const w = L.win;
+    // the bay window's look from the repo (delivery_room.py _window): flat navy pane, dark outline, a sill
+    ctx.save();
+    rrPath(ctx, w.x, w.y, w.w, w.h, 22); ctx.clip();
+    ctx.fillStyle = "#323860"; ctx.fillRect(w.x, w.y, w.w, w.h);
+    // fixed faint stars
+    for (const f of fixed) { ctx.fillStyle = "rgba(235,235,245," + Math.min(1, f.a + 0.35) + ")"; ell(ctx, w.x + f.x * w.w, w.y + f.y * w.h, f.r, f.r); ctx.fill(); }
+    // the ostrich's stars (faint, still), plus the joining lines while being tapped
+    const o = st.ostrich, pts = ostrichPts();
+    const after = o.done ? (o.runT >= 0 ? clamp(1 - o.runT / TUNING.ostrichRunSeconds, 0, 1) : 0) : 1; // fades away once it has run
+    if ((o.got.length > 1 || o.done) && after > 0) {
+      ctx.strokeStyle = "rgba(200,220,255," + 0.55 * after + ")"; ctx.lineWidth = 2;
+      ctx.beginPath(); o.got.forEach((i, k) => { const [x, y] = pts[i]; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+    }
+    pts.forEach(([x, y], i) => {
+      const lit = o.got.indexOf(i) >= 0 && after > 0.2;
+      const a = lit ? 0.95 : TUNING.ostrichStarAlpha * (0.85 + 0.15 * Math.sin(t * 1.3 + i));
+      ctx.fillStyle = "rgba(235,240,255," + a + ")"; ell(ctx, x, y, lit ? 2.8 : 1.7, lit ? 2.8 : 1.7); ctx.fill();
+    });
+    // drifting stars (the ship moves to the right, so they slide left)
+    for (const s of stars) {
+      const x = ((s.x - (t * TUNING.starSpeed * s.d * (st.phase === "takeoff" ? 0 : 1))) % 1 + 1) % 1;
+      const a = 0.35 + 0.45 * s.d * (0.7 + 0.3 * Math.sin(t * 2 + s.tw));
+      ctx.fillStyle = "rgba(255,255,255," + a + ")"; ell(ctx, w.x + x * w.w, w.y + s.y * w.h, s.d * 1.6, s.d * 1.6); ctx.fill();
+    }
+    // Leg 2: the gas stop shrinking behind (left); ahead (right) Phobos grows, with Mars, far bigger and farther, rising beyond it
+    const p = st.trip, base = Math.min(w.w, w.h);
+    drawBandedPlanet(ctx, "mars", w.x + w.w * 0.985, w.y + w.h * lerp(0.3, 0.24, p), base * lerp(0.1, 0.2, p), Math.max(2, base * 0.008)); // (the title screen's Mars)
+    drawGasStop(ctx, w.x + w.w * lerp(0.17, 0.08, p), w.y + w.h * lerp(0.7, 0.62, p), base * lerp(0.17, 0.03, easeOut(p)), t);
+    drawPhobos(ctx, w.x + w.w * lerp(0.86, 0.8, p), w.y + w.h * lerp(0.7, 0.7, p), base * lerp(0.03, 0.2, p * p * 0.4 + p * 0.6), t);
+    // the ostrich runs across
+    if (o.runT >= 0) {
+      const k = o.runT / TUNING.ostrichRunSeconds;
+      drawOstrich(ctx, lerp(w.x - base * 0.3, w.x + w.w + base * 0.3, k), w.y + w.h * 0.92, base * 0.42, o.runT);
+    }
+    ctx.restore();
+    rrPath(ctx, w.x, w.y, w.w, w.h, 22); ctx.lineWidth = 6; ctx.strokeStyle = "#22242c"; ctx.stroke();
+    rrPath(ctx, w.x - 4, w.y + w.h - 2, w.w + 8, 16, 5); fillStroke(ctx, "#d6cec0", 3); // the sill
+  }
+  function drawRoom(t) {
+    const { W, H } = L;
+    // back wall
+    ctx.fillStyle = "#a7c4bd"; ctx.fillRect(0, 0, W, L.floorTop); // PROPOSED: a different ship, so a sea-green cabin (Leg 1's was blue)
+    ctx.strokeStyle = "rgba(30,36,48,0.18)"; ctx.lineWidth = 2;
+    for (let x = W * 0.125; x < W; x += W * 0.25) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, L.floorTop); ctx.stroke(); }
+    ctx.fillStyle = "#86a69e"; ctx.fillRect(0, L.floorTop - 14, W, 14);
+    ctx.beginPath(); ctx.moveTo(0, L.floorTop - 14); ctx.lineTo(W, L.floorTop - 14); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    // floor
+    const g = ctx.createLinearGradient(0, L.floorTop, 0, H); g.addColorStop(0, "#5b6876"); g.addColorStop(1, "#3f4955"); ctx.fillStyle = g; ctx.fillRect(0, L.floorTop, W, H - L.floorTop);
+    ctx.beginPath(); ctx.moveTo(0, L.floorTop); ctx.lineTo(W, L.floorTop); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.strokeStyle = "rgba(20,25,40,0.25)"; ctx.lineWidth = 2;
+    for (let i = 1; i < 4; i++) { const y = L.floorTop + (H - L.floorTop) * (i / 4) ** 1.3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * W * 0.12, L.floorTop); ctx.lineTo(W / 2 + i * W * 0.3, H); ctx.stroke(); }
+    // the ship hums: a gentle sway of the window light
+    drawWindow(t);
+    // shelf of games
+    const s = L.shelf;
+    rrPath(ctx, s.x, s.y + s.h - 12, s.w, 14, 4); fillStroke(ctx, "#9b5d3a", 4);
+    const two = L.port, perRow = two ? Math.ceil(SHIP_GAME_SLOTS.length / 2) : SHIP_GAME_SLOTS.length, rowH = two ? (s.h - 14) / 2 : s.h - 2;
+    if (two) { rrPath(ctx, s.x, s.y + rowH - 10, s.w, 12, 4); fillStroke(ctx, "#9b5d3a", 4); } // PROPOSED: on a phone, a second board for nine games
+    const bw = (s.w - 16) / perRow;
+    SHIP_GAME_SLOTS.forEach((g, i) => {
+      const row = i < perRow ? 0 : 1, j = row ? i - perRow : i, base = row ? s.y + s.h - 12 : s.y + rowH - 10;
+      const bh = rowH - 14 - (j % 2) * (two ? 6 : 8), bx = s.x + 8 + j * bw, by = base - bh;
+      rrPath(ctx, bx + 2, by, bw - 4, bh, 4); fillStroke(ctx, g.color, 3.5);
+      drawGameIcon(ctx, g.icon, bx + bw / 2, by + bh * 0.45, Math.min(bw, bh) * 0.26);
+    });
+    // brackets
+    ctx.fillStyle = INK; ctx.fillRect(s.x + 10, s.y + s.h, 6, 10); ctx.fillRect(s.x + s.w - 16, s.y + s.h, 6, 10);
+    // the route board (PROPOSED; the repo's route board says "NEXT STOP: PHOBOS (moon of Mars)" in Chapter 3's panel). Here it is
+    // pictures only, too small for words: the gas stop, Phobos, Mars on a dotted line, and the ship's blip moving along it.
+    const bd = L.board;
+    rrPath(ctx, bd.x, bd.y, bd.w, bd.h, 12); fillStroke(ctx, "#cfd8e6", 4);
+    rrPath(ctx, bd.x + 6, bd.y + 6, bd.w - 12, bd.h - 12, 8); fillStroke(ctx, "#1e2430", 2);
+    {
+      const ry = bd.y + bd.h * 0.55, x0 = bd.x + bd.w * 0.17, x1 = bd.x + bd.w * 0.52, x2 = bd.x + bd.w * 0.83, pr = Math.min(bd.h * 0.16, bd.w * 0.08);
+      ctx.setLineDash([4, 5]); ctx.lineWidth = 2.5; ctx.strokeStyle = "#8fdcff"; ctx.beginPath(); ctx.moveTo(x0, ry); ctx.lineTo(x2, ry); ctx.stroke(); ctx.setLineDash([]);
+      drawGasStop(ctx, x0, ry, pr * 0.9, t);
+      drawPhobos(ctx, x1, ry, pr * 1.05, t);
+      drawBandedPlanet(ctx, "mars", x2, ry, pr * 1.25, 2);
+      const bx = lerp(x0 + pr, x1 - pr * 1.1, st.phase === "takeoff" ? 0 : clamp(st.trip / TUNING.cruiseMaxProgress, 0, 1)), blink = 0.55 + 0.45 * Math.sin(t * 4);
+      ell(ctx, bx, ry - pr * 1.25, pr * 0.42, pr * 0.3); ctx.fillStyle = "rgba(223,228,234," + blink + ")"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#8fdcff"; ctx.stroke();
+      // a little arrow over Phobos: the next stop (white, not gold: it is a picture, not a "go here")
+      ctx.beginPath(); ctx.moveTo(x1 - pr * 0.5, ry - pr * 2.3); ctx.lineTo(x1 + pr * 0.5, ry - pr * 2.3); ctx.lineTo(x1, ry - pr * 1.6); ctx.closePath(); ctx.fillStyle = "#ffffff"; ctx.fill();
+    }
+    // the fuel gauge (PROPOSED): a dial whose needle sits in the green (a full tank), with a fuel drop over it. No words.
+    const gg = L.gauge, gcx = gg.x + gg.w / 2, gcy = gg.y + gg.h * 0.62, gr = Math.min(gg.w * 0.4, gg.h * 0.34);
+    rrPath(ctx, gg.x, gg.y, gg.w, gg.h, 10); fillStroke(ctx, "#cfd8e6", 4);
+    ctx.beginPath(); ctx.arc(gcx, gcy, gr, Math.PI, 0); ctx.closePath(); fillStroke(ctx, "#ffffff", 3);
+    ctx.lineWidth = gr * 0.22; ctx.lineCap = "butt";
+    ctx.beginPath(); ctx.arc(gcx, gcy, gr * 0.78, Math.PI, Math.PI * 1.33); ctx.strokeStyle = "#e5533d"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(gcx, gcy, gr * 0.78, Math.PI * 1.67, Math.PI * 2); ctx.strokeStyle = "#2bc48a"; ctx.stroke();
+    const na = Math.PI * 1.9 + Math.sin(t * 1.7) * 0.025;
+    ctx.beginPath(); ctx.moveTo(gcx, gcy); ctx.lineTo(gcx + Math.cos(na) * gr * 0.86, gcy + Math.sin(na) * gr * 0.86); ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.strokeStyle = INK; ctx.stroke();
+    ell(ctx, gcx, gcy, 4, 4); ctx.fillStyle = INK; ctx.fill();
+    { const dx = gcx, dy = gg.y + gg.h * 0.17, dr = Math.min(gg.w, gg.h) * 0.1; // the fuel drop (the gas stop's sign picture)
+      ctx.beginPath(); ctx.moveTo(dx, dy - dr * 1.4); ctx.quadraticCurveTo(dx + dr * 1.1, dy, dx, dy + dr); ctx.quadraticCurveTo(dx - dr * 1.1, dy, dx, dy - dr * 1.4); ctx.closePath(); fillStroke(ctx, "#59657d", 2.5); }
+    // bench with two seat belts
+    const b = L.bench;
+    rrPath(ctx, b.x, b.y - b.h * 1.15, b.w, b.h * 0.85, 12); fillStroke(ctx, "#3d7be0", 4);
+    rrPath(ctx, b.x - 4, b.y - b.h * 0.5, b.w + 8, b.h * 0.7, 10); fillStroke(ctx, "#2f62b8", 4);
+    ctx.fillStyle = INK; ctx.fillRect(b.x + 12, b.y + b.h * 0.2, 8, b.h * 0.5); ctx.fillRect(b.x + b.w - 20, b.y + b.h * 0.2, 8, b.h * 0.5);
+    ctx.strokeStyle = "#2b3448"; ctx.lineWidth = 4;
+    for (const k of [0.3, 0.78]) { ctx.beginPath(); ctx.moveTo(b.x + b.w * k - 14, b.y - b.h * 1.0); ctx.lineTo(b.x + b.w * k - 14, b.y - b.h * 0.4); ctx.stroke(); }
+    // the soup spill (PROPOSED; Gloop's soup, Chapter 2): an orange-brown puddle on the floor until Mops scrubs it
+    const sp = spotRect(), sk = st.spot;
+    if (!sk.clean) {
+      const fade = sk.t >= 0 ? 1 - clamp(sk.t / TUNING.spotCleanSeconds, 0, 1) : 1;
+      ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * fade;
+      const cx = sp.x + sp.w / 2, cy = sp.y + sp.h / 2, rnd = seeded(5);
+      ctx.beginPath();
+      for (let i = 0; i <= 14; i++) { const a = (i / 14) * Math.PI * 2, kk = 0.78 + (i === 14 ? 0.22 : rnd() * 0.3); const px = cx + Math.cos(a) * sp.w * 0.46 * kk, py = cy + Math.sin(a) * sp.h * 0.42 * kk; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.closePath(); fillStroke(ctx, "#b5651d", 3);
+      ell(ctx, cx - sp.w * 0.12, cy - sp.h * 0.08, sp.w * 0.1, sp.h * 0.12); ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fill();
+      for (const [dx, dy, rr] of [[0.18, 0.05, 0.06], [-0.25, 0.12, 0.05]]) { ell(ctx, cx + dx * sp.w, cy + dy * sp.h, rr * sp.w, rr * sp.w * 0.6); ctx.fillStyle = "#8a4a14"; ctx.fill(); } // (beans)
+      ctx.restore();
+    }
+    if (sk.sparkle >= 0) { // the clean floor shines: white twinkles (never gold)
+      const a = 1 - sk.sparkle / 1.2, cx = sp.x + sp.w / 2, cy = sp.y + sp.h / 2;
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#ffffff";
+      for (const [dx, dy, k] of [[-0.25, -0.1, 1], [0.2, -0.3, 0.7], [0.05, 0.2, 0.85]]) {
+        const x = cx + dx * sp.w, y = cy + dy * sp.h - sk.sparkle * 10, r = (8 + sk.sparkle * 8) * k;
+        ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.22, y - r * 0.22); ctx.lineTo(x + r, y); ctx.lineTo(x + r * 0.22, y + r * 0.22); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.22, y + r * 0.22); ctx.lineTo(x - r, y); ctx.lineTo(x - r * 0.22, y - r * 0.22); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  function drawCharacters() {
+    const list = [
+      { y: fy(st.sq.ny), d: () => drawSquatch(ctx, fx(st.sq.nx), fy(st.sq.ny) - ((st.phase === "seating" || st.phase === "cut") && st.sq.mood === "sit" ? L.bench.h * 0.4 : 0), L.cs, sqMood()) },
+      { y: fy(st.mo.ny) + 0.1, d: () => drawMops(ctx, fx(st.mo.nx), fy(st.mo.ny) - (st.mo.mood === "sit" ? L.bench.h * 0.4 : 0), L.cs * 1.02, moMood()) },
+    ];
+    if (st.mo.hidden) list.pop(); // (in the cutscene, while he is off at the bathroom)
+    list.sort((a, b) => a.y - b.y).forEach((c) => c.d());
+  }
+  function drawBubble() { // the repo's speech bubble (SHIP UI ssBubble): name tag, tail to the speaker's head
+    const b = st.bubble; if (!b) return;
+    const [hx, hy] = b.who === "mops" ? moHead() : sqHead(), r = L.cs * 0.16;
+    ssBubble(ctx, { text: b.text, who: b.who === "mops" ? "mops" : "sq", name: b.who === "mops" ? WORDS.nameMops : WORDS.nameSq, head: { x0: hx - r, y0: hy, x1: hx + r, y1: hy + r * 1.6 }, W: L.W, H: L.H, px: L.port ? 19 : 21, maxW: Math.min(L.W * 0.78, 380), small: L.port });
+  }
+  function drawCard() {
+    const { W, H } = L;
+    ctx.fillStyle = "rgba(10,14,30,0.55)"; ctx.fillRect(0, 0, W, H);
+    const w = Math.min(W - 40, 520), h = Math.min(H * 0.5, 330), x = (W - w) / 2, y = (H - h) / 2;
+    rrPath(ctx, x, y, w, h, 24); fillStroke(ctx, "#f4f6fb", 5);
+    // a little map: the gas stop, then Phobos, then Mars (pictures for kids who don't read yet); the ride flies the first gap
+    const my = y + h * 0.3, r = Math.min(34, w * 0.07), t = performance.now() / 1000;
+    drawGasStop(ctx, x + w * 0.18, my + r * 0.2, r * 0.9, t);
+    drawPhobos(ctx, x + w * 0.5, my + r * 0.1, r * 0.95, t);
+    drawBandedPlanet(ctx, "mars", x + w * 0.82, my, r * 1.05, 2.5);
+    ctx.setLineDash([8, 9]); ctx.lineWidth = 4; ctx.strokeStyle = "#59657d";
+    ctx.beginPath(); ctx.moveTo(x + w * 0.18 + r * 1.3, my); ctx.lineTo(x + w * 0.5 - r * 1.3, my); ctx.moveTo(x + w * 0.5 + r * 1.3, my); ctx.lineTo(x + w * 0.82 - r * 1.4, my); ctx.stroke(); ctx.setLineDash([]);
+    { const k = r * 0.0055; drawRideShip(ctx, lerp(x + w * 0.18 + r * 1.3, x + w * 0.5 - r * 1.3, 0.5 + Math.sin(t * 2) * 0.15), my - r * 0.75, k, { flame: 0.5, t }); }
+    const px = font(L.port ? 20 : 24, 900);
+    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const lines = wrap(WORDS.card, w - 48);
+    lines.forEach((l, i) => ctx.fillText(l, W / 2, y + h * 0.62 + i * px * 1.3 - (lines.length - 1) * px * 0.65));
+    const bw = 140, bh = 60;
+    button("ok", W / 2 - bw / 2, y + h - bh - 22, bw, bh, WORDS.ok, closeCard, { px: 22, kind: "go" });
+    drawCueButton("ok");
+  }
+  function drawShelf() {
+    const { W, H } = L;
+    ctx.fillStyle = "rgba(10,14,30,0.6)"; ctx.fillRect(0, 0, W, H);
+    const n = SHIP_GAME_SLOTS.length, gap = 10;
+    // nine games and WALK AWAY: one column when it fits at a comfortable size, otherwise two columns (iPad and desktop sideways)
+    const fitBh = Math.floor((H - 40 - (n + 1) * gap - gap) / (n + 1));
+    const cols = fitBh >= 52 || W < 640 ? 1 : 2;
+    const rows = Math.ceil(n / cols);
+    const bh = Math.max(TUNING.minButtonPx, Math.min(62, cols === 1 ? fitBh : Math.floor((H - 40 - (rows + 1) * gap - gap) / (rows + 1))));
+    const bw = cols === 1 ? Math.min(W - 48, 380) : Math.min((W - 72) / 2, 360);
+    const total = rows * (bh + gap) + bh + gap * 2;
+    const y0 = Math.max(16, (H - total) / 2), x0 = (W - (cols * bw + (cols - 1) * 24)) / 2;
+    SHIP_GAME_SLOTS.forEach((g, i) => {
+      const c = cols === 1 ? 0 : i % 2, rI = cols === 1 ? i : Math.floor(i / 2);
+      const x = x0 + c * (bw + 24), y = y0 + rI * (bh + gap);
+      button("game" + i, x, y, bw, bh, g.name, () => pickGame(i), {
+        px: bh >= 58 ? 21 : 19, icon: (bx, by, w, h) => { rrPath(ctx, bx + 7, by + 7, h - 14, h - 14, 8); fillStroke(ctx, g.color, 3); drawGameIcon(ctx, g.icon, bx + h / 2, by + h / 2, (h - 14) * 0.3); },
+      });
+    });
+    const wy = y0 + rows * (bh + gap) + gap, ww = Math.min(W - 48, 380) * 0.7;
+    button("walkaway", (W - ww) / 2, wy, ww, bh, WORDS.walkAway, () => { st.phase = "cabin"; snd.tap(); }, { px: 20 });
+  }
+  function drawStub() {
+    const { W, H } = L, g = SHIP_GAME_SLOTS[st.game.i], t = performance.now() / 1000;
+    ctx.fillStyle = "#26304d"; ctx.fillRect(0, 0, W, H);
+    rrPath(ctx, W * 0.08, H * 0.08, W * 0.84, H * 0.84, 28); fillStroke(ctx, "#f4f6fb", 5);
+    rrPath(ctx, W / 2 - 50, H * 0.16, 100, 100, 20); fillStroke(ctx, g.color, 5); drawGameIcon(ctx, g.icon, W / 2, H * 0.16 + 50, 30);
+    const px = font(L.port ? 28 : 34, 900); ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(g.name, W / 2, H * 0.16 + 100 + px * 1.4);
+    const cy = H * 0.68;
+    drawSquatch(ctx, W * 0.33, cy, Math.min(L.cs, H * 0.2), "happy");
+    drawMops(ctx, W * 0.67, cy, Math.min(L.cs, H * 0.2), "think left");
+    void t;
+    button("done", W / 2 - 80, H * 0.92 - 90, 160, 64, WORDS.done, () => st.game.back({ won: false, passed: true, points: 0 }), { px: 22, kind: "go" });
+  }
+  function drawSky(W, H, t, bg) {
+    ctx.fillStyle = bg || "#1b2140"; ctx.fillRect(0, 0, W, H);
+    for (const s of stars) { ctx.fillStyle = "rgba(255,255,255," + (0.5 + 0.5 * s.d) + ")"; ell(ctx, ((s.x - t * 0.02 * s.d) % 1 + 1) % 1 * W, s.y * H, 1.6, 1.6); ctx.fill(); }
+  }
+  function drawTakeoff(t) {
+    // Leaving the gas stop (no words): the ride waits on its pedestal at Gloop's lot (20-ch2.js JA), shakes, lifts on its belly
+    // flames and shoots off up and to the right. The pedestal and the FUEL box stay behind. Mars small and far, high up.
+    const { W, H } = L, now = performance.now() / 1000, T = TUNING.takeoffSeconds;
+    drawSky(W, H, now * 0.2, "#1e2430");
+    drawBandedPlanet(ctx, "mars", W * 0.82, H * 0.14, Math.min(W, H) * 0.055, 2.5);
+    const s = L.port ? W * 1.15 / 960 : Math.min(W / 960, H / 640);
+    const ox = L.port ? W - 960 * s : (W - 960 * s) / 2, oy = L.port ? H * 0.74 - 370 * s : H - 640 * s;
+    const fontFn = (txt, x, y, px, col, wt) => { if (px * s < 14) return; ctx.font = (wt || 800) + " " + px + "px system-ui, -apple-system, 'Segoe UI', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = col; ctx.fillText(txt, x, y); };
+    ctx.save(); ctx.translate(ox, oy); ctx.scale(s, s);
+    drawGasLot(ctx, s, now, fontFn);
+    drawRidePad(ctx, 820, 250, 1, "pedestal", now);
+    const shake = st.t < 0.9 ? Math.sin(st.t * 70) * 2.2 * (st.t / 0.9) : 0;
+    const go = clamp((st.t - 0.9) / (T - 0.9), 0, 1), up = ease(clamp(go / 0.35, 0, 1)), away = easeIn(clamp((go - 0.25) / 0.75, 0, 1));
+    const sx = 820 + away * 900 + shake, sy = 250 - up * 110 - away * 520;
+    if (st.t > 0.4 && go < 0.5) for (let i = 0; i < 6; i++) { const a = clamp((st.t - 0.4) / 1.2, 0, 1); ctx.fillStyle = "rgba(220,205,190," + (0.55 * (1 - go * 2)) + ")"; ell(ctx, 820 + (i - 2.5) * 34 * (1 + a), 372 - a * 10, 20 * (1 + a), 9 * (1 + a)); ctx.fill(); }
+    if (away > 0) for (let i = 1; i < 5; i++) { ctx.fillStyle = "rgba(255,170,130," + (0.25 - i * 0.05) + ")"; ell(ctx, sx - 150 - i * 40, sy - 30 + i * 6, 16 * (5 - i) / 4 * 2, 16 * (5 - i) / 4 * 2); ctx.fill(); }
+    drawRideShip(ctx, sx, sy, 1, { belly: st.t > 0.4 && go < 0.6 ? 0.9 : 0, flame: away > 0 ? 0.5 + away : 0, t: now });
+    drawRidePad(ctx, 820, 250, 1, "fuel", now);
+    ctx.restore();
+    void t;
+  }
+  function drawLanding(arrived) {
+    // Arriving on Phobos (no words): Chapter 3's landing pad (30-ch3.js m6) with Mars big in the sky. The ride comes down on its
+    // belly flames, puts out its little legs and settles. The last frame: the door open, Squatch (plain, no disguise since the Leg 1 rip) and
+    // Mops out on the pad, looking at Mars, and the NEXT button.
+    const { W, H } = L, now = performance.now() / 1000;
+    const k = arrived ? 1 : clamp(st.t / TUNING.landingSeconds, 0, 1);
+    drawSky(W, H, now * 0.2, "#151a2c");
+    const s = L.port ? W * 1.7 / 960 : Math.min(W / 960, H / 640); // (portrait: closer in, so the ship and the two of them read on a phone)
+    const ox = L.port ? W - 960 * s : (W - 960 * s) / 2, oy = L.port ? H * 0.72 - 560 * s : H - 640 * s;
+    if (L.port) drawBandedPlanet(ctx, "mars", W * 0.42, H * 0.27, W * 0.17, 3); // (portrait framing PROPOSED: the tall sky gets Mars up in it)
+    ctx.save(); ctx.translate(ox, oy); ctx.scale(s, s);
+    if (!L.port) drawBandedPlanet(ctx, "mars", 560, 120, 70, Math.max(3, 1.6 / s)); // (m6: Ut("mars", 560, 120, 70))
+    drawPhobosPad(ctx, s);
+    // the ship: C0 point (690, 378) puts its feet on the pad's landing ring
+    const land = ease(clamp(k / 0.78, 0, 1)), topY = -oy / s - 160;
+    const shipX = lerp(470, 690, ease(clamp(k / 0.6, 0, 1))), shipY = lerp(topY, 378, land);
+    const settle = k > 0.78 && !arrived ? Math.sin((k - 0.78) * 40) * 3 * (1 - k) : 0;
+    const legs = clamp((k - 0.45) / 0.25, 0, 1);
+    if (k > 0.72 && k < 1 && !arrived) for (let i = 0; i < 6; i++) { const a = (k - 0.72) / 0.28; ctx.fillStyle = "rgba(200,192,180," + (0.6 * (1 - a)) + ")"; ell(ctx, 690 + (i - 2.5) * 40 * (1 + a), 448 - a * 14, 22 * (1 + a), 10 * (1 + a)); ctx.fill(); }
+    const door = arrived ? clamp(st.t / 0.4, 0, 1) : 0;
+    drawRideShip(ctx, shipX, shipY + settle, 1, { flame: k < 0.55 ? 0.6 : 0, belly: k > 0.4 && k < 0.8 && !arrived ? 0.8 : 0, legs, door, t: now });
+    if (arrived) { // PROPOSED: they step out onto the pad (Chapter 3 starts with them here: "Phobos! Mars is RIGHT next door!")
+      const a = clamp((st.t - 0.3) / 0.5, 0, 1);
+      ctx.globalAlpha = a;
+      drawMops(ctx, 882, 522, 118, "stand left");
+      drawSquatch(ctx, 770, 566, 114, "happy");
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    if (arrived && st.t >= TUNING.nextButtonDelay) {
+      const bw = 150, bh = 62, bx = W - bw - 16, by = H - bh - 16;
+      button("next", bx, by, bw, bh, WORDS.next, finish, { px: 22, kind: "go" });
+      drawCueButton("next");
+    }
+  }
+  function cueTarget() { // the one thing to outline: Mops first, then the shelf, then the bench
+    if (st.phase !== "cabin" || st.bubble && st.bubble.wait || st.sq.moving) return null;
+    if (!st.talked) return { kind: "mops" };
+    if (!st.shelfSeen) return { kind: "shelf", box: L.shelf };
+    return { kind: "bench", box: L.bench };
+  }
+  function draw() {
+    fit();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    st.buttons = [];
+    const t = performance.now() / 1000;
+    if (st.phase === "game" && st.game && st.game.stub) { drawStub(); }
+    else if (st.phase === "takeoff") drawTakeoff(t);
+    else if (st.phase === "landing") drawLanding(false);
+    else if (st.phase === "arrived") drawLanding(true);
+    else {
+      drawRoom(t);
+      const cue = cueTarget();
+      if (cue) drawCue(cue);
+      drawCharacters();
+      drawBubble();
+      // the clear "I'm done" choice (the bench does the same): it is never automatic
+      if (st.phase === "cabin" && st.talked && !(st.bubble && st.bubble.wait)) {
+        const bw = 196, bh = 52;
+        button("doneplaying", L.W - bw - 10, L.H - bh - 10, bw, bh, WORDS.donePlaying, () => { snd.tap(); useThing("bench"); }, { px: 18 });
+      }
+      if (st.phase === "card") drawCard();
+      if (st.phase === "shelf") drawShelf();
+    }
+    // SKIP: the repo's button (skip.js): white, top right, "SKIP · thing". On the watch-only stretches (take-off, the
+    // cutscene, the landing) it comes up 3 s in; in the cabin it is there all the time (Leg 1 quits at any moment).
+    if (st.phase !== "game" || (st.game && st.game.stub)) {
+      const watch = st.phase === "takeoff" || st.phase === "landing", el = st.t;
+      const justBack = st.phase === "cabin" && st.backAt && performance.now() - st.backAt < TUNING.skipAfterGameSeconds * 1000;
+      if (!justBack && (!watch || el >= SS_SKIP.after || st.phase === "arrived")) {
+        const label = WORDS.skip, r = ssSkipRect(ctx, L.W, label);
+        ssDrawSkip(ctx, r, label); st.buttons.push({ id: "skip", ...r, act: finish });
+      }
+    }
+  }
+  function frame(now) {
+    if (stopped) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (st.phase === "game" && !(st.game && st.game.stub)) { raf = requestAnimationFrame(frame); return; } // the real game draws
+    if (!L) fit();
+    update(dt);
+    if (!stopped) draw();
+    raf = requestAnimationFrame(frame);
+  }
+
+  canvas.addEventListener("pointerdown", onDown);
+  window.addEventListener("resize", onResize);
+  fit();
+  raf = requestAnimationFrame(frame);
+
+  // a read-only peek for tests: where things are on screen, the phase, the smallest text drawn
+  const api = {
+    stop: () => { st.ended = true; stop(); },
+    debug: () => ({
+      phase: st.phase, talked: st.talked, talkI: st.talkI, shelfSeen: st.shelfSeen, gamesPlayed: st.gamesPlayed, bubble: st.bubble && st.bubble.text,
+      leg: 2, spot: { ...st.spot }, mo: { nx: st.mo.nx, ny: st.mo.ny, mood: st.mo.mood, moving: st.mo.moving },
+      ostrich: { got: st.ostrich.got.slice(), done: st.ostrich.done, runT: st.ostrich.runT }, sq: { ...st.sq, after: null }, trip: st.trip,
+      buttons: st.buttons.map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h })), minTextPx: textLog.minPx,
+      rects: L && { shelf: L.shelf, board: L.board, gauge: L.gauge, spot: spotRect(), bench: benchRect(), mops: moRect(), squatch: sqRect(), win: L.win },
+      ostrichPts: L && ostrichPts(), W: L && L.W, H: L && L.H,
+    }),
+  };
+  window.__shipLeg = api;
+  return api;
+}
+
+/* Opened on its own, the page plays Leg 2 and shows a small end card. A host page sets window.SHIP_LEG_HOSTED = true
+   before this script to start it itself instead. */
+if (!window.SHIP_LEG_HOSTED) {
+  window.addEventListener("load", () => {
+    const canvas = document.getElementById("leg");
+    const run = () => startLeg(canvas, {
+      leg: 2,
+      onSecret: () => { window.__shipLegSecret = (window.__shipLegSecret || 0) + 1; },
+      onEnd: () => {
+        window.__shipLegEnded = (window.__shipLegEnded || 0) + 1;
+        const ctx = canvas.getContext("2d"), dpr = Math.min(3, window.devicePixelRatio || 1), W = canvas.clientWidth, H = canvas.clientHeight;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = "#1d2557"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "900 24px system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"; ctx.fillText(WORDS.standaloneEnd, W / 2, H * 0.4);
+        const bw = 200, bh = 64, bx = (W - bw) / 2, by = H * 0.5;
+        rrPath(ctx, bx, by, bw, bh, 14); fillStroke(ctx, "#ffffff", 4);
+        ctx.fillStyle = INK; ctx.font = "900 22px system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"; ctx.fillText(WORDS.playAgain, W / 2, by + bh / 2 + 1);
+        window.__shipLegEndButton = { x: bx, y: by, w: bw, h: bh };
+        const again = (ev) => {
+          const b = canvas.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top;
+          if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) { canvas.removeEventListener("pointerdown", again); run(); }
+        };
+        canvas.addEventListener("pointerdown", again);
+      },
+    });
+    run();
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+===== phone 390x844 =====
+PASS phone: no yellow on the start screen
+PASS phone: start buttons >= 44px [{"id":"mode-mops","w":358,"h":230},{"id":"mode-two","w":358,"h":230},{"id":"skip","w":76,"h":48}]
+phone: tap areas: each spot 177x44px, bar 110x48, dice 141x48, home tray 182x46, piece 40px
+PASS phone: every board tap area >= 44px
+PASS phone: Mops's opening line
+phone: vs Mops: {"rolls":22,"moves":50,"hitsSeen":0,"passes":0,"bearOffs":8,"doubles":12,"yellowDuringMops":0,"yellowNoSel":0,"yellowSel":2674,"yellowRoll":1700,"secs":"41.6"} result {"winner":-1,"gammon":false,"mode":"mops","points":0}
+PASS phone: vs Mops game reached the end card
+PASS phone: no yellow while Mops plays
+PASS phone: yellow line round the dice when it's time to roll (1700 px)
+PASS phone: yellow line round the spots a picked piece can go (2674 px)
+PASS phone: no yellow when nothing is picked (0)
+PASS phone: no yellow on the end card
+PASS phone: end card has PLAY AGAIN, switch, BACK TO SHIP, SKIP, all >= 44px
+PASS phone: end card still waits after Enter, Space and 3 s
+PASS phone: switch -> two players
+phone: two players: {"rolls":200,"moves":434,"hitsSeen":92,"passes":7,"bearOffs":20,"doubles":112,"yellowDuringMops":0,"yellowNoSel":0,"yellowSel":2330,"yellowRoll":1638,"shotHit":1,"secs":"174.8"} result {"winner":-1,"gammon":false,"mode":"two","points":470}
+PASS phone: two-player game reached the end card
+PASS phone: PLAY AGAIN keeps two players and the loser goes first (turn 1)
+PASS phone: on the bar: only the bar piece can move, and it is picked ({"sel":25,"legal":["25>21","25>23"]})
+PASS phone: bar piece came in on spot 21
+PASS phone: blocked roll waits for a tap on the dice ({"phase":"nomove","bubble":"Stuck? Baaa-ha-ha!"})
+PASS phone: blocked: the dice get the yellow line
+PASS phone: blocked: still waiting after 1.5 s (nothing moves on by itself)
+PASS phone: tap on the dice passes the turn to Mops
+PASS phone: doubles give four dice
+PASS phone: played all four moves of a double
+PASS phone: piece on spot 2 can go home with a 6 ([0,1])
+PASS phone: piece went into the home tray
+PASS phone: last piece home wins; Mops had none home -> big win {"winner":1,"gammon":true,"mode":"mops","points":150}
+PASS phone: BACK TO SHIP -> onEnd {"won":true,"passed":true,"points":150}
+PASS phone: SKIP mid-roll -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: smallest text drawn 14px (>= 14)
+phone: every text drawn: ["BACKGAMMON","PLAY MOPS","2 PLAYERS","SKIP","Roll 'em, fuzzball.","Weeee-eenn-nnttt!","Doubles! Goat luck,","baby!","Bonk! Back you go,","fuzzy!","Doubles? Lucky fuzz.","6","7","Almost home! Smell","that, fuzzy?","Weeee-eenn-nnttt! All","home first!","Weeee-eenn-nnttt! All home first!","MOPS WINS!","PLAY AGAIN","BACK TO SHIP","Ow! Knocked off my","hooves!","Stuck? Baaa-ha-ha!","Blocked?! Hmph. Rude.","8","9","14","12","11","10","Well rolled, fuzzy. Good","game.","Well rolled, fuzzy. Good game.","YOU WIN!","BACK ON THE SHIP","PLAY BACKGAMMON"]
+PASS phone: no console errors []
+===== ipad 1024x768 =====
+PASS ipad: no yellow on the start screen
+PASS ipad: start buttons >= 44px [{"id":"mode-mops","w":400,"h":360},{"id":"mode-two","w":400,"h":360},{"id":"skip","w":76,"h":48}]
+ipad: tap areas: each spot 243x53px, bar 151x48, dice 191x48, home tray 248x46, piece 48px
+PASS ipad: every board tap area >= 44px
+PASS ipad: Mops's opening line
+ipad: vs Mops: {"rolls":39,"moves":88,"hitsSeen":9,"passes":0,"bearOffs":10,"doubles":20,"yellowDuringMops":0,"yellowNoSel":0,"yellowSel":18578,"yellowRoll":4164,"shotHit":1,"secs":"84.0"} result {"winner":-1,"gammon":false,"mode":"mops","points":90}
+PASS ipad: vs Mops game reached the end card
+PASS ipad: no yellow while Mops plays
+PASS ipad: yellow line round the dice when it's time to roll (4164 px)
+PASS ipad: yellow line round the spots a picked piece can go (18578 px)
+PASS ipad: no yellow when nothing is picked (0)
+PASS ipad: no yellow on the end card
+PASS ipad: end card has PLAY AGAIN, switch, BACK TO SHIP, SKIP, all >= 44px
+PASS ipad: end card still waits after Enter, Space and 3 s
+PASS ipad: switch -> two players
+ipad: two players: {"rolls":589,"moves":1333,"hitsSeen":355,"passes":6,"bearOffs":15,"doubles":360,"yellowDuringMops":0,"yellowNoSel":0,"yellowSel":9204,"yellowRoll":4115,"shotHit":1,"secs":"704.7"} result {"winner":1,"gammon":true,"mode":"two","points":2050}
+PASS ipad: two-player game reached the end card
+PASS ipad: PLAY AGAIN keeps two players and the loser goes first (turn -1)
+PASS ipad: on the bar: only the bar piece can move, and it is picked ({"sel":25,"legal":["25>21","25>23"]})
+PASS ipad: bar piece came in on spot 21
+PASS ipad: blocked roll waits for a tap on the dice ({"phase":"nomove","bubble":"Stuck? Baaa-ha-ha!"})
+PASS ipad: blocked: the dice get the yellow line
+PASS ipad: blocked: still waiting after 1.5 s (nothing moves on by itself)
+PASS ipad: tap on the dice passes the turn to Mops
+PASS ipad: doubles give four dice
+PASS ipad: played all four moves of a double
+PASS ipad: piece on spot 2 can go home with a 6 ([0,1])
+PASS ipad: piece went into the home tray
+PASS ipad: last piece home wins; Mops had none home -> big win {"winner":1,"gammon":true,"mode":"mops","points":150}
+PASS ipad: BACK TO SHIP -> onEnd {"won":true,"passed":true,"points":150}
+PASS ipad: SKIP mid-roll -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: smallest text drawn 15.5264px (>= 14)
+ipad: every text drawn: ["BACKGAMMON","PLAY MOPS","2 PLAYERS","SKIP","Roll 'em, fuzzball.","Weeee-eenn-nnttt!","6","Ow! Knocked off my hooves!","Bonk! Back you go, fuzzy!","Doubles! Goat luck, baby!","7","8","Doubles? Lucky fuzz.","Blocked?! Hmph. Rude.","Almost home! Smell that, fuzzy?","Weeee-eenn-nnttt! All home first!","MOPS WINS!","PLAY AGAIN","BACK TO SHIP","Stuck? Baaa-ha-ha!","9","10","11","Well rolled, fuzzy. Good game.","SQUATCH WINS!","14","12","YOU WIN!","BACK ON THE SHIP","PLAY BACKGAMMON"]
+PASS ipad: no console errors []
+PASS mouse 1280x800: roll and move by clicking (dice used 1) errors []
+PASS embedded: canvas stays 390x700 (390,700,780,1400), SKIP -> {"won":false,"passed":true,"points":0}, errors []
+ALL PASSED

@@ -1,0 +1,73 @@
+===== phone 390x844 =====
+PASS phone: no yellow on the start screen
+PASS phone: start buttons >= 44px [{"id":"mode-mops","w":358,"h":230},{"id":"mode-two","w":358,"h":230},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+phone: tap areas: each spot 177x44px, bar 110x48, dice 141x48, home tray 182x46, piece 40px
+PASS phone: every board tap area >= 44px
+PASS phone: Mops's opening line
+phone: vs Mops: {"rolls":23,"moves":50,"hitsSeen":3,"passes":1,"bearOffs":5,"doubles":12,"yellowDuringMops":0,"yellowNoSel":0,"yellowSel":4087,"yellowRoll":2496,"shotHit":1,"secs":"42.3"} result {"winner":-1,"gammon":false,"mode":"mops","points":30}
+PASS phone: vs Mops game reached the end card
+PASS phone: no yellow while Mops plays
+PASS phone: yellow line round the dice when it's time to roll (2496 px)
+PASS phone: yellow line round the spots a picked piece can go (4087 px)
+PASS phone: no yellow when nothing is picked (0)
+PASS phone: no yellow on the end card
+PASS phone: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS phone: end card still waits after Enter, Space and 3 s
+PASS phone: switch -> two players
+phone: two players: {"rolls":48,"moves":107,"hitsSeen":6,"passes":0,"bearOffs":20,"doubles":25,"yellowDuringMops":0,"yellowNoSel":0,"yellowSel":8057,"yellowRoll":2477,"shotHit":1,"secs":"43.3"} result {"winner":-1,"gammon":false,"mode":"two","points":20}
+PASS phone: two-player game reached the end card
+PASS phone: PLAY AGAIN keeps two players and the loser goes first (turn 1)
+PASS phone: on the bar: only the bar piece can move, and it is picked ({"sel":25,"legal":["25>21","25>23"]})
+PASS phone: bar piece came in on spot 21
+PASS phone: blocked roll waits for a tap on the dice ({"phase":"nomove","bubble":"Stuck? Baaa-ha-ha!"})
+PASS phone: blocked: the dice get the yellow line
+PASS phone: blocked: still waiting after 1.5 s (nothing moves on by itself)
+PASS phone: tap on the dice passes the turn to Mops
+PASS phone: doubles give four dice
+PASS phone: played all four moves of a double
+PASS phone: piece on spot 2 can go home with a 6 ([0,1])
+PASS phone: piece went into the home tray
+PASS phone: last piece home wins; Mops had none home -> big win {"winner":1,"gammon":true,"mode":"mops","points":150}
+PASS phone: BACK TO SHIP -> onEnd {"won":true,"passed":true,"points":150}
+PASS phone: SKIP mid-roll -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: smallest text drawn 14px (>= 14)
+phone: every text drawn: ["BACKGAMMON","PLAY MOPS","2 PLAYERS","SKIP · game","HOW TO PLAY","Mops","Roll 'em, kiddo.","Weeee-eenn-nnttt!","?","Doubles? Lucky fuzz.","Ow! Knocked off my","hooves!","6","Bonk! Back you go,","kiddo!","Doubles! Goat luck,","baby!","Stuck? Baaa-ha-ha!","7","Almost home! Smell","that, kiddo?","8","Weeee-eenn-nnttt! All","home first!","Weeee-eenn-nnttt! All home","first!","MOPS WINS!","PLAY AGAIN","BACK TO SHIP","9","14","12","11","10","Well rolled, kiddo.","Good game.","Well rolled, kiddo. Good game.","YOU WIN!","BACK ON THE SHIP","PLAY BACKGAMMON"]
+PASS phone: no console errors []
+===== ipad 1024x768 =====
+PASS ipad: no yellow on the start screen
+PASS ipad: start buttons >= 44px [{"id":"mode-mops","w":400,"h":360},{"id":"mode-two","w":400,"h":360},{"id":"skip","w":115,"h":44},{"id":"rules","w":147,"h":48}]
+ipad: tap areas: each spot 243x53px, bar 151x48, dice 191x48, home tray 248x46, piece 48px
+PASS ipad: every board tap area >= 44px
+PASS ipad: Mops's opening line
+ipad: vs Mops: {"rolls":20,"moves":46,"hitsSeen":1,"passes":0,"bearOffs":9,"doubles":12,"yellowDuringMops":0,"yellowNoSel":0,"yellowSel":13369,"yellowRoll":6312,"shotHit":1,"secs":"46.3"} result {"winner":-1,"gammon":false,"mode":"mops","points":10}
+PASS ipad: vs Mops game reached the end card
+PASS ipad: no yellow while Mops plays
+PASS ipad: yellow line round the dice when it's time to roll (6312 px)
+PASS ipad: yellow line round the spots a picked piece can go (13369 px)
+PASS ipad: no yellow when nothing is picked (0)
+PASS ipad: no yellow on the end card
+PASS ipad: end card has PLAY AGAIN, switch, BACK TO SHIP, no SKIP, all >= 44px
+PASS ipad: end card still waits after Enter, Space and 3 s
+PASS ipad: switch -> two players
+ipad: two players: {"rolls":81,"moves":168,"hitsSeen":26,"passes":4,"bearOffs":15,"doubles":36,"yellowDuringMops":0,"yellowNoSel":0,"yellowSel":27823,"yellowRoll":6451,"shotHit":1,"secs":"95.7"} result {"winner":1,"gammon":true,"mode":"two","points":310}
+PASS ipad: two-player game reached the end card
+PASS ipad: PLAY AGAIN keeps two players and the loser goes first (turn -1)
+PASS ipad: on the bar: only the bar piece can move, and it is picked ({"sel":25,"legal":["25>21","25>23"]})
+PASS ipad: bar piece came in on spot 21
+PASS ipad: blocked roll waits for a tap on the dice ({"phase":"nomove","bubble":"Stuck? Baaa-ha-ha!"})
+PASS ipad: blocked: the dice get the yellow line
+PASS ipad: blocked: still waiting after 1.5 s (nothing moves on by itself)
+PASS ipad: tap on the dice passes the turn to Mops
+PASS ipad: doubles give four dice
+PASS ipad: played all four moves of a double
+PASS ipad: piece on spot 2 can go home with a 6 ([0,1])
+PASS ipad: piece went into the home tray
+PASS ipad: last piece home wins; Mops had none home -> big win {"winner":1,"gammon":true,"mode":"mops","points":150}
+PASS ipad: BACK TO SHIP -> onEnd {"won":true,"passed":true,"points":150}
+PASS ipad: SKIP mid-roll -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: smallest text drawn 14px (>= 14)
+ipad: every text drawn: ["BACKGAMMON","PLAY MOPS","2 PLAYERS","SKIP · game","HOW TO PLAY","Mops","Roll 'em, kiddo. Weeee-eenn-nnttt!","?","Doubles! Goat luck, baby!","Bonk! Back you go, kiddo!","Doubles? Lucky fuzz.","6","Ow! Knocked off my hooves!","7","8","9","Almost home! Smell that, kiddo?","Weeee-eenn-nnttt! All home first!","MOPS WINS!","PLAY AGAIN","BACK TO SHIP","Blocked?! Hmph. Rude.","Well rolled, kiddo. Good game.","SQUATCH WINS!","14","Stuck? Baaa-ha-ha!","12","YOU WIN!","BACK ON THE SHIP","PLAY BACKGAMMON"]
+PASS ipad: no console errors []
+PASS mouse 1280x800: roll and move by clicking (dice used 1) errors []
+PASS embedded: canvas stays 390x700 (390,700,780,1400), SKIP -> {"won":false,"passed":true,"points":0}, errors []
+ALL PASSED

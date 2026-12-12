@@ -1,0 +1,5 @@
+level=normal {"missHitChance":0.8,"mistakeChance":0.7,"wildChance":0,"noise":25} layout=standard games=4000: kid wins 60.9%  (gammons 24.0%), turns per game 58.9 (both sides), kid hits per game 5.85
+level=easy {"missHitChance":1,"mistakeChance":1,"wildChance":0,"noise":40} layout=standard games=1500: kid wins 82.9%  (gammons 47.3%), turns per game 61.3 (both sides), kid hits per game 8.59
+level=hard {"missHitChance":0,"mistakeChance":0,"wildChance":0,"noise":0} layout=standard games=1500: kid wins 6.3%  (gammons 0.0%), turns per game 61.4 (both sides), kid hits per game 4.29
+level=normal {"missHitChance":0.8,"mistakeChance":0.7,"wildChance":0,"noise":25} layout=short games=1500: kid wins 70.6%  (gammons 25.4%), turns per game 42.3 (both sides), kid hits per game 5.38
+level=normal {"missHitChance":0.8,"mistakeChance":0.7,"wildChance":0,"noise":25} layout=quick games=1500: kid wins 49.3%  (gammons 2.9%), turns per game 22.2 (both sides), kid hits per game 0.24

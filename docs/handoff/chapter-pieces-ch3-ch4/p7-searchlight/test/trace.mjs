@@ -1,0 +1,12 @@
+import { chromium } from '/workspace/ship-trip/leg1/test/node_modules/playwright/index.mjs';
+import path from 'path'; import fs from 'fs';
+let bot = fs.readFileSync(path.resolve('test/bot.js'), 'utf8');
+bot = bot.replace("const impatient =","window.__dbg=(window.__dbg||[]); if (S.lt>1.0&&S.lt<1.7) window.__dbg.push({lt:+S.lt.toFixed(2),look,hot,unsafe:pathUnsafe(goalPath,q.x,q.y,delay,look,fut,0),gp:goalPath.slice(0,3),len:goalPath.length}); const impatient =");
+bot = bot.replace("function decide() {", "function decide() { (window.__tr = window.__tr || []).push(['t=' + S.lt.toFixed(2), 'pos=' + Math.round(S.sq.x) + ',' + Math.round(S.sq.y), S.sq.pose, 'meters=' + S.meters.map(m=>m.toFixed(2)).join('/'), 'path=' + S.sq.path.length]);");
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+await p.goto('file://' + path.resolve('searchlight.html')); await p.waitForTimeout(200);
+await p.addScriptTag({ content: bot });
+const kid = { rt: 0.4, blunder: 0.0, look: 0.9, err: 0.1, margin: 6, patience: 5, singProb: 0.7, seed: 11, startAt: +(process.argv[2] || 1) };
+const r = await p.evaluate((k) => { const r = window.__runBot(k, 6); return window.__dbg; }, kid);
+console.log(JSON.stringify(r));
+await b.close();

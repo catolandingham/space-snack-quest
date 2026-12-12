@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+import path from 'path';
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+const errs = []; p.on('pageerror', e => errs.push(String(e)));
+await p.goto('file://' + path.resolve('checkers.html')); await new Promise(r => setTimeout(r, 300));
+await p.evaluate(() => document.getElementById('game').__checkers._newGame('mops', 1));
+const B = new Array(64).fill(0); B[42] = 1; B[35] = -1; B[1] = 2;
+await p.evaluate(B => document.getElementById('game').__checkers._setBoard(B, 1), B);
+const c = i => p.evaluate(i => document.getElementById('game').__checkers._cellXY(i), i);
+let q = await c(42); await p.touchscreen.tap(q.x, q.y); await new Promise(r => setTimeout(r, 100));
+q = await c(28); await p.touchscreen.tap(q.x, q.y); await new Promise(r => setTimeout(r, 2200));
+await p.screenshot({ path: 'shots/phone-11-endcard-youwin.png' });
+console.log(await p.evaluate(() => JSON.stringify(document.getElementById('game').__checkers._S.result)), errs);
+await b.close();

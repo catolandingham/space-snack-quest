@@ -1,0 +1,4 @@
+# classic rules (52 cards, draw until a card fits, no reshuffle), Dec 11 2026
+level=easy {"missPlay":0.45,"mistake":1,"save8":0,"randomSuit":1,"count":false} games=20000: kid wins 79.7%, Mops 16.6%, ties 3.72%; turns per game 35.2 (both sides), kid draws per game 12.6, biggest kid hand 28, games with a kid hand over 14: 2.6%
+level=normal {"missPlay":0.03,"mistake":0.35,"save8":0.7,"randomSuit":0.2,"count":false} games=20000: kid wins 50.6%, Mops 45.8%, ties 3.60%; turns per game 31.8 (both sides), kid draws per game 11.5, biggest kid hand 27, games with a kid hand over 14: 3.1%
+level=hard {"missPlay":0,"mistake":0,"save8":1,"randomSuit":0,"count":true} games=20000: kid wins 40.9%, Mops 55.5%, ties 3.55%; turns per game 29.9 (both sides), kid draws per game 11.0, biggest kid hand 29, games with a kid hand over 14: 3.3%

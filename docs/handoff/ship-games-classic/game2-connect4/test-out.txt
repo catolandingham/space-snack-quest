@@ -1,0 +1,84 @@
+PASS phone: starts on menu
+PASS phone: menu has 2 mode buttons + skip
+PASS phone: menu button vs 340x203
+PASS phone: menu button two 340x203
+PASS phone: menu button skip 76x48
+PASS phone: no yellow on menu
+PASS phone: vs started
+PASS phone: yellow only on go-here arrows (n=4549, maxY=384 boardTop=389)
+PASS phone: mid-game yellow only arrows
+PASS vs win: end card showing
+PASS vs win: end card has 3 buttons (again,back,switch)
+PASS phone: end btn again 296x56
+PASS phone: end btn switch 296x56
+PASS phone: end btn back 296x56
+PASS phone: end btn skip 76x48
+PASS vs win: end card waits for a tap (3.8s, Space+Enter ignored)
+PASS phone: no yellow on end card (n=0)
+PASS vs loss: end card showing
+PASS vs loss: end card has 3 buttons (again,back,switch)
+PASS phone: end btn again 296x56
+PASS phone: end btn switch 296x56
+PASS phone: end btn back 296x56
+PASS phone: end btn skip 76x48
+PASS vs loss: end card waits for a tap (3.8s, Space+Enter ignored)
+PASS phone: no yellow on end card (n=0)
+PASS phone: reached a vs-Mops WIN
+PASS phone: reached a vs-Mops LOSS
+PASS phone: switch -> two players
+PASS 2p: first player (Squatch) wins -> S
+PASS 2p: PLAY AGAIN keeps two players
+PASS 2p: loser goes first (first=2)
+PASS 2p: second game first player (Mops) wins -> M
+PASS 2p: Squatch first for the draw game
+PASS 2p: DRAW reached
+PASS switch back -> vs Mops
+PASS phone: smallest text drawn = 15px
+PASS phone: no console errors []
+PASS phone: SKIP during play -> onEnd {"won":false,"passed":true,"points":0}
+PASS phone: SKIP from menu -> {"won":false,"passed":true,"points":0}
+PASS phone: SKIP from card -> {"won":false,"passed":true,"points":0}
+PASS phone: BACK TO SHIP -> {"won":true,"passed":true,"points":168}
+PASS ipad: starts on menu
+PASS ipad: menu has 2 mode buttons + skip
+PASS ipad: menu button vs 369x260
+PASS ipad: menu button two 369x260
+PASS ipad: menu button skip 76x48
+PASS ipad: no yellow on menu
+PASS ipad: vs started
+PASS ipad: yellow only on go-here arrows (n=14486, maxY=151 boardTop=159)
+PASS ipad: mid-game yellow only arrows
+PASS vs win: end card showing
+PASS vs win: end card has 3 buttons (again,back,switch)
+PASS ipad: end btn again 296x56
+PASS ipad: end btn switch 296x56
+PASS ipad: end btn back 296x56
+PASS ipad: end btn skip 76x48
+PASS vs win: end card waits for a tap (3.8s, Space+Enter ignored)
+PASS ipad: no yellow on end card (n=0)
+PASS vs loss: end card showing
+PASS vs loss: end card has 3 buttons (again,back,switch)
+PASS ipad: end btn again 296x56
+PASS ipad: end btn switch 296x56
+PASS ipad: end btn back 296x56
+PASS ipad: end btn skip 76x48
+PASS vs loss: end card waits for a tap (3.8s, Space+Enter ignored)
+PASS ipad: no yellow on end card (n=0)
+PASS ipad: reached a vs-Mops WIN
+PASS ipad: reached a vs-Mops LOSS
+PASS ipad: switch -> two players
+PASS 2p: first player (Squatch) wins -> S
+PASS 2p: PLAY AGAIN keeps two players
+PASS 2p: loser goes first (first=2)
+PASS 2p: second game first player (Mops) wins -> M
+PASS 2p: Squatch first for the draw game
+PASS 2p: DRAW reached
+PASS switch back -> vs Mops
+PASS ipad: smallest text drawn = 15px
+PASS ipad: no console errors []
+PASS ipad: SKIP during play -> onEnd {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP from menu -> {"won":false,"passed":true,"points":0}
+PASS ipad: SKIP from card -> {"won":false,"passed":true,"points":0}
+PASS ipad: BACK TO SHIP -> {"won":true,"passed":true,"points":168}
+
+FAILS: 0

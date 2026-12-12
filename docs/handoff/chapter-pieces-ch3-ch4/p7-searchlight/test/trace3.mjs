@@ -1,0 +1,11 @@
+import { chromium } from '/workspace/ship-trip/leg1/test/node_modules/playwright/index.mjs';
+import path from 'path'; import fs from 'fs';
+let bot = fs.readFileSync(path.resolve('test/bot.js'), 'utf8');
+bot = bot.replace("function decide() {", "function decide() { (window.__tr = window.__tr || []).push('lt=' + S.lt.toFixed(1) + ' pos=' + Math.round(S.sq.x) + ',' + Math.round(S.sq.y) + ' ' + S.sq.pose + ' bot=' + S.bot.mode + '@' + Math.round(S.bot.x) + ',' + Math.round(S.bot.y) + ' f' + S.bot.face.toFixed(1) + ' bm=' + S.bot.meter.toFixed(2) + ' sing=' + S.singT.toFixed(1));");
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+await p.goto('file://' + path.resolve('searchlight.html')); await p.waitForTimeout(200);
+await p.addScriptTag({ content: bot });
+const kid = { rt: 0.45, blunder: 0.08, look: 0.7, err: 0.1, margin: 5, patience: 4, singProb: 0.9, pnoise: 15, seed: +(process.argv[2]||5), startAt: 2 };
+const r = await p.evaluate((k) => { const r = window.__runBot(k, 40); return [window.__tr, r.catches, window.__catchLog]; }, kid);
+console.log(r[0].join('\n')); console.log(r[1], JSON.stringify(r[2]));
+await b.close();
