@@ -113,22 +113,22 @@
 | 1893–1904 | ## Story and points, settled 2026-11-22 (Brian: "All good") |
 | 1905–1929 | ## Claude's design calls, 2026-11-22 (Brian can veto any) |
 | 1930–1938 | ## Which repo is the base, 2026-11-22 |
-| 1939–1949 | ## Sight cones, 2026-11-22 |
-| 1950–1954 | ## Latest calendar direction, 2026-11-16 |
-| 1955–1957 | ## Vent walk, 2026-11-16 |
-| 1958–1960 | ## Locked home room v5, 2026-11-16 |
-| 1961–1970 | ## Fidelity system (pictures are locked, not just words) |
-| 1971–2008 | ## 1. Working rules |
-| 2009–2075 | ## 2. Story and plot (Chapter 1 unless noted) |
-| 2076–2100 | ## 3. Characters and look |
-| 2101–2177 | ## 4. Look, rooms and layout |
-| 2178–2199 | ## 5. Chapter 1 cartoon, panel by panel (story order) |
-| 2200–2243 | ## 6. Later chapters (2–4 and travel) |
-| 2244–2253 | ## 7. Audio |
-| 2254–2288 | ## 8. Code, controls and process |
-| 2289–2335 | ## 9. Open / waiting on Brian |
-| 2336–2430 | ## 10. Earlier entries, kept word for word |
-| 2431–2528 | ## 11. Decisions recorded on main on 2026-11-09 |
+| 1939–1950 | ## Sight cones, 2026-11-22 |
+| 1951–1955 | ## Latest calendar direction, 2026-11-16 |
+| 1956–1958 | ## Vent walk, 2026-11-16 |
+| 1959–1961 | ## Locked home room v5, 2026-11-16 |
+| 1962–1971 | ## Fidelity system (pictures are locked, not just words) |
+| 1972–2009 | ## 1. Working rules |
+| 2010–2076 | ## 2. Story and plot (Chapter 1 unless noted) |
+| 2077–2101 | ## 3. Characters and look |
+| 2102–2178 | ## 4. Look, rooms and layout |
+| 2179–2200 | ## 5. Chapter 1 cartoon, panel by panel (story order) |
+| 2201–2244 | ## 6. Later chapters (2–4 and travel) |
+| 2245–2254 | ## 7. Audio |
+| 2255–2289 | ## 8. Code, controls and process |
+| 2290–2336 | ## 9. Open / waiting on Brian |
+| 2337–2431 | ## 10. Earlier entries, kept word for word |
+| 2432–2529 | ## 11. Decisions recorded on main on 2026-11-09 |
 <!-- /section-index -->
 ## At the party a whole costume stops the bartender's alarm, HIDE · plant is offered any time, and at home the next song plays when one ends (Brian, 2026-11-30 and 2026-12-04, fix/costume-plant-songs)
 
@@ -1946,6 +1946,7 @@ From the Chapter 1 design check (`docs/ch1-design-audit-2026-11-22/`). Each is s
 - **Refined, Brian 2026-11-22 (his words: "Maybe we meant it stats with a question mark and only turns into exclamation after he stays too long (if guests versus security)"; then picked "Yes, exactly that" on the read-back):** everyone has a dashed cone that turns yellow when Squatch is in it. Guests show "?" first and "!" only if he stays too long. Security (guards, robots) shows "!" right away. Mops shows hearts. The disguise slows guests down further ("Nice gloves", then "fur!" the second time). This keeps the "?" then "!" idea Brian picked on Nov 11 (Squatchbot #1146 to #1148) and adds cones on everyone. "Too long" is a tuning pin to set when built.
 - **Built as a first try, 2026-11-23 (Brian, after seeing the stills: "let's try all of them and then we can adjust"):** party only, `tests/ch1-party-cones.mjs`. Everyone faces the stage except Isfred (faces the guests) and the bartender (faces the room). "Too long" is 0.8 seconds, a placeholder, not a tuning pin until Brian sets it. **Distance fade, Brian 2026-11-23 ("Add the distance fade", after asking "What if cones only came up when you were within a certain distance?"):** a cone shows only when Squatch is near the cone itself (fully within 40, gone beyond 120); both numbers are placeholders for Brian to tune. Not built yet: the disguised "Nice gloves" then "fur!" step, Mops's hearts (Mops is not at the party), cones in other rooms.
 - **Check before building (Claude, 2026-11-22, after Brian asked not to agree quickly):** Brian's own Nov 11 worry was that cones on every guest "would be too much" (Squatchbot #1145). So the first step is one still of the party hall with every cone drawn dashed, at phone and iPad size, for Brian to look at once. If it reads cleanly, build it. If not, fall back to his Nov 11 pick: cones only on guards and robots, "?" then "!" over guests.
+- **Chapter 2 uses the Chapter 1 cone look, decided by Brian Dec 10 2026.** Every sight cone in Chapter 2 (Gloop's kitchen window, Rusty, the pump bots, and Gloop and Blorp at the counter) is drawn the way Chapter 1 draws a cone: dashed and pale while Squatch is outside it, and the same solid yellow once he is in it. When a cone appears, and who it catches, are unchanged.
 
 ## Latest calendar direction, 2026-11-16
 - **Decided, later correction in Brian's chat:** "Just call it fuzzuary under moonmunch" and remove Homework and Sing with Mops; replace with "wash outside windows (remember space suit!)". Follow-up: "And you can make bite a bit larger". FUZZUARY alone now sits beneath MOONMUNCH. Removing the calendar reminder does not cancel the desk-homework story transition.

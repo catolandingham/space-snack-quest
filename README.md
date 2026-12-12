@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 38–48 | # Space Snack Quest |
-| 49–60 | ## Hit Balloon (side game, not in Chapter 1) |
-| 61–70 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 71–337 | ## Chapter 1 redesign (on main) |
-| 338–352 | ## Music credits |
-| 353–383 | ## Source and build |
-| 384–394 | ## Debug link |
-| 395–402 | ## Automatic checks |
-| 403–406 | ## Screen fit |
-| 407–432 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 433–444 | ## Scene 1 morning |
-| 445–448 | ## SKIP on the sing-along |
-| 449–452 | ## The morning's new order and lines that move on by themselves |
-| 453–456 | ## Chapter 1 kid robot |
-| 457–473 | ## Phase 1: kitchen and diner clarity |
-| 474–486 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 487–500 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 501–510 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 511–528 | ## Progression tests |
-| 529–555 | ## Left as they were |
+| 39–49 | # Space Snack Quest |
+| 50–61 | ## Hit Balloon (side game, not in Chapter 1) |
+| 62–71 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 72–338 | ## Chapter 1 redesign (on main) |
+| 339–353 | ## Music credits |
+| 354–384 | ## Source and build |
+| 385–395 | ## Debug link |
+| 396–403 | ## Automatic checks |
+| 404–407 | ## Screen fit |
+| 408–433 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 434–445 | ## Scene 1 morning |
+| 446–449 | ## SKIP on the sing-along |
+| 450–453 | ## The morning's new order and lines that move on by themselves |
+| 454–457 | ## Chapter 1 kid robot |
+| 458–474 | ## Phase 1: kitchen and diner clarity |
+| 475–487 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 488–501 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 502–511 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 512–529 | ## Progression tests |
+| 530–556 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (Chapter 2 sight cones, branch `cursor/ch2-cone-look-2bdd`, draft, do not merge until Brian says yes; Brian, Dec 10 2026): every sight cone in Chapter 2 is drawn like a Chapter 1 cone. While Squatch is outside it, it is a dashed pale cone. Once he is in it, it turns the same solid yellow. The kitchen window, Rusty, the pump bots, and Gloop and Blorp at the counter all use Chapter 1's own paint. When a cone shows, and who it catches, are unchanged. Test: `tests/ch2-cone-look.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (Isfred comes by after the Mop-Off, branch `feat/isfred-sees-mopoff`, draft, do not merge until Brian says yes; Brian 2026-11-28, "maybe actually Isfred should come by at that moment, see them, and say, wow, you're really not doing a thorough job. I'm going to post an issue to headquarters", and 2026-12-08, "Do it!"). Back in the bay after the Mop-Off's GO ON, once the robots have said "ROBOTS: 6 SECONDS." and "THE BOSSES ONLY COUNT FAST.", Isfred (his approved drawing, walking as he does in the bay on Day 2) comes in by the left door, stops at the robots' end of the floor facing their side, and says Brian's two lines, "Wow, you're really not doing a thorough job." and "I'm going to post an issue to your bosses." (Brian on PR #217: "your bosses"; each waits for NEXT; the robots' two smeared sticky spots glow soft white during the first). He walks back out, then the robots' news goes on as before. About 7 seconds. Mops turns to watch; Squatch is at home. No other new words, no new art, no yellow. Scene: `src/modules/isfred-mopoff.js`; escape.js has three small hooks. Test: `tests/isfred-mopoff.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (opening card, branch `feat/opening-fur-card`, draft, do not merge until Brian says yes; Brian 2026-12-08 picked "Opening card" for his 2026-11-30 "make it clearer upfront why squatch needs to hide"). A new Chapter 1 now starts with a plain dark card, before the resort card: "On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little." (his words, word for word; `card-fur` in `src/modules/morning-lines.js`, row 21 of docs/MORNING-LINES-FOR-BRIAN.md). NEXT continues; a chapter restart shows it again; ↺ and a mid-chapter load do not. No new art, no yellow. `tests/opening-fur-card.mjs`; `morning-order` and `morning-music` now expect it first. Docs match main: yes.
 2026-12-08 (hall vent on every trip, Mop-Off corners, the vacuum on the walk home, a bigger robot duck, branch `fix/vent-corners-vacuum-duck`, draft, do not merge until Brian says yes; Brian's picks of 2026-12-08, in DECISIONS 2026-12-08): the party hall's floor vent swirls and takes fur (the party's rule, `party-vent.js`) on the escape night's walk home from the bar and on pickup day (where Squatch is in the crate, so it takes nothing then), the FUR alarm ringing with no guard, as in the bay outside the sneak (`tests/hall-vent-trips.mjs`); the Mop-Off robots clean all four of their corners (`mopoff2-rules.js`, still winnable, `tests/mopoff-v2.mjs`); the tiny vacuum also drives a line across the hall on the escape night's walk home, its cone and beep the same as night one's, "A robot saw him." on a catch (`night-vacuum.js` lines of their own, `escape-place.js` ES_HALL_VACUUM, `tests/escape-walk-home-vacuum.mjs`); "Robot duck?" sits on top of the thought cloud and the duck, the same drawing at 0.47 (was 0.26), walks under it (`office-robot-art.js` DUCK_IN_CLOUD, `tests/office-robot.mjs`). No new words or art. Not yet played by a person.

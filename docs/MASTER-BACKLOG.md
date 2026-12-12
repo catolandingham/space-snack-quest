@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 100–106 | # Master backlog |
-| 107–391 | ## Where main is (Chapter 1 redesign) |
-| 392–406 | ## Register |
-| 407–428 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 429–449 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 450–462 | ## Phase 2 (plan section 4, T13 to T18) |
-| 463–485 | ## Phase 1 (plan section 3, T5 to T12) |
-| 486–499 | ## SS40–SS44 |
-| 500–517 | ## Story rows |
-| 518–536 | ## Reset section |
-| 537–550 | ## Still open |
-| 551–554 | ## Chapter 1 replot, recorded and not built |
-| 555–801 | ## Changelog |
+| 101–107 | # Master backlog |
+| 108–392 | ## Where main is (Chapter 1 redesign) |
+| 393–407 | ## Register |
+| 408–429 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 430–450 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 451–463 | ## Phase 2 (plan section 4, T13 to T18) |
+| 464–486 | ## Phase 1 (plan section 3, T5 to T12) |
+| 487–500 | ## SS40–SS44 |
+| 501–518 | ## Story rows |
+| 519–537 | ## Reset section |
+| 538–551 | ## Still open |
+| 552–555 | ## Chapter 1 replot, recorded and not built |
+| 556–802 | ## Changelog |
 <!-- /section-index -->
+2026-12-11 (Chapter 2 sight cones, branch `cursor/ch2-cone-look-2bdd`, draft, do not merge until Brian says yes; Brian, Dec 10 2026): every sight cone in Chapter 2 uses Chapter 1's cone look (dashed while Squatch is outside, solid yellow once he is in it), painted by the same code. The kitchen window, Rusty, the pump bots, and Gloop and Blorp at the counter. When a cone shows, and who it catches, are unchanged. Test: `tests/ch2-cone-look.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (Ranger Pip, branch `feat/ranger-pip`, draft, do not merge until Brian says yes; Brian's decisions of 2026-12-08 in DECISIONS): a new hidden secret, the ninth. A double tap on a small red toy box in Squatch's home room (drawn over the locked picture, under the desk, Brian 2026-12-08 on PR #210: "let's mvove the box ndeneath the desk"; its look approved, "I was fine with toy box in prior drawings") opens a cutaway: Ranger Pip, Brian's own picture of a toy junior space ranger, rises out of the box and waves, then Squatch says "Hey there stranger, are you in danger? Have no fear, I'm a junior ranger!" in two bubbles, each waiting for NEXT. One tap only rattles the lid. It plays whenever home has free play by day, not at night. It counts once and pays 2 stars like every secret, so Secrets is 18. The chapter stays at 42: the group photo pays no stars now (Brian 2026-12-08, "Group photo's 2"), so Party is 8 and the scoreboard has no Group photo row. Pip's name on the secrets board is "Ranger Pip" (approved); he has no picture card or riddle yet. Pip's gold star, wheel, patch rims and hat badge stay as he drew them, an exception to the yellow rule for Brian's own Pip art ("Keep it, it's his art"). The toy box may cover the grey bowl under the desk ("bowl can be covered, fine"). New: `src/modules/egg-pip.js`, `egg-pip-art.js`, `docs/approved-art/ranger-pip/`, `tests/ranger-pip.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (Isfred comes by after the Mop-Off, branch `feat/isfred-sees-mopoff`, draft, do not merge until Brian says yes; Brian 2026-11-28, "maybe actually Isfred should come by at that moment, see them, and say, wow, you're really not doing a thorough job. I'm going to post an issue to headquarters", and 2026-12-08, "Do it!"). Back in the bay after the Mop-Off's GO ON, once the robots have said "ROBOTS: 6 SECONDS." and "THE BOSSES ONLY COUNT FAST.", Isfred (his approved drawing, walking as he does in the bay on Day 2) comes in by the left door, stops at the robots' end of the floor facing their side, and says Brian's two lines, "Wow, you're really not doing a thorough job." and "I'm going to post an issue to your bosses." (Brian on PR #217: "your bosses"; each waits for NEXT; the robots' two smeared sticky spots glow soft white during the first). He walks back out, then the robots' news goes on as before. About 7 seconds. Mops turns to watch; Squatch is at home. No other new words, no new art, no yellow. Scene: `src/modules/isfred-mopoff.js`; escape.js has three small hooks. Test: `tests/isfred-mopoff.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (opening card, branch `feat/opening-fur-card`, draft, do not merge until Brian says yes; Brian 2026-12-08 picked "Opening card" for his 2026-11-30 "make it clearer upfront why squatch needs to hide"). A new Chapter 1 now starts with a plain dark card, before the resort card: "On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little." (his words, word for word; `card-fur` in `src/modules/morning-lines.js`, row 21 of docs/MORNING-LINES-FOR-BRIAN.md). NEXT continues; a chapter restart shows it again; ↺ and a mid-chapter load do not. No new art, no yellow. `tests/opening-fur-card.mjs`; `morning-order` and `morning-music` now expect it first. Docs match main: yes.
