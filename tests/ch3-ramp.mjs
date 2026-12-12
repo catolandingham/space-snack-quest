@@ -243,7 +243,8 @@ function tallyProblems(b) {
 
 // ---------- 3. The old ramp, float and rope code is gone from src/game ----------
 {
-  const src = readFileSync(join(root, "src", "game", "30-ch3.js"), "utf8");
+  // (2026-12-12) 30-ch3.js is gone: Chapter 3's block is the end of 25-capture.js, from its "Chapter 3, Phobos" comment.
+  const src = (() => { const all = readFileSync(join(root, "src", "game", "25-capture.js"), "utf8"); return all.slice(all.indexOf("// Chapter 3, Phobos (scenes P0 to P4)")); })();
   g.check("the old ramp rover, BOARD spot, float and rope aftermath are gone (no l6, r6, c6, p4a, p4b, cart, edge)", !/function (l6|r6|c6|y6)\(/.test(src) && !/p4a|p4b|ringOf\("(cart|edge|ramp)"\)|Q\.rope|floatT/.test(src));
   g.check("the story opens the ramp beat with a fallback", /window\.SSQ\.beat\("ch3-ramp"\)/.test(src) && /if \(!\(b && b\.open\(done\)\)\) lines\(\);/.test(src));
 }

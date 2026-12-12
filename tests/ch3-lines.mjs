@@ -1,6 +1,6 @@
 /**
  * The lines Chapter 3 may show, for tests/ch3-playthrough.mjs. Two kinds:
- *   - Lines already in the game (the story's own bubbles in src/game/30-ch3.js, and the old temple's and old pad's lines
+ *   - Lines already in the game (the story's own bubbles in src/game/25-capture.js (the Chapter 3 block at its end), and the old temple's and old pad's lines
  *     that pieces/temple.html and pieces/ramp.html play word for word; tests/ch3-temple.mjs and tests/ch3-ramp.mjs read
  *     them from git history and keep this list honest).
  *   - PROPOSED lines (Zip's found scene, the riddles, Rope Rescue): listed in docs/later/CH3-END-NOTE.md, not yet approved.

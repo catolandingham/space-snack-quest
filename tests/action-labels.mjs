@@ -232,7 +232,7 @@ for (const vp of [
     const cap = (head.match(/cap: ([^\n]+?),(?:\n| [a-z]+:)/) || [])[1] || "";
     return { verb, cap };
   };
-  const SRC = { 1: ["10-ch1.js", "11-ch1-hall.js"], 3: ["30-ch3.js"], 4: ["40-ch4.js"] };
+  const SRC = { 1: ["10-ch1.js", "11-ch1-hall.js"], 3: ["25-capture.js"], 4: ["40-ch4.js"] };
   const sourceOnly = [];
   for (const [row, r] of capRows) {
     const ch = Number(r.where.match(/^Chapter (\d)/)[1]);
@@ -253,7 +253,9 @@ for (const vp of [
       continue;
     }
     const [verb, cap] = r.words.split(" \u00b7 ");
-    const src = SRC[ch].map((f) => readFileSync(join(root, "src", "game", f), "utf8")).join("");
+    let src = SRC[ch].map((f) => readFileSync(join(root, "src", "game", f), "utf8")).join("");
+    // (2026-12-12) Chapter 3's code is the end of 25-capture.js; look only there, not in Chapter 2's half.
+    if (ch === 3) src = src.slice(src.indexOf("// Chapter 3, Phobos (scenes P0 to P4)"));
     const near = objects(src).some((o) => {
       const p = pairs(o);
       return p.verb.includes(`"${verb}"`) && p.cap.includes(`"${cap}"`);
