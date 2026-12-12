@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 39–49 | # Space Snack Quest |
-| 50–61 | ## Hit Balloon (side game, not in Chapter 1) |
-| 62–71 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 72–338 | ## Chapter 1 redesign (on main) |
-| 339–353 | ## Music credits |
-| 354–384 | ## Source and build |
-| 385–396 | ## Debug link |
-| 397–404 | ## Automatic checks |
-| 405–408 | ## Screen fit |
-| 409–434 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 435–446 | ## Scene 1 morning |
-| 447–450 | ## SKIP on the sing-along |
-| 451–454 | ## The morning's new order and lines that move on by themselves |
-| 455–458 | ## Chapter 1 kid robot |
-| 459–475 | ## Phase 1: kitchen and diner clarity |
-| 476–488 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 489–502 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 503–512 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 513–530 | ## Progression tests |
-| 531–557 | ## Left as they were |
+| 40–50 | # Space Snack Quest |
+| 51–62 | ## Hit Balloon (side game, not in Chapter 1) |
+| 63–72 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 73–339 | ## Chapter 1 redesign (on main) |
+| 340–354 | ## Music credits |
+| 355–385 | ## Source and build |
+| 386–397 | ## Debug link |
+| 398–405 | ## Automatic checks |
+| 406–409 | ## Screen fit |
+| 410–435 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 436–447 | ## Scene 1 morning |
+| 448–451 | ## SKIP on the sing-along |
+| 452–455 | ## The morning's new order and lines that move on by themselves |
+| 456–459 | ## Chapter 1 kid robot |
+| 460–476 | ## Phase 1: kitchen and diner clarity |
+| 477–489 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 490–503 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 504–513 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 514–531 | ## Progression tests |
+| 532–558 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (Chapter 2 shared pieces, branch `cursor/ch2-shared-host-40b0`, draft, do not merge until Brian says yes; stacked on the ship trip): a side piece can open inside the game, and Squatch and Mops in it are drawn by the game, not by the piece's own copies. Squatch is plain. Mops keeps the short beard. Chapter 1 plays as before. On a preview, `?piece=cast-check` shows the two of them and a BACK · story button (PROPOSED). The live site ignores it. The Chapter 1 rulebook for later chapters is in `docs/later/ch1-rulebook-for-later-chapters.md`. The Chapter 2 plan check is in `docs/later/CH2-PLAN-CHECK.md`. Test: `tests/piece-host.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (ship trip, branch `cursor/ship-trip-f027`, draft, do not merge until Brian says yes): after a chapter's tally, Squatch and Mops ride the ship to the next stop. Leg 1 is Stormtop to the gas stop, then Chapter 2. Leg 2 is the gas stop to Phobos, then Chapter 3. Leg 3 is Phobos to Mars, then Chapter 4. The cabin has a window, a talk, and a shelf of games. A hidden ostrich in the stars can offer Battle Ostriches (PROPOSED). In the hold, the crew rips off Squatch's goat disguise (the three lines and the rip picture are APPROVED (Dec 11, 2026)). From then on, and from the start of Chapter 2 even if the ride was skipped, he is plain in Chapters 2, 3 and 4. Chapter 1 and pickup day still dress him. Every other new word is still PROPOSED (`docs/SHIP-TRIP-LINES.md`). On a preview, `?ship=1` (or 2 or 3) opens that ride. The live site ignores it. Test: `tests/ship-trip.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (Isfred comes by after the Mop-Off, branch `feat/isfred-sees-mopoff`, draft, do not merge until Brian says yes; Brian 2026-11-28, "maybe actually Isfred should come by at that moment, see them, and say, wow, you're really not doing a thorough job. I'm going to post an issue to headquarters", and 2026-12-08, "Do it!"). Back in the bay after the Mop-Off's GO ON, once the robots have said "ROBOTS: 6 SECONDS." and "THE BOSSES ONLY COUNT FAST.", Isfred (his approved drawing, walking as he does in the bay on Day 2) comes in by the left door, stops at the robots' end of the floor facing their side, and says Brian's two lines, "Wow, you're really not doing a thorough job." and "I'm going to post an issue to your bosses." (Brian on PR #217: "your bosses"; each waits for NEXT; the robots' two smeared sticky spots glow soft white during the first). He walks back out, then the robots' news goes on as before. About 7 seconds. Mops turns to watch; Squatch is at home. No other new words, no new art, no yellow. Scene: `src/modules/isfred-mopoff.js`; escape.js has three small hooks. Test: `tests/isfred-mopoff.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-08 (opening card, branch `feat/opening-fur-card`, draft, do not merge until Brian says yes; Brian 2026-12-08 picked "Opening card" for his 2026-11-30 "make it clearer upfront why squatch needs to hide"). A new Chapter 1 now starts with a plain dark card, before the resort card: "On Stormtop Station, fur clogs the air scrubbers. So fur is not allowed. Not even a little." (his words, word for word; `card-fur` in `src/modules/morning-lines.js`, row 21 of docs/MORNING-LINES-FOR-BRIAN.md). NEXT continues; a chapter restart shows it again; ↺ and a mid-chapter load do not. No new art, no yellow. `tests/opening-fur-card.mjs`; `morning-order` and `morning-music` now expect it first. Docs match main: yes.

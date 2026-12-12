@@ -65,6 +65,19 @@ export async function startGame({ port: asked, name }) {
       res.end(readFileSync(join(root, "hit-balloon.html")));
       return;
     }
+    // A side piece hosted by the game (pieces/*.html). Same rule as the ship pages.
+    if (pathname.startsWith("/pieces/") && pathname.endsWith(".html")) {
+      const rel = decodeURIComponent(pathname.slice(1));
+      const file = join(root, rel);
+      if (!file.startsWith(join(root, "pieces")) || !existsSync(file)) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(readFileSync(file));
+      return;
+    }
     // The ship between chapters, and the games on its shelf (ship/*.html).
     if (pathname.startsWith("/ship/") && pathname.endsWith(".html")) {
       const rel = decodeURIComponent(pathname.slice(1));
