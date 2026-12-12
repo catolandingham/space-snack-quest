@@ -1051,7 +1051,7 @@ function drawCone(ctx, x, y, ang, half, len, col, alpha, edge) {
 }
 // a few fixed stars (PROPOSED ART: the repo's Phobos sky is plain dark blue; the stars are only dots)
 const ZR_STARS = [[22, 24], [80, 60], [140, 18], [206, 54], [262, 22], [318, 66], [372, 30], [48, 110], [180, 96], [344, 118], [118, 140], [292, 150], [30, 170], [388, 176]];
-const ZR_PAD = { stand: { x: 8, y: 136, w: 170, h: 54 }, ship: { cx: 330, cy: 118, k: 0.5, ramp: 1.485, slant: 56 } }; // the back of the pad (bubbles are kept off the stand)
+const ZR_PAD = { stand: { x: 8, y: 2, w: 170, h: 54 }, ship: { cx: 340, cy: 16, k: 0.3, ramp: 1.485, slant: 56 }, shipBox: { x: 290, y: 2, w: 110, h: 90 } }; // the back of the pad (bubbles are kept off the stand)
 function drawPhobosScene(ctx, o) {
   // sky and ground are drawn by the caller out to the edges of the picture; here: the planet, the pad line, the far ship
   const t = o.t;
@@ -1620,9 +1620,9 @@ function startPiece(canvas, opts) {
     U.textMin = Math.min(U.textMin, px);
     // the bubble keeps off Zip's stand and its sign (the shared Chapter 3 art)
     const wx = (v) => L.ox + v * L.s, wy = (v) => L.oy + v * L.s, st = ZR_PAD.stand;
-    const avoid = [{ x: wx(st.x - 6), y: wy(st.y), w: (st.w + 12) * L.s, h: (st.h + 20) * L.s }];
+    const sb = ZR_PAD.shipBox, avoid = [{ x: wx(st.x - 6), y: wy(st.y), w: (st.w + 12) * L.s, h: (st.h + 20) * L.s }, { x: wx(sb.x), y: wy(sb.y), w: sb.w * L.s, h: sb.h * L.s }];
     const o = { text: b.text, who: b.who, head: h, W, H, px, maxW: Math.min(sc.w - 20, 380), minX: sc.x + 8, maxX: sc.x + sc.w - 8, minY: sc.y + 78 };
-    o.at = (w, bh) => { const cx = (h.x0 + h.x1) / 2, x = ssClamp(cx - w / 2, o.minX, Math.max(o.minX, o.maxX - w)), y = Math.max(o.minY, h.y0 - bh - 24); return c3Place(x, y, w, bh, avoid, { W, H, minY: o.minY }, h); };
+    o.at = (w, bh) => { const cx = (h.x0 + h.x1) / 2, x = ssClamp(cx - w / 2, o.minX, Math.max(o.minX, o.maxX - w)), zh = headBox("zip"), y = Math.max(o.minY, Math.min(h.y0 - bh - 24, zh.y0 - bh - 8)); return c3Place(x, y, w, bh, avoid, { W, H, minY: o.minY }, h); };
     U.bubbleAvoid = avoid;
     ssBubble(ctx, o);
   }

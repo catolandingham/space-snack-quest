@@ -137,6 +137,7 @@ async function run(mode) {
       beat("panel:tally3");
       const words = await page.evaluate(() => [...document.querySelectorAll("#ss-chapter-tally [data-tally-row]")].map((r) => r.textContent));
       log.tallyRows = words;
+      if (process.env.SSQ_TALLY_SHOT && mode === "play") await page.screenshot({ path: process.env.SSQ_TALLY_SHOT });
       const read = async () => ((await readState(page)).board ? "tally3" : "gone");
       await holdThenTap(read, "tally3", async () => {
         const r = await page.evaluate(() => { const b = document.getElementById("ss-tally-next"); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });

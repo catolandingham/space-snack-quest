@@ -459,19 +459,19 @@ const T_SPOT = {
   door: { x: GEO.door.mid, y: GEO.rampTop.y },
   ramp: { top: GEO.rampTop, foot: GEO.rampFoot },
   barrel: { x: 136, y: 484 },
-  edge: { x: 16 },
-  sqStart: { x: 44, y: 520 },
-  moStart: { x: 266, y: 552 },
-  moRoute: [{ x: 120, y: 540 }],                 // Mops walks to the edge below the barrel, never through it
-  moEdge: { x: 42, y: 470 },
+  edge: { x: 40 },
+  sqStart: { x: 84, y: 520 },
+  moStart: { x: 300, y: 552 },
+  moRoute: [{ x: 70, y: 540 }],                 // Mops walks to the edge below the barrel, never through it
+  moEdge: { x: 70, y: 470 },
   // The rover keeps its post at the foot of the ramp, facing the pad (left). The song pulls it along a lane behind the
   // barrel (y 372), well past it to the far side; it faces away from the ramp there, and its cone points away from it.
-  rover: { home: { x: GEO.rampFoot.x, y: GEO.rampFoot.y - 14 }, f: -1, lane: 372, far: { x: 88, y: 372 } },
+  rover: { home: { x: GEO.rampFoot.x, y: GEO.rampFoot.y - 14 }, f: -1, lane: 340, far: { x: 132, y: 340 } },
   zipAt: { x: 372, y: 262 },
   board: { sq: { x: 300, y: 470 }, mo: { x: 236, y: 482 } }, // where they stand after the rescue
 };
 const T_SIZE = { squatch: 76, mops: 70, rover: 1, zip: 1.25 };
-const RP_PAST_BARREL = T_SPOT.barrel.x - 45; // STOP shows once the rover is left of this: well past the barrel
+const RP_PAST_BARREL = T_SPOT.rover.far.x + 40; // STOP shows once the rover has rolled up behind the barrel, at its far spot
 function tpNote(ctx, x, y, k) { // the game's music note (50-story-frame.js Pt): a pink circle with a pink note
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   c3ell(ctx, 0, 0, 16, 16); c3fs(ctx, "#ffe3f1", 2.5);
@@ -597,7 +597,7 @@ function rpMakeCore(T, part, won) {
     S.song = false; if (!early) S.step = "sneak"; S.catchBy = ""; C.progress();
   }
   function startFloat() {
-    S.step = "float";
+    S.step = "float"; S.rov.f = 1; // the rover keeps its cone on the ramp (it turns to the ramp), and takes no notice of Mops
     say([line(WORDS.float[0][0], WORDS.float[0][1], WORDS.float[0][2], () => { S.mo.sad = true; go(S.mo, T_SPOT.moRoute.concat([T_SPOT.moEdge]), T.sadWalkSpeed); })]);
   }
   const toward = (o, tx, ty, sp, dt) => {
@@ -637,7 +637,7 @@ function rpMakeCore(T, part, won) {
       rv.f = -1;
       if (rv.puzzle === 0) { rv.state = "home"; rv.path = [{ x: R.home.x - 34, y: R.lane }, { x: R.home.x, y: R.home.y }]; }
     } else if (rv.state === "home") {
-      if (roll(rv, T.roverHomeSpeed, dt, 1)) { rv.state = "guard"; rv.f = R.f; }
+      if (roll(rv, T.roverHomeSpeed, dt, 1)) { rv.state = "guard"; rv.f = S.step === "float" ? 1 : R.f; }
     } else if (rv.state === "leave") { // (the boarding page) the rover goes about its own work, off to the left
       roll(rv, T.roverLeaveSpeed, dt, -1);
       if (rv.x <= -70) { rv.gone = true; rv.state = "out"; S.step = "board"; C.progress(); }
@@ -650,8 +650,8 @@ function rpMakeCore(T, part, won) {
       else if (mo.float > 0) {
         if (!S.floatRise && (rv.state === "guard" || rv.x > 130)) S.floatRise = true;
         if (S.floatRise) {
-          mo.float += dt; mo.y = Math.max(150, mo.y - T.floatSpeed * dt); mo.x = Math.max(36, mo.x - 3 * dt);
-          if (mo.float > 1.8 && !S.floatSaid) {
+          mo.float += dt; mo.y = Math.max(150, mo.y - T.floatSpeed * dt); mo.x = Math.max(62, mo.x - 2 * dt);
+          if (mo.float > 3 && !S.floatSaid) { // (he has to be clearly off the ground before he speaks)
             S.floatSaid = true;
             sq.hidden = false; sq.aboard = false; sq.x = T_SPOT.door.x - 2; sq.y = T_SPOT.door.y + 2; sq.f = -1; // he looks out of the door
             const L = WORDS.float.slice(1);
@@ -762,7 +762,7 @@ function startPiece(canvas, opts) {
     // the EDGE of the pad (left), where Mops floats off
     const ex = T_SPOT.edge.x;
     ctx.beginPath(); ctx.moveTo(ex, TW.floor); ctx.lineTo(ex, TW.h + 200); ctx.lineWidth = 5; ctx.strokeStyle = "#59657d"; ctx.stroke();
-    ctx.font = "900 15px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.edge, ex + 8, TW.floor + 18);
+    ctx.font = "900 15px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.edge, ex + 8, 560);
     // Zip's pretzel stand (back left) and Zip's ship with its door open and its ramp down: the shared Chapter 3 drawings
     c3DrawStand(ctx, T_SPOT.stand, TW.floor);
     U.textMin = Math.min(U.textMin, 14 * U.k);
@@ -887,7 +887,7 @@ function startPiece(canvas, opts) {
       const r = goalRect(goal);
       band(r, t);
       // BOARD's ring runs up to the ship door, where Zip and the windows are: its label goes under the ramp foot instead
-      const lab = label(WORDS.verbs[goal], r.x + r.w / 2, r.y + r.h + 52); // (under the thing, so it never covers the rover or its cone)
+      const lab = label(WORDS.verbs[goal], r.x + r.w / 2, r.y + r.h + 36); // (under the thing, so it never covers the rover or its cone)
       U.targets[goal] = [finger(r), lab];
     }
     // BOARD can be tapped whenever Squatch is in the barrel and not singing (the band shows only when it is the move)

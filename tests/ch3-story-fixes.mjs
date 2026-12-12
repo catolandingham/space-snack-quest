@@ -99,10 +99,10 @@ const OVERLAP_JS = `const b = a.bodies ? a.bodies() : []; const hits = []; for (
     let bodyIn = false; const q = S.sq;
     if (!q.hidden && !q.inBarrel && !q.aboard) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const px = q.x - 24 + 48 * i / 8, py = q.y - 76 + 76 * j / 8, dx = px - ox, dy = py - oy; if (Math.hypot(dx, dy) > len) continue; let da = Math.atan2(dy, dx) - ea; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; if (Math.abs(da) <= half) bodyIn = true; }
     ${OVERLAP_JS}
-    return { step: S.step, rov: rv.state, rx: rv.x, rf: rv.f, gone: rv.gone, drawnOk, bodyIn, hits, catches: S.catches, line: S.lines[0] && S.lines[0].text, floating: S.mo.float > 0, song: S.song, goal: a.core.goal(), inb: S.sq.inBarrel, walk: S.sq.walk, end: S.ending, barrel: a.T_SPOT ? a.T_SPOT.barrel.x : 156 };`), dt);
+    return { step: S.step, rov: rv.state, rx: rv.x, rf: rv.f, gone: rv.gone, drawnOk, bodyIn, hits, catches: S.catches, line: S.lines[0] && S.lines[0].text, floating: S.mo.float > 0, song: S.song, goal: a.core.goal(), inb: S.sq.inBarrel, walk: S.sq.walk, end: S.ending, barrel: a.T_SPOT ? a.T_SPOT.barrel.x : 156, bx: a.T_SPOT ? a.T_SPOT.barrel.x : 156, by: a.T_SPOT ? a.T_SPOT.barrel.y : 484, ry: rv.y };`), dt);
   const click = (id) => page.evaluate(new Function("id", `const a = ${API}; return a && a.click(id);`), id);
   const noCone = new Set(), notSame = new Set(), overlaps = new Set(), bodyHits = [], lines = [], states = new Set();
-  let songOn = false, farthest = 1e9, facingAway = true, goatWhileFloat = false, barrelX = 156;
+  let songOn = false, farthest = 1e9, farFromBarrel = 0, coneOnScreen = true, facingAway = true, goatWhileFloat = false, barrelX = 156;
   for (let n = 0; n < 6000; n++) {
     const r = await step(0.05);
     if (!r) break;
@@ -111,7 +111,7 @@ const OVERLAP_JS = `const b = a.bodies ? a.bodies() : []; const hits = []; for (
     if (r.hits.length) overlaps.add(r.step + " " + r.hits.join(","));
     if (r.song) songOn = true;
     if (songOn && r.bodyIn) bodyHits.push(r.step);
-    if (r.rov === "lured" || r.rov === "puzzled") { farthest = Math.min(farthest, r.rx); if (r.rf !== -1) facingAway = false; }
+    if (r.rov === "lured" || r.rov === "puzzled") { farthest = Math.min(farthest, r.rx); if (r.rf !== -1) facingAway = false; if (r.rov === "puzzled") { farFromBarrel = Math.hypot(r.rx - r.bx, r.ry - r.by); if (r.rx - 90 * Math.cos(0.15) < 0 || r.rx - 34 < 0) coneOnScreen = false; } }
     if (r.end) break;
     if (r.line) {
       lines.push(r.line);
@@ -125,7 +125,7 @@ const OVERLAP_JS = `const b = a.bodies ? a.bodies() : []; const hits = []; for (
     else if (r.step === "sneak" && r.inb && r.goal === "board" && r.rov === "puzzled") await click("board");
   }
   g.check("the rover's cone is drawn, and is the cone the rules test, in every state it is there (guard, lured, puzzled, home)", ["guard", "lured", "puzzled", "home"].every((s) => states.has(s)) && notSame.size === 0, { states: [...states], notSame: [...notSame] });
-  g.check("the song pulls the rover well past the barrel (at least 45 units) to the far side, facing away from the ramp", farthest < barrelX - 45 && facingAway, { farthest, barrelX, facingAway });
+  g.check("the song pulls the rover to a far spot at least two body-widths (130 units) from the barrel, facing away from the ramp, with the rover and its whole cone on screen", farFromBarrel >= 130 && farthest > 60 && coneOnScreen && facingAway, { farthest, farFromBarrel, coneOnScreen, facingAway });
   g.check("after the song starts, no part of Squatch's body is ever inside the cone, and nobody is caught", bodyHits.length === 0 && !lines.some((l) => /Loose rug|WOOKIE/.test(l)), bodyHits);
   g.check("Mops says \"I'm goating in space.\" while he floats away, between \"Whoa. Low gravity.\" and \"MOPS?!\"", goatWhileFloat && JSON.stringify(lines.filter((l) => /gravity|goating|MOPS/.test(l))) === JSON.stringify(["Whoa. Low gravity.", "I'm goating in space.", "MOPS?!"]), lines);
   g.check("no two characters' boxes overlap during the ramp scene's walks (Squatch, Mops, the rover)", overlaps.size === 0, [...overlaps]);
