@@ -6,7 +6,6 @@
       ],
       vo = { x: 80, y: 520 },
       P0 = { x: 900, y: 500 },
-      Ea = { x: 250, y: 540 },
       In = { x: 430, y: 440 },
       Hl = { x: 800, y: 440 },
       Qa = { x: 610, y: 440 },
@@ -106,9 +105,6 @@
     // names only the goal (the chip rule, docs/PHASE-1-LINES-FOR-BRIAN.md). Wording waits for Brian's yes
     // (docs/PHASE-2-LINES-FOR-BRIAN.md). A key with no line shows no new chip.
     const CH4_CHIPS = {
-      m2: "Mops: read the poster on the stand",
-      "m2:knock": "Mops: knock on the door",
-      m2h: "Squatch: hug Mom and Dad",
       m3: "Mops: mop the van floor",
       "m3:seat": "Mops: look under the seat",
       m4a: "Squatch: hide from the searchlight",
@@ -119,11 +115,7 @@
     };
     function ch4ChipKey() {
       let l = H.phase || "";
-      return l === "m2"
-          ? n.found.has("poster4")
-            ? "m2:knock"
-            : "m2"
-          : l === "m3"
+      return l === "m3"
             ? H.gone
               ? ""
               : H.scrub >= 3
@@ -135,7 +127,6 @@
     function ch4Spots() {
       let l = n.sq,
         i = H.phase,
-        stand = n.room === "stand" && i === "m2" && x.mops,
         van = n.room === "van" && i === "m3" && x.mops,
         inside = n.room === "inside" && (i === "m4a" || i === "m4b") && !x.mops,
         sing = (l, o, i) =>
@@ -158,45 +149,6 @@
       return [
         sing(l, 150, n.room === "port" && i === "m5"),
         spot({ id: "dance", verb: "DANCE", cap: "with Mops", who: "sq", at: [l.x, l.y - 150], when: n.room === "port" && i === "m5d", hot: !0, f: D6 }),
-        spot({
-          id: "poster",
-          verb: "READ",
-          cap: "poster",
-          who: "mo",
-          x: In.x,
-          y: In.y + 60,
-          r: 90,
-          at: [In.x, 300],
-          when: stand && !n.found.has("poster4"),
-          hot: !0,
-          f: () => {
-            (n.found.add("poster4"),
-              n.pulse.delete("poster"),
-              n.pulse.add("sdoor"),
-              TV([
-                { k: "panel", id: "poster4" },
-                v("mops", "...Lost in a " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("name") : "snack") + " shipment."),
-                v("mops", "Your crib was a " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("name") : "snack") + " crate.", "whisper"),
-                v("sq", "...That's ME?", "whisper"),
-              ]));
-          },
-        }),
-        spot({
-          id: "menu",
-          verb: "FLIP",
-          cap: "menu",
-          who: "mo",
-          x: Hl.x,
-          y: Hl.y + 60,
-          r: 90,
-          at: [Hl.x, 300],
-          when: stand && !n.found.has("menu"),
-          f: () => {
-            (ee("secret", "menu", Hl.x, 300), TV([{ k: "panel", id: "menu4" }, v("mops", "Every year. Just in case.")]));
-          },
-        }),
-        spot({ id: "sdoor", verb: "KNOCK", cap: "door", who: "mo", x: Qa.x, y: Qa.y + 60, r: 90, at: [Qa.x, 280], when: stand && n.found.has("poster4"), hot: !0, f: E6 }),
-        spot({ id: "hug", verb: "HUG!", cap: "Mom and Dad", who: "sq", at: [l.x, l.y - 160], when: n.room === "stand" && i === "m2h", hot: !0, f: k6 }),
         spot({
           id: "vmop",
           verb: "MOP",
@@ -293,6 +245,8 @@
         b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-dock");
       if (!(b && b.open(done))) J([{ k: "card", id: "ch4", text: "Chapter 4 \xB7 Mars" }, ...talk, B2(), N(b2)]);
     }
+    // The stand is a piece (story pass 159 to 164): pieces/ch4-stand.html, through the ch4-stand beat.
+    // The piece says the stand's lines itself; after a SKIP the story says the rest here, so nothing is lost.
     function b2() {
       ((n.scene = "M2"),
         (n.room = "stand"),
@@ -301,71 +255,46 @@
         (x.sing = !1),
         n.pulse.clear(),
         (n.live = []),
-        (n.sq = { x: -40, y: 540, f: 1, walk: 0, moving: !1 }),
-        (n.sqPose = "stand"),
-        (n.mo = { x: 360, y: 560, f: -1, walk: 0, moving: !1 }),
-        (n.moPose = "stand"),
-        J([
-          He(n.sq, Ea.x, Ea.y, 170),
-          N(() => {
-            dn(Ea.x, Ea.y, 95);
-          }),
+        (n.ctrl = !1),
+        (n.sq = { x: Qa.x - 90, y: 540, f: 1, walk: 0, moving: !1 }),
+        (n.sqPose = "hidden"),
+        (n.mo = { x: Qa.x - 20, y: 560, f: 1, walk: 0, moving: !1 }),
+        (n.moPose = "stand"));
+      let snack = (k, d) => (window.SSQ && window.SSQ.snack ? window.SSQ.snack(k) : d),
+        lines = [
           v("mops", "Stay behind the crate, kiddo. Let me look first.", "whisper"),
-          N(() => {
-            ((H.phase = "m2"), switchTo("mops"), n.pulse.add("poster"), (n.ctrl = !0));
-          }),
-        ]));
-    }
-    function E6() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        n.pulse.clear(),
-        D.key(),
-        J([
-          uV(0.4),
-          N(() => {
-            ((H.mom = !0), (H.momX = Qa.x));
-          }),
+          v("mops", "...Lost in a " + snack("name", "snack") + " shipment."),
+          v("mops", "Your crib was a " + snack("name", "snack") + " crate.", "whisper"),
+          v("sq", "...That's ME?", "whisper"),
           v("mom", "Can I help you, goat?"),
           v("mops", "I think I found something of yours."),
           v("mops", "Come on out, kiddo.", "whisper"),
-          N(() => {
-            ((n.sqPose = "stand"), (x.spot = -1), (n.sq.y = 540), switchTo("squatch"));
-          }),
-          He(n.sq, Qa.x - 90, 540, 150),
-          N(() => {
-            n.sq.f = 1;
-          }),
           v("mom", "Harry? ...HARRY! It's you!"),
-          N(() => {
-            ((H.phase = "m2h"), chipNow(), (n.ctrl = !0));
-          }),
-        ]));
+          v("dad", "Come in, come in! " + snack("family", "Cakes") + "!"),
+          v("dad", "Oh, um... goats wait outside, I think? Health rules. Sorry, fella!"),
+          v("sq", "Go wait in the van, Mops. Just for a bit."),
+          v("mops", "...Sure, kiddo."),
+        ],
+        done = (res) => {
+          let h = Math.max(0, Math.min(lines.length, (res && res.heard) || 0));
+          (res && res.poster && n.found.add("poster4"),
+            res && res.menu && ee("secret", "menu", Hl.x, 300),
+            (Ao = !0),
+            n.log.push({ who: "", text: "[cones off for good: hugged on Mars]", kind: "t" }),
+            (H.mom = !0),
+            (H.momX = Qa.x),
+            (H.dad = !0),
+            (H.dadX = Qa.x + 110),
+            h < lines.length && ((n.sqPose = "stand"), (x.spot = -1)),
+            J([...lines.slice(h), N(() => p2(h >= lines.length))]));
+        },
+        b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-stand");
+      b && b.open(done) ? (n.sqPose = "hidden") : done(null);
     }
-    function k6() {
-      (H.hug++,
-        D.pickup(),
-        n.sparks.push({ x: n.sq.x + 40, y: n.sq.y - 170, t: 1, s: "\u2665" }),
-        !(H.hug < 5) &&
-          ((n.ctrl = !1),
-          (n.act = null),
-          (Ao = !0),
-          n.log.push({ who: "", text: "[cones off for good: hugged on Mars]", kind: "t" }),
-          J([
-            N(() => {
-              ((H.dad = !0), (H.dadX = Qa.x + 110));
-            }),
-            v("dad", "Come in, come in! " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + "!"),
-            cV((l) => mV(n.mo, Qa.x - 20, 560, 140, l)),
-            v("dad", "Oh, um... goats wait outside, I think? Health rules. Sorry, fella!"),
-            v("sq", "Go wait in the van, Mops. Just for a bit."),
-            v("mops", "...Sure, kiddo."),
-            N(p2),
-          ])));
-    }
-    function p2() {
-      // Off the right of the stand, in through the van's right door. A scene jump from anywhere else just arrives.
-      let live = n.room === "stand",
+    function p2(direct) {
+      // Off the right of the stand, in through the van's right door. A scene jump from anywhere else just arrives, and
+      // so does the end of the stand piece (direct): it already showed the stand, so the old room is not shown again.
+      let live = !direct && n.room === "stand",
         arrive = () => {
         ((n.scene = "M3"),
           (n.room = "van"),
@@ -743,29 +672,21 @@
         r("#e5533d", 4),
         g((window.SSQ && window.SSQ.snack ? window.SSQ.snack("FAMILY") : "CAKES"), 620, 112, 22, "#ffffff", "center", 900),
         Mo(380, 112, 0.6),
-        ringOf("sdoor"),
         m(Qa.x - 44, 240, 88, 150, 6),
         r("#8b4a1c", 4),
         F(Qa.x + 28, 320, 5, "#ffcf33"),
-        ringOf("poster"),
         m(In.x - 46, 190, 92, 112, 4),
         r("#ffffff", 3),
-        g("MISSING", In.x, 206, 14, "#e5533d", "center", 900),
+        g("MISSING", In.x, 206, 12, "#e5533d", "center", 900),
         XV(In.x, 252, 18, 14, 10, 3, 0),
         wV("#8b4a1c", 2),
         g("HARRY", In.x, 290, 12, y, "center", 900),
         m(Hl.x - 50, 180, 100, 120, 6),
         r(n.found.has("menu") ? "#2a2030" : "#3b414a", 3),
-        g(n.found.has("menu") ? "HARRY'S" : "MENU", Hl.x, 210, 14, "#ffffff", "center", 900),
-        g(n.found.has("menu") ? "BDAY STACK" : "Stack \xB7 3", Hl.x, 236, 12, "#ffcf33", "center", 800));
+        g(n.found.has("menu") ? "HARRY'S" : "MENU", Hl.x, 210, 12, "#ffffff", "center", 900),
+        g(n.found.has("menu") ? "BDAY STACK" : "Stack \xB7 3", Hl.x, 236, 10, "#ffcf33", "center", 800));
       let l = [];
-      (l.push({
-        y: Ea.y,
-        d: () => {
-          (Xn(Ea.x - 60, Ea.y - 90, 120, 90, "PRETZELS"), n.sqPose === "hidden" && x.spot === 95 && ga(Ea.x, Ea.y - 100));
-        },
-      }),
-        H.mom && l.push({ y: 520, d: () => So(H.momX, 520, 1.15, -1, !0) }),
+      (H.mom && l.push({ y: 520, d: () => So(H.momX, 520, 1.15, -1, !0) }),
         H.dad && l.push({ y: 521, d: () => So(H.dadX, 521, 1.25, -1, !1) }),
         yn(l),
         l.sort((o, i) => o.y - i.y).forEach((o) => o.d()));
@@ -851,42 +772,6 @@
         l.sort((o, i) => o.y - i.y).forEach((o) => o.d()));
     }
     function v2(l) {
-      if (l === "poster4")
-        return (
-          e.save(),
-          e.translate(480, 320),
-          e.rotate(-0.02),
-          m(-220, -250, 440, 500, 6),
-          r("#ffffff", 5),
-          g("MISSING", 0, -200, 52, "#e5533d", "center", 900),
-          g("our baby HARRY", 0, -146, 28, y, "center", 900),
-          m(-90, -120, 180, 150, 8),
-          r("#fff3d6", 3),
-          XV(0, -40, 40, 34, 12, 4, 0),
-          wV("#8b4a1c", 3),
-          X(0, -44, 20, 16),
-          r("#f4c39a", 2),
-          F(-7, -48, 3, y),
-          F(7, -48, 3, y),
-          g("Lost in a", 0, 70, 26, y, "center", 800),
-          g((window.SSQ && window.SSQ.snack ? window.SSQ.snack("NAME") : "SNACK") + " shipment", 0, 108, 30, "#3478f6", "center", 900),
-          g("Please bring him home.", 0, 160, 22, "#59657d", "center", 700),
-          g("\u2014 " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + ", Crater Row", 0, 200, 16, "#59657d", "center", 700),
-          e.restore(),
-          !0
-        );
-      if (l === "menu4")
-        return (
-          e.save(),
-          e.translate(480, 320),
-          m(-230, -170, 460, 340, 10),
-          r("#2a2030", 5),
-          g("HARRY'S BIRTHDAY STACK", 0, -110, 28, "#ffcf33", "center", 900),
-          Mo(0, 40, 2.4),
-          g("every year, just in case", 0, 120, 24, "#ffffff", "center", 700),
-          e.restore(),
-          !0
-        );
       if (l === "photo4")
         return (
           e.save(),

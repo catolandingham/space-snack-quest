@@ -2602,4 +2602,5 @@
     };
     const CH4_CHECKPOINTS = {
       m1: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : nq()), // (a restart on the dock opens its piece again)
+      m2i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : b2()), // (and at the stand, its piece)
     };

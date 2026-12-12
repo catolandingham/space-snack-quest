@@ -246,6 +246,14 @@ for (const vp of [
       g.check(`line ${row} "${r.words}" is drawn by the dock piece, word for word`, piece.includes(JSON.stringify(r.words)) || piece.includes(`"${v} \u00b7 ${c}"`), r);
       continue;
     }
+    // (2026-12-12) Chapter 4's stand (M2) is a piece, pieces/ch4-stand.html; its goal labels are drawn there. The menu is a
+    // secret there with no label (an open question for Brian in the draft PR), so FLIP · menu is not drawn.
+    if (ch === 4 && /^Chapter 4, M2:/.test(r.where)) {
+      const piece = readFileSync(join(root, "pieces", "ch4-stand.html"), "utf8");
+      if (r.words === "FLIP \u00b7 menu") { g.check(`line ${row} "${r.words}": the stand piece's menu is a secret with no label (open question)`, !piece.includes("FLIP")); continue; }
+      g.check(`line ${row} "${r.words}" is drawn by the stand piece, word for word`, piece.includes(JSON.stringify(r.words)) || piece.includes(r.words.replace(" \u00b7 ", " · ")), r);
+      continue;
+    }
     const [verb, cap] = r.words.split(" \u00b7 ");
     const src = SRC[ch].map((f) => readFileSync(join(root, "src", "game", f), "utf8")).join("");
     const near = objects(src).some((o) => {
