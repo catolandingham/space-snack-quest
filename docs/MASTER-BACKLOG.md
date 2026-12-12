@@ -3,24 +3,59 @@
 
 | Lines | Heading |
 | --- | --- |
-| 115–121 | # Master backlog |
-| 122–406 | ## Where main is (Chapter 1 redesign) |
-| 407–421 | ## Register |
-| 422–443 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 444–464 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 465–477 | ## Phase 2 (plan section 4, T13 to T18) |
-| 478–500 | ## Phase 1 (plan section 3, T5 to T12) |
-| 501–514 | ## SS40–SS44 |
-| 515–532 | ## Story rows |
-| 533–551 | ## Reset section |
-| 552–565 | ## Still open |
-| 566–569 | ## Chapter 1 replot, recorded and not built |
-| 570–818 | ## Changelog |
+| 150–156 | # Master backlog |
+| 157–441 | ## Where main is (Chapter 1 redesign) |
+| 442–456 | ## Register |
+| 457–478 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 479–499 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 500–512 | ## Phase 2 (plan section 4, T13 to T18) |
+| 513–535 | ## Phase 1 (plan section 3, T5 to T12) |
+| 536–549 | ## SS40–SS44 |
+| 550–567 | ## Story rows |
+| 568–586 | ## Reset section |
+| 587–602 | ## Still open |
+| 603–606 | ## Chapter 1 replot, recorded and not built |
+| 607–855 | ## Changelog |
 <!-- /section-index -->
 2026-12-11 (Chapter 3 temple, branch `feat/ch3-temple`, draft, do not merge until Brian says yes; stacked on `fix/ch3-doubles`): `src/modules/ch3-temple.js` opens `pieces/temple.html`; the old temple room is out of `src/game` (305 lines net). Next: the ramp, float and rescue (survey Step 3). Test: `tests/ch3-temple.mjs`. Docs match main: yes. Not yet played by a person.
 
+2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
+| 133–139 | # Master backlog |
+| 140–424 | ## Where main is (Chapter 1 redesign) |
+| 425–439 | ## Register |
+| 440–461 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 462–482 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 483–495 | ## Phase 2 (plan section 4, T13 to T18) |
+| 496–518 | ## Phase 1 (plan section 3, T5 to T12) |
+| 519–532 | ## SS40–SS44 |
+| 533–550 | ## Story rows |
+| 551–569 | ## Reset section |
+| 570–585 | ## Still open |
+| 586–589 | ## Chapter 1 replot, recorded and not built |
+| 590–838 | ## Changelog |
+<!-- /section-index -->
 2026-12-11 (`fix/ch3-doubles`, draft, do not merge until Brian says yes): three Chapter 3 doubles fixed: rope rescue once, Zip's first line once, a lost riddle round asks again. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 
+| 117–123 | # Master backlog |
+| 124–408 | ## Where main is (Chapter 1 redesign) |
+| 409–423 | ## Register |
+| 424–445 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 446–466 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 467–479 | ## Phase 2 (plan section 4, T13 to T18) |
+| 480–502 | ## Phase 1 (plan section 3, T5 to T12) |
+| 503–516 | ## SS40–SS44 |
+| 517–534 | ## Story rows |
+| 535–553 | ## Reset section |
+| 554–569 | ## Still open |
+| 570–573 | ## Chapter 1 replot, recorded and not built |
+| 574–822 | ## Changelog |
+<!-- /section-index -->
+2026-12-11 (`fix/snack-second-catch`, draft, do not merge until Brian says yes): the bartender's second catch always raises the alarm. Brian, 2026-12-11, Snack Quest Chat: "I noticed when we got caught the second time stealing food from the bartender, they said nice gloves twice. I thought that was only supposed to be one time, and then we got caught." Then: "if his whole costume's on and she sees him a second time, she should say, wait a second, fur. Second catch always raises the alarm." Her first catch at the snack bar is "...Nice gloves."; her second is "Wait a second... fur!" and she runs to the alarm, whole costume or not. The 2026-11-30 exception (a whole costume treated every catch as the first again) is gone from `src/modules/party-snacks.js` tickSnacks. The count of catches is kept in `p.snacks` when the close-up closes, so leaving and reopening the bar keeps it, and so does a restart inside the party; a new party starts it at zero. No new words, no new art: both lines already exist. The alarm, hiding and the LOCKUP card need no lost piece (checked in `tests/party-alarm-endings.mjs`). Tests: `tests/party-snacks.mjs`, `tests/party-free.mjs`, `tests/party-alarm-endings.mjs`. Docs match main: yes. Not yet played by a person.
+| 549–564 | ## Still open |
+| 565–568 | ## Chapter 1 replot, recorded and not built |
+| 569–817 | ## Changelog |
+<!-- /section-index -->
+2026-12-11 (the secret handshake, PR #240 merged, then branch `feat/handshake-grok`, PR #241, draft, do not merge until Brian says yes): a double tap on Mops during Day 1's or pickup day's goodbye opens Grok's handshake game full screen on the morning's random not-yet-found move; when it is done the goodbye goes on. #240 had only played the moves back ("You didn't actually make it what grok built"). Also: ↺ during the Day 1 goodbye now replays its lines. Test: `tests/handshake-goodbye.mjs`. Docs match main: yes.
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): `src/modules/ch3-found.js` opens `pieces/ch3-found.html`. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): `ship/leg2.html` is Zip's hold. Test: `tests/leg2-hold.mjs`. Docs match main: yes. Not yet played by a person.
@@ -553,6 +588,8 @@ The pass drove wash 5, wash 1, `g1`, and unknown `g5`. The other checkpoint rows
 
 Live open questions are `docs/DECISIONS.md` §9 and `docs/old/OPEN-ASKS.md`. The leftovers from this older page:
 
+- The secret handshake, version 2 (open, not built): when every one of the 12 handshakes is found on a device, Grok's Forever mode (Simon Says, `playForever()` in `side-games/handshake.html`) becomes a mini-game that can be played anytime. Brian, 2026-12-11: "if someone gets all of them then it becomes a mini game that can be played anytime (would require multiple play through on same device)". The seam is `allHandshakesFound()` in `src/modules/handshake-goodbye.js`.
+- The secret handshake, asks for Brian (2026-12-11): Day 2 has no handshake (Squatch answers asleep in bed); on pickup day Squatch is in the crate during the goodbye while Grok's page shows him standing; the 16 px tap margin round Mops and the ✕ that closes the page early are Claude's additions, for his yes.
 - The lobby's fur tuft (`lobbyTuft` in `src/game/10-ch1.js`, scene O4) still has the old brown look; every other tuft is the dark soft dust bunny Brian picked 2026-12-06 (C3). Redrawing it needs a module that takes over that scene's tuft, since `src/game/` may only shrink.
 
 - Boarding caption. A g3 shot in the story capture is the dock line, not an explicit boarding caption.

@@ -12,7 +12,7 @@ import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepA
 import { drawCones } from "./party-watch.js";
 import { guardLook, guardMark, torchShift } from "./party-guard-look.js";
 import { drawHall, flyerInPaw } from "./party-draw.js";
-import { drawDoorNotes, drawFlyer, drawOutfit, drawPerson, drawMark, cameraLens, BODY_SPOTS, pieceStack, bodyWearsShirt } from "./party-art.js";
+import { drawDoorNotes, drawFlyer, drawOutfit, drawPerson, drawMark, drawGapGlow, cameraLens, BODY_SPOTS, pieceStack, bodyWearsShirt } from "./party-art.js";
 import { homeGuardCone } from "./party-alarm.js";
 import { questions } from "./party-question.js";
 import { stareNow, STARE } from "./party-stare.js";
@@ -23,9 +23,9 @@ import { drawPyramid, drawSnackCloseUp } from "./party-snacks-art.js";
 import { drawSnackPaw } from "./party-snacks-paw.js";
 import { walkArms } from "./party-shirt-art.js";
 import { SONG_LIGHTS } from "./party-dance.js";
-import { drawFlash, drawBandNotes, drawClap, drawHiccups, drawSpeakerRing, drawLoosePiece, drawHeartCone, liftAt, liftTo, setDownAt, drawPat, drawTv, drawMopsHearts } from "./party-free-art.js";
+import { drawCountdown, drawFlash, drawBandNotes, drawClap, drawHiccups, drawSpeakerRing, drawLoosePiece, drawHeartCone, liftAt, liftTo, setDownAt, drawPat, drawTv, drawMopsHearts } from "./party-free-art.js";
 import { TV } from "./party-after-alarm.js";
-import { PHOTO_ROW, tripodOut, bandPosing } from "./party-photo.js";
+import { PHOTO_ROW, tripodOut, bandPosing, photoOpen } from "./party-photo.js";
 import { swayX } from "./party-game-starts.js";
 import { drawCrayonThought } from "./home-morning-art.js";
 import { addDepthSource, HELD } from "./room-model.js";
@@ -140,8 +140,9 @@ export function createView(h) {
     for (const mk of marks) delete mk.guest;
     const outlineHidden = p.pose === "hidden" || p.pose === "bed";
     const eyes = p.pose === "hidden" ? eyesAt(p, t) : null;
-    // The camera's tripod is out of sight until the group photo: the camera tourist carries it over then (beside
-    // him as he walks), and it stands where he set it up from then on (Brian 2026-11-25, showing-5 notes 1 and 5).
+    // The camera's tripod stands beside the camera tourist on the party floor (TALK · camera tourist starts the photo from
+    // there); for the photo he carries it over beside him as he walks, and it stands where he set it up (Brian 2026-11-25,
+    // showing-5 notes 1 and 5; 2026-12-11).
     const cam = p.people.camera,
       tripodAt = late && tripodOut(p) ? { x: cam.x - 28, y: cam.y + 6 } : null;
     // on the party floor he sways, a slow dance back and forth (Brian 2026-12-05; his picture only, his feet do not move)
@@ -168,10 +169,11 @@ export function createView(h) {
       tripod: gone.camera || !tripodAt ? null : { ...tripodAt, aim: aimNow(p) },
       // closing time: nobody is watching for him any more (they are leaving), so no cones (rule 8: a cone always reacts)
       // (the staring guest's cone, at step 2: solid and pulsing fast, party-stare.js)
-      // in a whole disguise nobody can catch him, so no cones at all (Brian 2026-11-30: "maybe we want to get rid of all cones
+      // in a whole disguise nobody can catch him, so no cones at all, unless an alarm is on (the bartender's second catch raises one in
+      // a whole costume, Brian 2026-12-11: the guards' cones show as when fur shows) (Brian 2026-11-30: "maybe we want to get rid of all cones
       // when in full disguise ... otherwise super chaotic", then "Yes, hide cones"); the "?" over a guest who looks still
       // shows, and the cones come back the moment a piece falls off and fur shows
-      cones: p.scene === "P8b" || (late && !furShows(p)) ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true, teach: true } : staring(c.id) ? { ...c, stare: staring(c.id), pulse: 0.5 + 0.5 * Math.sin(t * STARE.pulse * 2 * Math.PI) } : c)),
+      cones: p.scene === "P8b" || (late && !furShows(p) && !a) ? [] : h.cones(p).filter((c) => !gone[c.id] && (!peeking || c.id === glancerId)).map((c) => (peeking ? { ...c, always: true, teach: true } : staring(c.id) ? { ...c, stare: staring(c.id), pulse: 0.5 + 0.5 * Math.sin(t * STARE.pulse * 2 * Math.PI) } : c)),
       // The flyer sneak is planned by looking: it draws every cone whole. The peek draws only the glancer's, the one the
       // teach card spotlights (Brian 2026-11-28: "we want the cones to show up when he gets close to them still, which
       // happens during the gameplay, but when he peeks out the door, it shows all the cones"); the calm from the door
@@ -183,7 +185,7 @@ export function createView(h) {
       // (In a whole disguise no cone is drawn, above; with fur showing:)
       // With fur showing, the cone fills yellow only at the alarm (the stare's step 3, party-stare.js; Brian 2026-11-28:
       // "it's also not clear why the fur alarm goes off when he is in the cones too long"): dashed at the first look.
-      fooled: late && (!furShows(p) || !a),
+      fooled: late && !a,
       squatch: outlineHidden ? { x: s.x, y: s.y, pose: "hidden" } : { x: s.x + sway, y: s.y, f: s.f || 1, walk: e.walkPhase(), pose: p.pose === "peek" ? "peek" : "stand", flyer: p.flyer === "paw", shake, outfit, stare: stare && stare.tuft ? stare.k : 0, hop: bounceHop(p), hatTip: hatTip(p), tug: anyWorn(p) ? ventTug(p, s, nextSpot(p), e.time()) : null },
       eyes,
       marks,
@@ -333,6 +335,10 @@ export function createView(h) {
     // the wall speaker's sound-wave arcs whenever it talks (the PA's closing line: Brian 2026-11-26, "it should be
     // clearly coming out of there with sound waves"); it only talks once the band has stopped playing
     p.speakerOn && drawSpeakerRing(ctx, HALL_SPEAKER, t);
+    // the gap left for him in the front row glows while he can still join: the count's "go here and act" moment (Brian 2026-11-25)
+    photoOpen(p) && drawGapGlow(ctx, PHOTO_ROW.squatch.x, PHOTO_ROW.squatch.y, 24 * scale, t);
+    // the camera's three red lights, only during the group photo's count
+    p.shot && p.shot.phase === "count" && !gone.camera && drawCountdown(ctx, cam.x - 28, cam.y + 6, p.shot.n, t);
     // the flash: a small burst at the camera's lens (never the whole room)
     gone.camera || drawFlash(ctx, p.flash, cameraLens({ x: cam.x - 28, y: cam.y + 6 }, aimNow(p)));
     // the octopus gave up: "Escaped!" over Squatch with a burst of stars (Brian 2026-11-28)

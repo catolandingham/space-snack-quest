@@ -58,7 +58,9 @@ const report = await page.evaluate(async (chips) => {
     "Squatch: run home and hide!": { party: "P2", alarm: true, walk: true, x: 520, y: 560 },
     // home with the flyer (Brian 2026-11-25): his bed glows and SAVE · flyer lays it on top (2026-11-26)
     "Squatch: put the flyer on your bed for Mops": { party: "P4", home: true, flyer: "paw", x: 790, y: 480 },
-    // (the group photo and the bar goal are gone: no goal chip shows who is left at the party, Brian 2026-12-06 "no glow")
+    // (the bar goal is gone: no goal chip shows who is left at the party, Brian 2026-12-06 "no glow")
+    // the group photo once the 3-2-1 starts, inside the game TALK · camera tourist starts (2026-12-11): JOIN · photo, the gap glows
+    "Squatch: join the group photo": { party: "P6", shot: true, x: 600, y: 470 },
     // the home morning (src/modules/home-morning.js), each opened by its own jump with everything before it done
     "Squatch: pick up the gift": { hm: "rocket" },
     "Squatch: put the gift in the box": { hm: "closet" },

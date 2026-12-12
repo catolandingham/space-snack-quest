@@ -155,4 +155,40 @@ const place = (page, x, y) => page.evaluate((p) => ((window.__ss.op.sq.x = p[0])
   await page.close();
 }
 
+// ---------- the bartender's second catch raises the alarm in his whole costume (Brian 2026-12-11) ----------
+// Nothing after the alarm may need a lost piece: hidden in a plant it ends as with fur showing, and left standing
+// the guards still catch him (LOCKUP card).
+{
+  const { page, errors } = await open("party:P7");
+  await run(page, (s) => s.alarm === "search" && s.ctrl, 5);
+  const none = await page.evaluate(() => (window.__ss.op.ch1PartyNow.lostPieces || []).length === 0 && !window.SSQ.beat("ch1-party").now().furShows);
+  g.check("(the alarm runs in his whole costume: no piece lost, no fur showing)", none === true, none);
+  // a catch needs a visible cause: the guards' yellow cones are drawn as when fur shows
+  const yellow = await page.evaluate(() => {
+    for (let i = 0; i < 60; i++) window.__ss.tick(1 / 60);
+    window.__ss.drawFrame();
+    const c = document.querySelector("canvas"),
+      d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) d[i] > 235 && d[i + 1] > 200 && d[i + 2] < 150 && n++;
+    return n;
+  });
+  g.check("whole costume, alarm on: the guards' cones are drawn (yellow pixels on screen)", yellow > 1500, yellow);
+  await place(page, hall.SPOTS.plantMiddle.x, hall.SPOTS.plantMiddle.y);
+  await run(page, (s) => s.act === "HIDE · plant", 3);
+  await press(page);
+  const calm = await run(page, (s) => !s.alarm && s.ctrl, 40);
+  g.check("whole costume: hidden in the plant, \"They lost you.\" and the party carries on (P6)", calm.t >= 0 && !calm.seen.jail && calm.scene === "P6" && calm.pose === "hidden", calm);
+  g.check("no errors (whole-costume alarm, hidden)", errors.length === 0, errors);
+  await page.close();
+}
+{
+  const { page, errors } = await open("party:P7");
+  await run(page, (s) => s.alarm === "search" && s.ctrl, 5);
+  const caught = await run(page, (s) => s.jail, 60);
+  g.check("whole costume, standing in the hall: the guards catch him and the LOCKUP card shows", caught.t >= 0 && caught.jail, caught);
+  g.check("no errors (whole-costume alarm, caught)", errors.length === 0, errors);
+  await page.close();
+}
+
 await g.finish("party-alarm-endings");

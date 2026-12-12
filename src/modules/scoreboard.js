@@ -18,7 +18,7 @@ import { CLEAN } from "./party-cleanup.js";
 import { STAR_SPLIT, ROW_MAX, CHAPTER_MAX } from "./star-split.js";
 import { SING } from "./morning-dance.js";
 
-/** Each secret pays this (2 stars, Brian 2026-12-01; the chapter total is star-split.js CHAPTER_MAX). The drawing's stars are paid by pickup.js itself. */
+/** Each secret pays this (2 stars, Brian 2026-12-01; the chapter total is star-split.js CHAPTER_MAX). The drawing's stars are paid by pickup.js when its "+2" lands (once: ch1Keepsake), so the find callback skips it; the find itself is recorded at the take. */
 export const SECRET_STARS = STAR_SPLIT.secrets.each;
 /** The Mop-Off pays 1 star for each fifth of a perfect mop (5 in all, Brian 2026-12-01), from its best MOPS percent. */
 export const MOPOFF_MAX = STAR_SPLIT.mopoff.fifths;
