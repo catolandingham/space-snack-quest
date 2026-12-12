@@ -249,8 +249,6 @@ try {
     const R = await o.page.evaluate(() => window.__game._layout().R);
     await o.page.mouse.click(R[0].x + R[0].w / 2, R[0].y + R[0].h / 2);
     gameCheck("mancala", "the capture pop shows CAPTURE!", await until(o.page, () => !!window.__drawn["CAPTURE!"], 12000));
-    await o.page.evaluate(() => { window.__game._tuning.timeScale = 1; });
-    await sleep(200);
     await shot(o.page, "mancala-capture-pop");
     errors.push(...o.errors); await o.ctx.close();
     check("mancala: no page errors", errors.length === 0, errors);
@@ -279,6 +277,33 @@ try {
     }
     const index = readFileSync(join(root, "games", "index.html"), "utf8");
     check("games/index.html lists Dots & Boxes", index.includes("<b>Dots &amp; Boxes</b>") && !/Dots and Boxes/.test(index));
+    // goats say Weeee-eenn-nnttt, never a plain Baaa; the puns stay (an explicit list)
+    const puns = ["Baa-rilliant", "Baa-ravo", "Baa-lanced", "Baaa-nanas"];
+    const goatLines = [];
+    for (const f of files) {
+      const src = readFileSync(join(root, "ship", f), "utf8");
+      const strs = [...src.matchAll(/(['"])((?:\\.|(?!\1).)*Baa(?:(?!\1).)*)\1/g)].map((m) => m[2]);
+      const plain = strs.filter((t) => t.replace(new RegExp(puns.join("|"), "g"), "").includes("Baa"));
+      check(`${f}: no plain "Baaa" goat noise (puns allowed: ${puns.join(", ")})`, plain.length === 0, plain);
+      for (const m of src.matchAll(/(['"])((?:(?!\1).)*Weeee-eenn-nnttt(?:(?!\1).)*)\1/g)) goatLines.push(m[2]);
+    }
+    // each Weeee-eenn-nnttt line's longest word is narrower than the narrowest speech bubble (160 px) at 22 px bold
+    {
+      const o = await open("yacht");
+      const widest = await o.page.evaluate((lines) => {
+        const c = document.createElement("canvas").getContext("2d"); c.font = "900 22px system-ui, sans-serif";
+        return Math.max(...lines.flatMap((l) => l.split(/\s+/)).map((w) => c.measureText(w).width));
+      }, goatLines);
+      const goat = await o.page.evaluate(() => { const c = document.createElement("canvas").getContext("2d"); c.font = "900 22px system-ui, sans-serif"; return c.measureText("Weeee-eenn-nnttt!").width; });
+      check(`no word in the ${goatLines.length} Weeee-eenn-nnttt lines is wider than "Weeee-eenn-nnttt!" itself (${Math.round(widest)} px), a word already in shipped bubbles`, widest <= goat + 0.5, { widest, goat });
+      // a real bubble with one of the changed lines, at 390x844 (picture)
+      await tapId(o.page, "mode-mops");
+      await until(o.page, () => window.__game._S.screen === "play");
+      await o.page.evaluate(() => { const S = window.__game._S; S.bubble = { text: "Weeee-eenn-nnttt. My dice hate me.", until: performance.now() + 60000, at: performance.now(), prio: 9 }; });
+      await sleep(400);
+      await shot(o.page, "yacht-bubble-weeent-line");
+      await o.ctx.close();
+    }
     // each game's mode button says VS MOPS
     for (const f of ["checkers", "backgammon", "codebreaker", "crazyeights", "hidesnacks", "morris", "reversi", "yacht"]) {
       const o = await open(f);
