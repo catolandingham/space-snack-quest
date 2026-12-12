@@ -193,15 +193,19 @@ g.check("the songs last COOL_HAT_SECONDS in all, and the pin is 180", free.COOL_
   await set(page, (p) => ((p.done.dance = true), (p.done.octopus = true), (p.done.snacks = true)));
   await sleep(800);
   let s = await st(page);
-  g.check("three games done, two left: the night goes on", s.now.scene === "P6" && s.now.song === 0, [s.now.scene, s.now.song]);
+  g.check("three games done, three left: the night goes on", s.now.scene === "P6" && s.now.song === 0, [s.now.scene, s.now.song]);
   await set(page, (p) => (p.done.official = true));
   await sleep(800);
   s = await st(page);
-  g.check("four done, Hit Balloon (in the build) left: the night goes on", s.now.scene === "P6", s.now.scene);
+  g.check("four done, Hit Balloon (in the build) and the photo left: the night goes on", s.now.scene === "P6", s.now.scene);
   await set(page, (p) => (p.done.balloon = true));
   await sleep(800);
   s = await st(page);
-  g.check("all five done: the night ends", s.now.scene === "P8b", s.now.scene);
+  g.check("five done, only the group photo left: the night goes on", s.now.scene === "P6", s.now.scene);
+  await set(page, (p) => (p.done.photo = true));
+  await sleep(800);
+  s = await st(page);
+  g.check("all six done: the night ends", s.now.scene === "P8b", s.now.scene);
   await page.close();
 }
 {

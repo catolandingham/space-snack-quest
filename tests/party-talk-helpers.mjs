@@ -14,6 +14,7 @@ export const WORDS = Object.freeze({
   bartender: "TALK · bartender",
   isfred: "TALK · Isfred",
   robot: "TALK · robot",
+  camera: "TALK · camera tourist",
 });
 
 const hall = await import(join(root, "src", "modules", "party-hall.js"));

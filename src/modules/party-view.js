@@ -12,7 +12,7 @@ import { HALL, CAST, CAMERA_AIM, BAND_AIM, HALL_SPEAKER, FLYER, P4_SWEEP, sweepA
 import { drawCones } from "./party-watch.js";
 import { guardLook, guardMark, torchShift } from "./party-guard-look.js";
 import { drawHall, flyerInPaw } from "./party-draw.js";
-import { drawDoorNotes, drawFlyer, drawOutfit, drawPerson, drawMark, cameraLens, BODY_SPOTS, pieceStack, bodyWearsShirt } from "./party-art.js";
+import { drawDoorNotes, drawFlyer, drawOutfit, drawPerson, drawMark, drawGapGlow, cameraLens, BODY_SPOTS, pieceStack, bodyWearsShirt } from "./party-art.js";
 import { homeGuardCone } from "./party-alarm.js";
 import { questions } from "./party-question.js";
 import { stareNow, STARE } from "./party-stare.js";
@@ -23,9 +23,9 @@ import { drawPyramid, drawSnackCloseUp } from "./party-snacks-art.js";
 import { drawSnackPaw } from "./party-snacks-paw.js";
 import { walkArms } from "./party-shirt-art.js";
 import { SONG_LIGHTS } from "./party-dance.js";
-import { drawFlash, drawBandNotes, drawClap, drawHiccups, drawSpeakerRing, drawLoosePiece, drawHeartCone, liftAt, liftTo, setDownAt, drawPat, drawTv, drawMopsHearts } from "./party-free-art.js";
+import { drawCountdown, drawFlash, drawBandNotes, drawClap, drawHiccups, drawSpeakerRing, drawLoosePiece, drawHeartCone, liftAt, liftTo, setDownAt, drawPat, drawTv, drawMopsHearts } from "./party-free-art.js";
 import { TV } from "./party-after-alarm.js";
-import { PHOTO_ROW, tripodOut, bandPosing } from "./party-photo.js";
+import { PHOTO_ROW, tripodOut, bandPosing, photoOpen } from "./party-photo.js";
 import { swayX } from "./party-game-starts.js";
 import { drawCrayonThought } from "./home-morning-art.js";
 import { addDepthSource, HELD } from "./room-model.js";
@@ -140,8 +140,9 @@ export function createView(h) {
     for (const mk of marks) delete mk.guest;
     const outlineHidden = p.pose === "hidden" || p.pose === "bed";
     const eyes = p.pose === "hidden" ? eyesAt(p, t) : null;
-    // The camera's tripod is out of sight until the group photo: the camera tourist carries it over then (beside
-    // him as he walks), and it stands where he set it up from then on (Brian 2026-11-25, showing-5 notes 1 and 5).
+    // The camera's tripod stands beside the camera tourist on the party floor (TALK · camera tourist starts the photo from
+    // there); for the photo he carries it over beside him as he walks, and it stands where he set it up (Brian 2026-11-25,
+    // showing-5 notes 1 and 5; 2026-12-11).
     const cam = p.people.camera,
       tripodAt = late && tripodOut(p) ? { x: cam.x - 28, y: cam.y + 6 } : null;
     // on the party floor he sways, a slow dance back and forth (Brian 2026-12-05; his picture only, his feet do not move)
@@ -334,6 +335,10 @@ export function createView(h) {
     // the wall speaker's sound-wave arcs whenever it talks (the PA's closing line: Brian 2026-11-26, "it should be
     // clearly coming out of there with sound waves"); it only talks once the band has stopped playing
     p.speakerOn && drawSpeakerRing(ctx, HALL_SPEAKER, t);
+    // the gap left for him in the front row glows while he can still join: the count's "go here and act" moment (Brian 2026-11-25)
+    photoOpen(p) && drawGapGlow(ctx, PHOTO_ROW.squatch.x, PHOTO_ROW.squatch.y, 24 * scale, t);
+    // the camera's three red lights, only during the group photo's count
+    p.shot && p.shot.phase === "count" && !gone.camera && drawCountdown(ctx, cam.x - 28, cam.y + 6, p.shot.n, t);
     // the flash: a small burst at the camera's lens (never the whole room)
     gone.camera || drawFlash(ctx, p.flash, cameraLens({ x: cam.x - 28, y: cam.y + 6 }, aimNow(p)));
     // the octopus gave up: "Escaped!" over Squatch with a burst of stars (Brian 2026-11-28)
