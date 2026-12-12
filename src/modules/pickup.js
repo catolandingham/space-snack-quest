@@ -101,6 +101,7 @@ import { partyLine, lockupCause } from "./party-lines.js";
 import { adultPxFor, doorAdultPx } from "./room-sizes.js";
 import { ballRuleOf, withinBallRadius, ballCount } from "./ball-rule.js";
 import { createGuardianBoard, GB_STEPS } from "./pickup-guardian-board.js";
+import { drawRipPieces } from "./pickup-rip.js";
 
 export const PICKUP_ID = "ch1-pickup";
 // The steps the player controls (ch1Step "pk-<step>"), in order. (jump() takes these, and "start".)
@@ -1558,18 +1559,24 @@ export function createPickup(bridge) {
       crewTo(PK_HOLD.crewLid),
       e.run(() => (go("found", { cu: "lid", lift: 0 }), (L().t0 = 0))),
       e.until((dt) => (L().lift = Math.min(1, L().lift + (dt || 0) / PK_PACE.lid)) >= 1),
-      ...sayP("ups", "crew-found"),
+      e.run(() => (L().t0 = 0)),
+      wait(0.4),
       e.run(() => {
         Object.assign(L(), { cu: "", crew: true });
         e.set("sqPose", "stand");
         e.place("sq", PK_HOLD.crate.x + 110, PK_HOLD.crate.y + 16);
         e.face("sq", -1);
       }),
-      // (a Chapter 2 plant, q 139) the crew takes the beard and the horns; the jacket stays on him. "Nice try." is
-      // already said at the bleat (#133), so it is not said twice here.
-      e.run(() => ((L().stripped = true), (L().takeAt = e.time()), (L().t0 = 0), sfx("grab"))),
-      wait(1.0),
-      e.run(() => (L().takeAt = -1)),
+      // The rip (Brian 2026-12-11, Snack Quest Chat, "go ahead"): where the plain "Found him." was, the crew pulls the
+      // disguise off him. The jacket, the two boomerangs and the beard fly away (pickup-rip.js, the game's own
+      // drawings) and the costume switch goes off for the rest of the chapter, the tally card included. "Nice try." is
+      // already said at the bleat (#133), so it is not said twice here. Each line waits for a tap.
+      ...sayP("ups", "crew-hold-still"),
+      e.run(() => (e.set("costumeOn", false), (L().ripAt = e.time()), (L().t0 = 0), sfx("grab"))),
+      wait(PK_PACE.rip),
+      e.run(() => (L().ripAt = -1)),
+      ...sayP("sq", "sq-my-disguise"),
+      ...sayP("ups", "crew-no-goat"),
       ...sayP("ups", "crew-stay"),
       // Mops steps between them
       ...bridgeWalk("mops", [{ x: PK_HOLD.crate.x - 30, y: PK_HOLD.crate.y + 40 }]),
@@ -1946,16 +1953,22 @@ export function createPickup(bridge) {
       mk = moScale("hangar") * 2.2;
     e.get("moPose") !== "hidden" && (e.drawMopsOn(ctx, m.x, m.y, mk, { f: m.f || -1, walk: moMoving ? t * 8 : 0, beardLen: mopsBeardLen(l.snipped) }), l.snipped && (out.mopsBeardLen = SNIPPED_BEARD_LEN));
     if (e.get("sqPose") === "stand") {
-      drawDisguisedSquatch(e, ctx, s.x, s.y, sk, { f: s.f || 1, jacket: true, horns: !l.stripped, goatBeard: false });
-      // the brochure in the jacket's pocket (a Chapter 2 plant: it rides with him, not in the Box)
-      drawBrochureCorner(ctx, s.x - 8 * sk * (s.f || 1), s.y - 13 * sk, sk * 0.6);
-      // the beard, off, in his lap (until the crew takes it): the costume beard on its elastic (pickup-people-art.js)
-      if (!l.stripped) drawGoatBeard(ctx, s.x + 4 * sk * (s.f || 1), s.y - 22 * sk, sk, -1.3 * (s.f || 1));
+      // in the disguise until the rip; plain after it (the costume switch, off from "Hold still, goat." on)
+      const c = !!e.get("costumeOn");
+      drawDisguisedSquatch(e, ctx, s.x, s.y, sk, { f: s.f || 1, jacket: c, horns: c, goatBeard: false });
+      // the brochure in the jacket's pocket (a Chapter 2 plant: it rides with him, not in the Box); it goes with the jacket
+      c && drawBrochureCorner(ctx, s.x - 8 * sk * (s.f || 1), s.y - 13 * sk, sk * 0.6);
+      // the beard, off, in his lap (until the rip): the costume beard on its elastic (pickup-people-art.js)
+      if (c) drawGoatBeard(ctx, s.x + 4 * sk * (s.f || 1), s.y - 22 * sk, sk, -1.3 * (s.f || 1));
+      out.costume = c;
+    }
+    // the rip: the jacket, the boomerangs and the beard flying off him (pickup-rip.js)
+    if (l.ripAt >= 0 && l.ripAt != null) {
+      const k = (t - l.ripAt) / PK_PACE.rip;
+      drawRipPieces(ctx, s.x, s.y, sk, s.f || 1, k) && (out.rip = +k.toFixed(2));
     }
     // the crew member: the ship's flight crew (pickup-people-art.js), a grown-up drawn 2.2 times the bay's size like the two of them
     if (l.crewAt) (drawCrew(ctx, l.crewAt.x, l.crewAt.y, adultPxFor("hangar") * PK_HOLD.crewK, l.crewAt.f || 1, t), (out.crew = { x: Math.round(l.crewAt.x), y: Math.round(l.crewAt.y) }));
-    // the crew holds up the beard and the horns he took (one drawn second, a Chapter 2 plant)
-    if (l.takeAt >= 0 && l.takeAt != null && l.crewAt) (drawCostumePiece(ctx, "beard", l.crewAt.x + 60, l.crewAt.y - adultPxFor("hangar") * 1.3, 0.45), drawCostumePiece(ctx, "horns", l.crewAt.x + 60, l.crewAt.y - adultPxFor("hangar") * 1.8, 0.4), (out.taken = true));
     if (l.heartsAt >= 0) drawHearts(ctx, m.x, m.y - 50 * mk, t - l.heartsAt);
     if (e.get("ctrl") && !e.current() && !l.cu) {
       const sp = spots().find((q) => q.thing);

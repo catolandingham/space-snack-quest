@@ -353,12 +353,18 @@ var TUNING = {
 
   // ----- Mops -----
   mops: {
-    level: 'easy',             // 'easy' or 'hard'
+    level: 'normal',           // 'normal' or 'hard'
     easy: {                    // believable mistakes
       blunder: 0.42,           // chance he plays a random line instead of a safe one (can hand you a box)
       missBox: 0.17,           // chance he doesn't notice a box he could close
       smartSacrifice: 0.45,    // when every move gives boxes away: chance he picks the cheapest one
       searchLines: 0           // 0 = never plans ahead
+    },
+    normal: {
+      blunder: 0.42,
+      missBox: 0.17,
+      smartSacrifice: 0.45,
+      searchLines: 0
     },
     hard: {                    // plays smart: grabs boxes, stays safe, then plans the whole ending
       blunder: 0,
@@ -550,9 +556,9 @@ var DotsLogic = (function () {
 // ============================================================================
 /* drawSquatch and drawMops: ship/characters.js */
 
-/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip in Leg 1's hold takes his goat disguise off, and Leg 1's games
-   are played before it, so the host sets window.SHIP_SQUATCH_DRESSED only on Leg 1. Everywhere else (Legs 2 and 3, or this
-   page opened on its own) he is drawn plain, and never in fidget, lap or scratch: those poses show the beard that is gone. */
+/* Squatch's look in a shelf game (Brian, 2026-12-11). The rip is in Chapter 1's hold, before every leg, so the host never
+   sets window.SHIP_SQUATCH_DRESSED any more. On every leg (and this page opened on its own) he is drawn plain, and never in
+   fidget, lap or scratch: those poses show the beard that is gone. */
 drawSquatch = (function (dressedDraw) {
   return function (ctx, x, y, size, mood) {
     if (window.SHIP_SQUATCH_DRESSED) return dressedDraw(ctx, x, y, size, mood);
@@ -766,6 +772,12 @@ function startShipGame(canvas, opts) {
       const yTop = portrait ? yTop0 : H * 0.5 - bh - 8;
       B.push({ id: 'ai', x: x0, y: yTop, w: bw, h: bh, label: WORDS.vsMops, kind: 'mode' });
       B.push({ id: 'two', x: x0, y: yTop + bh + 14, w: bw, h: bh, label: WORDS.twoPlayers, kind: 'mode' });
+      const lh = 48, lgap = 10, lw = Math.max(120, Math.min(150, (W - 36) / 2));
+      const ly = H - 112, lx0 = (W - (lw * 2 + lgap)) / 2;
+      [['lvl-normal', 'NORMAL', 'normal'], ['lvl-hard', 'HARD', 'hard']].forEach(([id, label, lv], i) => {
+        const on = T.mops.level === lv;
+        B.push({ id, x: lx0 + i * (lw + lgap), y: ly, w: lw, h: lh, label: (on ? '\u2713 ' : '') + label, kind: on ? 'switch' : 'plain' });
+      });
     } else if (phase === 'over') {
       const cw = L.bs - 24, ch = L.bs - 24, cx = L.bx + 12, cy = L.by + 12;
       const bh = clamp((ch - 112 - 24) / 3, 48, 60), bw = Math.min(cw - 28, 300), x = cx + (cw - bw) / 2;
@@ -781,6 +793,7 @@ function startShipGame(canvas, opts) {
     sfx.tap();
     if (id === 'skip') return quit({ won: false, passed: true, points: 0 });
     if (id === 'rules' || id === 'help') { openRules(); return; }
+    if (id === 'lvl-normal' || id === 'lvl-hard') { T.mops.level = id === 'lvl-hard' ? 'hard' : 'normal'; return; }
     if (id === 'ai' || id === 'two') { mode = id; newGame(T.firstGameStarter); return; }
     if (id === 'again') { newGame(result === 1 ? 2 : result === 2 ? 1 : 3 - firstTurn); return; }
     if (id === 'switch') { mode = mode === 'ai' ? 'two' : 'ai'; newGame(T.firstGameStarter); return; }

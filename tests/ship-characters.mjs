@@ -2,9 +2,13 @@
  * One shared drawing for every ship page, and Mops sitting with his legs on his body.
  *   SSQ_PORT_OFFSET=4200 node tests/ship-characters.mjs
  */
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startGame, PORT_OFFSET, sleep } from "./game-page.mjs";
+
+const shots = process.env.SSQ_SHOTS || join(tmpdir(), "ssq-shots");
+mkdirSync(shots, { recursive: true });
 
 const ship = new URL("../ship/", import.meta.url);
 const pages = readdirSync(ship).filter((n) => n.endsWith(".html"));
@@ -29,44 +33,45 @@ try {
   const { page, ctx, errors } = await g.open("?debug=1", { width: 390, height: 844 });
   await page.goto(`http://127.0.0.1:${port}/ship/tictactoe.html`, { waitUntil: "domcontentloaded" });
   await sleep(300);
-  const sit = await page.evaluate(() => {
+  const pose = (mood) => page.evaluate((mood) => {
     const c = document.createElement("canvas");
     c.width = 360;
     c.height = 420;
     const ctx = c.getContext("2d", { willReadFrequently: true });
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, 360, 420);
-    drawMops(ctx, 180, 360, 200, "sit");
+    // the floor shadow is the first ellipse drawn: note where its top edge lands on the canvas
+    let shadowTop = null;
+    const realEllipse = ctx.ellipse.bind(ctx);
+    ctx.ellipse = (cx, cy, rx, ry, ...rest) => {
+      if (shadowTop === null) { const t = ctx.getTransform(); shadowTop = t.f + (cy - ry) * t.d + t.b * cx; }
+      return realEllipse(cx, cy, rx, ry, ...rest);
+    };
+    drawMops(ctx, 180, 360, 200, mood);
     const d = ctx.getImageData(0, 0, 360, 420).data;
-    const ink = [];
+    let lowest = -1;
     for (let y = 0; y < 420; y++) {
-      let n = 0;
-      for (let x = 120; x < 250; x++) {
+      for (let x = 80; x < 280; x++) {
         const i = (y * 360 + x) * 4;
-        if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) n++;
-      }
-      ink.push(n > 6);
-    }
-    const first = ink.indexOf(true);
-    const last = ink.lastIndexOf(true);
-    let gap = 0;
-    let run = 0;
-    for (let y = first; y <= last; y++) {
-      if (!ink[y]) run++;
-      else {
-        if (run > gap) gap = run;
-        run = 0;
+        if (d[i] < 120 && d[i + 1] < 120 && d[i + 2] < 120) lowest = y;
       }
     }
-    return { first, last, gap, url: c.toDataURL("image/png") };
-  });
-  writeFileSync("/opt/cursor/artifacts/mops-sit-fixed.png", Buffer.from(sit.url.split(",")[1], "base64"));
-  check("Mops sitting has no floating gap under his body", sit.gap <= 8 && sit.last > sit.first, { gap: sit.gap, first: sit.first, last: sit.last });
+    return { gap: shadowTop - lowest, shadowTop, lowest, url: c.toDataURL("image/png") };
+  }, mood);
+  const sit = await pose("sit");
+  const stand = await pose("stand");
+  writeFileSync(join(shots, "mops-sit-fixed.png"), Buffer.from(sit.url.split(",")[1], "base64"));
+  const rest = (p) => ({ gap: p.gap, shadowTop: p.shadowTop, lowest: p.lowest });
+  check("Mops sitting rests on the floor shadow (its lowest dark outline is no higher than 1 px above the shadow's top, size 200)", sit.gap <= 1, rest(sit));
+  check("Mops standing rests on the floor shadow (same check)", stand.gap <= 1, rest(stand));
 
+  // (Brian 2026-12-11: the rip moved into Chapter 1's hold, src/modules/pickup-rip.js, drawn with the game's own jacket,
+  // boomerangs and beard; Leg 1 no longer has a hold scene, so it loads no rip drawing)
   await page.goto(`http://127.0.0.1:${port}/ship/leg1.html?host=1`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.SSQShipRip && window.SSQShipRip.drawSquatchJacket, { timeout: 8000 });
-  const rip = await page.evaluate(() => Object.keys(window.SSQShipRip));
-  check("the rip uses the game's jacket, horns and beard", rip.includes("drawSquatchJacket") && rip.includes("drawBoomerang") && rip.includes("drawMopsBeardShape"), rip);
+  await page.waitForFunction(() => typeof window.startLeg === "function", { timeout: 8000 });
+  const rip = await page.evaluate(() => !!window.SSQShipRip);
+  const ripSrc = readFileSync(new URL("../src/modules/pickup-rip.js", import.meta.url), "utf8");
+  check("the rip is in Chapter 1 and uses the game's jacket, horns and beard; Leg 1 loads no rip drawing", !rip && /drawSquatchJacket/.test(ripSrc) && /drawBoomerang/.test(ripSrc) && /drawGoatBeard/.test(ripSrc), { rip });
   const noisy = errors.filter((t) => !/favicon/i.test(t));
   check("no page errors", noisy.length === 0, noisy);
   await ctx.close();
