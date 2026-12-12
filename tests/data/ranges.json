@@ -3945,22 +3945,6 @@
    "r": 80
   },
   {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
-  },
-  {
    "id": "mug",
    "verb": "LIFT",
    "who": "mo",
@@ -4069,22 +4053,6 @@
    "x": 620,
    "y": 470,
    "r": 80
-  },
-  {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
   },
   {
    "id": "mug",
@@ -4197,22 +4165,6 @@
    "r": 80
   },
   {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
-  },
-  {
    "id": "mug",
    "verb": "LIFT",
    "who": "mo",
@@ -4321,22 +4273,6 @@
    "x": 620,
    "y": 470,
    "r": 80
-  },
-  {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
   },
   {
    "id": "mug",
@@ -4449,22 +4385,6 @@
    "r": 80
   },
   {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
-  },
-  {
    "id": "mug",
    "verb": "LIFT",
    "who": "mo",
@@ -4573,22 +4493,6 @@
    "x": 620,
    "y": 470,
    "r": 80
-  },
-  {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
   },
   {
    "id": "mug",
@@ -4701,22 +4605,6 @@
    "r": 80
   },
   {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
-  },
-  {
    "id": "mug",
    "verb": "LIFT",
    "who": "mo",
@@ -4825,148 +4713,6 @@
    "x": 620,
    "y": 470,
    "r": 80
-  },
-  {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
-  },
-  {
-   "id": "mug",
-   "verb": "LIFT",
-   "who": "mo",
-   "x": 150,
-   "y": 450,
-   "r": 70
-  },
-  {
-   "id": "dlog",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 310,
-   "y": 450,
-   "r": 70
-  },
-  {
-   "id": "zip",
-   "verb": "ASK",
-   "who": "mo",
-   "x": 230,
-   "y": 480,
-   "r": 120
-  },
-  {
-   "id": "sign",
-   "verb": "WIPE",
-   "who": "ctl",
-   "x": 95,
-   "y": 440,
-   "r": 70
-  },
-  {
-   "id": "alcove",
-   "verb": "HIDE",
-   "who": "sq",
-   "x": 110,
-   "y": 545,
-   "r": 80
-  },
-  {
-   "id": "sing",
-   "verb": "SING",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "m1",
-   "verb": "TURN",
-   "who": "mo",
-   "x": 260,
-   "y": 480,
-   "r": 70
-  },
-  {
-   "id": "m2",
-   "verb": "TURN",
-   "who": "mo",
-   "x": 700,
-   "y": 480,
-   "r": 70
-  },
-  {
-   "id": "mural",
-   "verb": "LOOK",
-   "who": "mo",
-   "x": 480,
-   "y": 460,
-   "r": 110
-  },
-  {
-   "id": "texit",
-   "verb": "EXIT",
-   "who": "mo",
-   "x": 40,
-   "y": 560,
-   "r": 90
-  }
- ],
- "ch3 pad p4b, rope held": [
-  {
-   "id": "barrel",
-   "verb": "HIDE",
-   "who": "sq",
-   "x": 400,
-   "y": 500,
-   "r": 80
-  },
-  {
-   "id": "barrel",
-   "verb": "HIDE",
-   "who": "sq",
-   "x": 400,
-   "y": 500,
-   "r": 80
-  },
-  {
-   "id": "sing",
-   "verb": "SING",
-   "who": "sq",
-   "anywhere": true
-  },
-  {
-   "id": "ramp",
-   "verb": "BOARD",
-   "who": "sq",
-   "x": 620,
-   "y": 470,
-   "r": 80
-  },
-  {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
   },
   {
    "id": "mug",
@@ -5079,22 +4825,6 @@
    "r": 80
   },
   {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
-  },
-  {
    "id": "mug",
    "verb": "LIFT",
    "who": "mo",
@@ -5205,22 +4935,6 @@
    "r": 80
   },
   {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
-  },
-  {
    "id": "mug",
    "verb": "LIFT",
    "who": "mo",
@@ -5329,22 +5043,6 @@
    "x": 620,
    "y": 470,
    "r": 80
-  },
-  {
-   "id": "cart",
-   "verb": "GRAB",
-   "who": "sq",
-   "x": 600,
-   "y": 585,
-   "r": 80
-  },
-  {
-   "id": "edge",
-   "verb": "THROW",
-   "who": "sq",
-   "x": 120,
-   "y": 470,
-   "r": 100
   },
   {
    "id": "mug",

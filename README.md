@@ -24,6 +24,8 @@
 | 525–542 | ## Progression tests |
 | 543–569 | ## Left as they were |
 <!-- /section-index -->
+2026-12-11 (`fix/ch3-doubles`, draft, do not merge until Brian says yes): Chapter 3's rope rescue plays once (the old GRAB and THROW after the piece are gone), Zip's "Whoa! A Squatch! ...Pretzel?" shows once (in the hold, not again in the riddles), and a lost riddle round asks again instead of moving the story on. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
+
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): riddles, then the temple; rope rescue after Mops floats. Zip does not call security. End note: `docs/later/CH3-END-NOTE.md`. Publish this branch and open `index.html?ch=3`. No separate preview was published from here. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Chapter 3 find, branch `cursor/ch3-found-40b0`, draft, do not merge until Brian says yes; stacked on Leg 2): Zip opens the hold and finds them. On a preview, `?ch=3` opens it. Test: `tests/ch3-found.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (Leg 2, branch `cursor/leg2-hold-40b0`, draft, do not merge until Brian says yes; stacked on the Chapter 2 end): the ride after Chapter 2 is Zip's pretzel-ship hold. Warm cabin, orange ship, no goat line. On a preview, `?ship=2` opens it. Test: `tests/leg2-hold.mjs`. Story decisions: `docs/later/story/CH3-CH4-STORY-PASS.md`. Docs match main: yes. Not yet played by a person.
