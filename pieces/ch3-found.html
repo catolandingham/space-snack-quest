@@ -215,6 +215,7 @@ function c3Place(x, y, w, h, avoid, view, head) {
   if (!hit(x, y)) return { x, y };
   const tries = [];
   for (const dx of [40, -40, 80, -80, 120, -120, 160, -160, 200, -200, 260, -260]) tries.push([Math.max(6, Math.min(view.W - 6 - w, x + dx)), y]);
+  for (const r of avoid) tries.push([x, r.y - h - 8]); // (a long tail is better than a bubble over the thing)
   if (head) for (const dx of [0, 40, -40, 80, -80, 140, -140]) tries.push([Math.max(6, Math.min(view.W - 6 - w, x + dx)), head.y1 + 34]);
   for (const dy of [40, 80, 120, 180, 240]) for (const dx of [0, 60, -60, 140, -140]) tries.push([Math.max(6, Math.min(view.W - 6 - w, x + dx)), y + dy]);
   for (const [px, py] of tries) if (fits(px, py) && !hit(px, py)) return { x: px, y: py };

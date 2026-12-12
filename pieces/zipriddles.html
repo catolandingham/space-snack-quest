@@ -1017,6 +1017,7 @@ function c3Place(x, y, w, h, avoid, view, head) {
   if (!hit(x, y)) return { x, y };
   const tries = [];
   for (const dx of [40, -40, 80, -80, 120, -120, 160, -160, 200, -200, 260, -260]) tries.push([Math.max(6, Math.min(view.W - 6 - w, x + dx)), y]);
+  for (const r of avoid) tries.push([x, r.y - h - 8]); // (a long tail is better than a bubble over the thing)
   if (head) for (const dx of [0, 40, -40, 80, -80, 140, -140]) tries.push([Math.max(6, Math.min(view.W - 6 - w, x + dx)), head.y1 + 34]);
   for (const dy of [40, 80, 120, 180, 240]) for (const dx of [0, 60, -60, 140, -140]) tries.push([Math.max(6, Math.min(view.W - 6 - w, x + dx)), y + dy]);
   for (const [px, py] of tries) if (fits(px, py) && !hit(px, py)) return { x: px, y: py };
@@ -1050,6 +1051,7 @@ function drawCone(ctx, x, y, ang, half, len, col, alpha, edge) {
 }
 // a few fixed stars (PROPOSED ART: the repo's Phobos sky is plain dark blue; the stars are only dots)
 const ZR_STARS = [[22, 24], [80, 60], [140, 18], [206, 54], [262, 22], [318, 66], [372, 30], [48, 110], [180, 96], [344, 118], [118, 140], [292, 150], [30, 170], [388, 176]];
+const ZR_PAD = { stand: { x: 8, y: 136, w: 170, h: 54 }, ship: { cx: 330, cy: 118, k: 0.5, ramp: 1.485, slant: 56 } }; // the back of the pad (bubbles are kept off the stand)
 function drawPhobosScene(ctx, o) {
   // sky and ground are drawn by the caller out to the edges of the picture; here: the planet, the pad line, the far ship
   const t = o.t;
@@ -1552,15 +1554,13 @@ function startPiece(canvas, opts) {
     ctx.fillStyle = "#8a8378"; ctx.fillRect(-1500, 232, 3400, 1200);
     ctx.beginPath(); ctx.moveTo(-1500, 232); ctx.lineTo(1900, 232); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
     for (let i = 0; i < 6; i++) { ell(ctx, 30 + i * 80, 262 + (i % 3) * 8, 22, 5); ctx.fillStyle = "#766f65"; ctx.fill(); }
-    drawZipShip(ctx, 78, 214, 0.62, { legs: 1, t });                  // Zip's ship, parked far back (from the ship trip)
+    c3DrawShip(ctx, ZR_PAD.ship.cx, ZR_PAD.ship.cy, ZR_PAD.ship.k, ZR_PAD.ship.ramp, ZR_PAD.ship.slant, t);                      // Zip's ship, parked far back: the one Chapter 3 ship (door open, ramp down)
     // Zip behind his counter
     const zm = U.zipTalk > 0 && !/laugh|surprise|smug/.test(U.mood.zip) ? "talk" : U.mood.zip;
     drawZip(ctx, SPOT.zip.x, SPOT.zip.y, 1.6, -1, zm, t);
     drawBarrel(ctx, SPOT.counter.x - 30, SPOT.counter.y, 0.85); drawBarrel(ctx, SPOT.counter.x + 30, SPOT.counter.y, 0.85); // the repo's pretzel barrels (30-ch3.js d6)
-    drawSignBoard(ctx, SPOT.counter.x, SPOT.counter.y);
-    const spx = Math.max(TUNING.minTextPx, 13 * L.s) / L.s; U.textMin = Math.min(U.textMin, spx * L.s);
-    ctx.font = "900 " + spx + "px " + SS_FONT; ctx.fillStyle = "#7a4a2a"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("ZIP'S", SPOT.counter.x, SPOT.counter.y - 36); ctx.fillText("PRETZELS", SPOT.counter.x, SPOT.counter.y - 19);
+    c3DrawStand(ctx, ZR_PAD.stand, 232); // Zip's stand: the one Chapter 3 pretzel stand, at the back of the pad
+    U.textMin = Math.min(U.textMin, 14 * L.s);
     // sight cones: Zip's eye on Squatch (always: he sees him), then the rover's
     const zeye = { x: SPOT.zip.x - 1.6 * 2, y: SPOT.zip.y - 56 * 1.6 };
     const zang = Math.atan2(SPOT.sq.y - 50 - zeye.y, SPOT.sq.x - zeye.x);
@@ -1618,7 +1618,13 @@ function startPiece(canvas, opts) {
     const b = U.bubble; if (!b || U.card) return;
     const px = L.phone ? 16 : 18, sc = L.scene, h = headBox(b.who);
     U.textMin = Math.min(U.textMin, px);
-    ssBubble(ctx, { text: b.text, who: b.who, head: h, W, H, px, maxW: Math.min(sc.w - 20, 380), minX: sc.x + 8, maxX: sc.x + sc.w - 8, minY: sc.y + 78 });
+    // the bubble keeps off Zip's stand and its sign (the shared Chapter 3 art)
+    const wx = (v) => L.ox + v * L.s, wy = (v) => L.oy + v * L.s, st = ZR_PAD.stand;
+    const avoid = [{ x: wx(st.x - 6), y: wy(st.y), w: (st.w + 12) * L.s, h: (st.h + 20) * L.s }];
+    const o = { text: b.text, who: b.who, head: h, W, H, px, maxW: Math.min(sc.w - 20, 380), minX: sc.x + 8, maxX: sc.x + sc.w - 8, minY: sc.y + 78 };
+    o.at = (w, bh) => { const cx = (h.x0 + h.x1) / 2, x = ssClamp(cx - w / 2, o.minX, Math.max(o.minX, o.maxX - w)), y = Math.max(o.minY, h.y0 - bh - 24); return c3Place(x, y, w, bh, avoid, { W, H, minY: o.minY }, h); };
+    U.bubbleAvoid = avoid;
+    ssBubble(ctx, o);
   }
   // ----- the panel under (or beside) the picture: the clock, the answers, NEXT -----
   function panelRows() {
