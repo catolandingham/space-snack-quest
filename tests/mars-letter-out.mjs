@@ -62,6 +62,12 @@ const W = Object.fromEntries(ESCAPE_LINES.map((l) => [l.id, l.text]));
       if (c && c.k === "cutaway") {
         if (!out.seen.length || out.seen[out.seen.length - 1] !== c.id) out.seen.push(c.id);
         if (c.id === "eswall") {
+          // The close-up draws the locked picture once it has loaded; until then it draws the old hand-drawn board (escape-art.js wallPanel).
+          // The picture is asked for with CORS now (picture-cutout.js roomImage, 2026-12-08), so it is not ready in the same frame, and this loop does
+          // not yield by itself: give the page time to load it before the frames are judged.
+          ss.drawFrame();
+          const drawnNow = window.SSQ.cutaway.last();
+          if (!(drawnNow && drawnNow.fromPicture) && (out.loadWaits = (out.loadWaits || 0) + 1) < 100) { await new Promise((r) => setTimeout(r, 50)); continue; }
           const before = texts;
           ss.drawFrame();
           out.wallTexts = Math.max(out.wallTexts || 0, texts - before);

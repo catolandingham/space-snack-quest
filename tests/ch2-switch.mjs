@@ -9,7 +9,7 @@
  *   node tests/ch2-switch.mjs
  */
 import { readFileSync } from "node:fs";
-import { startGame, sleep, readLines } from "./game-page.mjs";
+import { startGame, sleep, readLines, skipPiece } from "./game-page.mjs";
 import { sourceFiles } from "../tools/build.mjs";
 
 const LINES = readLines();
@@ -55,22 +55,11 @@ const state = () =>
     };
   });
 
-// The opening lines of Chapter 2, then control as Squatch.
-let s = await state();
-for (let i = 0; i < 40 && !(s.scene === "G1" && s.ctrl && !s.busy); i++) {
-  await g.key(page, "Space");
-  await sleep(350);
-  s = await state();
-}
-g.check("Chapter 2 opens with Squatch in control at the pump", s.scene === "G1" && !s.mops && s.ctrl, s);
-// Brian, 2026-11-07: no YOU: tag. The switch card and the "Squatch:" / "Mops:" chip say who the player is.
-g.check("there is no YOU: tag on the page", s.tag === null && !s.tagShown, s);
-
-// HIDE behind the crate with the E key.
+// Chapter 2 now opens on the lot as the Dodge Rusty piece (the old pump hide is gone from the flow): the gas-stop card, Mops's line,
+// the piece (skipped here, the way tests/ch2-lot.mjs does), Gloop's lines, and then the switch to Mops with its card (line 6.1).
 await page.evaluate(() => {
   const ss = window.__ss;
   const n = ss.op;
-  n.sq.x = 690; n.sq.y = 530; n.sq.moving = false;
   ss.switchLog = [];
   // Every frame until the switch card shows: could the player move Mops with no card up or waiting?
   window.__freeMops = 0;
@@ -85,22 +74,26 @@ await page.evaluate(() => {
   };
   requestAnimationFrame(watch);
 });
-await sleep(150);
-await g.key(page, "KeyE");
-await sleep(150);
+let s = await state();
 let card = null;
 let controlBeforeCard = false;
-for (let i = 0; i < 40; i++) {
+let skipped = false;
+for (let i = 0; i < 80; i++) {
   s = await state();
   if (s.cur && s.cur.k === "card" && s.cur.id === "switch") {
     card = s.cur;
     break;
   }
   if (s.mops && s.ctrl && !s.busy) controlBeforeCard = true;
-  await g.key(page, "Space");
+  const piece = await skipPiece(page);
+  skipped = skipped || piece;
+  if (!piece) await g.key(page, "Space");
   await sleep(350);
 }
-g.check("a switch card shows after the hide", !!card, s);
+g.check("Chapter 2 opens on the lot with the Dodge Rusty piece up", skipped, s);
+// Brian, 2026-11-07: no YOU: tag. The switch card and the "Squatch:" / "Mops:" chip say who the player is.
+g.check("there is no YOU: tag on the page", s.tag === null && !s.tagShown, s);
+g.check("a switch card shows after Gloop's lines", !!card, s);
 g.check("the switch card says You are MOPS now.", !!card && card.text === "You are MOPS now.", card);
 g.check("the switch card's reason is line 6.1 word for word", !!card && card.by === LINES["6.1"], { card, want: LINES["6.1"] });
 const before = await page.evaluate(() => ({ free: window.__freeMops, log: window.__ss.switchLog.filter((r) => r.why === "g1-door") }));
@@ -220,7 +213,7 @@ for (const [row, who, steps] of SWITCHES) {
       return c && c.k === "card" && c.id === "switch" ? { text: c.text, by: c.by } : null;
     });
     card = c || card;
-    if (!(c && c.by === LINES[row])) await g.key(page, "Space");
+    if (!(c && c.by === LINES[row]) && !(await skipPiece(page))) await g.key(page, "Space");
   }
   g.check(`switch ${row}: card "You are ${who} now." with "${LINES[row]}"`, !err.startsWith("no ") && !!card && card.text === `You are ${who} now.` && card.by === LINES[row], { err, card });
   g.check(`no page errors (switch ${row})`, errors.length === 0, errors);

@@ -15,9 +15,10 @@ const r = rec();
 drawTapeIn(r.c, 1.5);
 check("tape close-up: no Squatch fur colour drawn", !r.fills.some((f) => ["#8b5a3c", "#6b4428", "#f4c39a"].includes(f)), r.fills);
 check("tape close-up: Mops's grey hoof is drawn", r.fills.includes("#4a505c"), r.fills);
-// Fix 22: the frame is stroked before the tourists are drawn (the function's own order), so no tourist inside the room is covered.
+// Fix 22, turned round by Brian's D3 (2026-11-28, "the door frame is over their shoulder"; docs/DECISIONS.md, tests/audit-small-wins.mjs): the frame
+// is stroked after the tourists are drawn (the function's own order), so it sits over their shoulders.
 import { readFileSync } from "node:fs";
 const src = readFileSync(join(root, "src", "modules", "bedtime-story-art.js"), "utf8");
 const fn = src.slice(src.indexOf("function peekers("), src.indexOf("function peekScene("));
-check("door frame drawn before the tourists", fn.indexOf("ctx.stroke()") > 0 && fn.indexOf("ctx.stroke()") < fn.indexOf("guestArt.drawId("), PEEK.door);
+check("door frame drawn after the tourists, over their shoulders", fn.indexOf("guestArt.drawId(") > 0 && fn.indexOf("guestArt.drawId(") < fn.lastIndexOf("ctx.stroke()"), PEEK.door);
 process.exit(fails ? 1 : 0);
