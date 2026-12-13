@@ -44,26 +44,34 @@ const VAN = [
 ];
 const HOUSE = [
   ["mom", "Eat up, Harry! Three dozen pretzels, and {family} forever."],
+  ["sq", "It FIZZED! Mops, it..."],                       // new (outline, Brian 2026-12-13: "yes to all five")
+  ["sq", "...Mops?"],                                     // new
   ["dad", "Sweetie? Sasquatches never hide!"],
   ["sq", "But Rule #1... The Guardians said stay hidden."],
   ["sq", "You sent them, right?"],
   ["mom", "Sweetie, we didn't know where you were."],
   ["sq", "...Then who were the Guardians?"],
+  ["mom", "Brave Sasquatches stay hidden. \u2014 The Guardians"], // a Guardian note, word for word (home-morning-lines.js note-words)
+  ["mom", "Somebody loved you very much."],               // new
+  ["sq", "Mops wrote them. All of them."],                // new
+  ["panel", "gbox4"],
+  ["sq", "Big, furry... and a goat."],
   ["sq", "Mops? ...Mops?"],
   ["panel", "slip4"],
   ["sq", "He found it."],
-  ["panel", "gbox4"],
-  ["sq", "Big, furry... and a goat."],
   ["sq", "Mops."],
 ];
+const NEW_HOUSE = ["It FIZZED! Mops, it...", "...Mops?", "Brave Sasquatches stay hidden. \u2014 The Guardians", "Somebody loved you very much.", "Mops wrote them. All of them."];
 const PINE = ["mops", '"Pine-ish." Smells like raccoon.'];
 const PHOTO = ["sq", "They saved me a spot."];
 const esc = (t) => t.replace(/"/g, "'");
 const oldHas = (t) => t.split(/\{family\}/).every((part) => !part.trim() || old4.includes(part) || old4.includes(esc(part)));
-const LINES = VAN.concat(HOUSE).filter(([w]) => w !== "panel").concat([PINE, PHOTO]);
+const LINES = VAN.concat(HOUSE).filter(([w, t]) => w !== "panel" && !NEW_HOUSE.includes(t)).concat([PINE, PHOTO]);
+const noteWords = (() => { try { return readFileSync(join(root, "src/modules/home-morning-lines.js"), "utf8"); } catch (e) { return ""; } })();
+g.check("the note Mom reads is an existing Guardian note, word for word (home-morning-lines.js note-words)", noteWords.includes("Brave Sasquatches stay hidden.") && noteWords.includes("\u2014 The Guardians") || noteWords.includes("— The Guardians"));
 g.check("the van's and house's lines are in the old code, in this order (read from git)", !!old4 && LINES.every(([, t]) => oldHas(t)), LINES.filter(([, t]) => !oldHas(t)));
 const order = (list) => list.filter(([w]) => w !== "panel").map(([, t]) => old4.indexOf('"' + t.split("{family}")[0]));
-g.check("(and in the old order)", [order(VAN), order(HOUSE)].every((o) => o.every((v, i) => v > 0 && (i === 0 || v > o[i - 1]))), [order(VAN), order(HOUSE)]);
+g.check("(and in the old order)", [order(VAN), order(HOUSE.slice(0, 1).concat(HOUSE.slice(3, 8)))].every((o) => o.every((v, i) => v > 0 && (i === 0 || v > o[i - 1]))), [order(VAN), order(HOUSE)]);
 const LABELS = ["MOP · floor", "LOOK · under the seat", "ROLL · ball", "EXIT · door", "GRAB · Guardian Box"];
 const CHIPS = ["Mops: look under the seat", "Squatch: look under the seat"]; // the three chips with changed words are off screen (PROPOSED only, in the PR)
 const NEW_CHIPS = [];
@@ -152,7 +160,7 @@ async function openAt(scene, beforeGoto) {
 {
   const { ctx, page, errors, family, van, house } = await openAt("sceneM2", spyText);
   g.check("(the stand's piece is up)", await (async () => { for (let i = 0; i < 100; i++) { if ((await pieceNow(page)) === "ch4-stand" && (await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return !!(f && f.contentWindow && f.contentWindow.__st); }))) return true; await sleep(100); } return false; })());
-  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__st.S.heard = 12; w.__st.click("skip"); });
+  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__st.S.heard = 13; w.__st.click("skip"); });
   g.check("at the stand's end the story opens the van piece", await waitPiece(page, "ch4-slip"));
   await shot(page, "van-mops-comes-in");
   const got = [];
@@ -231,8 +239,14 @@ async function openAt(scene, beforeGoto) {
   g.check("while it fizzes, white bubbles and pink sparkles are drawn (scaled to the small cake)", fizzPix && fizzPix.w > 400 && fizzPix.p > 15, fizzPix);
   g.check("while it fizzes nothing else is asked (no goal, no line), and the headlights have not come yet", await pc(page, "a.S.cake === 'fizz' && a.core.goal() === null && !a.core.lineUp() && a.S.beam < 0"));
   g.check("(still fizzing 2 s in: the fizz is the tuned 3 s, not a blink)", (await sleep(800), await pc(page, "a.S.cake === 'fizz'")));
-  const roll = await waitFor(page, "a.S.step === 'roll' && a.S.cake === 'eaten' && a.S.beam >= 0 && a.core.goal() === 'roll'", 7000), took = (Date.now() - fizzAt) / 1000, tuned = await pc(page, "({ f: a.T.fizzSeconds, c: a.T.calmSeconds })");
-  g.check("the fizz lasts the tuned time (fizzSeconds 3), then the quiet moment (calmSeconds 1.2), then the ship's headlights pass and ROLL · ball is the goal", roll && tuned.f === 3 && tuned.c === 1.2 && took >= tuned.f + tuned.c - 0.3 && took < tuned.f + tuned.c + 2.5, { took, tuned });
+  g.check("when the fizz ends the cake is eaten and he says \"It FIZZED! Mops, it...\"", await waitFor(page, "a.S.step === 'fizzed' && a.S.cake === 'eaten' && !!a.core.lineUp()", 7000));
+  const took = (Date.now() - fizzAt) / 1000, tuned = await pc(page, "({ f: a.T.fizzSeconds, c: a.T.calmSeconds })");
+  g.check("the fizz lasts the tuned time (fizzSeconds 3)", tuned.f === 3 && took >= tuned.f - 0.3 && took < tuned.f + 2.5, { took, tuned });
+  hgot.push(await readOne(page, 600, "house-it-fizzed"));
+  g.check("he turns toward the door (facing left) and then says \"...Mops?\"", await waitFor(page, "a.S.step === 'talkMops' && a.S.sq.f === -1 && !!a.core.lineUp()", 4000));
+  hgot.push(await readOne(page, 600, "house-mops-question"));
+  const roll = await waitFor(page, "a.S.step === 'roll' && a.S.cake === 'eaten' && a.S.beam >= 0 && a.core.goal() === 'roll'", 7000);
+  g.check("then, after the quiet moment (calmSeconds 1.2), the ship's headlights pass and ROLL · ball is the goal", roll && tuned.c === 1.2, { tuned });
   await shot(page, "house-cake-after");
   g.check("the cake is gone from the table's plate (nothing tappable is left but the photo secret)", await pc(page, "a.U.targets.cake === undefined && a.S.cake === 'eaten'"));
   g.check("(the ship's headlights pass the window; ROLL · ball is the goal)", await waitFor(page, "a.S.step === 'roll' && a.S.beam >= 0 && a.core.goal() === 'roll'", 4000));
@@ -263,6 +277,21 @@ async function openAt(scene, beforeGoto) {
   g.check("ROLL · ball: he rolls into a ball, the headlights go, and Dad speaks", await waitFor(page, "a.S.sq.ball && a.S.beam < 0 && !!a.core.lineUp()", 4000));
   hgot.push(await readOne(page, 600, "house-never-hide"));
   for (let i = 0; i < 4; i++) hgot.push(await readOne(page, 500, i === 0 ? "house-rule-1" : i === 3 ? "house-who-were-the-guardians" : null));
+  g.check("he does not leave: GRAB · Guardian Box, on the floor by the door, is the goal", (await sleep(1200), await pc(page, "a.S.step === 'fetch' && a.core.goal() === 'gbox' && a.S.gbox === 'floor' && a.S.room === 'house'")));
+  hits.push(await labelHits(page));
+  g.check("(the box's tap target is at least 44 px)", await targetsOk(page), await pc(page, "a.rects()"));
+  await shot(page, "house-fetch-the-box");
+  await tap(page, "gbox");
+  g.check("he walks round the table, picks the box up and carries it, then tips its notes onto the table", await waitFor(page, "a.S.gbox === 'table' && a.S.notesT > 0", 14000));
+  await sleep(1300);
+  await shot(page, "house-notes-on-the-table");
+  g.check("Mom reads one note aloud, word for word", await waitFor(page, "a.S.step === 'read' && !!a.core.lineUp()", 5000));
+  hgot.push(await readOne(page, 600, "house-mom-reads-a-note"));
+  hgot.push(await readOne(page, 600, "house-somebody-loved-you"));
+  g.check("then a half-written note with the foot stamp lands on top, and he says \"Mops wrote them. All of them.\"", await waitFor(page, "a.S.step === 'talkHalf' && a.S.halfT >= 1 && !!a.core.lineUp()", 5000));
+  hgot.push(await readOne(page, 600, "house-half-written-note"));
+  hgot.push(await readOne(page, 700, "house-guardian-drawing-with-goat"));
+  hgot.push(await readOne(page, 600, "house-big-furry-and-a-goat"));
   g.check("then EXIT · door is the goal (he does not leave by himself)", (await sleep(1200), await pc(page, "a.S.step === 'door' && a.core.goal() === 'door' && a.S.room === 'house'")));
   hits.push(await labelHits(page));
   await shot(page, "house-exit-goal");
@@ -275,7 +304,7 @@ async function openAt(scene, beforeGoto) {
   g.check("the yellow label never covers anyone (mop, look, roll, door, box)", hits.every((h) => h && h.labels === 1 && h.n === 0), hits);
   await tap(page, "box");
   g.check("he walks to the seat; the slip picture comes up", await waitFor(page, "a.S.panel === 'slip4'", 6000));
-  for (let i = 0; i < 5; i++) hgot.push(await readOne(page, 700, ["van-slip-again", "van-he-found-it", "van-guardian-box-picture", "van-big-furry-and-a-goat", "van-mops"][i]));
+  for (let i = 0; i < 3; i++) hgot.push(await readOne(page, 700, ["van-slip-again", "van-he-found-it", "van-mops"][i]));
   g.check("the house's and van's lines and pictures are the old ones, in order, each waiting for NEXT", JSON.stringify(hgot) === JSON.stringify(house), hgot);
   g.check("after the last line the house piece closes (and the reunion piece opens)", await (async () => { for (let t = 0; t < 8000; t += 100) { const id = await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; }); if (id !== "ch4-house") return true; await sleep(100); } return false; })());
   const drawn = await page.evaluate(() => window.top.__vhText || []);
@@ -322,13 +351,13 @@ async function openAt(scene, beforeGoto) {
   await tap(page, "skip");
   g.check("SKIP closes the house piece", await waitGone(page));
   const said = [];
-  for (let i = 0; i < 60 && said.length < 11; i++) {
+  for (let i = 0; i < 60 && said.length < 16; i++) {
     const t = await storyNow(page);
     if (t && said[said.length - 1] !== t) said.push(t);
     await tapBig(page);
     await sleep(450);
   }
-  g.check("after a SKIP the story shows the eleven steps not yet seen, in order", JSON.stringify(said) === JSON.stringify(house.slice(1).map((l) => (l[0] === "panel" ? "panel:" + l[1] : l[1]))), said);
+  g.check("after a SKIP the story shows the sixteen steps not yet seen, in order", JSON.stringify(said) === JSON.stringify(house.slice(1).map((l) => (l[0] === "panel" ? "panel:" + l[1] : l[1]))), said);
   let port = "";
   for (let i = 0; i < 40 && !port; i++) { const id = await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; }); if (id === "ch4-reunion") port = id; else { await tapBig(page); await sleep(300); } }
   g.check("then the story goes on to the port (the reunion piece opens)", port === "ch4-reunion", port);

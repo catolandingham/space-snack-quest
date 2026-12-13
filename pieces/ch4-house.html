@@ -32,6 +32,9 @@
 const TUNING = {
   squatchWalkSpeed: 110,  // world px per second
   fizzSeconds: 3.0,       // the cake: he bites it and it fizzes this long, then the quiet moment before the headlights
+  turnSeconds: 0.9,       // he turns to the door a moment before "...Mops?"
+  tipSeconds: 0.9,        // the Guardian Box's notes slide out onto the table
+  halfSeconds: 0.8,       // the half-written note lands on top of them
   calmSeconds: 1.2,       // after Mom's line, a quiet moment before the headlights come (the old uV(1.2))
   sweepSeconds: 3.2,      // one pass of the ship's headlights across the room (the old beam's 3.2)
   ballSeconds: 0.7,       // he is a ball a moment before Dad speaks
@@ -40,23 +43,28 @@ const TUNING = {
 };
 // {family}: the snack's family name from the game (window.SSQ.snack), never spelled here.
 const WORDS = {
-  seq: [ // what the story shows, in order, word for word (40-ch4.js); heard counts these
-    { who: "mom", text: "Eat up, Harry! Three dozen pretzels, and {family} forever." },   // A2
-    { who: "dad", text: "Sweetie? Sasquatches never hide!" },                            // w6
-    { who: "sq", text: "But Rule #1... The Guardians said stay hidden." },
-    { who: "sq", text: "You sent them, right?" },
-    { who: "mom", text: "Sweetie, we didn't know where you were." },
-    { who: "sq", text: "...Then who were the Guardians?" },
-    { who: "sq", text: "Mops? ...Mops?" },                                               // N6
-    { panel: "slip4" },                                                                  // R6
-    { who: "sq", text: "He found it." },
-    { panel: "gbox4" },
-    { who: "sq", text: "Big, furry... and a goat." },
-    { who: "sq", text: "Mops." },
+  seq: [ // what the story shows, in order, word for word (40-ch4.js and the approved outline); heard counts these
+    { who: "mom", text: "Eat up, Harry! Three dozen pretzels, and {family} forever." },   // 0  A2
+    { who: "sq", text: "It FIZZED! Mops, it..." },                                       // 1  outline, NEW (Brian, 2026-12-13: "yes to all five")
+    { who: "sq", text: "...Mops?" },                                                     // 2  outline, NEW
+    { who: "dad", text: "Sweetie? Sasquatches never hide!" },                            // 3  w6
+    { who: "sq", text: "But Rule #1... The Guardians said stay hidden." },               // 4
+    { who: "sq", text: "You sent them, right?" },                                        // 5
+    { who: "mom", text: "Sweetie, we didn't know where you were." },                     // 6
+    { who: "sq", text: "...Then who were the Guardians?" },                              // 7
+    { who: "mom", text: "Brave Sasquatches stay hidden. \u2014 The Guardians" },         // 8  a Guardian note, word for word (home-morning-lines.js note-words)
+    { who: "mom", text: "Somebody loved you very much." },                               // 9  outline, NEW
+    { who: "sq", text: "Mops wrote them. All of them." },                                // 10 outline, NEW
+    { panel: "gbox4" },                                                                  // 11 the Guardian drawing with the goat added (moved here from the hold)
+    { who: "sq", text: "Big, furry... and a goat." },                                    // 12
+    { who: "sq", text: "Mops? ...Mops?" },                                               // 13 N6 (the hold)
+    { panel: "slip4" },                                                                  // 14 R6
+    { who: "sq", text: "He found it." },                                                 // 15
+    { who: "sq", text: "Mops." },                                                        // 16
   ],
   photoLine: { who: "sq", text: "They saved me a spot." },                               // the photo spot (a secret)
-  chips: { roll: "", door: "", box: "Squatch: look under the seat" },
-  verbs: { roll: "ROLL · ball", door: "EXIT · door", box: "GRAB · Guardian Box" },
+  chips: { roll: "", door: "", box: "Squatch: look under the seat", gbox: "" },
+  verbs: { roll: "ROLL · ball", door: "EXIT · door", box: "GRAB · Guardian Box", gbox: "GRAB · Guardian Box" },
   signs: { harry: "HARRY", pine: "PINE-ISH" },
   next: "NEXT", skip: "SKIP",
 };
@@ -351,8 +359,9 @@ const H_SPOT = {
   window: { x: 238, y: 46, w: 132, h: 104 },
   frames: [{ x: 16, y: 70 }, { x: 72, y: 70 }, { x: 128, y: 70 }, { x: 184, y: 70 }], frameW: 50, frameH: 58, empty: 2,
   door: { x: 16, y: 184, w: 58, h: 146 }, inDoor: { x: 45, y: 338 },
-  table: { x: 20, y: 440, w: 290, h: 35, leg: 70 }, cakes: [218], plate: { x: 262, y: 440 }, sqTable: { x: 346, y: 520 },
-  sqStop: { x: 190, y: 730 }, mom: { x: 72, y: 556 }, dad: { x: 172, y: 560 },
+  table: { x: 20, y: 440, w: 290, h: 35, leg: 70 }, cakes: [46], plate: { x: 262, y: 440 }, sqTable: { x: 346, y: 520 }, sqBehind: { x: 346, y: 420 },
+  boxFloor: { x: 36, y: 640, w: 50, h: 34 }, sqBox: { x: 124, y: 670 }, notesAt: [[96, 0.1], [122, -0.18], [150, 0.22], [176, -0.08], [200, 0.16]], halfNote: { x: 146, y: 440, w: 52, h: 36 },
+  sqStop: { x: 190, y: 730 }, mom: { x: 132, y: 470 }, dad: { x: 226, y: 468 },
   vanStop: { x: 300, y: 576 }, vanBox: { x: 270, y: 520 },
 };
 // Everyone is drawn HK times the first size (Dec 12: they stood about 7 to 9 percent of the screen tall, with a lot of empty room); their sizes to each other are unchanged.
@@ -393,6 +402,12 @@ function mcCake(ctx, cx, cy, r, small) {
   }
   ctx.restore();
 }
+// The Guardians' foot doodle, copied from pieces/soupnote.html drawFootDoodle (four toes and a pad, brown): Mops's stamp on a note.
+function hsFootDoodle(ctx, x, y, k) {
+  ctx.save(); ctx.fillStyle = "#8b4a1c";
+  [[-20, -16], [-10, -24], [3, -24], [14, -16]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.ellipse(x + dx * k, y + dy * k, 5 * k, 6 * k, 0, 0, Math.PI * 2); ctx.fill(); });
+  ctx.beginPath(); ctx.ellipse(x - 3 * k, y, 14 * k, 11 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
 // The old photo face (60-frame-draw.js XV + the face), as the stand piece's poster draws it, small.
 function hsFace(ctx, x, y, k) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -405,9 +420,11 @@ function hsFace(ctx, x, y, k) {
 
 /* =====================================================================
    THE RULES (no drawing): a step machine.
-   inside: arrive (Squatch walks in) -> line 0 -> calm -> roll (the headlights pass; ROLL) -> balled -> lines 1-5
-   -> door (EXIT) -> exitWalk -> fade -> hold: vanIn -> line 6 -> box (GRAB) -> boxWalk -> slip picture -> line 8
-   -> Guardian Box picture -> lines 10, 11 -> done
+   inside: arrive (Squatch walks in) -> line 0 -> the cake (tap, fizz) -> lines 1 and 2 ("It FIZZED! Mops, it..." then he turns to
+   the door: "...Mops?") -> calm -> roll (the headlights pass; ROLL) -> balled -> lines 3-7 -> fetch (GRAB the Guardian Box from the
+   floor by the door, carry it to the table, tip the notes out) -> Mom reads a note aloud (8) -> "Somebody loved you very much." (9)
+   -> the half-written note with the foot stamp lands on top -> line 10 -> the Guardian drawing with the goat (picture 11) -> line 12
+   -> door (EXIT) -> exitWalk -> fade -> hold: vanIn -> line 13 -> box (GRAB) -> boxWalk -> slip picture (14) -> lines 15, 16 -> done
    The headlights never notice him: nothing in it can catch him (Decision 162).
    ===================================================================== */
 function hsMakeCore(T, snack) {
@@ -416,6 +433,7 @@ function hsMakeCore(T, snack) {
     t: 0, room: "house", step: "arrive", stepAt: 0, lineAt: 0, progressAt: 0, heard: 0, panel: "", panelIdx: -1, ending: "",
     sq: { x: H_SPOT.inDoor.x, y: H_SPOT.inDoor.y, f: 1, walk: false, to: null, ball: false },
     beam: -1, beamFade: 0, door: 1, fade: 0, photo: false, box: false, cake: "", cakeT: 0, ate: false,
+    gbox: "floor", notesT: 0, halfT: 0, // the Guardian Box in the house: "floor" by the door, "carried", then "table" (its notes tipped out)
     cur: null, // the line up now: { who, text, idx } (idx is its place in WORDS.seq, -1 for the photo line)
   };
   const C = { S };
@@ -439,19 +457,29 @@ function hsMakeCore(T, snack) {
     if (!S.cur) return false;
     const i = S.cur.idx; S.cur = null; C.progress();
     if (i >= 0) S.heard = Math.max(S.heard, i + 1);
-    if (i === 0) { to("cake"); S.cake = "plate"; S.cakeT = 0; } // Mom's "Eat up, Harry!", then the cake on the table, then the headlights
-    else if (i === 1) { S.sq.ball = false; show(2); }
-    else if (i >= 2 && i <= 4) show(i + 1);
-    else if (i === 5) to("door");
-    else if (i === 6) to("box");
+    if (i === 0) { to("cake"); S.cake = "plate"; S.cakeT = 0; } // Mom's "Eat up, Harry!", then the cake on the table
+    else if (i === 1) { S.sq.f = -1; to("turn"); } // "It FIZZED! Mops, it...": he turns to the door, then "...Mops?"
+    else if (i === 2) { to("calm"); }              // and then the headlights
+    else if (i === 3) { S.sq.ball = false; show(4); }
+    else if (i >= 4 && i <= 6) show(i + 1);
+    else if (i === 7) to("fetch");                 // he does not leave yet: he fetches the Guardian Box
     else if (i === 8) show(9);
+    else if (i === 9) { S.halfT = 0.0001; to("half"); } // the half-written note lands on top
     else if (i === 10) show(11);
-    else if (i === 11) { to("done"); S.ending = "done"; }
+    else if (i === 12) to("door");
+    else if (i === 13) to("box");
+    else if (i === 14) show(15);
+    else if (i === 15) show(16);
+    else if (i === 16) { to("done"); S.ending = "done"; }
     return true;
   };
   C.tapCake = () => { // the cake on the plate: he walks to the table, takes it, bites it, and it fizzes (the fizzy cake he came for)
     if (!C.free() || S.step !== "cake" || S.cake !== "plate") return false;
     S.cake = "walk"; to("cakeWalk"); go(S.sq, H_SPOT.sqTable); C.progress(); return true;
+  };
+  C.tapGbox = () => { // the Guardian Box on the floor by the door: he goes round the table and fetches it
+    if (!C.free() || S.step !== "fetch" || S.gbox !== "floor") return false;
+    to("fetchWalk"); S.sq.f = -1; go(S.sq, H_SPOT.sqBox); C.progress(); return true;
   };
   C.tapRoll = () => {
     if (!C.free() || S.step !== "roll") return false;
@@ -467,7 +495,7 @@ function hsMakeCore(T, snack) {
     if (!o.to) return true;
     const dx = o.to.x - o.x, dy = o.to.y - o.y, d = Math.hypot(dx, dy);
     if (Math.abs(dx) > 0.5) o.f = dx > 0 ? 1 : -1;
-    if (d <= sp * dt) { o.x = o.to.x; o.y = o.to.y; o.to = null; o.walk = false; return true; }
+    if (d <= sp * dt) { o.x = o.to.x; o.y = o.to.y; o.to = null; o.walk = false; if (o.q && o.q.length) { o.to = { ...o.q.shift() }; o.walk = true; return false; } return true; }
     o.x += (dx / d) * sp * dt; o.y += (dy / d) * sp * dt; return false;
   };
   // where the headlights' middle is now at height y (its patch on the floor by default), or null when it is off
@@ -478,9 +506,17 @@ function hsMakeCore(T, snack) {
     toward(S.sq, T.squatchWalkSpeed, dt);
     if (S.step === "arrive") { if (Math.hypot(S.sq.x - H_SPOT.inDoor.x, S.sq.y - H_SPOT.inDoor.y) > 40) S.door = Math.max(0, S.door - dt * 3); if (!S.sq.walk) { S.sq.f = 1; to("talk"); show(0); } }
     if (S.step === "cakeWalk" && !S.sq.walk) { S.sq.f = -1; S.cake = "fizz"; S.cakeT = 0; S.ate = true; to("eat"); C.onFizz && C.onFizz(); }
-    if (S.cake === "fizz") { S.cakeT += dt; if (S.cakeT >= T.fizzSeconds) { S.cake = "eaten"; to("calm"); } }
+    if (S.cake === "fizz") { S.cakeT += dt; if (S.cakeT >= T.fizzSeconds) { S.cake = "eaten"; to("fizzed"); show(1); } }
+    if (S.step === "turn" && S.t - S.stepAt >= T.turnSeconds) { to("talkMops"); show(2); }
     if (S.step === "calm" && S.t - S.stepAt >= T.calmSeconds) { S.beam = 0; to("roll"); C.progress(); C.onLight && C.onLight(); }
-    if (S.step === "balled" && S.t - S.stepAt >= T.ballSeconds) { to("talk2"); show(1); }
+    if (S.step === "balled" && S.t - S.stepAt >= T.ballSeconds) { to("talk2"); show(3); }
+    // the Guardian Box: he goes behind the table to the floor by the door, takes it, carries it back and tips its notes onto the table
+    if (S.step === "fetchWalk" && !S.sq.walk) { S.gbox = "carried"; to("carry"); go(S.sq, H_SPOT.sqTable); }
+    if (S.step === "carry" && !S.sq.walk) { S.sq.f = -1; S.gbox = "table"; S.notesT = 0.0001; to("tip"); C.onFind && C.onFind("box"); }
+    if (S.notesT > 0 && S.notesT < 1) S.notesT = Math.min(1, S.notesT + dt / T.tipSeconds);
+    if (S.step === "tip" && S.notesT >= 1) { to("read"); show(8); }
+    if (S.halfT > 0 && S.halfT < 1) S.halfT = Math.min(1, S.halfT + dt / T.halfSeconds);
+    if (S.step === "half" && S.halfT >= 1) { to("talkHalf"); show(10); }
     if (S.beam >= 0) { S.beam += dt; if (S.beam > T.sweepSeconds) S.beam = 0; }
     if (S.beamFade > 0) { S.beamFade = Math.max(0, S.beamFade - dt * 2.5); if (S.beamFade === 0) S.beam = -1; }
     if (S.step === "exitWalk") { if (Math.hypot(S.sq.x - H_SPOT.inDoor.x, S.sq.y - H_SPOT.inDoor.y) < 60) S.door = Math.min(1, S.door + dt * 3); if (!S.sq.walk) to("fade"); }
@@ -491,9 +527,9 @@ function hsMakeCore(T, snack) {
     if (S.step === "vanIn") {
       if (S.fade > 0) S.fade = Math.max(0, S.fade - dt / T.fadeSeconds);
       if (Math.hypot(S.sq.x - V_SPOT.inDoor.x, S.sq.y - V_SPOT.inDoor.y) > 40) S.door = Math.max(0, S.door - dt * 3);
-      if (!S.sq.walk && S.fade === 0) { S.sq.f = -1; to("lookAround"); show(6); }
+      if (!S.sq.walk && S.fade === 0) { S.sq.f = -1; to("lookAround"); show(13); }
     }
-    if (S.step === "boxWalk" && !S.sq.walk) { S.sq.f = -1; S.box = true; to("found"); show(7); C.onFind && C.onFind("box"); }
+    if (S.step === "boxWalk" && !S.sq.walk) { S.sq.f = -1; S.box = true; to("found"); show(14); C.onFind && C.onFind("box"); }
   };
   C.goal = () => {
     if (!C.free()) return null;
@@ -501,6 +537,7 @@ function hsMakeCore(T, snack) {
     if (S.step === "roll") return "roll";
     if (S.step === "door") return "door";
     if (S.step === "box") return "box";
+    if (S.step === "fetch" && S.gbox === "floor") return "gbox";
     return null;
   };
   C.taps = () => (C.free() && !S.photo && S.room === "house" && (S.step === "roll" || S.step === "door") ? ["photo"] : []);
@@ -589,10 +626,46 @@ function startPiece(canvas, opts) {
     const d = H_SPOT.door;
     rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#3a2418", 4);
     if (S.door < 1) { const dw = d.w * (1 - S.door * 0.85); rrPath(ctx, d.x, d.y, dw, d.h, 6); fillStroke(ctx, "#8b4a1c", 3); ctx.beginPath(); ctx.arc(d.x + dw - 11, d.y + 80, 4.5, 0, 7); ctx.fillStyle = "#e8c38f"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
+    ctx.restore();
+  }
+  // The family table (an item of its own, so Mom and Dad can stand behind it): legs, top, the side cake, and the Guardian notes once they are tipped out.
+  function drawTable() {
+    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
     const t = H_SPOT.table;
     rrPath(ctx, t.x + 16, t.y + t.h - 2, 14, t.leg, 2); fillStroke(ctx, "#8a5a2b", 3); rrPath(ctx, t.x + t.w - 30, t.y + t.h - 2, 14, t.leg, 2); fillStroke(ctx, "#8a5a2b", 3);
     rrPath(ctx, t.x, t.y, t.w, t.h, 8); fillStroke(ctx, "#a8743a", 3.5);
     for (const x of H_SPOT.cakes) mcCake(ctx, x, t.y + 2 - CAKE.r.side * 1.27, CAKE.r.side, false);
+    // the notes out of the Guardian Box: five small papers slide out onto the table top, each a little turned (no words on them, Mom reads one aloud)
+    if (S.notesT > 0) H_SPOT.notesAt.forEach(([nx, rot], i) => {
+      const q = Math.min(1, Math.max(0, S.notesT * 1.4 - i * 0.08)), e = q * q * (3 - 2 * q);
+      const px = lerp(H_SPOT.sqTable.x - 20, nx + 18, e), py = lerp(t.y - 70, t.y + 6, e) + Math.sin(q * Math.PI) * -18;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(rot * e + (1 - e) * 0.9);
+      rrPath(ctx, -17, -11, 34, 22, 2); fillStroke(ctx, "#fffaf0", 2.5);
+      ctx.beginPath(); ctx.moveTo(-11, -4); ctx.lineTo(10, -4); ctx.moveTo(-11, 1); ctx.lineTo(7, 1); ctx.moveTo(-11, 6); ctx.lineTo(9, 6); ctx.lineWidth = 1.6; ctx.strokeStyle = "#8f9bb0"; ctx.stroke();
+      ctx.restore();
+    });
+    // the half-written note on top: a few lines and then nothing, and the Guardians' foot stamp (soupnote.html drawFootDoodle)
+    if (S.halfT > 0) {
+      const h = H_SPOT.halfNote, e = Math.min(1, S.halfT), drop = (1 - e) * (1 - e) * 46;
+      ctx.save(); ctx.translate(h.x + h.w / 2, h.y + h.h / 2 - drop); ctx.rotate(-0.06);
+      rrPath(ctx, -h.w / 2, -h.h / 2, h.w, h.h, 3); fillStroke(ctx, "#fffaf0", 3);
+      ctx.beginPath(); ctx.moveTo(-h.w / 2 + 8, -h.h / 2 + 9); ctx.lineTo(h.w / 2 - 8, -h.h / 2 + 9); ctx.moveTo(-h.w / 2 + 8, -h.h / 2 + 16); ctx.lineTo(h.w / 2 - 22, -h.h / 2 + 16); ctx.lineWidth = 2; ctx.strokeStyle = "#8f9bb0"; ctx.stroke();
+      hsFootDoodle(ctx, h.w / 2 - 14, h.h / 2 - 5, 0.5);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  // The Guardian Box on the floor by the door (the same blue box the hold draws, with a pink slip's edge left out), and in his arms while he carries it.
+  function drawGBoxFloor() {
+    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
+    const b = H_SPOT.boxFloor; ell(ctx, b.x + b.w / 2, b.y + b.h, b.w * 0.6, 6); ctx.fillStyle = "rgba(30,36,48,.18)"; ctx.fill();
+    rrPath(ctx, b.x, b.y, b.w, b.h, 4); fillStroke(ctx, "#3478f6", 3);
+    ctx.restore();
+  }
+  function drawGBoxCarried() {
+    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
+    const z = H_SIZE.squatch, bx = S.sq.x + S.sq.f * 0.34 * z - 25, by = S.sq.y - 0.42 * z - 16;
+    rrPath(ctx, bx, by, 50, 34, 4); fillStroke(ctx, "#3478f6", 3);
     ctx.restore();
   }
   // The ship's headlights are two soft round lights in the window (drawHouse); nothing is cast on the floor. Never yellow.
@@ -640,6 +713,7 @@ function startPiece(canvas, opts) {
     if (id === "cake") { const c = H_SPOT.plate, r = CAKE.r.plate; return b({ x: c.x - 1.5 * r, y: c.y - 2.0 * r, w: 3 * r, h: 2.0 * r + 6 }); }
     if (id === "door") return b(H_SPOT.door);
     if (id === "photo") { const f = H_SPOT.frames[H_SPOT.empty]; return b({ x: f.x, y: f.y, w: H_SPOT.frameW, h: H_SPOT.frameH }); }
+    if (id === "gbox") { const x = H_SPOT.boxFloor; return b({ x: x.x - 4, y: x.y - 8, w: x.w + 8, h: x.h + 14 }); }
     if (id === "box") { const x = V_SPOT.box; return b({ x: x.x - 4, y: x.y - 14, w: x.w + 8, h: x.h + 16 }); }
     return null;
   }
@@ -702,10 +776,12 @@ function startPiece(canvas, opts) {
     if (S.room === "house") drawHouse(); else drawHold();
     const items = [];
     const bx = core.beamX(S.sq.y), lit = bx != null && S.beamFade === 0 && Math.abs(bx - S.sq.x) < 70;
-    const sqMood = (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "") + (S.sq.ball ? " ball" : "") + (lit || (S.cur && S.cur.idx === 6) || (S.cur && S.cur.idx === 5) ? " wide" : "");
+    const sqMood = (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "") + (S.sq.ball ? " ball" : "") + (lit || (S.cur && (S.cur.idx === 2 || S.cur.idx === 7 || S.cur.idx === 13)) || S.step === "turn" ? " wide" : "");
     const hideSq = S.step === "fade" && S.fade > 0.6;
     if (!hideSq) items.push({ y: S.sq.y + 0.1, d: () => drawSquatch(ctx, sx(S.sq.x), sy(S.sq.y), H_SIZE.squatch * k, sqMood) });
     if (S.room === "house") {
+      items.push({ y: H_SPOT.table.y + H_SPOT.table.h, d: drawTable });
+      if (S.gbox === "floor") items.push({ y: H_SPOT.boxFloor.y + H_SPOT.boxFloor.h, d: drawGBoxFloor });
       // Mom and Dad: Squatch's drawing, taller, Mom with two pink bows (the old stand's So; PROPOSED ART)
       const parent = (p, size, bows) => {
         drawSquatch(ctx, sx(p.x), sy(p.y), size * k, "right");
@@ -717,6 +793,7 @@ function startPiece(canvas, opts) {
     // the headlights go on the floor and wall under everyone, so Squatch stays clear to see (and tap) when it is on him
     if (S.room === "house") drawBeam();
     items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
+    if (S.room === "house" && S.gbox === "carried") drawGBoxCarried();
     if (S.room === "house" && (S.cake === "plate" || S.cake === "walk" || S.cake === "fizz")) drawCake();
     const goal = core.goal();
     if (goal) {
@@ -755,6 +832,7 @@ function startPiece(canvas, opts) {
     if (id === "roll") return core.tapRoll();
     if (id === "door") return core.tapDoor();
     if (id === "box") return core.tapBox();
+    if (id === "gbox") return core.tapGbox();
     if (id === "photo") return core.tapPhoto();
     return false;
   }

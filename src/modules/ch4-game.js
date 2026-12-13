@@ -217,16 +217,21 @@ export function createCh4Game(deps) {
       (x.spot = -1));
     let seq = [
         v("mom", "Eat up, Harry! Three dozen pretzels, and " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " forever."),
+        v("sq", "It FIZZED! Mops, it..."),
+        v("sq", "...Mops?"),
         v("dad", "Sweetie? Sasquatches never hide!"),
         v("sq", "But Rule #1... The Guardians said stay hidden."),
         v("sq", "You sent them, right?"),
         v("mom", "Sweetie, we didn't know where you were."),
         v("sq", "...Then who were the Guardians?"),
+        v("mom", "Brave Sasquatches stay hidden. \u2014 The Guardians"),
+        v("mom", "Somebody loved you very much."),
+        v("sq", "Mops wrote them. All of them."),
+        { k: "panel", id: "gbox4" },
+        v("sq", "Big, furry... and a goat."),
         v("sq", "Mops? ...Mops?"),
         { k: "panel", id: "slip4" },
         v("sq", "He found it."),
-        { k: "panel", id: "gbox4" },
-        v("sq", "Big, furry... and a goat."),
         v("sq", "Mops."),
       ],
       done = (res) => {
