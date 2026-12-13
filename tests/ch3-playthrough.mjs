@@ -40,9 +40,12 @@ const spyText = (page) =>
     if (!/\/pieces\//.test(location.pathname)) return;
     const seen = (window.top.__drawn = window.top.__drawn || []);
     const file = location.pathname.split("/").pop();
+    // one record per piece page that opened (a retry is a new page): the distinct strings it drew, for the repeat count
+    const doc = { file, items: [] };
+    (window.top.__docs = window.top.__docs || []).push(doc);
     const orig = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (t, ...r) {
-      try { const k = file + "\u0001" + String(t); if (!seen.includes(k)) seen.push(k); } catch (e) {}
+      try { const k = file + "\u0001" + String(t); if (!seen.includes(k)) seen.push(k); if (!doc.items.includes(String(t))) doc.items.push(String(t)); } catch (e) {}
       return orig.call(this, t, ...r);
     };
   });
@@ -134,6 +137,7 @@ async function run(mode) {
       beat("panel:tally3");
       const words = await page.evaluate(() => [...document.querySelectorAll("#ss-chapter-tally [data-tally-row]")].map((r) => r.textContent));
       log.tallyRows = words;
+      if (process.env.SSQ_TALLY_SHOT && mode === "play") await page.screenshot({ path: process.env.SSQ_TALLY_SHOT });
       const read = async () => ((await readState(page)).board ? "tally3" : "gone");
       await holdThenTap(read, "tally3", async () => {
         const r = await page.evaluate(() => { const b = document.getElementById("ss-tally-next"); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
@@ -255,6 +259,17 @@ async function run(mode) {
     const ok = LABELS.includes(t) || CHROME.includes(t) || fragmentOf(TEMPLE_LINES, t) || fragmentOf(RAMP_LINES, t) || fragmentOf(ENGINE_LINES, t) || /^Points: \d+$/.test(t) || pieceLiteral(file, t) || pieceLineOk(title, t);
     ok || log.odd.push(file + ": " + t);
   }
+  // How many times each of the four repeated lines was put on screen in this whole play: the story's own bubbles, plus each piece
+  // page that drew it (the riddles' win card carries "My star map's locked in the old temple." inside a longer line).
+  const docs = await page.evaluate(() => (window.__docs || []).map((d) => ({ file: d.file, items: d.items })));
+  const REPEATS = ["My star map's locked in the old temple.", "You sing, I turn.", "Whoa. Low gravity.", "MOPS?!"];
+  log.repeats = {};
+  for (const L of REPEATS) {
+    const tail = /star map/.test(L) ? /star map's\s+locked\s+in\s+the\s+old\s+temple/ : null; // (a long line is drawn in wrapped pieces: join them)
+    const story = log.shown.filter((x) => /^story/.test(x) && x.replace(/^story(\(Mops\))?: /, "") === L).length;
+    const inDocs = docs.filter((d) => (tail ? tail.test(d.items.join(" ")) : d.items.includes(L))).length;
+    log.repeats[L] = { story, pieces: inDocs, total: story + inDocs };
+  }
   log.phases = await page.evaluate(() => window.__phases || []);
   log.end = await page.evaluate(() => { const n = window.__ss.op; return { ghost3: n.found.has("ghost3"), sneak: n.found.has("sneak-p4"), caught: window.__ss.ch3.caught, stars: n.stars }; });
   log.odd.push(...log.shown.filter((l) => !/^story/.test(l) ? false : !engineOk(l.replace(/^story(\(Mops\))?: /, ""))));
@@ -276,6 +291,7 @@ const subOrder = (beats, want) => { let i = 0; for (const b of beats) if (b === 
   const real = r.phases.filter((p) => p);
   g.check("the pad's old hide phase (p1) is never entered: the phases are p2, p3, p4 in order", JSON.stringify(real) === JSON.stringify(["p2", "p3", "p4"]) , r.phases);
   g.check("a clean run keeps the never-caught star and the sneaky star, no catches", r.end.ghost3 && r.end.sneak && r.end.caught === 0, r.end);
+  g.check("each of the four repeated lines is on screen once in a full play (the second copy of each is cut)", Object.values(r.repeats).every((c) => c.total === 1), r.repeats);
   g.check("the riddles were answered by touch (about ten right answers)", r.riddleTaps >= 8, r.riddleTaps);
   g.check("the tally showed its rows on the way out", !!r.tallyRows && r.tallyRows.some((t) => t.includes(TALLY_WORDS.never)) && r.tallyRows.some((t) => t.includes("Total")), r.tallyRows);
   g.check("Leg 3 opens at the end (ship/leg3.html)", /leg3\.html/.test(r.leg || ""), r.leg);
@@ -291,6 +307,7 @@ const subOrder = (beats, want) => { let i = 0; for (const b of beats) if (b === 
   const beats = r.beats.filter((b) => want.concat("ramp:board").includes(b));
   g.check(`SKIP on every piece still finishes the chapter in order (${((Date.now() - t0) / 1000).toFixed(0)} s)`, subOrder(beats, want), r.beats);
   g.check("skip run: nothing moved on without a tap, and every line is approved", r.heldFails.length === 0 && r.odd.length === 0, { fails: r.heldFails, odd: r.odd });
+  g.check("skip run: none of the four repeated lines shows twice", Object.values(r.repeats).every((c) => c.total <= 1), r.repeats);
   g.check("skip run: p1 is never entered", !r.phases.includes("p1"), r.phases);
   g.check("skip run: Leg 3 opens at the end", /leg3\.html/.test(r.leg || ""), r.leg);
   g.check("skip run: no page errors", r.errors.length === 0, r.errors);
