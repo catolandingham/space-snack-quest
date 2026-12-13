@@ -47,6 +47,7 @@ import { syncMopsFace, mopsFaceSnipped } from "./mops-face.js";
 import { drawSquatchJacket } from "./squatch-jacket.js";
 import { drawDisguisedSquatch } from "./disguise-art.js";
 import { buttonFont } from "./button-text.js";
+import { drawSignText } from "./ch2-sign-text.js";
 import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js";
 import { handshakeChapterReset } from "./handshake-goodbye.js";
 import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
@@ -324,6 +325,8 @@ export function createBridge() {
     },
     /** The big action button's font size for a long label: the longest word fits, 14 to 16 px (button-text.js). */
     buttonFont,
+    /** Chapter 2's sign, door and frame words, drawn at a size that fits (ch2-sign-text.js). */
+    drawSignText,
     /** The older program's hooks (ball-taught.js): a debug jump to a beat, and the chapter reset, set or clear "rolling taught". */
     ballTaughtJump,
     ballTaughtReset,
