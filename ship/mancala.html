@@ -336,7 +336,7 @@ function ssPauser() {
 /* ===== SHIP UI END ===== */
 
 /* ===================================================================
-   SPACE SNACK QUEST - SHIP GAME 3 - SNACK CAKE MANCALA
+   SPACE SNACK QUEST - SHIP GAME 3 - MANCALA
    One self-contained file. Start it with startShipGame(canvas,{onEnd}).
    Every number you might want to change is in TUNING just below.
    =================================================================== */
@@ -384,7 +384,7 @@ const TUNING = {
 const LINES = {
   start:   'Your move, kiddo!',
   think:   'Hmm... what would goat do?',
-  mopsCap: 'Snatched! Baa-rilliant!',
+  mopsCap: 'Captured! Baa-rilliant!',
   mopsAgain:'Heh! Again for me!',
   smug:    'I smell victory. And hay.',
   sqCap:   'Mehhh! My cakes!',
@@ -835,7 +835,7 @@ function startShipGame(canvas, opts){
       G.stats.captures++;
       const cp = res.capture;
       G.glow[cp.pit] = now; G.glow[cp.opp] = now;
-      pop('SNATCH!', cx(R[cp.opp]), cy(R[cp.opp]), p);
+      pop('CAPTURE!', cx(R[cp.opp]), cy(R[cp.opp]), p);
       SND.capture();
       if (p === 0){ setMood('sq', 'cheer', TUNING.reactionMs); setMood('mo', 'groan', TUNING.reactionMs); say(LINES.sqCap); }
       else { setMood('mo', 'gloat', TUNING.reactionMs); setMood('sq', 'facepalm', TUNING.reactionMs); say(LINES.mopsCap); }
@@ -1126,8 +1126,7 @@ function startShipGame(canvas, opts){
   // ---- screens ----
   function drawMenu(){
     const portrait = L.portrait;
-    txt('SNACK CAKE', W / 2, portrait ? 76 : 46, portrait ? 36 : 40, '#fff', 'center', true);
-    txt('MANCALA', W / 2, portrait ? 114 : 90, portrait ? 36 : 40, '#ff8fc0', 'center', true);
+    txt('MANCALA', W / 2, portrait ? 95 : 68, portrait ? 36 : 40, '#ff8fc0', 'center', true);
     const bw = portrait ? Math.min(W - 40, 360) : Math.min(430, (W - 90) / 2), bh = portrait ? Math.min(250, (H - 320) / 2) : Math.min(380, H - 270);
     const y0 = portrait ? 150 : Math.max(130, (H - bh) / 2 + 40);
     const defs = [
@@ -1172,7 +1171,7 @@ function startShipGame(canvas, opts){
     const px = (W - pw) / 2, py = Math.max(10, Math.min((H - ph) / 2 - 20, L.topH + (L.bh - ph) / 2));
     ctx.fillStyle = OUT; rr(px, py + 6, pw, ph, 24); ctx.fill();
     ctx.fillStyle = '#1e2430'; rr(px, py, pw, ph, 24); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke(); // the repo's card: dark, white border
-    const title = r.winner === 0 ? 'SQUATCH WINS!' : (r.winner === 1 ? 'MOPS WINS!' : 'IT\'S A TIE!');
+    const title = r.winner === 0 ? 'SQUATCH WINS!' : (r.winner === 1 ? 'MOPS WINS!' : 'TIE!');
     if (L.two){ // 2 PLAYERS: each player reads the result at their own edge: the title and their own cakes, the top player's turned 180
       [1, 0].forEach(seat => {
         const sy = seat === 1 ? py : py + ph - SEC, cyc = sy + SEC / 2, mine = seat === 0;
@@ -1215,7 +1214,7 @@ function startShipGame(canvas, opts){
     }
     SEATS.draw(ctx, L.two ? G.turn : 0, hx, hy, () => {
       ctx.save(); ctx.globalAlpha = a;
-      const lines = wrapLines('TAP A DASHED PIT', Math.max(100, hw), 20);
+      const lines = wrapLines('TAP A PIT', Math.max(100, hw), 20);
       lines.forEach((l, i) => txt(l, hx, hy + (i - (lines.length - 1) / 2) * 24, 20, '#fff', 'center', true));
       ctx.restore();
     }, 'hint');
