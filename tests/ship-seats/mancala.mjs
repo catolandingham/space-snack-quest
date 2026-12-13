@@ -129,6 +129,7 @@ export async function run(h) {
   await page.evaluate(() => { window.__game._tuning.timeScale = 0.12; });
   await press("2 PLAYERS");
   h.check("2 PLAYERS starts and waits for player 1", await h.until(() => window.__game._g.phase === "await" && window.__game._g.mode === "two"));
+  await h.until(() => window.__seats().items.some((i) => i.id === "hint"), 3000); // (__seats() is the last full frame; wait for a frame drawn after the deal, when the prompt is up)
   const s = await h.seatRules("2 PLAYER, player 1's turn", { two: true, anyHalf: ["pit", "store"], must: ["animal-0", "animal-1", "store-6", "store-13", "hint"] });
   const byId = (id) => s && s.items.find((i) => i.id === id);
   h.check("Mops stands on the top edge, turned 180", byId("animal-1") && byId("animal-1").y < 60 && byId("animal-1").rot === 180, byId("animal-1"));
