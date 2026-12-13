@@ -1,6 +1,5 @@
-// Stack Four (connect4). Squatch (red paw discs) is player 1 at the bottom edge; Mops (blue horn discs) is player 2 at the top edge.
-// Per-player things: each animal with its name and piece chip, each disc (turned for its owner), the opening line (once at each
-// edge), Mops's speech bubble (turned) and the end-card result (at both edges). The board, the gold drop slots and the buttons are shared.
+// Stack Four (connect4). Squatch (red paw discs) is player 1 and Mops (blue horn discs) player 2. In 2 PLAYERS both stand below the board, upright.
+// Nothing is turned (Brian, 2026-12-13: it is an upright rack, both players see it from the same side).
 export async function run(h) {
   const { page } = h;
   const st = () => page.evaluate(() => { const s = window.__game.getState(); return { screen: s.screen, mode: s.mode, turn: s.turn, busy: s.busy, board: s.board, result: s.result, cols: s.cols, boardTop: s.boardTop, cell: s.cell, buttons: s.buttons }; });
@@ -23,31 +22,42 @@ export async function run(h) {
   await press("two");
   h.check("2 PLAYERS starts", await h.until(() => { const s = window.__game.getState(); return s.screen === "play" && s.mode === "two"; }));
   await h.sleep(400);
-  let s = await h.seatRules("2 PLAYER, player 1's turn", { two: true, anyHalf: ["disc", "bubble"], must: ["animal-0", "animal-1", "banner-0", "banner-1"] });
+  // Stack Four is an upright rack: both players look at it from the same side, so nothing is turned and both figures are below the board.
+  const oneSide = async (label, must) => {
+    const s = await h.seats();
+    h.check(`${label}: the page says it is in 2 PLAYER mode`, s && s.two === true, s && s.two);
+    for (const id of must) h.check(`${label}: reports "${id}"`, s.items.some((i) => i.id === id), s.items.map((i) => i.id));
+    h.check(`${label}: every recorded item has rot 0 (${s.items.length} items)`, s.items.length > 0 && s.items.every((i) => i.rot === 0), s.items.filter((i) => i.rot !== 0));
+    return s;
+  };
+  let s = await oneSide("2 PLAYER, player 1's turn", ["animal-0", "animal-1"]);
   const m = byId(s, "animal-1"), q = byId(s, "animal-0");
-  h.check("Mops stands on the top edge, turned 180", m && m.y < 60 && m.rot === 180, m);
-  h.check("Squatch stands on the bottom edge, upright", q && q.y > h.H - 60 && q.rot === 0, q);
-  h.check("the opening line is shown at both edges, the top one turned", byId(s, "banner-1").rot === 180 && byId(s, "banner-1").y < h.H / 2 && byId(s, "banner-0").rot === 0 && byId(s, "banner-0").y > h.H / 2);
-  const L = await page.evaluate(() => { const l = window.__game._layout(); return { skipX: l.skip.x, boardTop: l.by, bh: l.bh, fig: l.fig, feetTop: l.feetTop, moX: l.moX }; });
-  h.check("Mops (top-left) stays clear of SKIP / ? and of the board", L.moX + L.fig * 0.6 < 200 && L.feetTop + L.fig * 1.3 < L.boardTop);
+  const L = await page.evaluate(() => { const l = window.__game._layout(); return { boardTop: l.by, boardBottom: l.by + l.bh, bx: l.bx, bw: l.bw, fig: l.fig, feetY: l.feetY, sqX: l.sqX, moX: l.moX }; });
+  const box = (x) => ({ x0: x - L.fig * 0.4, x1: x + L.fig * 0.4, y0: L.feetY - L.fig * 1.17, y1: L.feetY + 28 });
+  const sq = box(L.sqX), mo = box(L.moX);
+  h.check("Squatch's feet are below the board's bottom edge", q && q.y > L.boardBottom && sq.y0 > L.boardBottom, { q, L });
+  h.check("Mops's feet are below the board's bottom edge, upright", m && m.y > L.boardBottom && mo.y0 > L.boardBottom && m.rot === 0, { m, L });
+  h.check("Squatch is on the left and Mops on the right, and they do not overlap", L.sqX < L.moX && sq.x1 < mo.x0, { sq, mo });
+  h.check("both figures fit on the screen", sq.y1 <= h.H && mo.y1 <= h.H && sq.x0 >= 0 && mo.x1 <= h.W, { sq, mo });
+  h.check("the board is clear of the top buttons' row and on the screen", L.boardTop > 70 && L.boardBottom < sq.y0, L);
   await h.shot("two-p1-turn");
 
   // player 1 drops in column 3 (tap at the column on the screen); a tap outside the board does nothing
-  await h.tap(30, 120); await h.sleep(150);
-  h.check("a tap off the board (on Mops's side) drops nothing", (await st()).board.every((x) => x === 0));
+  await h.tap(L.moX, L.feetY - 40); await h.sleep(150);
+  h.check("a tap off the board (on Mops, below it) drops nothing", (await st()).board.every((x) => x === 0));
   await drop(3);
   h.check("player 1's tap drops a red paw disc in column 3", await h.until(() => window.__game.getState().board[3] === 1));
   h.check("then it is player 2's turn", await h.until(() => { const g = window.__game.getState(); return !g.busy && g.turn === 2; }, 4000));
-  s = await h.seatRules("2 PLAYER, player 2's turn", { two: true, anyHalf: ["disc", "bubble"], must: ["disc-3"] });
+  s = await oneSide("2 PLAYER, player 2's turn", ["disc-3"]);
   const d3 = byId(s, "disc-3"), st3 = await st();
-  h.check("Squatch's disc is upright and sits in column 3, bottom row", d3 && d3.seat === 0 && d3.rot === 0 && Math.abs(d3.x - st3.cols[3]) < 3, d3);
+  h.check("Squatch's disc is upright and sits in column 3, bottom row", d3 && d3.rot === 0 && Math.abs(d3.x - st3.cols[3]) < 3, d3);
   await h.shot("two-p2-turn");
   await drop(4);
   h.check("player 2's tap drops a blue horn disc in column 4", await h.until(() => window.__game.getState().board[4] === 2));
   await settle();
-  s = await h.seatRules("2 PLAYER, player 1's turn again", { two: true, anyHalf: ["disc", "bubble"], must: ["disc-4"] });
+  s = await oneSide("2 PLAYER, player 1's turn again", ["disc-4"]);
   const d4 = byId(s, "disc-4");
-  h.check("Mops's disc is turned 180 and sits in column 4", d4 && d4.seat === 1 && d4.rot === 180 && Math.abs(d4.x - st3.cols[4]) < 3, d4);
+  h.check("Mops's disc is upright and sits in column 4", d4 && d4.rot === 0 && Math.abs(d4.x - st3.cols[4]) < 3, d4);
   // Squatch stacks column 3 (rows 0..3), Mops stacks column 4: Squatch wins with four in column 3
   for (const c of [3, 4, 3, 4, 3]) { await drop(c); await settle(); await h.sleep(60); }
   h.check("Squatch's four in a column ends the game", await h.until(() => window.__game.getState().result === "S", 4000), await st());
@@ -55,7 +65,8 @@ export async function run(h) {
   await h.sleep(400);
   s = await h.seats();
   const res = s.items.filter((i) => i.id === "result");
-  h.check("the end card shows the result at each edge: player 2's turned at the top, player 1's upright at the bottom", res.length === 2 && res.some((i) => i.seat === 1 && i.rot === 180 && i.y < h.H / 2) && res.some((i) => i.seat === 0 && i.rot === 0 && i.y > h.H / 2), res);
+  h.check("the end card shows the result once, upright", res.length === 1 && res[0].rot === 0, res);
+  h.check("on the end card every recorded item still has rot 0", s.items.every((i) => i.rot === 0), s.items.filter((i) => i.rot !== 0));
   await h.shot("two-end");
   await press("again");
   h.check("PLAY AGAIN (shared, in the middle) starts a new game", await h.until(() => { const g = window.__game.getState(); return g.screen === "play" && g.board.every((x) => x === 0); }, 3000));
