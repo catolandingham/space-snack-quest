@@ -113,7 +113,7 @@ export function createCh4Rooms(deps) {
       m(Hl.x - 50, 180, 100, 120, 6),
       r("#3b414a", 3),
       g("MENU", Hl.x, 210, 12, "#ffffff", "center", 900),
-      g("Stack \xB7 3", Hl.x, 236, 10, "#ffcf33", "center", 800));
+      Mo(Hl.x, 270, 1));
     let l = [];
     (H.mom && l.push({ y: 520, d: () => drawParent(H.momX, 520, 1.15, -1, !0) }),
       H.dad && l.push({ y: 521, d: () => drawParent(H.dadX, 521, 1.25, -1, !1) }),

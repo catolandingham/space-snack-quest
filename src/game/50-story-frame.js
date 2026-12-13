@@ -533,16 +533,15 @@
       return l === "tally" ? ((e.fillStyle = "#1e2430"), e.fillRect(0, 0, c, b), !0) : !1;
     }
     function Mo(l, o, i) {
-      (e.save(), e.translate(l, o), e.scale(i, i));
-      for (let s = 0; s < 4; s++) (X(0, -s * 7, 22, 6), r("#e8a548", 2));
-      (m(-6, -32, 12, 6, 2),
-        r("#fff3a0", 1.5),
-        e.beginPath(),
-        e.moveTo(-2, -26),
-        e.quadraticCurveTo(10, -18, 14, -6),
-        (e.strokeStyle = "#8b4a1c"),
-        (e.lineWidth = 3),
-        e.stroke(),
+      (e.save(),
+        e.translate(l, o - 24),
+        e.scale(i, i),
+        m(-22, 0, 44, 22, 8),
+        r("#5e3820", 2.5),
+        m(-21, 9, 42, 6, 0),
+        r("#e0303a", 0),
+        X(0, 0, 22, 8),
+        r("#8a5228", 2.5),
         e.restore());
     }
     function l5(l, o, i) {
@@ -669,7 +668,7 @@
       ]) {
         (Re(o, 40, 2.1, { f: i }), C([o + 40 * i, -50, o + 90 * i, -70], y, 5), X(o + 98 * i, -72, 26, 7), r("#3d4454", 3));
         let s = -110 - 20 * Math.abs(Math.sin(n.T * 3 + o));
-        (X(o + 98 * i, s, 20, 6), r("#e8a548", 2.5));
+        (X(o + 98 * i, s, 20, 6), r("#8a5228", 2.5));
       }
       (Mo(0, 40, 1.5),
         g("Big. Furry. Friendly.", 0, 104, 34, "#b45309", "center", 900),
@@ -681,9 +680,9 @@
         r("#a8380b", 0),
         C([-110, 172, -110, 148], y, 3),
         X(-96, 152, 16, 5),
-        r("#e8a548", 2),
+        r("#e0303a", 2),
         X(-96, 144, 16, 5),
-        r("#e8a548", 2));
+        r("#8a5228", 2));
       for (let o = 0; o < 3; o++) C([40, 170 + o * 18, 220, 170 + o * 18], "#cdbb98", 3);
       e.beginPath();
       for (let o = 0; o <= 16; o++) {

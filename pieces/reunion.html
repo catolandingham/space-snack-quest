@@ -483,12 +483,15 @@ function ruPort(ctx, W, H, horizon, t, opts) {
 /* =====================================================================
    THE STAND BY DAY (PROPOSED ART). The song is sung in daylight in front of the family's stand (Brian, 2026-12-12). The
    stand is the stand piece's own drawing (pieces/ch4-stand.html drawPlace: cream wall, red roof with the family name, the
-   door standing open, the plain MENU board with its pancake stack), the Mars sky and the red ground, scaled to the screen.
+   door standing open, the plain MENU board with the Mars Cake's picture), the Mars sky and the red ground, scaled to the screen.
    ===================================================================== */
-function ruStack(ctx, x, y, k) {
+function ruCake(ctx, x, y, k) { // the Mars Cake, the same drawing as the stand piece's stCake; (x, y) is the middle of its top
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  for (let q = 0; q < 4; q++) { ell(ctx, 0, -q * 7, 22, 6); fillStroke(ctx, "#e8a548", 2); }
-  rrPath(ctx, -6, -32, 12, 6, 2); fillStroke(ctx, "#fff3a0", 1.5);
+  const r = 22, H = 18;
+  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(-r, H); ctx.ellipse(0, H, r, 8, 0, Math.PI, 0, true); ctx.lineTo(r, 0); ctx.closePath(); fillStroke(ctx, "#5e3820", 2.5);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(-r, H * 0.45); ctx.lineTo(r, H * 0.45); ctx.lineTo(r, H * 0.7); ctx.lineTo(-r, H * 0.7); ctx.closePath(); ctx.clip(); ctx.fillStyle = "#e0303a"; ctx.fillRect(-r, 0, 2 * r, H + 8); ctx.restore();
+  ell(ctx, 0, 0, r, 8); fillStroke(ctx, "#8a5228", 2.5);
+  ctx.beginPath(); ctx.moveTo(-r * 0.7, -1); ctx.quadraticCurveTo(-r * 0.3, -5, 0, -1); ctx.quadraticCurveTo(r * 0.3, 3, r * 0.6, -1); ctx.lineWidth = 3; ctx.strokeStyle = "#fffaf0"; ctx.lineCap = "round"; ctx.stroke();
   ctx.restore();
 }
 function ruDay(ctx, W, H, horizon, t, snack) {
@@ -506,12 +509,11 @@ function ruDay(ctx, W, H, horizon, t, snack) {
   rrPath(ctx, w.x, w.y, w.w, w.h, 8); fillStroke(ctx, "#fff3d6", 5);
   ctx.beginPath(); ctx.moveTo(w.x - 14, r.y1); ctx.lineTo(w.x + w.w + 14, r.y1); ctx.lineTo(w.x + w.w - 10, r.y0); ctx.lineTo(w.x + 10, r.y0); ctx.closePath(); fillStroke(ctx, "#e5533d", 4);
   ctx.font = "900 22px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText(String(snack.family).toUpperCase(), 216, (r.y0 + r.y1) / 2 + 1);
-  ruStack(ctx, w.x + 40, r.y1 - 12, 0.6);
+  ruCake(ctx, w.x + 40, r.y1 - 12 - 26 * 0.6, 0.6);
   rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#3a2418", 4);   // the door stands open (dark inside)
   rrPath(ctx, m.x, m.y, m.w, m.h, 6); fillStroke(ctx, "#3b414a", 3);
   ctx.font = "900 15px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText("MENU", m.x + m.w / 2, m.y + 26);
-  ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = "#ffd9a8"; ctx.fillText("Stack \u00b7 3", m.x + m.w / 2, m.y + 52);
-  ruStack(ctx, m.x + m.w / 2, m.y + m.h - 8, 0.42);
+  ruCake(ctx, m.x + m.w / 2, m.y + 60, 0.9);
   ctx.restore();
 }
 

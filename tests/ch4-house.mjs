@@ -208,7 +208,26 @@ async function openAt(scene, beforeGoto) {
   const hgot = [];
   g.check("Squatch walks in, Mom speaks (the old line)", await waitFor(page, "a.S.step === 'talk' && !!a.core.lineUp()", 6000));
   hgot.push(await readOne(page, 600, "house-eat-up"));
-  g.check("then the ship's headlights pass the window; ROLL · ball is the goal", await waitFor(page, "a.S.step === 'roll' && a.S.beam >= 0 && a.core.goal() === 'roll'", 4000));
+  // THE CAKE (Brian, 2026-12-13: "Mars cake should be eaten inside and should fizz - not outside like now"): right after Mom's "Eat up, Harry!"
+  g.check("after Mom's line the Mars Cake on the table is the goal, with its yellow band and NO label (no new words); the headlights wait", (await waitFor(page, "a.S.step === 'cake' && a.S.cake === 'plate' && a.core.goal() === 'cake' && !a.labels().cake && !!a.U.targets.cake && a.S.beam < 0", 4000)) && (await yellowCount(page)) > 30);
+  g.check("(it does not eat itself: still on the plate 1.5 s later)", (await sleep(1500), await pc(page, "a.S.cake === 'plate' && a.S.step === 'cake' && !a.S.ate")));
+  g.check("the cake's tap target is at least 44 px and sits on the table", await pc(page, "(() => { const r = a.rects().cake, t = a.D.table, k = a.U.k; return !!r && r.w >= 44 && r.h >= 44 && r.x >= a.U.ox + t.x * k - 4 && r.x + r.w <= a.U.ox + (t.x + t.w) * k + 4 && r.y + r.h <= a.U.oy + (t.y + t.h + 10) * k; })()"));
+  g.check("the cake has no label, so nothing of a label can cover anyone", (await labelHits(page)).labels === 0);
+  await shot(page, "house-cake-goal");
+  const tapAt = Date.now();
+  await tap(page, "cake");
+  g.check("tap the cake: he bites it and it fizzes", await waitFor(page, "a.S.cake === 'fizz' && a.S.ate", 3000));
+  await sleep(1200);
+  await shot(page, "house-cake-fizz");
+  const fizzPix = await pc(page, `(() => { const c = f.contentDocument.querySelector("canvas"), x = c.getContext("2d"); const d = x.getImageData(0, 0, c.width, c.height).data; let w = 0, p = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250) w++; if (d[i] > 250 && Math.abs(d[i + 1] - 158) < 8 && Math.abs(d[i + 2] - 200) < 8) p++; } return { w, p }; })()`);
+  g.check("while it fizzes, white bubbles and pink sparkles are drawn", fizzPix && fizzPix.w > 900 && fizzPix.p > 40, fizzPix);
+  g.check("while it fizzes nothing else is asked (no goal, no line), and the headlights have not come yet", await pc(page, "a.S.cake === 'fizz' && a.core.goal() === null && !a.core.lineUp() && a.S.beam < 0"));
+  g.check("(still fizzing 2 s after the tap: the fizz is the tuned 3 s, not a blink)", (await sleep(800), await pc(page, "a.S.cake === 'fizz' && a.S.step === 'cake'")));
+  const roll = await waitFor(page, "a.S.step === 'roll' && a.S.cake === 'eaten' && a.S.beam >= 0 && a.core.goal() === 'roll'", 7000), took = (Date.now() - tapAt) / 1000, tuned = await pc(page, "({ f: a.T.fizzSeconds, c: a.T.calmSeconds })");
+  g.check("the fizz lasts the tuned time (fizzSeconds), then the quiet moment (calmSeconds), then the ship's headlights pass and ROLL · ball is the goal", roll && tuned.f === 3 && took >= tuned.f + tuned.c - 0.1 && took < tuned.f + tuned.c + 2.5, { took, tuned });
+  await shot(page, "house-cake-after");
+  g.check("the cake is gone from the table's plate (nothing tappable is left but the photo secret)", await pc(page, "a.U.targets.cake === undefined && a.S.cake === 'eaten'"));
+  g.check("(the ship's headlights pass the window; ROLL · ball is the goal)", await waitFor(page, "a.S.step === 'roll' && a.S.beam >= 0 && a.core.goal() === 'roll'", 4000));
   hits.push(await labelHits(page));
   { const c = await castShares(page); g.check(`Squatch, Mom and Dad in the house are each drawn at least ${MIN_SHARE * 100} percent of the screen tall, and Mom and Dad stay taller than him (1.15 and 1.25)`, c.length === 3 && (c.sort((a, b) => a.size - b.size), true) && c.every((q) => q.who === "drawSquatch" && q.share >= MIN_SHARE) && c[0].size < c[1].size && c[1].size < c[2].size && Math.abs(c[1].size / c[0].size - 1.15) < 0.02 && Math.abs(c[2].size / c[0].size - 1.25) < 0.02, c.sort((a, b) => a.size - b.size)); }
   g.check("every tap target in the house is at least 44 px", await targetsOk(page), await pc(page, "a.rects()"));

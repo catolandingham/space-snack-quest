@@ -14,7 +14,8 @@
 <script>
 /* =====================================================================
    THE HOUSE  (Space Snack Quest, Chapter 4, inside the family's house, then back to the ship's hold; story pass 162 and 167)
-   Squatch walks in; Mom: "Eat up, Harry!". A delivery ship's headlights pass the window (Brian, 2026-12-12). It is only a light: it never
+   Squatch walks in; Mom: "Eat up, Harry!". Then the Mars Cake on the table: one tap, he bites it and it fizzes (no words;
+   Brian, 2026-12-13: "Mars cake should be eaten inside and should fizz"). A delivery ship's headlights pass the window (Brian, 2026-12-12). It is only a light: it never
    notices him and nothing can catch him (162). His old habit is to hide, so he rolls into a ball (ROLL · ball), and Dad
    says "Sasquatches never hide!". Rule #1, "You sent them, right?", Mom: "we didn't know where you were.", and
    "...Then who were the Guardians?". Then out the door (EXIT · door) to the ship: Mops is gone. The Guardian Box is on the
@@ -25,11 +26,12 @@
    Nothing moves the story on by itself: every line and picture waits for NEXT, every move is a tap. SKIP is bottom left.
    The house is the old inside room (I6) and the hold is Zip's cargo hold, drawn the way Chapter 3's ship trip draws it
    (ship/leg3.html drawRoom) (PROPOSED ART). Mom and Dad are drawn as the old stand drew them (Squatch's drawing, taller, Mom's bows).
-   startPiece(canvas, { onEnd, sound }) -> onEnd({ passed: true, played, skipped, heard, photo, box })
+   startPiece(canvas, { onEnd, sound }) -> onEnd({ passed: true, played, skipped, heard, photo, box, ate })
      heard = how many steps of WORDS.seq (lines and pictures, in order) were seen, so after a SKIP the story shows the rest.
    ===================================================================== */
 const TUNING = {
   squatchWalkSpeed: 110,  // world px per second
+  fizzSeconds: 3.0,       // the cake: he bites it and it fizzes this long, then the quiet moment before the headlights
   calmSeconds: 1.2,       // after Mom's line, a quiet moment before the headlights come (the old uV(1.2))
   sweepSeconds: 3.2,      // one pass of the ship's headlights across the room (the old beam's 3.2)
   ballSeconds: 0.7,       // he is a ball a moment before Dad speaks
@@ -342,26 +344,32 @@ function vanPicture(ctx, W, H, id) {
 
 /* =====================================================================
    THE HOUSE (world units: 400 wide, 720 tall). The old inside room (40-ch4.js I6) in the same shapes and colours, laid
-   out for a phone: the window, four photo frames (the third one empty: saved for Harry), the table with two stacks,
+   out for a phone: the window, four photo frames (the third one empty: saved for Harry), the table with two Mars Cakes,
    the door on the left. PROPOSED ART.
    ===================================================================== */
 const H_SPOT = {
   window: { x: 238, y: 46, w: 132, h: 104 },
   frames: [{ x: 16, y: 70 }, { x: 72, y: 70 }, { x: 128, y: 70 }, { x: 184, y: 70 }], frameW: 50, frameH: 58, empty: 2,
   door: { x: 16, y: 184, w: 58, h: 146 }, inDoor: { x: 45, y: 338 },
-  table: { x: 214, y: 318, w: 178, h: 22 }, stacks: [258, 348],
+  table: { x: 214, y: 318, w: 178, h: 22 }, cakes: [236, 370], plate: { x: 303, y: 300 },
   sqStop: { x: 92, y: 610 }, mom: { x: 214, y: 566 }, dad: { x: 328, y: 566 },
   vanStop: { x: 300, y: 576 }, vanBox: { x: 270, y: 520 },
 };
 // Everyone is drawn HK times the first size (Dec 12: they stood about 7 to 9 percent of the screen tall, with a lot of empty room); their sizes to each other are unchanged.
 const HK = 1.75;
 const H_SIZE = { squatch: 64 * HK, mom: 64 * HK * 1.15, dad: 64 * HK * 1.25 }; // Mom and Dad: the old stand's 1.15 and 1.25
-// The old pancake stack (50-story-frame.js Mo), as the stand piece draws it.
-function hsStack(ctx, x, y, k) {
+// The Mars Cake, the same drawing as the stand piece's stCake (a round chocolate cake with a red middle). (x, y) is the middle
+// of its top; o.plate puts it on a plate, o.bite takes a bite out of the side.
+function hsCake(ctx, x, y, k, o) {
+  o = o || {};
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  for (let s = 0; s < 4; s++) { ell(ctx, 0, -s * 7, 22, 6); fillStroke(ctx, "#e8a548", 2); }
-  rrPath(ctx, -6, -32, 12, 6, 2); fillStroke(ctx, "#fff3a0", 1.5);
-  ctx.beginPath(); ctx.moveTo(-2, -26); ctx.quadraticCurveTo(10, -18, 14, -6); ctx.strokeStyle = "#8b4a1c"; ctx.lineWidth = 3; ctx.stroke();
+  if (o.plate) { ell(ctx, 0, 14, 36, 9); fillStroke(ctx, "#ffffff", 2.5); }
+  const r = 22, H = 18;
+  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(-r, H); ctx.ellipse(0, H, r, 8, 0, Math.PI, 0, true); ctx.lineTo(r, 0); ctx.closePath(); fillStroke(ctx, "#5e3820", 2.5);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(-r, H * 0.45); ctx.lineTo(r, H * 0.45); ctx.lineTo(r, H * 0.7); ctx.lineTo(-r, H * 0.7); ctx.closePath(); ctx.clip(); ctx.fillStyle = "#e0303a"; ctx.fillRect(-r, 0, 2 * r, H + 8); ctx.restore();
+  ell(ctx, 0, 0, r, 8); fillStroke(ctx, "#8a5228", 2.5);
+  ctx.beginPath(); ctx.moveTo(-r * 0.7, -1); ctx.quadraticCurveTo(-r * 0.3, -5, 0, -1); ctx.quadraticCurveTo(r * 0.3, 3, r * 0.6, -1); ctx.lineWidth = 3; ctx.strokeStyle = "#fffaf0"; ctx.lineCap = "round"; ctx.stroke();
+  if (o.bite) { ctx.beginPath(); ctx.arc(r * 0.78, 4, 9, 0, 7); ctx.fillStyle = "#f2c9a0"; ctx.fill(); }
   ctx.restore();
 }
 // The old photo face (60-frame-draw.js XV + the face), as the stand piece's poster draws it, small.
@@ -386,7 +394,7 @@ function hsMakeCore(T, snack) {
   const S = {
     t: 0, room: "house", step: "arrive", stepAt: 0, lineAt: 0, progressAt: 0, heard: 0, panel: "", panelIdx: -1, ending: "",
     sq: { x: H_SPOT.inDoor.x, y: H_SPOT.inDoor.y, f: 1, walk: false, to: null, ball: false },
-    beam: -1, beamFade: 0, door: 1, fade: 0, photo: false, box: false,
+    beam: -1, beamFade: 0, door: 1, fade: 0, photo: false, box: false, cake: "", cakeT: 0, ate: false,
     cur: null, // the line up now: { who, text, idx } (idx is its place in WORDS.seq, -1 for the photo line)
   };
   const C = { S };
@@ -410,7 +418,7 @@ function hsMakeCore(T, snack) {
     if (!S.cur) return false;
     const i = S.cur.idx; S.cur = null; C.progress();
     if (i >= 0) S.heard = Math.max(S.heard, i + 1);
-    if (i === 0) to("calm");
+    if (i === 0) { to("cake"); S.cake = "plate"; S.cakeT = 0; } // Mom's "Eat up, Harry!", then the cake on the table, then the headlights
     else if (i === 1) { S.sq.ball = false; show(2); }
     else if (i >= 2 && i <= 4) show(i + 1);
     else if (i === 5) to("door");
@@ -419,6 +427,10 @@ function hsMakeCore(T, snack) {
     else if (i === 10) show(11);
     else if (i === 11) { to("done"); S.ending = "done"; }
     return true;
+  };
+  C.tapCake = () => { // the cake on the plate: he takes a bite, and it fizzes (the fizzy cake he came for)
+    if (!C.free() || S.step !== "cake" || S.cake !== "plate") return false;
+    S.cake = "fizz"; S.cakeT = 0; S.ate = true; C.progress(); C.onFizz && C.onFizz(); return true;
   };
   C.tapRoll = () => {
     if (!C.free() || S.step !== "roll") return false;
@@ -444,6 +456,7 @@ function hsMakeCore(T, snack) {
     S.t += dt;
     toward(S.sq, T.squatchWalkSpeed, dt);
     if (S.step === "arrive") { if (Math.hypot(S.sq.x - H_SPOT.inDoor.x, S.sq.y - H_SPOT.inDoor.y) > 40) S.door = Math.max(0, S.door - dt * 3); if (!S.sq.walk) { S.sq.f = 1; to("talk"); show(0); } }
+    if (S.cake === "fizz") { S.cakeT += dt; if (S.cakeT >= T.fizzSeconds) { S.cake = "eaten"; to("calm"); } }
     if (S.step === "calm" && S.t - S.stepAt >= T.calmSeconds) { S.beam = 0; to("roll"); C.progress(); C.onLight && C.onLight(); }
     if (S.step === "balled" && S.t - S.stepAt >= T.ballSeconds) { to("talk2"); show(1); }
     if (S.beam >= 0) { S.beam += dt; if (S.beam > T.sweepSeconds) S.beam = 0; }
@@ -462,6 +475,7 @@ function hsMakeCore(T, snack) {
   };
   C.goal = () => {
     if (!C.free()) return null;
+    if (S.step === "cake" && S.cake === "plate") return "cake";
     if (S.step === "roll") return "roll";
     if (S.step === "door") return "door";
     if (S.step === "box") return "box";
@@ -500,6 +514,8 @@ function startPiece(canvas, opts) {
     } catch (e) {}
   }
   core.onLight = () => { tone(660, 0, 0.25, "square"); tone(520, 0.3, 0.25, "square"); };
+  // the fizz: a crackle of tiny high pops, thinning out, then a bright rising note (a fizzing drink, said in tones)
+  core.onFizz = () => { for (let i = 0; i < 16; i++) tone(1400 + ((i * 677) % 1900), i * 0.085 + (i % 3) * 0.02, 0.04, "sine"); tone(880, 0.2, 0.18, "triangle"); tone(1320, 1.2, 0.3, "triangle"); };
   core.onRoll = () => { tone(300, 0, 0.15, "triangle"); tone(220, 0.12, 0.2, "triangle"); };
   core.onFind = () => { tone(784, 0, 0.12); tone(988, 0.1, 0.18); };
 
@@ -517,7 +533,7 @@ function startPiece(canvas, opts) {
     if (ended) return;
     ended = true; cancelAnimationFrame(raf);
     canvas.removeEventListener("pointerdown", down); window.removeEventListener("keydown", key); window.removeEventListener("resize", layout);
-    onEnd({ passed: true, played: !skipped && S.ending === "done", skipped: !!skipped, heard: S.heard, photo: S.photo, box: S.box });
+    onEnd({ passed: true, played: !skipped && S.ending === "done", skipped: !!skipped, heard: S.heard, photo: S.photo, box: S.box, ate: S.ate });
   }
 
   /* ---------- drawing ---------- */
@@ -547,14 +563,14 @@ function startPiece(canvas, opts) {
       if (i === H_SPOT.empty) { if (S.photo) { ctx.font = "900 12px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#e5533d"; ctx.fillText(WORDS.signs.harry, f.x + H_SPOT.frameW / 2, f.y + H_SPOT.frameH / 2); } }
       else hsFace(ctx, f.x + H_SPOT.frameW / 2, f.y + 34, 0.32);
     });
-    // the door (left), the table with two stacks
+    // the door (left), the table with two Mars Cakes
     const d = H_SPOT.door;
     rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#3a2418", 4);
     if (S.door < 1) { const dw = d.w * (1 - S.door * 0.85); rrPath(ctx, d.x, d.y, dw, d.h, 6); fillStroke(ctx, "#8b4a1c", 3); ctx.beginPath(); ctx.arc(d.x + dw - 11, d.y + 80, 4.5, 0, 7); ctx.fillStyle = "#e8c38f"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
     const t = H_SPOT.table;
     rrPath(ctx, t.x + 10, t.y + t.h - 2, 10, 44, 2); fillStroke(ctx, "#8a5a2b", 2.5); rrPath(ctx, t.x + t.w - 20, t.y + t.h - 2, 10, 44, 2); fillStroke(ctx, "#8a5a2b", 2.5);
     rrPath(ctx, t.x, t.y, t.w, t.h, 6); fillStroke(ctx, "#a8743a", 3);
-    for (const x of H_SPOT.stacks) hsStack(ctx, x, t.y + 2, 0.9);
+    for (const x of H_SPOT.cakes) hsCake(ctx, x, t.y + 2 - 26 * 0.8, 0.8);
     ctx.restore();
   }
   // The ship's headlights are two soft round lights in the window (drawHouse); nothing is cast on the floor. Never yellow.
@@ -599,6 +615,7 @@ function startPiece(canvas, opts) {
   function goalRect(id) {
     const k = U.k, b = (o) => ({ x: sx(o.x), y: sy(o.y), w: o.w * k, h: o.h * k });
     if (id === "roll") return b({ x: S.sq.x - 30 * HK, y: S.sq.y - 72 * HK, w: 60 * HK, h: 76 * HK });
+    if (id === "cake") { const c = H_SPOT.plate; return b({ x: c.x - 48, y: c.y - 22, w: 96, h: 66 }); }
     if (id === "door") return b(H_SPOT.door);
     if (id === "photo") { const f = H_SPOT.frames[H_SPOT.empty]; return b({ x: f.x, y: f.y, w: H_SPOT.frameW, h: H_SPOT.frameH }); }
     if (id === "box") { const x = V_SPOT.box; return b({ x: x.x - 4, y: x.y - 14, w: x.w + 8, h: x.h + 16 }); }
@@ -626,6 +643,31 @@ function startPiece(canvas, opts) {
     ssRR(ctx, x, 10, w, 40, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, U.W / 2, 31); ctx.restore();
   }
+  // The cake and its fizz (no words): the Mars Cake on a plate on the table. On the tap it lifts to his mouth, a bite comes out
+  // of it, and it fizzes: pale bubbles rise off the cake and round his head, pink and white sparkles pop (no yellow).
+  function drawCake() {
+    const k = U.k, c = H_SPOT.plate, t = S.cakeT, fz = S.cake === "fizz";
+    const lift = fz ? Math.min(1, t / 0.5) : 0, ease = lift * lift * (3 - 2 * lift);
+    const mx = S.sq.x + 0.45 * H_SIZE.squatch, my = S.sq.y - 0.62 * H_SIZE.squatch; // held up in front of his face
+    const bx = lerp(c.x, mx, ease), by = lerp(c.y, my, ease), cs = lerp(1.25, HK, ease);
+    ctx.save(); ctx.translate(sx(c.x), sy(c.y)); ctx.scale(k * 1.25, k * 1.25); ell(ctx, 0, 14, 36, 9); fillStroke(ctx, "#ffffff", 2.5); ctx.restore(); // the plate stays on the table when he lifts the cake
+    hsCake(ctx, sx(bx), sy(by), k * cs, { bite: fz && ease >= 1 }); // (on the table it is drawn a little larger than the two beside it, so it reads as the one to tap)
+    if (fz && t > 0.4) { // the fizz
+      const f = Math.min(1, (t - 0.4) / 0.3) * (t > TUNING.fizzSeconds - 0.5 ? Math.max(0, (TUNING.fizzSeconds - t) / 0.5) : 1);
+      ctx.save(); ctx.globalAlpha = f;
+      for (let i = 0; i < 40; i++) { // big pale bubbles rise off the cake, well above his head
+        const ph = ((t * 0.55 + i * 0.137) % 1), a = i * 2.399, rr = (10 + (i % 6) * 9) * 1.4;
+        const px = sx(bx + Math.cos(a) * rr * (0.5 + ph)), py = sy(by - 6 - ph * (120 + (i % 5) * 26) * 1.4), sz = (3.4 + (i % 4) * 2.2) * k * 1.3;
+        ctx.beginPath(); ctx.arc(px, py, sz, 0, 7); ctx.fillStyle = i % 3 === 0 ? "#ffd1e6" : "rgba(255,255,255,.88)"; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = "#8fdcff"; ctx.stroke();
+      }
+      for (let i = 0; i < 12; i++) { // sparkles: four-point stars popping round his head
+        const ph = ((t * 1.5 + i * 0.27) % 1), a = i * 0.9 + t * 1.2, px = sx(S.sq.x + Math.cos(a) * (40 + (i % 3) * 14) * HK), py = sy(S.sq.y - 62 * HK + Math.sin(a) * 30 * HK - (i % 4) * 14 * HK), sz = (1 - ph) * 12 * k * 1.3;
+        ctx.beginPath(); ctx.moveTo(px, py - sz * 1.6); ctx.lineTo(px + sz * .4, py - sz * .4); ctx.lineTo(px + sz * 1.6, py); ctx.lineTo(px + sz * .4, py + sz * .4); ctx.lineTo(px, py + sz * 1.6); ctx.lineTo(px - sz * .4, py + sz * .4); ctx.lineTo(px - sz * 1.6, py); ctx.lineTo(px - sz * .4, py - sz * .4); ctx.closePath();
+        ctx.fillStyle = i % 2 ? "#ffffff" : "#ff9ec8"; ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
   function draw() {
     const k = U.k;
     U.buttons = []; U.targets = {}; U.labels = {};
@@ -633,7 +675,7 @@ function startPiece(canvas, opts) {
     if (S.room === "house") drawHouse(); else drawHold();
     const items = [];
     const bx = core.beamX(S.sq.y), lit = bx != null && S.beamFade === 0 && Math.abs(bx - S.sq.x) < 70;
-    const sqMood = (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "") + (S.sq.ball ? " ball" : "") + (lit || (S.cur && S.cur.idx === 6) || (S.cur && S.cur.idx === 5) ? " wide" : "");
+    const sqMood = (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "") + (S.sq.ball ? " ball" : "") + (S.cake === "fizz" ? " happy" : "") + (lit || (S.cur && S.cur.idx === 6) || (S.cur && S.cur.idx === 5) ? " wide" : "");
     const hideSq = S.step === "fade" && S.fade > 0.6;
     if (!hideSq) items.push({ y: S.sq.y + 0.1, d: () => drawSquatch(ctx, sx(S.sq.x), sy(S.sq.y), H_SIZE.squatch * k, sqMood) });
     if (S.room === "house") {
@@ -648,6 +690,7 @@ function startPiece(canvas, opts) {
     // the headlights go on the floor and wall under everyone, so Squatch stays clear to see (and tap) when it is on him
     if (S.room === "house") drawBeam();
     items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
+    if (S.room === "house" && (S.cake === "plate" || S.cake === "fizz")) drawCake();
     const goal = core.goal();
     if (goal) {
       const r = goalRect(goal); band(r);
@@ -681,6 +724,7 @@ function startPiece(canvas, opts) {
     if (ended) return false;
     if (id === "skip") { finish(true); return true; }
     if (id === "next") return core.next();
+    if (id === "cake") return core.tapCake();
     if (id === "roll") return core.tapRoll();
     if (id === "door") return core.tapDoor();
     if (id === "box") return core.tapBox();

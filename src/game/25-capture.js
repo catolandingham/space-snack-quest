@@ -2287,7 +2287,7 @@
           r("#fff3d6", 5),
           g("Greetings from MARS!", 0, -120, 34, "#e5533d", "center", 900),
           g("Big furry " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + "!", 0, -60, 26, y, "center", 800));
-        for (let o = 0; o < 3; o++) (X(-60 + o * 4, 50 - o * 16, 70, 18), r("#e8a548", 3));
+        for (let o = 0; o < 3; o++) (X(-60 + o * 4, 50 - o * 16, 70, 18), r(["#5e3820", "#e0303a", "#8a5228"][o], 3));
         return (
           XV(-56, 4, 30, 12, 10, 4, 0),
           wV("#8b4a1c", 2),
@@ -3063,7 +3063,7 @@
           Ut("mars", 170, -20, 80),
           g("MARS", 170, 90, 22, "#ffffff", "center", 900),
           xo(-40, -10, 1));
-        for (let o = 0; o < 3; o++) (X(170, 10 - o * 10, 26, 7), r("#e8a548", 2));
+        for (let o = 0; o < 3; o++) (X(170, 10 - o * 10, 26, 7), r(["#5e3820", "#e0303a", "#8a5228"][o], 2));
         return (XV(170, -14, 10, 5, 8, 3, 0), wV("#8b4a1c", 1.5), e.restore(), !0);
       }
       return l === "tally3"

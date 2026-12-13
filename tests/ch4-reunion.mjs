@@ -218,7 +218,7 @@ async function hitSpot(page) {
   g.check("no bubble covers anyone (the song too)", hits.every((n) => n === 0), hits);
   g.check("after the last line the piece closes, and the song's music is stopped (it fades)", await waitGone(page));
   const drawn = await page.evaluate(() => window.top.__ruText || []);
-  const allowed = port.concat(song).map((l) => l[1]).concat(CHIPS, SIGNS, [SPARK, "MARS CAKES", "MENU", "Stack · 3"], CHROME);
+  const allowed = port.concat(song).map((l) => l[1]).concat(CHIPS, SIGNS, [SPARK, "MARS CAKES", "MENU"], CHROME);
   const ok = (t) => allowed.some((x) => x === t || (" " + x + " ").includes(" " + t + " "));
   g.check("every word the piece drew is an old or approved line, chip, sign, the cheer or a button, word for word", drawn.length > 10 && drawn.every(ok) && drawn.includes(SPARK), drawn.filter((t) => !ok(t)));
   const after = await page.evaluate(() => ({ stars: window.__ss.op.stars, caught: window.__ss.ch4.caught, found: [...window.__ss.op.found].filter((f) => /sneak-m1|photo/.test(f)), before: window.__before }));
