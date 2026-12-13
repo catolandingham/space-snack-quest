@@ -99,7 +99,7 @@ export function drawBubbleTail(ctx, bubble, target, kind, fill, ink, lw) {
   // over the seam: the bubble's own outline between the wedge's two sides is covered, so the tail opens into it
   const k = h - lw * 0.7,
     inn = lw + 1.5,
-    o = 1.5;
+    o = Math.min(lw / 2 + 1.2, Math.max(1.5, Math.hypot(tip.x - base.x, tip.y - base.y) * 0.35));
   ctx.beginPath();
   ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn);
   ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);

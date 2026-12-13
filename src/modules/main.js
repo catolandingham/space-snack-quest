@@ -82,7 +82,7 @@ bridge.registerBeat("ch2-note", createCh2Note(bridge));
 bridge.registerBeat("ch2-bell", createCh2Bell(bridge));
 bridge.registerBeat("ch2-ride", createCh2Ride(bridge));
 bridge.registerBeat("ch3-found", createCh3Found(bridge));
-bridge.registerBeat("ch3-pad-art", createCh3PadArt());
+bridge.registerBeat("ch3-pad-art", createCh3PadArt(bridge));
 bridge.registerBeat("ch3-riddles", createCh3Riddles(bridge));
 bridge.registerBeat("ch3-temple", createCh3Temple(bridge));
 bridge.registerBeat("ch3-ramp", createCh3Ramp(bridge));

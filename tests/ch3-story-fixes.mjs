@@ -209,6 +209,66 @@ for (const piece of ["temple", "ch3-found"]) {
   g.check(`riddles: every bubble (${res.n} lines) clears Squatch, Mops, Zip's face, the barrels, the sign and the ship, and stays on screen at 390x844`, res.n > 40 && res.bad.length === 0, res.bad.slice(0, 5));
 }
 
+// ---------- 9. the pad (the first 20 seconds): bubbles keep off Zip's sign, the ramp and Zip's face; the ASK chip keeps off the sign ----------
+// (Brian, 2026-12-12, the recordings: Zip's bubble crossed the ramp and the white ASK chip sat on Zip's sign.) The boxes are measured from the
+// pad's drawing code (m6 in src/game/25-capture.js: the stand at 80, 150 scale 1.8; the ship at 640, 190 scale 1.2, ramp 1.485 slant 56; Zip at 230, 380
+// scale 1.6), not read from the fix, so this fails on the old code.
+{
+  const { page, errors } = await g.open("?ch=3&debug=1", PHONE);
+  const LINES = [["sq", "Phobos! Mars is RIGHT next door!"], ["mops", "Folks here jump at a Squatch. Keep your head down."], ["sq", "Which way to the Mars Cakes stand?"], ["mops", "The address is under the coffee."],
+    ["mops", "Could you take us to the Mars Cakes stand?"], ["zip", "My star map's locked in the old temple."], ["zip", "Door only opens for sunlight. Rovers guard the mirrors."], ["sq", "I'll sing to the rovers.", "whisper"], ["mops", "You sing, I turn."]];
+  const SQ = [[880, 560], [600, 560], [400, 520]], MO = [[900, 500], [330, 480], [470, 470], [700, 500], [150, 480]];
+  const poly = [[632.8, 245.2], [690.4, 245.2], [633.6, 468], [551.2, 468]]; // the ramp's four corners
+  const inPoly = (x, y) => { let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  const onRamp = (b) => { for (let x = b.x; x <= b.x + b.w; x += 4) for (let y = b.y; y <= b.y + b.h; y += 4) if (inPoly(x, y)) return true; return false; };
+  const hitBox = (b, q) => b.x < q.x1 && b.x + b.w > q.x0 && b.y < q.y1 && b.y + b.h > q.y0;
+  const SIGN = { x0: 80, y0: 150, x1: 386, y1: 247 }, ZIPFACE = { x0: 200, y0: 262, x1: 260, y1: 332 };
+  const bad = [], seen = [];
+  for (const [who, text, style] of LINES) for (const sq of SQ) for (const mo of MO) {
+    const r = await page.evaluate(([who, text, style, sq, mo]) => {
+      const ss = window.__ss, n = ss.op, Q = ss.ch3;
+      n.q = []; n.cur = null; n.scene = "P2"; n.room = "pad"; Q.phase = "p2"; Q.zip = true; Q.zipX = 230; Q.rov = [];
+      n.sq.x = sq[0]; n.sq.y = sq[1]; n.mo.x = mo[0]; n.mo.y = mo[1];
+      n.q.push({ k: "bub", b: { who, text, style: style || "say", ear: false } });
+      for (let i = 0; i < 4; i++) { ss.tick(0.02); ss.drawFrame(); }
+      const lb = ss.lastBubble;
+      return lb && lb.text === text ? { x: lb.x, y: lb.y, w: lb.w, h: lb.h } : null;
+    }, [who, text, style, sq, mo]);
+    if (!r) { bad.push("no bubble: " + text); continue; }
+    seen.push(r);
+    const tag = { x: r.x + 16, y: r.y - 24, w: 90, h: 30 }, why = [];
+    for (const [nm, bx] of [["bubble", r], ["name tag", tag]]) { hitBox(bx, SIGN) && why.push(nm + " on Zip's sign"); onRamp(bx) && why.push(nm + " on the ramp"); hitBox(bx, ZIPFACE) && why.push(nm + " on Zip's face"); }
+    if (r.x < 0 || r.x + r.w > 960 || r.y < 0) why.push("off screen");
+    if (why.length) bad.push(who + " " + JSON.stringify(text.slice(0, 22)) + " sq " + sq + " mops " + mo + ": " + [...new Set(why)].join(", "));
+  }
+  g.check(`pad: all ${seen.length} bubbles (every pad line, Squatch and Mops at several places) and their name tags keep off Zip's sign, the ramp and Zip's face, and stay on screen (${bad.length} do not)`, seen.length === LINES.length * SQ.length * MO.length && bad.length === 0, bad.slice(0, 6));
+  // the ASK · Zip chip: Mops in reach of Zip with nothing nearer; the chip is drawn clear of the sign and Zip's face
+  const cap = await page.evaluate(() => {
+    const ss = window.__ss, n = ss.op, Q = ss.ch3;
+    n.q = []; n.cur = null; n.scene = "P2"; n.room = "pad"; Q.phase = "p2"; Q.zip = true; Q.zipX = 230; Q.rov = [];
+    n.ctrl = true; n.mo.x = 230; n.mo.y = 480; n.mo.f = 1; ss.swapTo("mops");
+    for (let i = 0; i < 6; i++) { ss.tick(0.05); ss.drawFrame(); }
+    const c = n.lastCap;
+    return c ? { text: c.text, x: c.box.x0, y: c.box.y0, w: c.box.x1 - c.box.x0, h: c.box.y1 - c.box.y0 } : null;
+  });
+  g.check("pad: the ASK · Zip chip is drawn, and sits clear of Zip's sign and Zip's face", !!cap && /^ASK/.test(cap.text) && !hitBox(cap, SIGN) && !hitBox(cap, ZIPFACE) && cap.y >= 44, cap);
+  g.check("pad: no page errors", errors.length === 0, errors);
+}
+
+// ---------- 10. no outline line across the mouth of a bubble's tail (Brian, 2026-12-10 and 2026-12-12; main's PR #279) ----------
+// The seam patch that covers the bubble's own outline reached only 1.5 px past the edge, which left a hairline. It now reaches lw / 2 + 1.2, never past a
+// third of a short tail. Every Chapter 3 piece's tail copy (ssTail) and the engine's (bubble-tail.js) must carry the new line, not `o = 1.5`.
+{
+  const files = ["pieces/ramp.html", "pieces/zipriddles.html", "pieces/temple.html", "pieces/roperescue.html", "pieces/ch3-found.html", "src/modules/bubble-tail.js"];
+  const old = [], missing = [];
+  for (const f of files) {
+    const src = read(f), copies = [...src.matchAll(/function (?:ssTail|drawBubbleTail)\b[\s\S]*?\n\}/g)].map((m) => m[0]);
+    for (const c of copies) { /\bo = 1\.5\b/.test(c) && old.push(f); /o = Math\.min\(lw \/ 2 \+ 1\.2, Math\.max\(1\.5, Math\.hypot\(tip\.x - base\.x, tip\.y - base\.y\) \* 0\.35\)\)/.test(c) || missing.push(f); }
+    f !== "pieces/ch3-found.html" && copies.length === 0 && missing.push(f + " (no tail function)");
+  }
+  g.check("the tail's seam patch is the new one in every Chapter 3 piece and the engine (no old `o = 1.5` left)", old.length === 0 && missing.length === 0, { old, missing });
+}
+
 // ---------- 6. the ship is fully inside the picture on every Chapter 3 screen ----------
 for (const [piece, expr, W] of [
   ["ch3-found", "SPOT.ship", 400], ["ramp", "SHIP", 400], ["roperescue", "RR_PAD.ship", 400], ["zipriddles", "ZR_PAD.ship", 400],
