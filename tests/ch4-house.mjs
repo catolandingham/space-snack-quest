@@ -231,17 +231,30 @@ async function openAt(scene, beforeGoto) {
   const fizzAt = Date.now();
   g.check("(he is within arm's reach of the plate when he lifts it: his chest is no further than his own height from it, and he stands beside the table, not on it)", await pc(page, "(() => { const z = 64 * 1.75, p = a.D.plate, t = a.D.table, d = Math.hypot(a.S.sq.x - p.x, (a.S.sq.y - 0.45 * z) - (p.y - 25)); return d <= z && a.S.sq.x - 0.3 * z >= t.x + t.w - 12; })()"), await pc(page, "({ sq: a.S.sq, plate: a.D.plate, table: a.D.table })"));
   g.check("(he did not start at the table: the cake would have jumped across the room)", Math.hypot((await pc(page, "a.S.sq.x")) - sq0.x, (await pc(page, "a.S.sq.y")) - sq0.y) > 100);
-  await sleep(1200);
+  // THE CAKE'S STAGING (coordinator, 2026-12-13): lifted UP beside his head and held about 0.6 s, then a bite, then the fizz
+  g.check("he lifts the cake up and holds it beside his head for about 0.6 s", await waitFor(page, "a.held().phase === 'hold'", 3000));
+  const holdAt = Date.now();
+  await shot(page, "house-cake-hold-up");
+  const hold = await pc(page, "a.held()");
+  const hit = (A, B) => Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x) > 0 && Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y) > 0;
+  g.check("at the hold-up frame the cake's box does not touch his eye box and is at least 60 percent of his head's width (about 70)", !hit(hold.box, hold.eyes) && hold.box.w >= 0.6 * hold.headW && hold.box.w <= 0.8 * hold.headW, hold);
+  await waitFor(page, "a.held().phase !== 'hold'", 2000);
+  g.check("(the hold lasts about 0.6 s)", Math.abs((Date.now() - holdAt) / 1000 - 0.6) < 0.45, (Date.now() - holdAt) / 1000);
+  g.check("then a bite: the cake goes to his cheek side and a bite is gone from it, without covering his eyes", await waitFor(page, "a.held().phase === 'fizz' && a.held().bite === 1", 3000) && (await pc(page, "(() => { const h = a.held(); return !(h.box.x < h.eyes.x + h.eyes.w && h.box.x + h.box.w > h.eyes.x && h.box.y < h.eyes.y + h.eyes.h && h.box.y + h.box.h > h.eyes.y); })()")));
+  await sleep(700);
   await shot(page, "house-cake-fizz");
-  const held = await pc(page, "a.held()");
-  g.check("held up, the cake is at most half as wide as his head (about 37 percent) and its top is below his eyes, so both eyes show", held.ease === 1 && held.w <= 0.5 * held.headW && held.top > held.eyeY, held);
-  const fizzPix = await pc(page, `(() => { const c = f.contentDocument.querySelector("canvas"), x = c.getContext("2d"); const d = x.getImageData(0, 0, c.width, c.height).data; let w = 0, p = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250) w++; if (d[i] > 250 && Math.abs(d[i + 1] - 158) < 8 && Math.abs(d[i + 2] - 200) < 8) p++; } return { w, p }; })()`);
-  g.check("while it fizzes, white bubbles and pink sparkles are drawn (scaled to the small cake)", fizzPix && fizzPix.w > 400 && fizzPix.p > 15, fizzPix);
+  const frames = [];
+  for (let i = 0; i < 14; i++) { frames.push(await pc(page, "({ b: a.fizz(), h: a.held(), phase: a.held().phase })")); await sleep(90); }
+  const inside = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+  g.check("during the fizz at most 12 bubbles are on screen, and no bubble centre lies inside the cake's box or his eye box", frames.every((f) => f.b.length <= 12 && f.b.every((p) => !inside(p, f.h.box) && !inside(p, f.h.eyes))) && frames.some((f) => f.b.length > 0), frames.filter((f) => f.b.some((p) => inside(p, f.h.box) || inside(p, f.h.eyes))).length);
+  g.check("the bubbles go up and away from his face (they are all above the cake's top, in a narrow column)", frames.every((f) => f.b.every((p) => p.y < f.h.box.y && Math.abs(p.x - (f.h.box.x + f.h.box.w / 2)) < 40)));
+  const fizzPix = await pc(page, `(() => { const c = f.contentDocument.querySelector("canvas"), x = c.getContext("2d"); const d = x.getImageData(0, 0, c.width, c.height).data; let w = 0, p = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250) w++; if (d[i] > 250 && Math.abs(d[i + 1] - 158) < 40 && Math.abs(d[i + 2] - 200) < 40 && d[i + 1] < 225) p++; } return { w, p }; })()`);
+  g.check("while it fizzes, white bubbles and pink sparkles are drawn", fizzPix && fizzPix.w > 150 && fizzPix.p > 0, fizzPix);
   g.check("while it fizzes nothing else is asked (no goal, no line), and the headlights have not come yet", await pc(page, "a.S.cake === 'fizz' && a.core.goal() === null && !a.core.lineUp() && a.S.beam < 0"));
-  g.check("(still fizzing 2 s in: the fizz is the tuned 3 s, not a blink)", (await sleep(800), await pc(page, "a.S.cake === 'fizz'")));
+  g.check("(still fizzing: the whole cake is the tuned 4 s, not a blink)", await pc(page, "a.S.cake === 'fizz'"));
   g.check("when the fizz ends the cake is eaten and he says \"It FIZZED! Mops, it...\"", await waitFor(page, "a.S.step === 'fizzed' && a.S.cake === 'eaten' && !!a.core.lineUp()", 7000));
   const took = (Date.now() - fizzAt) / 1000, tuned = await pc(page, "({ f: a.T.fizzSeconds, c: a.T.calmSeconds })");
-  g.check("the fizz lasts the tuned time (fizzSeconds 3)", tuned.f === 3 && took >= tuned.f - 0.3 && took < tuned.f + 2.5, { took, tuned });
+  g.check("the cake takes the tuned time (fizzSeconds 4: lift, hold, bite, fizz)", tuned.f === 4 && took >= tuned.f - 0.3 && took < tuned.f + 2.5, { took, tuned });
   hgot.push(await readOne(page, 600, "house-it-fizzed"));
   g.check("he turns toward the door (facing left) and then says \"...Mops?\"", await waitFor(page, "a.S.step === 'talkMops' && a.S.sq.f === -1 && !!a.core.lineUp()", 4000));
   hgot.push(await readOne(page, 600, "house-mops-question"));

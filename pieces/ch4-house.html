@@ -31,7 +31,8 @@
    ===================================================================== */
 const TUNING = {
   squatchWalkSpeed: 110,  // world px per second
-  fizzSeconds: 3.0,       // the cake: he bites it and it fizzes this long, then the quiet moment before the headlights
+  fizzSeconds: 4.0,       // the cake, from the tap's arrival at the table: lifted up beside his head (liftSeconds), held there (holdSeconds), a bite (biteSeconds), then the fizz for the rest
+  liftSeconds: 0.5, holdSeconds: 0.6, biteSeconds: 0.4,
   turnSeconds: 0.9,       // he turns to the door a moment before "...Mops?"
   tipSeconds: 0.9,        // the Guardian Box's notes slide out onto the table
   halfSeconds: 0.8,       // the half-written note lands on top of them
@@ -356,18 +357,20 @@ function vanPicture(ctx, W, H, id) {
    the door on the left. PROPOSED ART.
    ===================================================================== */
 const H_SPOT = {
-  window: { x: 238, y: 46, w: 132, h: 104 },
-  frames: [{ x: 16, y: 70 }, { x: 72, y: 70 }, { x: 128, y: 70 }, { x: 184, y: 70 }], frameW: 50, frameH: 58, empty: 2,
-  door: { x: 16, y: 184, w: 58, h: 146 }, inDoor: { x: 45, y: 338 },
-  table: { x: 20, y: 440, w: 290, h: 35, leg: 70 }, cakes: [46], plate: { x: 262, y: 440 }, sqTable: { x: 346, y: 520 }, sqBehind: { x: 346, y: 420 },
-  boxFloor: { x: 36, y: 640, w: 50, h: 34 }, sqBox: { x: 124, y: 670 }, notesAt: [[96, 0.1], [122, -0.18], [150, 0.22], [176, -0.08], [200, 0.16]], halfNote: { x: 146, y: 440, w: 52, h: 36 },
-  sqStop: { x: 190, y: 730 }, mom: { x: 132, y: 470 }, dad: { x: 226, y: 468 },
+  viewH: 600, window: { x: 238, y: 6, w: 132, h: 100 }, ground: 170,
+  frames: [{ x: 16, y: 14 }, { x: 72, y: 14 }, { x: 128, y: 14 }, { x: 184, y: 14 }], frameW: 50, frameH: 58, empty: 2,
+  door: { x: 16, y: 24, w: 58, h: 146 }, inDoor: { x: 45, y: 178 },
+  table: { x: 20, y: 435, w: 290, h: 35, leg: 70 }, cakes: [46], plate: { x: 262, y: 435 }, sqTable: { x: 346, y: 530 }, sqBehind: { x: 346, y: 430 },
+  boxFloor: { x: 36, y: 550, w: 50, h: 34 }, sqBox: { x: 124, y: 590 }, notesAt: [[96, 0.1], [122, -0.18], [150, 0.22], [176, -0.08], [200, 0.16]], halfNote: { x: 146, y: 435, w: 52, h: 36 },
+  sqStop: { x: 190, y: 620 }, mom: { x: 76, y: 458 }, dad: { x: 176, y: 456 },
   vanStop: { x: 300, y: 576 }, vanBox: { x: 270, y: 520 },
 };
 // Everyone is drawn HK times the first size (Dec 12: they stood about 7 to 9 percent of the screen tall, with a lot of empty room); their sizes to each other are unchanged.
-const HK = 1.75;
+const HK = 2.2;
 // The Mars Cake's radii (world units): the two on the table, the one on the plate, and the one he holds. Held, it is about 37 percent of his head's width (Brian, 2026-12-13: it covered his face), at his mouth, under his eyes.
-const CAKE = { r: { side: 22, plate: 30, held: 17 }, headW: 0.68, eyeY: 0.62, heldDown: 0.40, heldAhead: 0.36 };
+const CAKE = { r: { side: 22, plate: 30, held: 26.7 }, headW: 0.68, eyeY: 0.62, upAhead: 0.62, upDown: 0.80, mouthAhead: 0.58, mouthDown: 0.50 };
+// Held up beside his head the cake is 70 percent of his head's width (r = 0.7 x 0.68 x 112 / 2); at the bite it sits at his cheek side, never in front of his eyes.
+const EYES = { ahead: 0.10, halfW: 0.20, down: 0.62, halfH: 0.08 }; // his two eyes as one box, in his own height z (for the tests)
 const H_SIZE = { squatch: 64 * HK, mom: 64 * HK * 1.15, dad: 64 * HK * 1.25 }; // Mom and Dad: the old stand's 1.15 and 1.25
 // The Mars Cake, drawn as Chapter 1 draws it (src/modules/evening-pictures.js drawBrochureExtras, the cut-open cake on the stand's
 // brochure; Brian's yes 2026-11-27): a round chocolate cake seen from the side with a slice cut out of the front, the two cut faces
@@ -583,9 +586,10 @@ function startPiece(canvas, opts) {
     U.W = window.innerWidth; U.H = window.innerHeight;
     canvas.width = Math.max(1, Math.floor(U.W * U.dpr)); canvas.height = Math.max(1, Math.floor(U.H * U.dpr));
     const top = 60, bottom = 80;
-    U.k = Math.min(U.W / VW.w, (U.H - top - bottom) / VW.h);
+    const vh = S.room === "house" ? H_SPOT.viewH : VW.h; // the house room is shorter than the hold, so the family fills more of the screen
+    U.k = Math.min(U.W / VW.w, (U.H - top - bottom) / vh);
     U.ox = (U.W - VW.w * U.k) / 2;
-    U.oy = top + Math.max(0, (U.H - top - bottom - VW.h * U.k) / 2);
+    U.oy = top + Math.max(0, (U.H - top - bottom - vh * U.k) / 2);
   }
   const sx = (x) => U.ox + x * U.k, sy = (y) => U.oy + y * U.k;
   function finish(skipped) {
@@ -597,10 +601,10 @@ function startPiece(canvas, opts) {
 
   /* ---------- drawing ---------- */
   function drawHouse() {
-    ctx.fillStyle = "#fff0dc"; ctx.fillRect(0, 0, U.W, sy(VW.ground));
-    ctx.fillStyle = "#d9a874"; ctx.fillRect(0, sy(VW.ground), U.W, U.H - sy(VW.ground));
+    ctx.fillStyle = "#fff0dc"; ctx.fillRect(0, 0, U.W, sy(H_SPOT.ground));
+    ctx.fillStyle = "#d9a874"; ctx.fillRect(0, sy(H_SPOT.ground), U.W, U.H - sy(H_SPOT.ground));
     ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
-    ctx.beginPath(); ctx.moveTo(-60, VW.ground); ctx.lineTo(VW.w + 60, VW.ground); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-60, H_SPOT.ground); ctx.lineTo(VW.w + 60, H_SPOT.ground); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
     const w = H_SPOT.window, lit = S.beam >= 0;
     rrPath(ctx, w.x, w.y, w.w, w.h, 8); fillStroke(ctx, "#151a2c", 4);
     if (lit) { // a ship goes by outside (Brian, 2026-12-12): two soft round headlights slide across the window and are gone
@@ -742,34 +746,60 @@ function startPiece(canvas, opts) {
   // The cake and its fizz (no words): the Mars Cake on a plate on the table. On the tap Squatch walks to the table, lifts it to his
   // mouth (small: about 37 percent of his head's width, under his eyes), and it fizzes: pale bubbles rise off the cake, pink and
   // white sparkles pop round it (no yellow). All sizes follow the held cake's.
-  function cakeSpot() { // where the cake is now, in world units: { x, y (the middle of its top), r }
-    const c = H_SPOT.plate, t = S.cakeT, fz = S.cake === "fizz", z = H_SIZE.squatch, R = CAKE.r;
-    const lift = fz ? Math.min(1, t / 0.5) : 0, ease = lift * lift * (3 - 2 * lift);
-    const onPlate = { x: c.x, y: c.y + 2 - R.plate * 0.3 - R.plate * 0.95 }, r = lerp(R.plate, R.held, ease);
-    const held = { x: S.sq.x + S.sq.f * CAKE.heldAhead * z, y: S.sq.y - CAKE.heldDown * z - 0.425 * R.held };
-    return { x: lerp(onPlate.x, held.x, ease), y: lerp(onPlate.y, held.y, ease), r, ease };
+  function cakeSpot() { // where the cake is now, in world units: { x, y (the middle of its top), r, bite (0 to 1), phase }
+    const c = H_SPOT.plate, t = S.cakeT, fz = S.cake === "fizz", z = H_SIZE.squatch, f = S.sq.f, T = TUNING, R = { plate: CAKE.r.plate, held: CAKE.headW * z * 0.5 * 0.7 }; // held: 70 percent of his head's width
+    const onPlate = { x: c.x, y: c.y + 2 - R.plate * 0.3 - R.plate * 0.95 };
+    if (!fz) return { ...onPlate, r: R.plate, bite: 0, phase: "plate", ease: 0 };
+    const up = { x: S.sq.x + f * CAKE.upAhead * z, y: S.sq.y - CAKE.upDown * z }, mouth = { x: S.sq.x + f * CAKE.mouthAhead * z, y: S.sq.y - CAKE.mouthDown * z };
+    const E = (a) => { a = Math.max(0, Math.min(1, a)); return a * a * (3 - 2 * a); };
+    if (t < T.liftSeconds) { const e = E(t / T.liftSeconds); return { x: lerp(onPlate.x, up.x, e), y: lerp(onPlate.y, up.y, e), r: lerp(R.plate, R.held, e), bite: 0, phase: "lift", ease: e }; }
+    if (t < T.liftSeconds + T.holdSeconds) return { ...up, r: R.held, bite: 0, phase: "hold", ease: 1 };
+    const tb = t - T.liftSeconds - T.holdSeconds;
+    if (tb < T.biteSeconds) { const e = E(tb / T.biteSeconds); return { x: lerp(up.x, mouth.x, e), y: lerp(up.y, mouth.y, e), r: R.held, bite: e > 0.8 ? (e - 0.8) / 0.2 : 0, phase: "bite", ease: 1 }; }
+    return { ...mouth, r: R.held, bite: 1, phase: "fizz", ease: 1 };
+  }
+  // The fizz: a narrow column of bubbles (and a few pink sparkles) rising off the cake, drifting up and away from his face. At most 12 on screen,
+  // each starting above the cake and always out of his eyes' way. Returns their centres in world units.
+  function fizzItems() {
+    const g = cakeSpot(), t = S.cakeT, T = TUNING, out = [];
+    if (g.phase !== "fizz") return out;
+    const t0 = T.liftSeconds + T.holdSeconds + T.biteSeconds, f = S.sq.f, top = g.y - 0.42 * g.r;
+    const fade = Math.min(1, (t - t0) / 0.3) * (t > T.fizzSeconds - 0.5 ? Math.max(0, (T.fizzSeconds - t) / 0.5) : 1);
+    for (let i = 0; i < 12; i++) {
+      const ph = ((t * 0.5 + i / 12) % 1);
+      out.push({ x: g.x + f * (4 + ph * 10) + Math.sin(t * 3 + i * 1.7) * 3, y: top - 8 - ph * (70 + (i % 4) * 12), r: 3.6 + (i % 4) * 1.5, spark: i % 3 === 2, a: fade * (1 - ph * 0.4) });
+    }
+    return out;
+  }
+  function eyeBox() { const z = H_SIZE.squatch, cx = S.sq.x + S.sq.f * EYES.ahead * z; return { x: cx - EYES.halfW * z, y: S.sq.y - (EYES.down + EYES.halfH) * z, w: 2 * EYES.halfW * z, h: 2 * EYES.halfH * z }; }
+  function cakeBox(g) { return { x: g.x - g.r, y: g.y - 0.42 * g.r, w: 2 * g.r, h: 1.69 * g.r }; }
+  let biteLayer = null;
+  function drawBitten(g, k) { // the cake with a bite gone from the side nearest his face
+    const r = g.r * k, size = Math.ceil(r * 3.4);
+    if (!biteLayer) biteLayer = document.createElement("canvas");
+    biteLayer.width = biteLayer.height = size;
+    const b = biteLayer.getContext("2d"), cx = size / 2, cy = size / 2 - r * 0.4;
+    mcCake(b, cx, cy, r, false);
+    b.globalCompositeOperation = "destination-out";
+    const side = -S.sq.f; // the bite is on the side nearest his face
+    b.beginPath(); b.arc(cx + side * r * 0.95, cy + r * 0.1, r * 0.5 * g.bite, 0, 7); b.fill();
+    b.beginPath(); b.arc(cx + side * r * 0.78, cy - r * 0.3, r * 0.3 * g.bite, 0, 7); b.fill();
+    ctx.drawImage(biteLayer, sx(g.x) - cx, sy(g.y) - cy);
   }
   function drawCake() {
-    const k = U.k, c = H_SPOT.plate, t = S.cakeT, fz = S.cake === "fizz", g = cakeSpot(), u = g.r / CAKE.r.held;
+    const k = U.k, c = H_SPOT.plate, g = cakeSpot();
     ctx.save(); ctx.translate(sx(c.x), sy(c.y + 2 - CAKE.r.plate * 0.3)); ctx.scale(k, k); ell(ctx, 0, 0, CAKE.r.plate * 1.45, CAKE.r.plate * 0.3); fillStroke(ctx, "#ffffff", 1.6); ctx.restore(); // the plate stays on the table
-    mcCake(ctx, sx(g.x), sy(g.y), g.r * k, false);
-    if (fz && t > 0.4) { // the fizz
-      const f = Math.min(1, (t - 0.4) / 0.3) * (t > TUNING.fizzSeconds - 0.5 ? Math.max(0, (TUNING.fizzSeconds - t) / 0.5) : 1);
-      ctx.save(); ctx.globalAlpha = f;
-      for (let i = 0; i < 14; i++) { // a few big pale bubbles rise off the cake
-        const ph = ((t * 0.5 + i * 0.071) % 1), a = i * 2.399, rr = (3 + (i % 5) * 3) * u;
-        const px = sx(g.x + Math.cos(a) * rr * (0.5 + ph)), py = sy(g.y - 6 * u - ph * (70 + (i % 5) * 14) * u), sz = (4.2 + (i % 4) * 1.9) * k * u;
-        ctx.beginPath(); ctx.arc(px, py, sz, 0, 7); ctx.fillStyle = i % 3 === 0 ? "#ffd1e6" : "rgba(255,255,255,.88)"; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = "#8fdcff"; ctx.stroke();
-      }
-      for (let i = 0; i < 6; i++) { // sparkles: four-point stars popping round the cake
-        const ph = ((t * 1.5 + i * 0.27) % 1), a = i * 0.9 + t * 1.2, px = sx(g.x + Math.cos(a) * (20 + (i % 3) * 8) * u), py = sy(g.y + 6 + Math.sin(a) * 16 * u - (i % 4) * 8 * u), sz = (1 - ph) * 8 * k * u;
-        ctx.beginPath(); ctx.moveTo(px, py - sz * 1.6); ctx.lineTo(px + sz * .4, py - sz * .4); ctx.lineTo(px + sz * 1.6, py); ctx.lineTo(px + sz * .4, py + sz * .4); ctx.lineTo(px, py + sz * 1.6); ctx.lineTo(px - sz * .4, py + sz * .4); ctx.lineTo(px - sz * 1.6, py); ctx.lineTo(px - sz * .4, py - sz * .4); ctx.closePath();
-        ctx.fillStyle = i % 2 ? "#ffffff" : "#ff9ec8"; ctx.fill();
-      }
+    if (g.bite > 0) drawBitten(g, k); else mcCake(ctx, sx(g.x), sy(g.y), g.r * k, false);
+    for (const b of fizzItems()) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, b.a);
+      const px = sx(b.x), py = sy(b.y), sz = b.r * k;
+      if (b.spark) { ctx.beginPath(); ctx.moveTo(px, py - sz * 1.6); ctx.lineTo(px + sz * .4, py - sz * .4); ctx.lineTo(px + sz * 1.6, py); ctx.lineTo(px + sz * .4, py + sz * .4); ctx.lineTo(px, py + sz * 1.6); ctx.lineTo(px - sz * .4, py + sz * .4); ctx.lineTo(px - sz * 1.6, py); ctx.lineTo(px - sz * .4, py - sz * .4); ctx.closePath(); ctx.fillStyle = "#ff9ec8"; ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(px, py, sz, 0, 7); ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = "#8fdcff"; ctx.stroke(); }
       ctx.restore();
     }
   }
   function draw() {
+    if (U.laidRoom !== S.room) { U.laidRoom = S.room; layout(); } // the house room and the hold are different heights
     const k = U.k;
     U.buttons = []; U.targets = {}; U.labels = {};
     ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
@@ -860,7 +890,8 @@ function startPiece(canvas, opts) {
     rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },
     labels: () => Object.assign({}, U.labels),
     keepClear: () => keepClear(),
-    held: () => { const g = cakeSpot(), z = H_SIZE.squatch, r = g.r; return { w: 2 * r, top: g.y - r * 0.42, cx: g.x, headW: CAKE.headW * z, eyeY: S.sq.y - CAKE.eyeY * z, sq: { x: S.sq.x, y: S.sq.y }, ease: g.ease }; },
+    held: () => { const g = cakeSpot(), z = H_SIZE.squatch; return { w: 2 * g.r, box: cakeBox(g), eyes: eyeBox(), headW: CAKE.headW * z, phase: g.phase, bite: g.bite, ease: g.ease }; },
+    fizz: () => fizzItems().map((b) => ({ x: b.x, y: b.y })),
     tick: (dt) => { core.tick(dt); draw(); },
     stop: () => finish(true),
   };

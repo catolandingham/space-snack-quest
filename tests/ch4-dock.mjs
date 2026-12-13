@@ -138,17 +138,34 @@ async function toGateJam(page) {
   await tap(page, "gate");
   g.check("he walks to the gate in the open, and it is jammed: three drifts of fur, Mops clears them", await waitFor(page, "a.S.step === 'jam' && !a.S.sq.walk", 15000) && (await sl(page, "a.core.goal() && a.core.goal().startsWith('fur') && a.S.fur.every((v) => v === 1)")));
   g.check("no yellow band is on the gate itself, only on a drift", (await sl(page, "a.core.goal()")) !== "gate");
+  // THE GATE'S PICTURE (coordinator, 2026-12-13): Squatch parked to one side, the fur piles cleared away from Mops, one big jam with Mops side-on in front
+  const hit = (A, B) => Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x) > 0 && Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y) > 0;
+  const clearLog = [];
+  const sampleGate = async () => { clearLog.push(await sl(page, "({ mo: a.mopsBox(), sq: a.sqBox(), h: (() => { const h = a.headOf('mops'); return { x: h.x0, y: h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 }; })(), drifts: a.drifts(), step: a.S.step, mopping: a.S.mo.mopping })")); };
   const sw = [];
   for (let i = 0; i < 3; i++) {
     const goal = await sl(page, "a.core.goal()");
     await tap(page, goal);
     sw.push(await waitFor(page, "a.S.mo.mopping >= 0", 6000));
+    await sampleGate();
     const mood = await sl(page, "a.S.mo.mopping >= 0");
     await waitFor(page, `a.S.cleaned === ${i + 1}`, 4000);
     sw[sw.length - 1] = sw[sw.length - 1] && mood;
   }
   g.check("three sweeps, each: Mops walks to a drift, head down, and it goes", sw.length === 3 && sw.every(Boolean) && (await sl(page, "a.S.cleaned === 3 && a.S.fur.every((v) => v === 0)")), sw);
+  g.check("while Mops clears the gate, his box and Squatch's box never touch (Squatch is parked to one side)", clearLog.length === 3 && clearLog.every((c) => !hit(c.mo, c.sq)), clearLog.map((c) => [c.mo, c.sq]));
+  g.check("while Mops clears the gate, no pile of fur (the dock's drifts) touches Mops's head", clearLog.every((c) => c.drifts.every((d) => !hit(c.h, d))), clearLog.length);
   g.check("then the gate opens and the worker says \"A JANITOR! Look at that beard!\"", await waitFor(page, `a.core.lineUp() && a.core.lineUp().text === ${JSON.stringify(CHEER)} && a.S.gateOpen > 0`, 4000));
+  // the cheer bubble (coordinator, 2026-12-13: its tail covered the worker's face): the bubble and its tail keep off every face and body
+  const chk = await sl(page, `(() => { const b = a.U.bubbleRect, z = ${82}, w = a.S.worker, hd = a.headOf("worker"), W = a.U.W;
+    const hit = (p, q) => p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y;
+    const hc = { x: (hd.x0 + hd.x1) / 2, y: (hd.y0 + hd.y1) / 2 }, P = { x: Math.max(b.x, Math.min(b.x + b.w, hc.x)), y: Math.max(b.y, Math.min(b.y + b.h, hc.y)) };
+    const Q = { x: Math.max(hd.x0, Math.min(hd.x1, P.x)), y: Math.max(hd.y0, Math.min(hd.y1, P.y)) };
+    const face = { x: a.U.ox + (w.x - 0.14 * z) * a.U.k, y: a.U.oy + (w.y - 0.92 * z) * a.U.k, w: 0.28 * z * a.U.k, h: 0.3 * z * a.U.k }; // eyes, nose and mouth (not the cap)
+    const seg = (A, B, r) => { let t0 = 0, t1 = 1; const dx = B.x - A.x, dy = B.y - A.y; for (const [p, q] of [[-dx, A.x - r.x], [dx, r.x + r.w - A.x], [-dy, A.y - r.y], [dy, r.y + r.h - A.y]]) { if (p === 0) { if (q < 0) return false; } else { const t = q / p; if (p < 0) { if (t > t1) return false; t0 = Math.max(t0, t); } else { if (t < t0) return false; t1 = Math.min(t1, t); } } } return t0 <= t1; };
+    const others = a.keepOut("worker", false).filter((o) => /^(face:|mops|squatch)/.test(o.name));
+    return { bubbleOnFace: hit(b, face), tailOnFace: seg(P, Q, face), others: others.filter((o) => hit(b, o) || seg(P, Q, o)).map((o) => o.name), onScreen: b.x >= 0 && b.x + b.w <= W }; })()`);
+  g.check("the worker's cheer bubble and its tail keep off his face, and off Mops's and Squatch's faces and bodies", !chk.bubbleOnFace && !chk.tailOnFace && chk.others.length === 0 && chk.onScreen, chk);
   await sleep(1300);
   g.check("the gate is open by the time the cheer is read, and bits fly", (await sl(page, "a.S.gateOpen >= 0.99 && a.S.cheerT > 0")));
   await tap(page, "next");

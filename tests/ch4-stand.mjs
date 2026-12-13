@@ -240,7 +240,7 @@ async function openStand(beforeGoto, caught = 0) {
   g.check("(the stand is up for the bubble sweep)", up);
   const A = (js) => st(page, js);
   const bad = [];
-  let n = 0, hugAt = 0;
+  let n = 0, hugAt = 0, doorLine = null;
   for (let i = 0; i < 4000; i++) {
     const r = await A(`(() => { if (!a) return null; a.tick(0.05); const l = a.core.lineUp(); return { l: l && [l.who, l.text], goal: a.core.goal(), panel: a.S.panel }; })()`);
     if (!r) break;
@@ -256,12 +256,14 @@ async function openStand(beforeGoto, caught = 0) {
         if (b.x < 0 || b.y - 24 < 0 || b.x + b.w > W || b.y + b.h > H) hits.push("offscreen");
         return hits; })()`);
       h && h.length && bad.push({ n, who: r.l[0], text: r.l[1].slice(0, 30), h });
+      /found something of yours/.test(r.l[1]) && (doorLine = { who: r.l[0], hits: h });
       await A(`a.click("next")`); await sleep(30); continue;
     }
     if (r.panel) { await A(`a.click("next")`); continue; }
     if (r.goal) { if (r.goal === "hug") { if (Date.now() - hugAt < 700) { await sleep(50); continue; } hugAt = Date.now(); } await A(`a.click(${JSON.stringify(r.goal)})`); await sleep(20); }
   }
   g.check("the sweep saw at least 20 lines", n >= 20, n);
+  g.check("the door line \"I think I found something of yours.\" was in the sweep, and its bubble, tag and tail clear Mom's WHOLE body (not only her face)", !!doorLine && doorLine.who === "mops" && doorLine.hits.length === 0, doorLine);
   g.check("no bubble, name tag or tail covers the MISSING poster, the MENU board, the door, the MARS CAKES sign, the crate, or Mops, Squatch, Mom or Dad", bad.length === 0, bad);
   console.log("NOTE stand bubble sweep: " + n + " lines, " + bad.length + " with a hit");
   await ctx.close();

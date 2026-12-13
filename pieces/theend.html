@@ -380,12 +380,15 @@ function startPiece(canvas, opts) {
         teDesk(ctx, W * fx, yy - 0.34 * TE_TALL * kk, 84);
       }
       // Mops by the board (reading it) and Squatch helping the child at the front desk
-      drawMops(ctx, W * 0.2, floorY + 90, ks * 0.95 * TE_UNIT, "right longbeard");
+      drawMops(ctx, W * 0.22, floorY + 90, ks * 0.68 * TE_UNIT, "right longbeard"); // beside the board, facing the class, all of him (and his tail) on screen
       drawSquatch(ctx, W * 0.8, floorY + 300, ks * TE_UNIT, "left");
     } else if (n === 3) { // after class: Mops mops the floor with his beard, content; the Guardian drawing with the goat on the wall
       const floorY = H * 0.4;
       teRoom(ctx, W, H, floorY);
-      rrPath(ctx, W * 0.08, 60, W * 0.22, floorY * 0.4, 6); fillStroke(ctx, "#8fdcff", 4); // the window
+      { const wx = W * 0.08, wy = 50, ww = W * 0.26, wh = floorY * 0.46; // the window, like the house window: night glass, a cross of frame, a few stars
+        rrPath(ctx, wx, wy, ww, wh, 8); fillStroke(ctx, "#151a2c", 4);
+        for (const [fx, fy] of [[0.22, 0.2], [0.78, 0.3], [0.4, 0.8]]) { ctx.beginPath(); ctx.arc(wx + ww * fx, wy + wh * fy, 1.6, 0, 7); ctx.fillStyle = "#ffffff"; ctx.fill(); }
+        ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
       // the Guardian drawing with the goat, pinned up (the game's own picture, gbox4)
       { const P = { cx: 720, cy: 335, w: 430, h: 470 }, kk = Math.min((W * 0.5) / P.w, (floorY - 60) / P.h), cx = W * 0.64, cy = 40 + (P.h * kk) / 2;
         ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.03); ctx.scale(kk, kk); ctx.translate(-P.cx, -P.cy);

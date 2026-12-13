@@ -532,7 +532,7 @@ function startPiece(canvas, opts) {
     const w = S_SPOT.wall, r = S_SPOT.roof, p = S_SPOT.poster, m = S_SPOT.menu, c = { x: S.crate.x, y: S.crate.y, w: S_SPOT.crate.w, h: S_SPOT.crate.h };
     B("poster", p.x, p.y, p.w, p.h); B("menu", m.x, m.y, m.w, m.h); B("door", S_SPOT.door.x, S_SPOT.door.y, S_SPOT.door.w, S_SPOT.door.h); B("sign", w.x - 14, r.y0, w.w + 28, r.y1 - r.y0);
     if (S.sq.hidden) B("crate", c.x - c.w / 2, c.y - c.h, c.w, c.h); // (only while his eyes show in it; once he is out it is just a crate)
-    const face = (name, x, y, wd, ht) => B(name, x - wd / 2, y - ht, wd, ht * 0.5); // the upper half of a body: head and face
+    const face = (name, x, y, wd, ht) => B(name, x - wd / 2, y - ht, wd, ht); // the whole body, head to feet (a bubble covering Mom's chest hides her too)
     if (who !== "mops") face("mops", S.mo.x, S.mo.y, 68, 78);
     if (!S.sq.hidden && who !== "sq") face("squatch", S.sq.x, S.sq.y, 52, 70);
     if (S.mom.on && who !== "mom") face("mom", S.mom.x, S.mom.y, 60, 84);

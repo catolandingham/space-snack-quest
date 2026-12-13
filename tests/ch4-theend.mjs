@@ -74,17 +74,21 @@ async function openAtEnding(viewport, beforeGoto) {
   g.check("never caught: the old +250 is added, and the best score is saved before the ending opens", best.ghost && best.best === best.stars, best);
   const saved = await page.evaluate(() => { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/best/.test(k)) return Number(localStorage.getItem(k)); } return null; });
   g.check("(saved on this device)", saved === best.stars, saved);
-  const log = [];
+  const log = []; let classEdge = -1;
   for (let i = 0; i < ORDER.length; i++) {
     const s = await pc(page, "a.step()");
     await sleep(700);
     const still = await pc(page, "a.step()");
     await shot(page, NAMES[i]);
+    if (i === 2) { // the class: Mops is all on screen (no ink on the left or right screen edge beside the board), his tail not clipped
+      classEdge = await pc(page, `(() => { const c = f.contentDocument.querySelector("canvas"), x = c.getContext("2d"), W = c.width, H = c.height; let n = 0; const dark = (d, i) => d[i] < 70 && d[i + 1] < 70 && d[i + 2] < 80 && d[i + 3] > 200; for (const x0 of [0, W - 3]) { const d = x.getImageData(x0, Math.round(H * 0.4), 3, Math.round(H * 0.25)).data; for (let i = 0; i < d.length; i += 4) if (dark(d, i)) n++; } return n; })()`);
+    }
     const y = await yellow(page), big = await pc(page, "Object.values(a.rects()).every((r) => r.w >= 44 && r.h >= 44)"), skip = await pc(page, "!!a.rects().skip");
     log.push({ s, still, y, big, skip });
     if (s === "tally") log[log.length - 1].tally = await tallyProblems(page);
     if (i < ORDER.length - 1) await tap(page, "next");
   }
+  g.check("in the class picture Mops is fully on screen: no outline touches the left or right screen edge down the room's side (his tail is not clipped)", classEdge === 0, classEdge);
   g.check("the steps come in order: four pictures, the tally, THE END, the credits, the postcard, the final score", JSON.stringify(log.map((l) => l.s)) === JSON.stringify(ORDER), log.map((l) => l.s));
   g.check("nothing moves on by itself (each step still up after 0.7 s)", log.every((l) => l.s === l.still), log);
   g.check("no yellow on any step", log.every((l) => l.y === 0), log.map((l) => l.y));
@@ -154,8 +158,9 @@ async function openAtEnding(viewport, beforeGoto) {
   const te = readFileSync(join(root, "pieces", "theend.html"), "utf8");
   g.check("no mop is drawn in the ending: no mop handle, no string head, no mop shape", !/mop handle|mopHandle|string head|stringHead|drawMop\(|"mop"|#b08a4a[^\n]*handle/i.test(te.replace(/\/\/[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/function drawMops[^\n]*/, "").replace(/"left mop longbeard"/, "")), te.split("\n").filter((l) => /mop handle|drawMop\(/i.test(l)));
   g.check("the class picture has three or four small Sasquatches at desks, each with a different bow colour, all drawn smaller than Squatch, and none of them yellow", (() => { const m = te.match(/const kids = \[([^;]*)\];/), c = te.match(/bowCols = \[([^\]]*)\]/); if (!m || !c) return false; const n = (m[1].match(/\[0\./g) || []).length, cols = c[1].match(/#[0-9a-f]{6}/gi) || []; return n >= 3 && n <= 4 && new Set(cols).size >= n && !cols.some((q) => /^#ff[c-f]/i.test(q)) && /kk = ks \* 0\.55/.test(te); })());
-  g.check("Squatch helps one of them and Mops stands at the board (both drawn by the game's own drawing)", /drawSquatch\(ctx, W \* 0\.8, floorY \+ 300, ks \* TE_UNIT, "left"\)/.test(te) && /drawMops\(ctx, W \* 0\.2, floorY \+ 90, ks \* 0\.95 \* TE_UNIT, "right longbeard"\)/.test(te));
+  g.check("Squatch helps one of them and Mops stands at the board (both drawn by the game's own drawing)", /drawSquatch\(ctx, W \* 0\.8, floorY \+ 300, ks \* TE_UNIT, "left"\)/.test(te) && /drawMops\(ctx, W \* 0\.22, floorY \+ 90, ks \* 0\.68 \* TE_UNIT, "right longbeard"\)/.test(te));
   g.check("the last picture pins the Guardian drawing with the goat (the game's own gbox4) above Mops mopping with his beard (no mop drawn)", /oldPicture\("gbox4"\)/.test(te) && /"left mop longbeard"/.test(te));
+  g.check("the last picture's window has panes like the house window: night glass with a cross of frame, not a plain blue rectangle", /fillStroke\(ctx, "#151a2c", 4\)/.test(te) && !/W \* 0\.08, 60, W \* 0\.22, floorY \* 0\.4, 6\); fillStroke\(ctx, "#8fdcff"/.test(te) && /wx \+ ww \/ 2, wy\)/.test(te));
   g.check("the singing picture is gone: the piece has no fifth picture step ('pic4') and its steps are four pictures, the tally, THE END, the credits, the postcard, the final score", !/pic4/.test(te) && /STEPS = \["pic0", "pic1", "pic2", "pic3", "tally", "end", "credits", "postcard", "final"\]/.test(te));
   const files = ["searchlight", "ch4-stand", "ch4-slip", "reunion", "theend"];
   const bad = files.filter((f) => { const t = readFileSync(join(root, "pieces", f + ".html"), "utf8"); const calls = t.split("\n").filter((l) => /drawMops\(ctx, /.test(l)); return calls.length === 0 || calls.some((l) => !/longbeard/.test(l) && !/look \+|mood \+/.test(l) ) || !/longbeard/.test(t); });
