@@ -14,6 +14,7 @@
 <canvas id="game"></canvas>
 <script src="fit.js"></script>
 <script src="characters.js"></script>
+<script src="sounds.js"></script>
 <script>
 /* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
    The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
@@ -353,7 +354,7 @@ const TUNING = {
   titleFont: 34,
 
   // ---- sound ----
-  sound: false,               // off by default (rule: sound starts off). PROPOSED: no sound switch on screen yet; set true to hear it
+  sound: true,                // (not read any more: sounds.js follows the main game's speaker button)
   volume: 0.22,
 };
 
@@ -586,38 +587,8 @@ function startShipGame(canvas, opts) {
   const dimCanvas = {};
   const stars = []; for (let i = 0; i < 70; i++) stars.push([Math.random(), Math.random(), Math.random() * 1.4 + 0.5, Math.random() * 6]);
 
-  /* ---------- sound (Web Audio, starts after first tap) ---------- */
-  let AC = null;
-  function audioOn() {
-    if (!TUNING.sound) return;
-    try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; }
-  }
-  function blip(freq, dur, type, vol, slideTo, delay) {
-    if (!AC || !TUNING.sound) return;
-    const t = AC.currentTime + (delay || 0);
-    const o = AC.createOscillator(), g = AC.createGain();
-    o.type = type || 'triangle';
-    o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(TUNING.volume * (vol || 1), t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.03);
-  }
-  const NOTE = [523, 587, 659, 784, 880, 1047];
-  const SFX = {
-    tap: () => blip(880, 0.05, 'triangle', 0.6),
-    light: (c) => { blip(NOTE[c] || 660, 0.09, 'triangle', 0.8); blip((NOTE[c] || 660) * 1.5, 0.06, 'sine', 0.35, 0, 0.04); },
-    unlight: () => blip(500, 0.08, 'triangle', 0.6, 300),
-    check: () => { blip(300, 0.05, 'square', 0.35); blip(420, 0.05, 'square', 0.35, 0, 0.06); },
-    pegHit: () => blip(1175, 0.07, 'triangle', 0.8),
-    pegNear: () => blip(784, 0.07, 'sine', 0.7),
-    lock: () => { blip(200, 0.05, 'square', 0.5); blip(140, 0.08, 'square', 0.45, 0, 0.05); },
-    nope: () => blip(160, 0.12, 'square', 0.35),
-    bleat: () => { blip(420, 0.12, 'sawtooth', 0.3, 380); blip(400, 0.12, 'sawtooth', 0.3, 440, 0.11); blip(430, 0.18, 'sawtooth', 0.3, 300, 0.22); },
-    win: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => blip(f, 0.16, 'triangle', 0.9, 0, i * 0.1)); },
-    lose: () => { blip(392, 0.25, 'triangle', 0.8, 330); blip(330, 0.25, 'triangle', 0.8, 262, 0.25); blip(262, 0.45, 'triangle', 0.8, 196, 0.5); },
-  };
+  /* ---------- sound: the one shared ship/sounds.js (window.SFX); it follows the main game's speaker button and starts at the first tap ---------- */
+  const SFX = new Proxy({}, { get: (_, n) => (...a) => { try { const w = window.SFX; return w && w[n] ? w[n](...a) : undefined; } catch (e) {} } }); // the shared sounds (ship/sounds.js); a missing file just means silence
 
   /* ---------- timers driven by the frame loop (stop() kills them all) ---------- */
   function after(ms, fn) { S.timers.push({ at: now() + ms, fn }); }
@@ -692,6 +663,10 @@ function startShipGame(canvas, opts) {
       L.squatch = { x: pcx - 18, y: H - 16, size: cs };
       L.bubble = { x: px, w: pw, bottom: H * 0.5 - cs * 1.02, tail: 'down' };
     }
+    // undo: a wordless back arrow at the left end of the CHECK / LOCK row (Brian 2026-12-12), where the thumb already is
+    { const uw = 52, ug = 8, take = Math.min(uw + ug, Math.max(0, L.check.w - 110));
+      if (take === uw + ug) { L.undo = { x: L.check.x, y: L.check.y + (L.check.h - uw) / 2, w: uw, h: uw }; L.check.x += take; L.check.w -= take; }
+      else L.undo = { x: L.check.x - uw - ug, y: L.check.y + (L.check.h - uw) / 2, w: uw, h: uw }; }
     L.gap = gap;
     L.numW = 26; L.pegW = Math.min(76, L.bw * 0.2);
     L.slotW = (L.bw - 20 - L.numW - L.pegW - 8) / TUNING.slots;
@@ -765,13 +740,13 @@ function startShipGame(canvas, opts) {
       S.maxG = TUNING.guesses;
       layout(); clearBoard();
       S.cracker = 1; S.code = CB.pickCode(level(), TUNING.slots, TUNING.colors);
-      S.screen = 'play'; SFX.lock();
+      S.screen = 'play';
       say(WORDS.mStart, 2); mMood('gloat', TUNING.mopsReactMs);
     } else startRound(S.firstCracker);
   }
   function startRound(cracker) { // two players: the other one makes the code first, behind a "look away" screen
     S.maxG = TUNING.guesses; layout(); clearBoard();
-    S.cracker = cracker; S.code = []; S.screen = 'hide'; S.hideStep = 'look';
+    S.cracker = cracker; S.code = []; S.screen = 'hide'; S.hideStep = 'look'; if (S.mode === 'two') SFX.turn();
     if (S.mode === 'mops') { S.screen = 'set'; S.setCode = []; S.fullAt = 0; mMood('shrug'); } // vs Mops: nobody needs to look away, he plays fair
   }
   const mopsCracking = () => S.mode === 'mops' && S.cracker === -1;
@@ -782,19 +757,19 @@ function startShipGame(canvas, opts) {
   }
   function lockCode() {
     if (S.setCode.length < TUNING.slots) return;
-    S.code = S.setCode.slice(); S.setCode = []; SFX.lock();
+    S.code = S.setCode.slice(); S.setCode = [];  SFX.place();
     if (S.mode === 'mops') { // Mops cracks it by himself; your code stays open in the box so you can watch
       S.screen = 'play'; S.revealAt = now(); S.busy = true; S.lastInput = now();
       say(WORDS.mStart2, 2); mMood('think'); after(TUNING.mopsThinkMs, mopsStep); return;
     }
-    S.screen = 'hide'; S.hideStep = 'pass';
+    S.screen = 'hide'; S.hideStep = 'pass'; SFX.turn();
   }
   // Mops's guess: he thinks, then his lights go in one at a time, then CHECK
   function mopsStep() {
     if (S.screen !== 'play' || S.done || !mopsCracking()) return;
     const g = CB.mopsGuess(S.rows, level(), TUNING.slots, TUNING.colors);
     S.cur = [];
-    g.forEach((c, i) => after(TUNING.mopsTapMs * (i + 1), () => { if (S.screen === 'play') { S.cur.push(c); SFX.light(c); } }));
+    g.forEach((c, i) => after(TUNING.mopsTapMs * (i + 1), () => { if (S.screen === 'play') { S.cur.push(c); SFX.place(); } }));
     after(TUNING.mopsTapMs * (g.length + 1) + 150, () => { if (S.screen === 'play' && !S.done) doCheck(); });
   }
   function addLight(c) {
@@ -802,13 +777,44 @@ function startShipGame(canvas, opts) {
     const list = S.screen === 'set' ? S.setCode : S.cur;
     if (list.length >= TUNING.slots) { S.wiggle = { what: 'check', t0: now() }; SFX.nope(); return; }
     if (S.screen === 'set' && !TUNING.repeatsAllowed && list.includes(c)) { SFX.nope(); return; }
-    list.push(c); SFX.light(c);
+    list.push(c); SFX.place();
     if (list.length === TUNING.slots) S.fullAt = now();
   }
   function removeLight(k) {
     const list = S.screen === 'set' ? S.setCode : S.cur;
     if (k >= list.length) return;
-    list.splice(k, 1); SFX.unlight(); S.fullAt = 0;
+    list.splice(k, 1); SFX.undo(); S.fullAt = 0;
+  }
+  // undo: takes back the last light of the guess being built (or of the code being set); a scored row is never touched
+  function undoList() {
+    if (S.screen === 'set') return S.setCode;
+    if (S.screen === 'play' && !S.busy && !S.done && !mopsCracking()) return S.cur;
+    return null;
+  }
+  function undoLast() { const list = undoList(); if (list && list.length) removeLight(list.length - 1); }
+  let undoEl = null; // a see-through, tap-through button that only gives screen readers the name "undo" (the canvas draws the real one)
+  function undoAria(r) {
+    if (!undoEl) {
+      undoEl = document.createElement('button'); undoEl.setAttribute('aria-label', 'undo'); undoEl.tabIndex = -1;
+      undoEl.style.cssText = 'position:fixed;opacity:0;pointer-events:none;border:0;padding:0;margin:0;background:none';
+      document.body.appendChild(undoEl);
+    }
+    if (!r) { undoEl.style.display = 'none'; return; }
+    const b = canvas.getBoundingClientRect();
+    undoEl.style.display = 'block'; undoEl.style.left = (b.left + r.x) + 'px'; undoEl.style.top = (b.top + r.y) + 'px'; undoEl.style.width = r.w + 'px'; undoEl.style.height = r.h + 'px';
+  }
+  function drawUndo() { // the back-arrow button, the game's "plain" look (flat white, 2px dark border), no words
+    const list = undoList(), on = !!(list && list.length);
+    undoAria(on ? L.undo : null);
+    if (!on) return;
+    const r = L.undo, id = 'undo';
+    ssDrawBtn(ctx, r, '', { pressed: S.press === id });
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    ctx.save(); ctx.strokeStyle = SS_INK; ctx.fillStyle = SS_INK; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - 12, cy - 4); ctx.lineTo(cx + 4, cy - 4); ctx.arc(cx + 4, cy + 5, 9, -Math.PI / 2, Math.PI / 2); ctx.lineTo(cx - 8, cy + 14); ctx.stroke(); // the hook
+    ctx.beginPath(); ctx.moveTo(cx - 14, cy - 4); ctx.lineTo(cx - 6, cy - 12); ctx.lineTo(cx - 6, cy + 4); ctx.closePath(); ctx.fill(); // the arrow head, pointing back
+    ctx.restore();
+    S.buttons.push({ id, ...r });
   }
   function check() {
     if (S.screen !== 'play' || S.busy || S.done || S.cur.length < TUNING.slots || mopsCracking()) return;
@@ -816,9 +822,9 @@ function startShipGame(canvas, opts) {
   }
   function doCheck() {
     const guess = S.cur.slice(), fb = CB.score(S.code, guess), row = { guess, fb, shown: 0 };
-    S.rows.push(row); S.cur = []; S.fullAt = 0; S.busy = true; SFX.check();
+    S.rows.push(row); S.cur = []; S.fullAt = 0; S.busy = true; SFX.tap();
     const pops = fb[0] + fb[1];
-    for (let i = 0; i < TUNING.slots; i++) after(TUNING.pegMs * (i + 1), () => { row.shown = i + 1; if (i < fb[0]) SFX.pegHit(); else if (i < pops) SFX.pegNear(); });
+    for (let i = 0; i < TUNING.slots; i++) after(TUNING.pegMs * (i + 1), () => { row.shown = i + 1; if (i < fb[0]) { if (i === 0) SFX.good(); else SFX.tap(); } else if (i < pops) SFX.tap(); }); // the first right peg gets the chime
     after(TUNING.pegMs * TUNING.slots + TUNING.afterCheckMs, () => afterCheck(row));
   }
   function afterCheck(row) {
@@ -847,8 +853,8 @@ function startShipGame(canvas, opts) {
     S.scores[sq ? 's' : 'm'] = cracked ? used : null;
     S.best[sq ? 's' : 'm'] = S.rows.reduce((b, r) => Math.max(b, r.fb[0]), 0);
     S.screen = 'over';
-    if (cracked) { SFX.win(); if (sq) { sMood('cheer'); mMood('groan'); } else { mMood('rear'); sMood('facepalm'); SFX.bleat(); } }
-    else { SFX.lose(); if (sq) { sMood('facepalm'); mMood('gloat'); } else { mMood('groan'); sMood('cheer'); say(WORDS.mMissed2, 3); } }
+    if (cracked) { if (sq || !vsMops) SFX.win(); else SFX.lose(); if (sq) { sMood('cheer'); mMood('groan'); } else { mMood('rear'); sMood('facepalm'); SFX.bleat(); } }
+    else { if (sq || !vsMops) SFX.lose(); else SFX.win(); if (sq) { sMood('facepalm'); mMood('gloat'); } else { mMood('groan'); sMood('cheer'); say(WORDS.mMissed2, 3); } }
     if (vsMops && sq) say(cracked ? WORDS.mLose : WORDS.mWin, 3);
     if (S.round === 0) { after(TUNING.endCardDelayMs, () => { S.screen = 'round'; S.endShownAt = now(); }); return; }
     // both rounds done: fewer guesses wins. Not cracked counts as one more than the most guesses;
@@ -887,7 +893,6 @@ function startShipGame(canvas, opts) {
   function onDown(e) {
     if (!alive) return;
     e.preventDefault();
-    audioOn();
     const p = pos(e);
     if (ssRulesTap(RULES, p.x, p.y, closeRules)) { SFX.tap(); S.press = null; return; }
     const id = hitButton(p);
@@ -905,6 +910,7 @@ function startShipGame(canvas, opts) {
     S.lastInput = now(); if (S.sMood === 'fidget') sMood('idle');
     if (id.startsWith('light-')) { addLight(+id.slice(6)); return; }
     if (id.startsWith('slot-')) { removeLight(+id.slice(5)); return; }
+    if (id === 'undo') { undoLast(); return; }
     SFX.tap();
     if (id === 'skip') { exit({ won: false, passed: true, points: 0 }); return; }
     if (id === 'rules' || id === 'help') { openRules(); return; }
@@ -1013,6 +1019,7 @@ function startShipGame(canvas, opts) {
     ctx.save(); ctx.translate(wiggleOff(), 0);
     goButton('check', L.check, WORDS.check, can && S.cur.length === TUNING.slots, S.fullAt);
     ctx.restore();
+    drawUndo();
   }
   function drawBubble() { // the repo's speech bubble (SHIP UI ssBubble): Mops's name tag, the tail to his head
     const b = S.bubble;
@@ -1157,6 +1164,7 @@ function startShipGame(canvas, opts) {
     ctx.save(); ctx.translate(wiggleOff(), 0);
     goButton('lock', L.check, WORDS.lockIt, S.setCode.length === TUNING.slots, S.fullAt);
     ctx.restore();
+    drawUndo();
   }
   function drawCodeRow(cx, y, code, r) { const n = code.length, sp = r * 2.6; code.forEach((c, i) => cbDrawLight(ctx, cx + (i - (n - 1) / 2) * sp, y, r, c)); }
   // two players, after the first round: how it went, then NEXT
@@ -1212,6 +1220,7 @@ function startShipGame(canvas, opts) {
   function frame() {
     if (!alive) return;
     rafId = requestAnimationFrame(frame);
+    if (undoEl) undoEl.style.display = 'none'; // (drawUndo shows it again when the arrow is up)
     const t = now() / 1000;
     const due = S.timers.filter(x => now() >= x.at);
     if (due.length) { S.timers = S.timers.filter(x => now() < x.at); due.forEach(x => x.fn()); }
@@ -1245,7 +1254,7 @@ function startShipGame(canvas, opts) {
     window.removeEventListener('resize', resize);
     window.removeEventListener('keydown', onKey);
     S.timers = [];
-    if (AC) { const a = AC; AC = null; window.setTimeout(() => { try { a.close(); } catch (e) {} }, 400); } // (audit: let go of this game's sound; phones allow only a few at once)
+    if (undoEl) { undoEl.remove(); undoEl = null; }
   }
   canvas.style.touchAction = 'none';
   { // a canvas sized only by its width/height attributes: pin its CSS size so the sharp (retina) backing size doesn't grow it

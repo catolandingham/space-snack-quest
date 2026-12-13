@@ -15,6 +15,7 @@
 <script src="fit.js"></script>
 <script src="characters.js"></script>
 <script src="seats.js"></script>
+<script src="sounds.js"></script>
 <script>
 /* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
    The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
@@ -354,7 +355,7 @@ const TUNING = {
   titleFont: 34,
 
   // ---- sound ----
-  sound: false,               // off by default (rule: sound starts off). PROPOSED: no sound switch on screen yet; set true to hear it
+  sound: true,                // (not read any more: sounds.js follows the main game's speaker button)
   volume: 0.22,
 };
 
@@ -606,37 +607,8 @@ function startShipGame(canvas, opts) {
   const dimCanvas = {};
   const stars = []; for (let i = 0; i < 70; i++) stars.push([Math.random(), Math.random(), Math.random() * 1.4 + 0.5, Math.random() * 6]);
 
-  /* ---------- sound (Web Audio, starts after first tap) ---------- */
-  let AC = null;
-  function audioOn() {
-    if (!TUNING.sound) return;
-    try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; }
-  }
-  function blip(freq, dur, type, vol, slideTo, delay) {
-    if (!AC || !TUNING.sound) return;
-    const t = AC.currentTime + (delay || 0);
-    const o = AC.createOscillator(), g = AC.createGain();
-    o.type = type || 'triangle';
-    o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(TUNING.volume * (vol || 1), t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.03);
-  }
-  const SFX = {
-    tap: () => blip(880, 0.05, 'triangle', 0.6),
-    pick: () => blip(660, 0.06, 'triangle', 0.7, 880),
-    place: () => { blip(300, 0.06, 'square', 0.35); blip(520, 0.08, 'triangle', 0.6, 0, 0.04); },
-    slide: () => blip(420, 0.12, 'triangle', 0.5, 560),
-    fly: () => blip(500, 0.3, 'sine', 0.6, 1200),
-    mill: () => { [660, 880, 1175].forEach((f, i) => blip(f, 0.1, 'triangle', 0.8, 0, i * 0.08)); },
-    take: () => { blip(900, 0.08, 'square', 0.3, 300); blip(200, 0.14, 'triangle', 0.6, 120, 0.06); },
-    nope: () => blip(160, 0.12, 'square', 0.35),
-    bleat: () => { blip(420, 0.12, 'sawtooth', 0.3, 380); blip(400, 0.12, 'sawtooth', 0.3, 440, 0.11); blip(430, 0.18, 'sawtooth', 0.3, 300, 0.22); },
-    win: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => blip(f, 0.16, 'triangle', 0.9, 0, i * 0.1)); },
-    lose: () => { blip(392, 0.25, 'triangle', 0.8, 330); blip(330, 0.25, 'triangle', 0.8, 262, 0.25); blip(262, 0.45, 'triangle', 0.8, 196, 0.5); },
-  };
+  /* ---------- sound: the one shared ship/sounds.js (window.SFX); it follows the main game's speaker button and starts at the first tap ---------- */
+  const SFX = new Proxy({}, { get: (_, n) => (...a) => { try { const w = window.SFX; return w && w[n] ? w[n](...a) : undefined; } catch (e) {} } }); // the shared sounds (ship/sounds.js); a missing file just means silence
 
   /* ---------- timers driven by the frame loop (stop() kills them all) ---------- */
   function after(ms, fn) { S.timers.push({ at: now() + ms, fn }); }
@@ -770,7 +742,7 @@ function startShipGame(canvas, opts) {
     S.result = null; S.bubble = null; S.said = {}; S.blocks = 0; S.wiggle = null;
     sMood('idle'); mMood('idle'); S.lastInput = now();
     S.screen = 'play'; layout();
-    say(WORDS.mStart, 2); mMood('gloat', TUNING.mopsReactMs); SFX.place();
+    say(WORDS.mStart, 2); mMood('gloat', TUNING.mopsReactMs);
     if (!isHuman(S.turn)) mopsTurn();
   }
   // the dots a picked piece can go to
@@ -785,7 +757,7 @@ function startShipGame(canvas, opts) {
     if (MM.placing(S.st, side)) { if (!b[i]) doStep({ from: -1, to: i }, side); else nope(i); return; }
     if (b[i] === side) {
       if (S.sel === i) { S.sel = -1; SFX.tap(); return; }
-      if (targetsFor(i).length) { S.sel = i; SFX.pick(); } else nope(i);
+      if (targetsFor(i).length) { S.sel = i; SFX.tap(); } else nope(i);
       return;
     }
     if (S.sel >= 0 && targetsFor(S.sel).includes(i)) { doStep({ from: S.sel, to: i }, side); return; }
@@ -803,13 +775,13 @@ function startShipGame(canvas, opts) {
     const dur = s.from < 0 ? TUNING.moveMs : flyingNow || !MM.ADJ[s.from].includes(s.to) ? TUNING.flyMs : TUNING.moveMs;
     st.b = nb; if (s.from < 0) st.hand[side]--;
     S.anims.push({ kind: 'move', side, to: s.to, from, fly: dur === TUNING.flyMs, t0: now(), dur });
-    if (s.from < 0) SFX.place(); else if (dur === TUNING.flyMs) SFX.fly(); else SFX.slide();
+    if (s.from < 0) SFX.place(); else if (dur === TUNING.flyMs) SFX.slide(); else SFX.slide();
     after(dur, () => {
       if (S.screen !== 'play') return;
       S.lastMove = { from: s.from, to: s.to, side };
       if (side === 1 && oppThreats.includes(s.to) && !mill && S.blocks < 2) { S.blocks++; say(WORDS.mBlock, 2); mMood('groan', TUNING.mopsReactMs); sMood('happy', TUNING.squatchReactMs); }
       if (!mill) { finishTurn(); return; }
-      S.flash = { mill, t0: now(), side }; SFX.mill();
+      S.flash = { mill, t0: now(), side }; SFX.good();
       const tk = MM.takeable(nb, -side, TUNING);
       if (side === 1) { sMood('cheer', TUNING.squatchReactMs); mMood('groan', TUNING.mopsReactMs); }
       else { say(WORDS.mMill, 3); mMood('gloat', TUNING.mopsReactMs); sMood('worry', TUNING.squatchReactMs); }
@@ -823,7 +795,7 @@ function startShipGame(canvas, opts) {
     if (S.screen !== 'play') return;
     S.taking = false; S.busy = true; S.move.take = p;
     S.st.b[p] = 0; S.taken[side]++;
-    S.anims.push({ kind: 'take', side: -side, at: p, t0: now(), dur: TUNING.takeMs }); SFX.take();
+    S.anims.push({ kind: 'take', side: -side, at: p, t0: now(), dur: TUNING.takeMs }); SFX.capture();
     if (side === 1) { say(WORDS.mGroan, 3); mMood('groan', TUNING.mopsReactMs); sMood('cheer', TUNING.squatchReactMs); }
     else { sMood('facepalm', TUNING.squatchReactMs); }
     after(TUNING.takeMs, finishTurn);
@@ -833,6 +805,7 @@ function startShipGame(canvas, opts) {
     const side = S.turn, wasPlacing = S.pre.hand[1] + S.pre.hand[-1] > 0;
     S.st = MM.apply(S.pre, S.move, side); S.pre = null;
     S.turn = -side; S.sel = -1; S.busy = false; S.taking = false; S.lastInput = now();
+    if (S.mode === 'two') after(220, () => SFX.turn());
     const res = MM.status(S.st, S.turn, TUNING);
     if (res) { endGame(res); return; }
     if (wasPlacing && S.st.hand[1] + S.st.hand[-1] === 0) sayOnce('slide', WORDS.mSlide, 2);
@@ -857,7 +830,7 @@ function startShipGame(canvas, opts) {
     S.result = { winner: w, won: w === 1, mode: S.mode, why: res.why, points: (w === 1 ? TUNING.pointsWin : 0) + TUNING.pointsPerTake * S.taken[1] };
     if (w === 1) { say(WORDS.mLose, 9); mMood('bow'); sMood('cheer'); SFX.win(); }
     else if (w === -1) { say(WORDS.mWin, 9); mMood('rear'); sMood('facepalm'); if (!two) SFX.lose(); else SFX.win(); }
-    else { say(WORDS.mTie, 9); mMood('shrug'); sMood('think'); SFX.lose(); }
+    else { say(WORDS.mTie, 9); mMood('shrug'); sMood('think'); SFX.tie(); }
     S.bubble.until = Infinity;
     after(TUNING.endCardDelayMs, () => { S.screen = 'end'; S.endShownAt = now(); });
   }
@@ -882,7 +855,6 @@ function startShipGame(canvas, opts) {
   function onDown(e) {
     if (!alive) return;
     e.preventDefault();
-    audioOn();
     const p = pos(e);
     if (ssRulesTap(RULES, p.x, p.y, closeRules)) { SFX.tap(); S.press = null; return; }
     const id = hitButton(p);
@@ -1231,7 +1203,6 @@ function startShipGame(canvas, opts) {
     window.removeEventListener('resize', resize);
     window.removeEventListener('keydown', onKey);
     S.timers = [];
-    if (AC) { const a = AC; AC = null; window.setTimeout(() => { try { a.close(); } catch (e) {} }, 400); } // (audit: let go of this game's sound; phones allow only a few at once)
   }
   canvas.style.touchAction = 'none';
   { // a canvas sized only by its width/height attributes: pin its CSS size so the sharp (retina) backing size doesn't grow it

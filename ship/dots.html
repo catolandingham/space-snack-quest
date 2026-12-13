@@ -17,6 +17,7 @@
 <div id="standalone"><div id="report"></div><button id="restart">START AGAIN</button></div>
 <script src="characters.js"></script>
 <script src="seats.js"></script>
+<script src="sounds.js"></script>
 <script>
 ;(() => {
   // Hosted inside Space Snack Quest (?host=1): the game starts this page itself.
@@ -397,7 +398,7 @@ var TUNING = {
   fontSmall: 15, fontBody: 17, fontBig: 24, fontHuge: 34,  // nothing under 14
 
   // ----- sound -----
-  sound: true,
+  sound: true,                 // (not read any more: sounds.js follows the main game's speaker button)
   volume: 0.22,
 
   // ----- colors (no yellow except the go-here yellow) -----
@@ -616,35 +617,8 @@ function startShipGame(canvas, opts) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ownerCol = p => p === 1 ? C.squatch : C.mops;
 
-  // ---------- sound (starts only after the first tap) ----------
-  let ac = null;
-  function ensureAudio() {
-    if (!T.sound) return;
-    try {
-      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === 'suspended') ac.resume();
-    } catch (e) { ac = null; }
-  }
-  function blip(freq, dur, type, vol, slideTo, delay) {
-    if (!ac) return;
-    try {
-      const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
-      o.type = type || 'square'; o.frequency.setValueAtTime(freq, t0);
-      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime((vol || 0.5) * T.volume, t0 + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.02);
-    } catch (e) {}
-  }
-  const sfx = {
-    tap: () => blip(300, 0.05, 'square', 0.3),
-    line: p => blip(p === 1 ? 520 : 390, 0.08, 'square', 0.5, p === 1 ? 700 : 300),
-    box: p => { blip(p === 1 ? 660 : 520, 0.1, 'triangle', 0.8); blip(p === 1 ? 880 : 700, 0.16, 'triangle', 0.8, 0, 0.09); },
-    win: () => [523, 659, 784, 1047].forEach((f, i) => blip(f, 0.2, 'triangle', 0.8, 0, i * 0.13)),
-    lose: () => [392, 330, 262].forEach((f, i) => blip(f, 0.26, 'sawtooth', 0.4, 0, i * 0.16)),
-    tie: () => [440, 440, 523].forEach((f, i) => blip(f, 0.16, 'triangle', 0.7, 0, i * 0.14)),
-    baa: () => blip(300, 0.35, 'sawtooth', 0.35, 200)
-  };
+  // ---------- sound: the one shared ship/sounds.js (window.SFX); it follows the main game's speaker button and starts at the first tap ----------
+  const sfx = new Proxy({}, { get: (_, n) => (...a) => { try { const w = window.SFX; return w && w[n] ? w[n](...a) : undefined; } catch (e) {} } }); // the shared sounds (ship/sounds.js); a missing file just means silence
 
   // ---------- starting and ending ----------
   function newGame(startingPlayer) {
@@ -658,7 +632,7 @@ function startShipGame(canvas, opts) {
     const a = st.score[1], b = st.score[2];
     result = a > b ? 1 : b > a ? 2 : 0; phase = 'ending'; endAt = now() + T.endCardDelayMs; bubble = null;
     if (result === 1) { setS('cheer', 99999); setM('lose', 99999); say(WORDS.mops.mopsLose, true); sfx.win(); }
-    else if (result === 2) { setS('facepalm', 99999); setM('win', 99999); say(WORDS.mops.mopsWin, true); sfx.lose(); setTimeout(() => alive && sfx.baa(), 200); }
+    else if (result === 2) { setS('facepalm', 99999); setM('win', 99999); say(WORDS.mops.mopsWin, true); if (mode === 'two') sfx.win(); else { sfx.lose(); setTimeout(() => alive && sfx.bleat(), 200); } }
     else { setS('idle', 99999); setM('idle', 99999); say(WORDS.mops.tie, true); sfx.tie(); }
   }
   function finalReport(passed) {
@@ -666,7 +640,7 @@ function startShipGame(canvas, opts) {
     return { won, passed: true, points: st ? st.score[1] * T.pointsPerBox + (won ? T.winBonus : 0) : 0 };
   }
   function quit(report) { if (!alive) return; stop(); onEnd(report); }
-  function stop() { alive = false; cancelAnimationFrame(raf); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onCancel); if (ac) { const a = ac; ac = null; window.setTimeout(() => { try { a.close(); } catch (e) {} }, 400); } }
+  function stop() { alive = false; cancelAnimationFrame(raf); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onCancel); }
 
   // ---------- reactions ----------
   function setS(m, ms) { sMoodV = m; sUntil = now() + ms; }
@@ -696,18 +670,18 @@ function startShipGame(canvas, opts) {
     const done = DotsLogic.play(st, l, p);
     let gift = false;
     if (!done.length) for (const b of G.lineBoxes[l]) if (st.cnt[b] === 3) gift = true;
-    sfx.line(p);
+    sfx.draw();
     const mid = lineMid(l);
     done.forEach((b, i) => {
       boxT[b] = t + T.lineAnimMs; const c = boxCenter(b);
       for (let k = 0; k < 12; k++) particles.push({ x: c.x, y: c.y, vx: rnd(-140, 140), vy: rnd(-200, 40), t0: t + T.lineAnimMs, life: rnd(500, 900), col: k % 3 === 0 ? '#ffffff' : ownerCol(p), s: rnd(3, 6) });
-      setTimeout(() => alive && sfx.box(p), T.lineAnimMs + i * 120);
+      setTimeout(() => alive && sfx.ding(), T.lineAnimMs + i * 120);
     });
     react(p, done, gift);
     idleSince = t;
     if (st.freeCount === 0) { finish(); return; }
     if (done.length) { ringPulse = { t, who: p }; floats.push({ text: WORDS.again, who: p, t0: t + T.lineAnimMs, col: '#ffffff' }); }
-    else turn = 3 - turn;
+    else { turn = 3 - turn; if (mode === 'two') setTimeout(() => alive && sfx.turn(), 220); }
     if (mode === 'ai' && turn === 2) scheduleMops(done.length > 0 && p === 2);
   }
   function scheduleMops(again) {
@@ -821,7 +795,7 @@ function startShipGame(canvas, opts) {
   function toXY(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) }; }
   function buttonAt(p) { for (const b of buttons) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return b.id; return ''; }
   function onDown(e) {
-    ensureAudio(); const p = toXY(e);
+    const p = toXY(e);
     if (ssRulesTap(RULES, p.x, p.y, closeRules)) { sfx.tap(); pressedBtn = ''; pressing = false; return; }
     try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
     const b = buttonAt(p); if (b) { pressedBtn = b; return; }

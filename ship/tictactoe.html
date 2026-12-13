@@ -9,6 +9,7 @@ html,body{margin:0;height:100%;background:#1c2a55;overflow:hidden;overscroll-beh
 <script src="fit.js"></script>
 <script src="characters.js"></script>
 <script src="seats.js"></script>
+<script src="sounds.js"></script>
 <script>
 /* ===== APPROVED YELLOW START (Dec 10, v2: the rubber band) =====
    The game's one "go here and act" highlight, ported from github.com/catolandingham/space-snack-quest:
@@ -354,7 +355,7 @@ const TUNING = {
   buttonFont: 22,
 
   // ---- Sound ------------------------------------------------------------------
-  sound: false,                 // off by default (rule: sound starts off). PROPOSED: no sound switch on screen yet; set true to hear it
+  sound: true,                  // (not read any more: sounds.js follows the main game's speaker button)
   volume: 0.22,                 // 0 = silent, 1 = loud (only starts after the first tap)
 
   // ---- Colors (no yellow anywhere except the "tap here" dots) ------------------
@@ -600,38 +601,9 @@ const MOPS_LINES = {
 };
 
 /* ==========================================================================
-   Sound: tiny blips made in code.  Starts only after the first tap.
+   Sound: the one shared ship/sounds.js (window.SFX). It follows the main game's speaker button and starts at the first tap.
    ========================================================================== */
-let SHIP_AC = null;
-function shipEnsureAudio() {
-  if (!TUNING.sound) return; // (sound starts off)
-  try {
-    if (!SHIP_AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) SHIP_AC = new C(); }
-    if (SHIP_AC && SHIP_AC.state === 'suspended') SHIP_AC.resume();
-  } catch (e) { SHIP_AC = null; }
-}
-function shipTone(f, dur, type, vol, slideTo, delay) {
-  if (!SHIP_AC || !TUNING.sound || !TUNING.volume) return;
-  try {
-    const t0 = SHIP_AC.currentTime + (delay || 0), o = SHIP_AC.createOscillator(), g = SHIP_AC.createGain();
-    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-    const v = (vol || 0.5) * TUNING.volume;
-    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(SHIP_AC.destination); o.start(t0); o.stop(t0 + dur + 0.03);
-  } catch (e) {}
-}
-const SFX = {
-  tap()    { shipTone(660, 0.07, 'triangle', 0.5, 880); },
-  paw()    { shipTone(420, 0.09, 'triangle', 0.7, 640); shipTone(640, 0.08, 'sine', 0.4, 900, 0.07); },
-  horn()   { shipTone(240, 0.12, 'square', 0.35, 150); shipTone(180, 0.08, 'square', 0.25, 120, 0.08); },
-  bleat()  { shipTone(380, 0.32, 'sawtooth', 0.28, 270); shipTone(392, 0.3, 'square', 0.12, 280, 0.01); },
-  win()    { [523, 659, 784, 1047].forEach((f, i) => shipTone(f, 0.16, 'triangle', 0.6, 0, i * 0.11)); },
-  lose()   { [392, 330, 262, 196].forEach((f, i) => shipTone(f, 0.2, 'triangle', 0.55, f * 0.96, i * 0.14)); },
-  tie()    { shipTone(330, 0.18, 'sine', 0.5, 0, 0); shipTone(330, 0.18, 'sine', 0.5, 0, 0.2); },
-  groan()  { shipTone(300, 0.35, 'sawtooth', 0.25, 160); }
-};
+const SFX = new Proxy({}, { get: (_, n) => (...a) => { try { const w = window.SFX; return w && w[n] ? w[n](...a) : undefined; } catch (e) {} } }); // the shared sounds (ship/sounds.js); a missing file just means silence
 
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -697,7 +669,7 @@ function startShipGame(canvas, opts) {
     const arr = MOPS_LINES[kind]; st.lineIdx[kind] = ((st.lineIdx[kind] || 0) + 1) % arr.length;
     return arr[st.lineIdx[kind]];
   }
-  function say(text, ms) { st.bubble = { text, born: clock(), until: clock() + (ms || TUNING.speechMs) }; if (SHIP_AC) SFX.bleat(); }
+  function say(text, ms) { st.bubble = { text, born: clock(), until: clock() + (ms || TUNING.speechMs) }; SFX.bleat(); }
   function setMood(who, m, ms) { st.mood[who] = { m, until: clock() + (ms === undefined ? TUNING.reactMs : ms) }; }
   function moodOf(who) {
     const o = st.mood[who]; if (o && clock() < o.until) return o.m;
@@ -735,19 +707,21 @@ function startShipGame(canvas, opts) {
     if (BIG.legal(st.bs).indexOf(m) < 0) return;
     const before = BIG.clone(st.bs), b = (m / 9) | 0;
     BIG.play(st.bs, m); st.bigMarks[m] = clock();
-    if (SHIP_AC) (who === 'S' ? SFX.paw() : SFX.horn());
+    SFX.place();
     if (st.zoom >= 0) setZoom(-1); // back to all boards so you see where it sends the other player
     if (st.bs.winner) return endGame(st.bs.winner, st.bs.line);
     // reactions: a small board won, or Mops's 3 blocked
     const opp = who === 'S' ? 'M' : 'S';
     if (st.bs.small[b] === who && !before.small[b]) {
+      later(120, () => SFX.good());
       if (who === 'S') { setMood('S', 'cheer', 1000); setMood('M', 'groan', TUNING.reactMs); }
       else { setMood('M', 'gloat', TUNING.reactMs); if (Math.random() < TUNING.chatterChance) say(pickLine('smug')); }
     } else if (who === 'S' && BIG.smallWins(before, b, 'M').indexOf(m % 9) >= 0) {
       setMood('M', 'groan', TUNING.reactMs); setMood('S', 'cheer', 900);
-      if (Math.random() < TUNING.chatterChance) { say(pickLine('groan')); if (SHIP_AC) SFX.groan(); }
+      if (Math.random() < TUNING.chatterChance) { say(pickLine('groan')); }
     }
     st.turn = st.bs.turn; st.turnT = clock();
+    if (st.mode === 'two') later(200, () => SFX.turn());
     if (st.mode === 'mops' && st.turn === 'M') scheduleAI(TUNING.bigMopsExtraMs); else bigAutoZoom();
   }
   function nextFirst() {
@@ -772,19 +746,21 @@ function startShipGame(canvas, opts) {
     if (st.screen !== 'play' || st.board[cell]) return;
     const before = st.board.slice();
     st.board[cell] = who; st.marks[cell] = { who, t0: clock() };
-    if (SHIP_AC) (who === 'S' ? SFX.paw() : SFX.horn());
+    SFX.place();
     const w = tttWinner(st.board);
     if (w) return endGame(w.who, w.line);
     if (tttEmpty(st.board).length === 0) return endGame('tie', null);
+    if (tttFindWin(st.board, who).length > tttFindWin(before, who).length) later(120, () => SFX.good()); // two in a row with the third square open
     // reactions
     if (who === 'S' && tttFindWin(before, 'M').indexOf(cell) >= 0) {        // Squatch blocked Mops
       setMood('M', 'groan', TUNING.reactMs); setMood('S', 'cheer', 900);
-      if (Math.random() < TUNING.chatterChance) { say(pickLine('groan')); if (SHIP_AC) SFX.groan(); }
+      if (Math.random() < TUNING.chatterChance) { say(pickLine('groan')); }
     } else if (who === 'M' && tttFindWin(st.board, 'M').length && !tttFindWin(before, 'M').length) { // Mops made a threat
       setMood('M', 'gloat', TUNING.reactMs);
       if (Math.random() < TUNING.chatterChance) say(pickLine('smug'));
     }
     st.turn = who === 'S' ? 'M' : 'S'; st.turnT = clock();
+    if (st.mode === 'two') later(200, () => SFX.turn());
     if (st.mode === 'mops' && st.turn === 'M') scheduleAI();
   }
   function endGame(result, line) {
@@ -792,9 +768,9 @@ function startShipGame(canvas, opts) {
     st.lastResult = result; st.lastFirst = st.first; st.games++;
     st.lastWon = result === 'S';
     st.points += result === 'S' ? TUNING.pointsWin : result === 'tie' ? TUNING.pointsTie : TUNING.pointsLoss;
-    if (result === 'S') { setMood('S', 'cheer', 1e9); setMood('M', 'bow', 1e9); say(pickLine('lose'), 3600); later(500, () => SHIP_AC && SFX.win()); }
-    else if (result === 'M') { setMood('M', 'rear', 1e9); setMood('S', 'facepalm', 1e9); say(pickLine('win'), 3600); later(500, () => SHIP_AC && SFX.lose()); }
-    else { setMood('S', 'fidget', 1e9); setMood('M', 'shrug', 1e9); say(pickLine('tie'), 3600); later(500, () => SHIP_AC && SFX.tie()); }
+    if (result === 'S') { setMood('S', 'cheer', 1e9); setMood('M', 'bow', 1e9); say(pickLine('lose'), 3600); later(500, () => SFX.win()); }
+    else if (result === 'M') { setMood('M', 'rear', 1e9); setMood('S', 'facepalm', 1e9); say(pickLine('win'), 3600); later(500, () => (st.mode === 'two' ? SFX.win() : SFX.lose())); }
+    else { setMood('S', 'fidget', 1e9); setMood('M', 'shrug', 1e9); say(pickLine('tie'), 3600); later(500, () => SFX.tie()); }
     later(TUNING.endCardDelayMs, () => { st.screen = 'card'; st.cardT = clock(); });
   }
   function finish(res) {
@@ -939,6 +915,7 @@ function startShipGame(canvas, opts) {
       const cl = g.cells[i], free = !st.board[i];
       ctx.beginPath(); ctx.roundRect(cl.x, cl.y, cl.w, cl.h, 14);
       ctx.fillStyle = (free && hoverCell === i && humanTurn) ? C.cellHi : C.cell; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OUT; ctx.stroke();
+      if (!(free && humanTurn) && st.screen === 'play') hits.push({ id: 'dead' + i, kind: 'dead', x: cl.x, y: cl.y, w: cl.w, h: cl.h, onTap: () => SFX.nope() }); // a taken square, or not your go: a soft low blip
       if (free && humanTurn) {                       // yellow "go here" cue: the ONLY yellow in the game
         goPill(ctx, cl.x, cl.y, cl.w, cl.h, 14, t, W);   // the approved dashed gold rubber band round the square (APPROVED YELLOW)
         hits.push({ id: 'cell' + i, kind: 'cell', x: cl.x - g.gap / 2, y: cl.y - g.gap / 2, w: cl.w + g.gap, h: cl.h + g.gap, onTap: () => place(i, st.mode === 'two' ? st.turn : 'S'), cell: i });
@@ -980,6 +957,7 @@ function startShipGame(canvas, opts) {
     for (let i = 0; i < 9; i++) {
       const m = b * 9 + i, cl = cellRect(R, i), v = S0.cells[m];
       ctx.beginPath(); ctx.roundRect(cl.x, cl.y, cl.w, cl.h, Math.max(3, cl.w * 0.16)); ctx.fillStyle = C.cell; ctx.fill(); ctx.lineWidth = big ? 4 : 2; ctx.strokeStyle = OUT; ctx.stroke();
+      if (big && st.screen === 'play' && !(live && !v)) hits.push({ id: 'bdead' + m, kind: 'dead', x: cl.x, y: cl.y, w: cl.w, h: cl.h, onTap: () => SFX.nope() });
       if (live && !v) { // up close, on your turn: every free square is where to go (APPROVED YELLOW), a tap plays there
         goPill(ctx, cl.x, cl.y, cl.w, cl.h, Math.max(3, cl.w * 0.16), t, W);
         const gg = cl.w * 0.035; hits.push({ id: 'bcell' + m, kind: 'cell', x: cl.x - gg, y: cl.y - gg, w: cl.w + 2 * gg, h: cl.h + 2 * gg, onTap: () => placeBig(m, st.mode === 'two' ? st.bs.turn : 'S') });
@@ -1241,11 +1219,11 @@ function startShipGame(canvas, opts) {
   function local(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (W / (r.width || W)), y: (e.clientY - r.top) * (H / (r.height || H)) }; }
   function hitAt(p) { for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) return h; } return null; }
   function onDown(e) {
-    e.preventDefault(); shipEnsureAudio();
-    { const p0 = local(e); if (ssRulesTap(RULES, p0.x, p0.y, closeRules)) { if (SHIP_AC) SFX.tap(); return; } }
+    e.preventDefault();
+    { const p0 = local(e); if (ssRulesTap(RULES, p0.x, p0.y, closeRules)) { SFX.tap(); return; } }
     const h = hitAt(local(e)); if (!h) return;
-    if (SHIP_AC && h.kind === 'button') SFX.tap();
-    if (h.kind === 'cell') { h.onTap(); return; }
+    if (h.kind === 'button') SFX.tap();
+    if (h.kind === 'cell' || h.kind === 'dead') { h.onTap(); return; }
     pressed = h.id;
     try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
   }

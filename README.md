@@ -3,28 +3,32 @@
 
 | Lines | Heading |
 | --- | --- |
-| 85–95 | # Space Snack Quest |
-| 96–108 | ## Hit Balloon (side game, not in Chapter 1) |
-| 109–118 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 119–385 | ## Chapter 1 redesign (on main) |
-| 386–400 | ## Music credits |
-| 401–431 | ## Source and build |
-| 432–443 | ## Debug link |
-| 444–453 | ## Automatic checks |
-| 454–457 | ## Screen fit |
-| 458–483 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 484–495 | ## Scene 1 morning |
-| 496–499 | ## SKIP on the sing-along |
-| 500–503 | ## The morning's new order and lines that move on by themselves |
-| 504–507 | ## Chapter 1 kid robot |
-| 508–524 | ## Phase 1: kitchen and diner clarity |
-| 525–537 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 538–551 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 552–561 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 562–579 | ## Progression tests |
-| 580–606 | ## Left as they were |
+| 89–99 | # Space Snack Quest |
+| 100–112 | ## Hit Balloon (side game, not in Chapter 1) |
+| 113–122 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 123–389 | ## Chapter 1 redesign (on main) |
+| 390–404 | ## Music credits |
+| 405–435 | ## Source and build |
+| 436–447 | ## Debug link |
+| 448–457 | ## Automatic checks |
+| 458–461 | ## Screen fit |
+| 462–487 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 488–499 | ## Scene 1 morning |
+| 500–503 | ## SKIP on the sing-along |
+| 504–507 | ## The morning's new order and lines that move on by themselves |
+| 508–511 | ## Chapter 1 kid robot |
+| 512–528 | ## Phase 1: kitchen and diner clarity |
+| 529–541 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 542–555 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 556–565 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 566–583 | ## Progression tests |
+| 584–610 | ## Left as they were |
 <!-- /section-index -->
 2026-12-12 (`fix/short-screen-fit`, draft, do not merge until Brian says yes): every button is reachable on a short phone screen. Brian, 2026-12-12, from a phone screenshot of Hide the Snacks in Brave on an iPhone, at the HIDE YOUR CRATES step: "I can't access the bottom option here, fix this and audit elsewhere". The visible page there was about 390 x 640, and the layout needed about 800 tall, so READY sat below the edge. New `ship/fit.js` (loaded by the ship pages, the side pages and the pieces that scale) sizes the canvas to the visible area (visual viewport, less `env(safe-area-inset-bottom)`) and, on a screen shorter than a page's layout needs, draws that layout smaller instead of letting buttons fall off. A normal 390 x 844 phone is not changed. Test: `tests/short-screen-fit.mjs` (every control on the visible screen with 8 px to spare at the bottom, none overlapping, 390 wide at 844, 740, 664, 640, 600 tall, 844x390, 740x360, and a toolbar drawn over the page). Docs match main: yes. Not yet played by a person, not tried on a real iPhone.
+2026-12-12 (`feat/ship-sounds`, draft, do not merge until Brian says yes): sound effects for the ship board and card games (Brian: "we should be able to have sound effects for all the games. Think about what sound effects would look like. Probably no music necessary."). One shared file, `ship/sounds.js`, makes every effect with Web Audio; it follows the main game's speaker button and starts at the first tap. Wired: tictactoe, connect4, dots, checkers, codebreaker, crazyeights, hidesnacks, morris, reversi, yacht. Mancala and backgammon come in a follow-up. No music. No new words. Test: `tests/ship-sounds.mjs`. Docs match main: yes. Not yet played by a person.
+
+2026-12-12 (`feat/codebreaker-undo`, draft, do not merge until Brian says yes): Code Breaker has an undo (Brian: "In Code Breaker, we want to be able to hit back and undo after you click one into place."). Tap a filled slot in the current guess to empty it, or tap the wordless back-arrow button beside CHECK to take back the last peg; it also works while a player sets the code in 2 PLAYER, and a scored row can never be undone. No new words. Test: `tests/codebreaker-undo.mjs`. Docs match main: yes. Not yet played by a person.
+
 2026-12-12 (`feat/two-player-seats`, draft, do not merge until Brian says yes): in 2 PLAYER mode the ship games face each player. Player 1 sits at the bottom edge and player 2 at the top, so everything that belongs to the top player (animal, numbers, counts, prompts, ROLL, result) is drawn turned 180 at the top edge; VS MOPS is unchanged. Flipped: mancala, tictactoe, connect4, dots, checkers, morris, reversi, yacht. Pass-the-phone kept (a turned screen would show a secret): codebreaker, crazyeights, hidesnacks. Backgammon is not touched. Test: `tests/ship-two-player-seats.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (`fix/mancala-real-board`, draft, do not merge until Brian says yes): Snack Cake Mancala is laid out like a real board. Brian, 2026-12-12, asked whether to change it: "Yeah, thanks, Mancala." From each seat the player's pits are the column on their right, their store is at the far end of that column (on their right), and sowing runs counter-clockwise; on screen pits 0 to 5 climb the right column, store 6 is top-right, pits 7 to 12 come down the left column, store 13 is bottom-left. Drawing and tap boxes only; rules, Mops and words unchanged. Test: `tests/ship-seats/mancala.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (`feat/backgammon-seats`, draft, do not merge until Brian says yes): backgammon faces each player in 2 PLAYER mode, as the other ship games do (see the seats entry in DECISIONS). Mops, his speech, his pieces and stack counts are turned 180 at the top edge; the dice and the roll / pass target sit at the edge of whoever's turn it is, with the hit box following; the end card shows the result at both edges. VS MOPS is unchanged and the rules are untouched. New: NORMAL / HARD buttons on the start screen (Mops's existing normal and hard levels). Test: `tests/ship-seats/backgammon.mjs` (run by `tests/ship-two-player-seats.mjs`). Docs match main: yes. Not yet played by a person.
