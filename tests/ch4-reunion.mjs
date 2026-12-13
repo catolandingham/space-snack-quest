@@ -2,18 +2,20 @@
  * Chapter 4's reunion at the port, played as one piece (pieces/reunion.html with src/modules/ch4-reunion.js), with real
  * touch taps at 390x844, the way a phone plays it:
  *   - from the house's end (the slip found, the Guardian Box taken, Mops gone) the story opens the reunion piece,
- *   - nothing moves on by itself: every line waits for NEXT, the walk to Mops waits for a tap on Mops, every dance move
- *     waits for a tap, and each dance's end waits for NEXT,
- *   - the lines are the old port's and dance's (src/game/40-ch4.js g2, z6 and the song U6; the file is src/modules/ch4-game.js now), in order, word for word (read
- *     from git), and every word the piece draws is one of them, a chip, a sign or a button,
- *   - the dance plays like Chapter 1's party dance: a spot on Squatch glows with a closing ring; a tap on it is a hit;
- *     a miss (a tap somewhere else on him, or the ring closing) is a stumble and then the SAME spot again, so all four
- *     dances can always be won; Mops joins the fourth,
+ *   - nothing moves on by itself: every line waits for NEXT, the walk to Mops waits for a tap on Mops, and the song waits for
+ *     one tap on the game's SING button (Brian, 2026-12-13, "yes to all five": the Reunion Dance is gone),
+ *   - at the port Squatch walks under the dock lights and does not duck: the light is on him the whole time,
+ *   - Mom and Dad come in holding notes, and Dad says the new line "We don't need a janitor. We need whoever wrote these.",
+ *   - the old lines are the port's (src/game/40-ch4.js g2, z6 and the song U6; the file is src/modules/ch4-game.js now), in order,
+ *     word for word (read from git), plus the new ones, and every word the piece draws is one of them, a chip, a sign or a button,
+ *   - the song is Chapter 1's own three sung lines (with Mom's "What IS that?" and Squatch's "It's our song." between the
+ *     second and the third), sung in daylight in front of the stand, with Chapter 1's real music started through the game's
+ *     home music; Mom and Dad join with music notes on the last line; and no "Baaa" is left anywhere in Chapter 4,
  *   - SKIP closes the piece at any time; the story then shows the lines not yet seen, so nothing is lost,
  *   - ↺ while the story is on the port opens the piece again (the restart checkpoint m5i),
  *   - stars and catches carry over; every tap target is at least 44 px; no yellow while a line is up; no bubble covers
  *     anyone; the characters are drawn large enough to read their faces,
- *   - the old port walk, the old four-press DANCE and its spots and chips are gone from src/game.
+ *   - the old port walk, the old four-press DANCE and its spots and chips are gone from src/game, and so is the Reunion Dance.
  *   node tests/ch4-reunion.mjs     (SSQ_SHOTS=<folder> also saves a still of each step at 2x)
  */
 import { execFileSync } from "node:child_process";
@@ -37,33 +39,40 @@ const PORT = [
   ["sq", "MOPS! I'll always come get you."],
   ["mops", "You ordered robots, kiddo."],
   ["sq", "I'm sorry. I was scared to go without you."],
-  ["sq", "So I made you stay behind."],
+  ["sq", "So I got you replaced. So you'd come with me."], // Brian's approved line, 2026-12-12 (the old: "So I made you stay behind.")
   ["sq", "You were my Guardian the whole time."],
   ["mops", "...Brave Sasquatches don't hide. I was wrong about that."],
-  ["dad", "Forget the rules. Any goat who raised our son eats {family} with us."],
+  ["dad", "We don't need a janitor. We need whoever wrote these."],
   ["sq", "Harry to my family. Squatch to my goat."],
 ];
+// Chapter 1's own song lines (src/modules/morning-lines.js sq-sing and mops-sing; Brian, 2026-12-12: no new words)
 const SONG = [
-  ["sq", "♪ I'm floating in space... ♪"],
-  ["mops", "♪ Baaa! ♪"],
-  ["sq", "♪ ...but I'm not alone. ♪"],
-  ["mops", "♪ Baaa-aa! ♪"],
-  ["sq", "♪ Wherever you mop... ♪"],
-  ["mops", "♪ Baaa! ♪"],
-  ["sq", "♪ ...is my home. ♪"],
+  ["sq", "♪ I'm floating in space! ♪"],
+  ["mops", "♪ Weeee-eenn-nnttt! ♪"],
+  ["sq", "♪ I'm floating in space! ♪"],
 ];
-const ALL = PORT.concat(SONG);
+// the whole song as the piece plays it: Chapter 1's three sung lines, with two new ones between the second and the third
+const SONG_ALL = [SONG[0], SONG[1], ["mom", "What IS that?"], ["sq", "It's our song."], SONG[2]];
+const NEW_PORT = ["So I got you replaced. So you'd come with me.", "We don't need a janitor. We need whoever wrote these."];
+const ALL = PORT.filter(([, t]) => !NEW_PORT.includes(t));
+const morning = readFileSync(join(root, "src", "modules", "morning-lines.js"), "utf8");
+g.check("the song's three lines are Chapter 1's approved morning lines (sq-sing, mops-sing, sq-sing), word for word", SONG.every(([w, t]) => morning.includes(`who: "${w}", text: "${t}", status: "approved"`)));
 // the old code writes the notes as ♪ escapes
 const inOld = (t) => t.split("{family}").every((part) => !part.trim() || old4.includes(part) || old4.includes(part.replace(/♪/g, "\\u266A")));
-g.check("the port's and song's lines are in the old code (read from git)", !!old4 && ALL.every(([, t]) => inOld(t)), ALL.filter(([, t]) => !inOld(t)));
+g.check("the port's lines are in the old code (read from git), apart from the two new ones (Brian, 2026-12-12 and 2026-12-13)", !!old4 && ALL.every(([, t]) => inOld(t)) && PORT.length === 9 && NEW_PORT.every((t) => !inOld(t)), ALL.filter(([, t]) => !inOld(t)));
 const at = (t, from) => { const p = t.split("{family}")[0]; return Math.max(old4.indexOf('"' + p, from), old4.indexOf('"' + p.replace(/\u266A/g, "\\u266A"), from)); };
 let from = 0;
 const order = ALL.map(([, t]) => { const i = at(t, from); from = i > 0 ? i + 1 : from; return i; });
 g.check("(and in the old order)", order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), order);
-const CHIPS = ["Squatch: go get Mops", "Squatch: dance with Mops"];
-const SIGNS = ["GATE", "→ CRATER ROW", "ZIP", "Baaa!"];
+const CHIPS = ["Squatch: go get Mops"];
+const LABELS = ["SING · song"]; // the game's own SING button (src/game/10-ch1.js: verb SING, cap song)
+const SIGNS = ["GATE", "→ CRATER ROW", "ZIP"];
+const SPARK = "Weeee-eenn-nnttt!"; // Chapter 1's goat word (Mops's song line)
+g.check("the goat word is Chapter 1's approved Mops word", morning.includes("Weeee-eenn-nnttt!") && SONG[1][1].includes(SPARK));
 const oldSign = (t) => old4.includes(`"${t}"`) || old4.includes(`"${t.replace("→", "\\u2192")}`) || old4.includes(`s: "${t}"`);
-g.check("every chip, sign and spark the piece draws is in the old code (read from git)", CHIPS.concat(SIGNS).every(oldSign), CHIPS.concat(SIGNS).filter((t) => !oldSign(t)));
+const ch1 = readFileSync(join(root, "src", "game", "10-ch1.js"), "utf8");
+g.check("the SING button is the game's own (verb SING, cap song, in Chapter 1)", /verb: "SING",\s*cap: "song"/.test(ch1));
+g.check("every chip and sign the piece draws is in the old code (read from git)", CHIPS.concat(SIGNS).every(oldSign), CHIPS.concat(SIGNS).filter((t) => !oldSign(t)));
 const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Mom", "Dad"];
 
 const spyText = (page) =>
@@ -114,7 +123,7 @@ const targetsOk = (page) => pc(page, "Object.values(a.rects()).every((r) => r.w 
 // The house piece is up: say it was all heard and SKIP it, so the story goes on from the house's end.
 async function fromHouseEnd(page) {
   for (let i = 0; i < 100; i++) { if ((await pieceNow(page)) === "ch4-house" && (await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return !!(f && f.contentWindow && f.contentWindow.__hs); }))) break; await sleep(100); }
-  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__hs.S.heard = 12; w.__hs.S.photo = true; w.__hs.click("skip"); });
+  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__hs.S.heard = 17; w.__hs.S.photo = true; w.__hs.click("skip"); });
 }
 async function openAtHouse(beforeGoto, viewport) {
   const run = await g.open("?ch=4", viewport || PHONE, async (page) => { viewport ? await page.setViewport({ ...viewport, deviceScaleFactor: 1, isMobile: true, hasTouch: true }) : await touch(page); beforeGoto && (await beforeGoto(page)); });
@@ -130,16 +139,8 @@ async function openAtHouse(beforeGoto, viewport) {
   await fromHouseEnd(page);
   const family = await page.evaluate(() => window.SSQ.snack("family"));
   const fill = (list) => list.map(([w, t]) => [w, t.replace("{family}", family)]);
-  return { ...run, family, port: fill(PORT), song: fill(SONG) };
+  return { ...run, family, port: fill(PORT), song: fill(SONG_ALL) };
 }
-// Tap the glowing spot (a real touch) and wait for the hit.
-async function hitSpot(page) {
-  if (!(await waitFor(page, "!!a.core.spotNow()", 8000))) return false;
-  const s = await pc(page, "a.U.spot && { x: a.U.spot.x, y: a.U.spot.y }");
-  await tapXY(page, s.x, s.y);
-  return waitFor(page, "a.S.D.stage === 'hit' || a.S.D.stage === 'cheer'", 2000);
-}
-
 // ---------- 1. From the house's end: the walk, the apology, the family, four dances, the song, then the ending ----------
 {
   const { ctx, page, errors, port, song } = await openAtHouse(spyText);
@@ -149,6 +150,8 @@ async function hitSpot(page) {
   const got = [], hits = [];
   g.check("Squatch walks in from the gate and says the old line", await waitFor(page, "a.S.step === 'talk0' && !!a.core.lineUp()", 8000));
   g.check("no yellow while a line is up", (await yellowCount(page)) === 0, await yellowCount(page));
+  g.check("the dock lights land on him and he does not duck: the light is on him, nothing to hide in, nothing bad happens", await pc(page, "a.S.lit && a.S.layout === 'port' && !Object.keys(a.U.targets).some((k) => /hide|can|duck/i.test(k))"));
+  await shot(page, "squatch-under-the-dock-lights");
   got.push(await readOne(page, 700, "no-more-hiding", hits));
   g.check("then Mops is the goal (a yellow band on him), and Squatch does not walk by himself", (await sleep(1500), await pc(page, "a.S.step === 'find' && a.core.goal() === 'mops' && !a.S.sq.walk")) && (await yellowCount(page)) > 30);
   g.check("every tap target is at least 44 px", await targetsOk(page), await pc(page, "a.rects()"));
@@ -165,68 +168,39 @@ async function hitSpot(page) {
   for (let i = 0; i < 5; i++) got.push(await readOne(page, 600, names[i], hits));
   g.check("Mops's hearts rise after his last line (no words, nothing to tap)", await waitFor(page, "a.S.step === 'hearts' && a.S.hearts > 0.4 && !a.core.lineUp() && !a.U.buttons.some((b) => b.id === 'next')", 2000));
   await shot(page, "mops-hearts");
-  g.check("then Mom and Dad walk in, and Dad speaks", await waitFor(page, "a.S.step === 'talk7' && !!a.core.lineUp() && a.S.mom.on && a.S.dad.on", 8000));
-  got.push(await readOne(page, 700, "forget-the-rules", hits));
+  g.check("then Mom and Dad walk in holding notes, and Dad speaks", await waitFor(page, "a.S.step === 'talk7' && !!a.core.lineUp() && a.S.mom.on && a.S.dad.on", 8000));
+  await shot(page, "mom-and-dad-with-notes");
+  got.push(await readOne(page, 700, "we-need-whoever-wrote-these", hits));
   got.push(await readOne(page, 700, "harry-to-my-family", hits));
   g.check("the port's lines are the old ones, in order, each waiting for NEXT", JSON.stringify(got) === JSON.stringify(port), got);
   g.check("no bubble covers anyone", hits.every((n) => n === 0), hits);
 
-  // the dance
-  g.check("then the dance: the leader (Mom) strikes the pose first, then a spot glows on Squatch", await waitFor(page, "a.S.step === 'dance' && a.S.D.d === 0 && a.S.D.stage === 'show'", 6000) && (await waitFor(page, "!!a.core.spotNow()", 4000)));
-  await shot(page, "dance-1-mom-leads");
-  const first = await pc(page, "a.core.spotNow()");
-  g.check("the glowing spot is a target of at least 44 px", await pc(page, "a.U.spot.r * 2 >= 44"));
-  // a miss by a tap on him away from the spot: a stumble, then the same spot again
-  const away = await pc(page, `(() => { const s = a.U.spot, b = a.U.targets.him[0]; const cands = [[b.x + b.w / 2, b.y + b.h - 8], [b.x + 8, b.y + b.h / 2], [b.x + b.w - 8, b.y + b.h / 2]]; const c = cands.find(([x, y]) => Math.hypot(x - s.x, y - s.y) > s.r + 6); return { x: c[0], y: c[1] }; })()`);
-  await tapXY(page, away.x, away.y);
-  g.check("a tap on him away from the spot is a miss: he stumbles", await waitFor(page, "a.S.D.stage === 'miss' && a.S.D.misses === 1", 1500));
-  await shot(page, "dance-miss-stumble");
-  g.check("after the stumble the SAME spot glows again (a miss retries the same move)", (await waitFor(page, "!!a.core.spotNow()", 3000)) && (await pc(page, "a.core.spotNow()")) === first && (await pc(page, "a.S.D.i")) === 0);
-  // a tap off him does nothing
-  await tapXY(page, 30, 200);
-  g.check("a tap that is not on him does nothing", await pc(page, "a.S.D.stage === 'glow' && a.S.D.misses === 1"));
-  const danceLog = [];
-  for (let d = 0; d < 4; d++) {
-    if (d > 0) {
-      g.check(`(dance ${d + 1} starts after NEXT)`, await waitFor(page, `a.S.step === 'dance' && a.S.D.d === ${d}`, 4000));
-      d === 1 && (await waitFor(page, "!!a.core.spotNow()", 4000), await shot(page, "dance-2-dad-leads"));
-      d === 2 && (await waitFor(page, "!!a.core.spotNow()", 4000), await shot(page, "dance-3-both-lead"));
-      d === 3 && (await waitFor(page, "!!a.core.spotNow()", 4000), await shot(page, "dance-4-mops-joins"));
-    }
-    if (d === 1) {
-      // the ring closes with no tap: a miss, then the same spot again
-      await waitFor(page, "!!a.core.spotNow()", 4000);
-      const s1 = await pc(page, "a.core.spotNow()");
-      const timed = await waitFor(page, "a.S.D.stage === 'miss'", 7000);
-      const again = (await waitFor(page, "!!a.core.spotNow()", 3000)) && (await pc(page, "a.core.spotNow()")) === s1;
-      g.check("the ring closing with no tap is a miss too, then the same spot glows again", timed && again);
-    }
-    const n = await pc(page, `a.T.dances[${d}].spots.length`);
-    let ok = 0;
-    for (let i = 0; i < n; i++) { if (await hitSpot(page)) ok++; if (d === 0 && i === 1) await shot(page, "dance-hit-pose"); }
-    const cheer = await waitFor(page, "a.S.D.stage === 'cheer'", 3000);
-    d === 3 && (await sleep(300), await shot(page, "dance-4-cheer"));
-    const done = await waitFor(page, "a.S.step === 'danceDone' && a.U.buttons.some((b) => b.id === 'next')", 4000);
-    await sleep(800);
-    const held = await pc(page, "a.S.step === 'danceDone'");
-    d === 0 && (await shot(page, "dance-1-done-next"));
-    danceLog.push({ d, ok, n, cheer, done, held, danced: await pc(page, "a.S.danced") });
-    await tap(page, "next");
-  }
-  g.check("all four dances are danced, each move needing its tap, each dance ending on a cheer and a NEXT that waits", danceLog.every((l) => l.ok === l.n && l.cheer && l.done && l.held) && danceLog[3].danced === 4, danceLog);
-  g.check("Mops joins the fourth dance (he hops with Squatch's moves)", await pc(page, "a.T.dances[3].lead === 'all'"));
+  // the SING button comes up once, in daylight, Squatch in the open (Brian, 2026-12-13: the Reunion Dance is gone)
+  g.check("then the screen goes to the stand by day and the SING button is the goal: a yellow band on Squatch, the label \"SING · song\", and nothing sings by itself", (await waitFor(page, "a.S.step === 'singGoal' && a.core.goal() === 'sing' && !!a.U.targets.sing && a.S.layout === 'song' && a.S.fade === 0", 6000)) && (await sleep(1200), await pc(page, "a.S.step === 'singGoal' && !a.core.lineUp()")) && (await yellowCount(page)) > 30);
+  g.check("(the SING tap target is at least 44 px, the label does not cover anyone, and there is no dance chip or glowing spot)", (await targetsOk(page)) && (await pc(page, "(() => { const l = a.U.label; return !!l && a.keepClear().every((k) => Math.min(l.x + l.w, k.x + k.w) - Math.max(l.x, k.x) <= 2 || Math.min(l.y + l.h, k.y + k.h) - Math.max(l.y, k.y) <= 2); })()")) && !(await pc(page, "'spot' in a.U.targets || 'him' in a.U.targets")));
+  await shot(page, "sing-button");
+  g.check("(no music before the tap)", await page.evaluate(() => !window.SSQ.homeMusic.owns()));
+  await tap(page, "sing");
+  // THE SONG, in daylight, in front of the stand, with the real music
+  await sleep(700);
+  const sky = await pc(page, `(() => { const c = f.contentDocument.querySelector("canvas"), x = c.getContext("2d"); const d = x.getImageData(c.width - 8, 8, 1, 1).data; return [d[0], d[1], d[2]]; })()`);
+  g.check("the song is sung in daylight (the stand's Mars sky, not the night port)", sky[0] > 180 && sky[1] > 100 && sky[2] < 130, sky);
+  const music = await page.evaluate(() => { const m = window.SSQ.homeMusic; return { time: m.songTime(), owns: m.owns() }; });
+  g.check("after the one SING tap, Chapter 1's real music is started through the game's home music (its song clock runs from the sung part)", music.time >= 21 && music.owns, music);
   const sung = [];
-  g.check("then the song: the old lines", await waitFor(page, "a.S.step === 'song' && !!a.core.lineUp()", 4000));
-  for (let i = 0; i < 7; i++) sung.push(await readOne(page, 500, i === 0 ? "song-floating-in-space" : i === 1 ? "song-baaa" : null, hits));
-  g.check("the song's seven lines are the old ones, in order, each waiting for NEXT", JSON.stringify(sung) === JSON.stringify(song), sung);
+  g.check("then the song: Chapter 1's own lines", await waitFor(page, "a.S.step === 'song' && !!a.core.lineUp()", 4000));
+  const singers = [];
+  for (let i = 0; i < 5; i++) { await sleep(300); singers.push(await pc(page, "a.singers()")); await shot(page, ["song-sq", "song-mops", "song-mom-what-is-that", "song-its-our-song", "song-last-line-mom-dad-notes"][i]); sung.push(await readOne(page, 500, null, hits)); }
+  g.check("the song is Chapter 1's three lines with Mom's and Squatch's two new ones between, in order, each waiting for NEXT", JSON.stringify(sung) === JSON.stringify(song), sung);
+  g.check("notes rise from the singer on each sung line (none on Mom's and Squatch's spoken ones), and on the last line Mom and Dad join in", JSON.stringify(singers) === JSON.stringify([["sq"], ["mops"], [], [], ["sq", "mom", "dad"]]), singers);
   g.check("no bubble covers anyone (the song too)", hits.every((n) => n === 0), hits);
-  g.check("after the last line the piece closes", await waitGone(page));
+  g.check("after the last line the piece closes, and the song's music is stopped (it fades)", await waitGone(page));
   const drawn = await page.evaluate(() => window.top.__ruText || []);
-  const allowed = port.concat(song).map((l) => l[1]).concat(CHIPS, SIGNS, CHROME);
+  const allowed = port.concat(song).map((l) => l[1]).concat(CHIPS, SIGNS, LABELS, [SPARK, "MARS CAKES", "MENU"], CHROME);
   const ok = (t) => allowed.some((x) => x === t || (" " + x + " ").includes(" " + t + " "));
-  g.check("every word the piece drew is an old line, chip, sign or button, word for word", drawn.length > 10 && drawn.every(ok), drawn.filter((t) => !ok(t)));
+  g.check("every word the piece drew is an old or approved line, chip, sign, label or a button, word for word", drawn.length > 10 && drawn.every(ok), drawn.filter((t) => !ok(t)));
   const after = await page.evaluate(() => ({ stars: window.__ss.op.stars, caught: window.__ss.ch4.caught, found: [...window.__ss.op.found].filter((f) => /sneak-m1|photo/.test(f)), before: window.__before }));
-  g.check("the stars, the catches and the earlier finds carry over (the dance pays nothing, as the old dance paid nothing)", after.stars === after.before.stars && after.caught === after.before.caught && after.found.includes("sneak-m1"), after);
+  g.check("the stars, the catches and the earlier finds carry over (the song pays nothing)", after.stars === after.before.stars && after.caught === after.before.caught && after.found.includes("sneak-m1"), after);
   let next = "";
   for (let i = 0; i < 60 && !next; i++) { const t = (await storyNow(page)) || (await pieceNow(page)); if (t) next = t; else await sleep(100); }
   g.check("the story goes on to the ending piece (no line said twice)", next === "ch4-end", next);
@@ -234,23 +208,22 @@ async function hitSpot(page) {
   await ctx.close();
 }
 
-// ---------- 2. SKIP in the dance: the story shows the song, then the ending ----------
+// ---------- 2. SKIP while the SING button waits: the story shows the song, then the ending ----------
 {
   const { ctx, page, errors, song } = await openAtHouse();
   g.check("(skip run) the reunion piece opens", await waitPiece(page, "ch4-reunion"));
-  await page.evaluate(() => {}); // the dance: play the talk fast, by the piece's own clock
-  await pc(page, "(() => { a.S.heard = 9; a.S.cur = null; a.S.step = 'fadeIn'; return true; })()");
-  await waitFor(page, "a.S.step === 'dance'", 4000);
+  await pc(page, "(() => { a.S.heard = 9; a.S.cur = null; a.S.step = 'fadeOut'; return true; })()");
+  await waitFor(page, "a.S.step === 'singGoal'", 4000);
   await tap(page, "skip");
-  g.check("SKIP closes the piece at the dance", await waitGone(page));
+  g.check("SKIP closes the piece at the SING button", await waitGone(page));
   const said = [];
-  for (let i = 0; i < 40 && said.length < 8; i++) {
+  for (let i = 0; i < 40 && said.length < 6; i++) {
     const t = (await storyNow(page)) || ((await pieceNow(page)) === "ch4-end" ? "piece:ch4-end" : "");
     if (t && said[said.length - 1] !== t) said.push(t);
     await tapBig(page);
     await sleep(400);
   }
-  g.check("after a SKIP the story shows the song (the lines not yet seen), in order, then the ending", JSON.stringify(said.slice(0, 7)) === JSON.stringify(song.map((l) => l[1])) && said[7] === "piece:ch4-end", said);
+  g.check("after a SKIP the story shows the song (the lines not yet seen), in order, then the ending", JSON.stringify(said.slice(0, 5)) === JSON.stringify(song.map((l) => l[1])) && said[5] === "piece:ch4-end", said);
   g.check("no page errors after a SKIP", errors.length === 0, errors);
   await ctx.close();
 }
@@ -289,23 +262,32 @@ async function hitSpot(page) {
   await ctx.close();
 }
 
-// ---------- 5. Sideways: the dance still fits, its spot is still a 44 px target ----------
+// ---------- 5. Sideways: the SING button still fits and is still a 44 px target ----------
 {
   const { ctx, page, errors } = await openAtHouse(null, { width: 844, height: 390 });
   await waitPiece(page, "ch4-reunion");
-  await pc(page, "(() => { a.S.heard = 9; a.S.cur = null; a.S.step = 'fadeIn'; return true; })()");
-  await waitFor(page, "!!a.core.spotNow()", 6000);
-  const fit = await pc(page, "(() => { const p = a.people(), W = a.U.W, H = a.U.H; return { all: Object.values(p).every((b) => b.x >= -8 && b.x + b.w <= W + 8 && b.y >= 50 && b.y + b.h <= H - 70), spot: a.U.spot.r * 2 >= 44 }; })()");
-  g.check("sideways (844x390) everyone in the dance is on the screen and the spot is a 44 px target", fit.all && fit.spot, fit);
-  g.check("(and it can be danced: a hit by touch)", await hitSpot(page));
+  await pc(page, "(() => { a.S.heard = 9; a.S.cur = null; a.S.step = 'fadeOut'; return true; })()");
+  await waitFor(page, "a.core.goal() === 'sing'", 6000);
+  const fit = await pc(page, "(() => { const p = a.people(), W = a.U.W, H = a.U.H; return { all: Object.values(p).every((b) => b.x >= -8 && b.x + b.w <= W + 8 && b.y >= 50 && b.y + b.h <= H - 70), sing: a.U.targets.sing[0].w >= 44 && a.U.targets.sing[0].h >= 44 }; })()");
+  g.check("sideways (844x390) everyone is on the screen and the SING button is a 44 px target", fit.all && fit.sing, fit);
+  await tap(page, "sing");
+  g.check("(and it can be sung: the first line comes up on a touch)", await waitFor(page, "a.S.step === 'song' && !!a.core.lineUp()", 3000));
   g.check("no page errors sideways", errors.length === 0, errors);
   await ctx.close();
+}
+
+// ---------- 5b. The dance is gone from the piece, and no "Baaa" is left in Chapter 4 ----------
+{
+  const ru = readFileSync(join(root, "pieces", "reunion.html"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  g.check("the Reunion Dance is gone from the piece: no dance steps, spots, rings or chips", !/tickDance|drawGlow|danceTap|spotNow|dances:|WATCH|YOUR TURN|dance with Mops|danceSpots/.test(ru));
+  const all = ["pieces/searchlight.html", "pieces/ch4-stand.html", "pieces/ch4-slip.html", "pieces/ch4-house.html", "pieces/reunion.html", "pieces/theend.html"].concat(["ch4-game", "ch4-rooms", "ch4-pictures", "ch4-dock", "ch4-stand", "ch4-slip", "ch4-house", "ch4-reunion", "ch4-end"].map((f) => `src/modules/${f}.js`)).filter((f) => /Baaa/.test(readFileSync(join(root, f), "utf8")));
+  g.check("no 'Baaa' is left anywhere in Chapter 4's pieces or modules", all.length === 0, all);
 }
 
 // ---------- 6. The old port walk and the four-press DANCE are gone ----------
 {
   const src = ["ch4-game", "ch4-rooms", "ch4-pictures"].map((f) => readFileSync(join(root, "src", "modules", f + ".js"), "utf8")).join("\n");
-  const gone = ["function z6", "function v6", "function d2", "let U6", 'id: "dance"', 'id: "sing"', "m5d", "H.wook", "H.follow", "H.met", "H.dance", "WOOKIE?!", "Squatch: go get Mops", "Squatch: dance with Mops"];
+  const gone = ["Baaa", "function z6", "function v6", "function d2", "let U6", 'id: "dance"', 'id: "sing"', "m5d", "H.wook", "H.follow", "H.met", "H.dance", "WOOKIE?!", "Squatch: go get Mops", "Squatch: dance with Mops"];
   g.check("the old port walk, the four-press DANCE, its spots and chips are gone from src/game", gone.every((t) => !src.includes(t)), gone.filter((t) => src.includes(t)));
   g.check("the port opens its piece with the fallback pattern", /window\.SSQ\.beat\("ch4-reunion"\)/.test(src) && /\(b && b\.open\(done\)\) \|\| done\(null\)/.test(src.slice(src.indexOf("function openPort"))));
   const cap = readFileSync(join(root, "src", "game", "25-capture.js"), "utf8");

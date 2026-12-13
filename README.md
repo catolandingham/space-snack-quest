@@ -3,26 +3,26 @@
 
 | Lines | Heading |
 | --- | --- |
-| 111–121 | # Space Snack Quest |
-| 122–134 | ## Hit Balloon (side game, not in Chapter 1) |
-| 135–144 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 145–411 | ## Chapter 1 redesign (on main) |
-| 412–426 | ## Music credits |
-| 427–458 | ## Source and build |
-| 459–470 | ## Debug link |
-| 471–480 | ## Automatic checks |
-| 481–484 | ## Screen fit |
-| 485–510 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 511–522 | ## Scene 1 morning |
-| 523–526 | ## SKIP on the sing-along |
-| 527–530 | ## The morning's new order and lines that move on by themselves |
-| 531–534 | ## Chapter 1 kid robot |
-| 535–551 | ## Phase 1: kitchen and diner clarity |
-| 552–564 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 565–578 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 579–588 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 589–606 | ## Progression tests |
-| 607–633 | ## Left as they were |
+| 112–122 | # Space Snack Quest |
+| 123–135 | ## Hit Balloon (side game, not in Chapter 1) |
+| 136–145 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 146–412 | ## Chapter 1 redesign (on main) |
+| 413–427 | ## Music credits |
+| 428–459 | ## Source and build |
+| 460–471 | ## Debug link |
+| 472–481 | ## Automatic checks |
+| 482–485 | ## Screen fit |
+| 486–511 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 512–523 | ## Scene 1 morning |
+| 524–527 | ## SKIP on the sing-along |
+| 528–531 | ## The morning's new order and lines that move on by themselves |
+| 532–535 | ## Chapter 1 kid robot |
+| 536–552 | ## Phase 1: kitchen and diner clarity |
+| 553–565 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 566–579 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 580–589 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 590–607 | ## Progression tests |
+| 608–634 | ## Left as they were |
 <!-- /section-index -->
 2026-12-12 (`fix/janitors-gone-after-ship`, draft, do not merge until Brian says yes): the three alien janitors, Dot, Bob and Lou, are gone for good once their ship leaves the loading bay (Day 2, afternoon, beats 30 to 32). Brian, 2026-12-12: "They all clearly leave. They physically walk off and load on the plane." His pick, "1 and 2, guard, bartender and a party guest": (1) card night (Day 2's night, `snacker.js`, `card-night-cutaway.js`) is played by the party guard (stays on the upper stool), the bartender (stands east of the counter, where Bob stood) and the party's octopus (sits on the lower stool and still eats with one arm, where Lou sat; his approved picture, `guests.js`, with his own arms posed by `party-octopus-art.js` `drawOctopusPosed`; Brian, same day: "Guest looks like guard. Could it be one of the actual party guests?" then "The octopus is fine if you're confident you can draw him. Let's go!"); the first-person cutaway is from the bartender's seat (it was Bob's), with the guest and the guard across the table; the secret's lines keep every word, and the third line is now said by the octopus (speaker "tourist", tagged "Tourist", the tag he already has at the party; it was Lou); a catch there names "The bartender", "A tourist" or "A guard" with the party's own LOCKUP words; (2) the hallway teaser six days later is the guard (same line, same cone, same clock); the card "A worker saw him." no longer fits, so the card is "The guard saw him." (Brian, 2026-12-12, Snack Quest Chat, picked it over "A guard saw him."; `escape-lines.js` `lockup-hall-guard`), and the guard adds a second approved line right after the first, "Thirty years, and they swapped Bob for you." (`janitor-swap`). The ALL IN hint picture was drawn again (`node tools/hint-pictures.mjs`). New check `tests/janitors-gone-after-ship.mjs`: none of the three is drawn on the floor of any evening, escape or pickup step, nor in the card cutaway. PR body lists every later appearance found.
 2026-12-12 (`fix/short-first-wring`, draft, do not merge until Brian says yes): the first WRING · beard at the party clean-up shows ONE picture, the morning's squeeze (picture 2 of the beard close-up, `cutaway.js` panel 1), for 2 s by itself, then the room is back; it was both pictures, 3.6 s then 5.6 s (9.2 s). Later wrings stay the 0.7 s quick squeeze. The morning's own beard close-up (3.6 s and 5.6 s) is unchanged. No new art, no new words. Brian, 2026-11-30 playtest: "it just takes a little too long to do so. Maybe we can shorten that."; approved 2026-12-08 as small win 1 ("Yes"); 2026-12-12: "did you ever shorten the second beard cleaning like I asked?" Code: `firstWringStep()` in `src/modules/cutaway.js`, used by `wring()` in `src/modules/party-cleanup.js`. Test: `tests/party-cleanup.mjs`.
@@ -74,6 +74,7 @@
 | 529–546 | ## Progression tests |
 | 547–573 | ## Left as they were |
 <!-- /section-index -->
+2026-12-12 (Chapter 4 story fixes, branch `fix/ch4-story` on `integ/ch3-ch4`, draft, do not merge until Brian says yes): twelve fixes from Brian's card answers. The dock robots are Port robots (the guard and the peeking one reuse `drawGateBot`) and Mops says "Port robots. Same kind as Stormtop. Fur sets them off."; the dock lights are timed so each hop is safe only in a dark gap (rushing is caught, waiting works, the drawn light is the tested light). At the stand, Squatch's eyes show inside the crate (like Chapter 1's), the poster reads "Lost in a Mars Cakes crate." and Mops says "Your crib was their crate."; the birthday stack is cut and a wordless fizz cake (one tap, bubbles and sparkles) replaces it. Mops waits on Zip's ship, in the hold from `ship/leg3.html` ("Go wait on the ship, Mops. Just for a bit."), and the slip is Chapter 1's pink sheet (`drawPinkSheet`). The house light is a ship's headlights. The apology is "So I got you replaced. So you'd come with me.", the dance is one round of five moves (about 12 seconds) straight into the song, sung by day at the stand with Chapter 1's lines and music, every "Baaa" is "Weeee-eenn-nnttt!", and Mom and Dad join on the last line. The ending has no mop and no singing picture; Mops sweeps with his full beard (full beard from the dock on). Three goal chips that said van or searchlight are off screen until Brian approves new words (PROPOSED). Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 4 ending, branch `feat/ch4-theend` on top of `feat/ch4-reunion`, draft, do not merge until Brian says yes): the ending is a piece, `pieces/theend.html` (`src/modules/ch4-end.js`): five wordless pictures for the old "Ever since" card, the Chapter 4 tally, THE END, the credits (from `credits-lines.js`), the old postcard and the final score, each on NEXT, then the title. The best score is saved before it opens. The pictures' scenery and story pass 173's signature are PROPOSED. The old ending card step and the tally and final panels are gone from `src/game`.
 
 2026-12-12 (Chapter 4 port, branch `feat/ch4-reunion` on top of `feat/ch4-house`, draft, do not merge until Brian says yes): the port is a piece, `pieces/reunion.html` (`src/modules/ch4-reunion.js`): "No more hiding.", a tap on Mops and Squatch walks over, the apology in the old words, Mom and Dad, then the Reunion Dance (four dances played like Chapter 1's party dance: tap the glowing spot; a miss is the same spot again, so it is never lost) and the old song. Story pass 168's new apology line and the night port art are PROPOSED. The old port walk, bot exchange, apology steps and four-press DANCE are gone from `src/game` (net about 100 lines fewer).

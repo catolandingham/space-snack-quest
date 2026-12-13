@@ -17,7 +17,13 @@ function apply() {
   }
   if (up.size) document.body.setAttribute("data-menu-screen", [...up].join(" "));
   else document.body.removeAttribute("data-menu-screen");
+  // The title picture is a small card at the top of the page; on an upright phone the rest of the page was white (Brian, 2026-12-12, after the
+  // Chapter 4 ending). While the title is up the page is the card's own dark navy, so nothing white shows below the picture. The picture is untouched.
+  const navy = up.has("title") ? TITLE_PAGE : "";
+  document.documentElement.style.background = navy;
+  document.body.style.background = navy;
 }
+export const TITLE_PAGE = "#1e2430";
 
 /** Say that the menu or result screen `name` is up (on true) or gone (false). */
 export function menuScreen(name, on) {

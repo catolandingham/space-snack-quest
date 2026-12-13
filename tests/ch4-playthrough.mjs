@@ -41,12 +41,13 @@ async function play(skip, label) {
   await sleep(1500);
   const seen = [], t0 = Date.now();
   let title = false, taps = 0, idle = 0;
+  const tapped = new Set();
   while (Date.now() - t0 < 600000 && !title) {
     const id = await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; });
     if (id && seen[seen.length - 1] !== id) { seen.push(id); await sleep(500); SHOTS && (await page.screenshot({ path: join(SHOTS, `${label}-${String(seen.length).padStart(2, "0")}-${id}.png`) })); }
     if (!id && seen.includes("ch4-end") && (title = await atTitle(page))) break; // (the title screen's own buttons are not tapped)
     const t = await whatToTap(page, skip);
-    if (t) { await page.touchscreen.tap(t.x, t.y); taps++; idle = 0; await sleep(t.why.endsWith("spot") ? 120 : 260); }
+    if (t) { await page.touchscreen.tap(t.x, t.y); tapped.add(t.why); taps++; idle = 0; await sleep(t.why.endsWith("spot") ? 120 : 260); }
     else { idle++; await sleep(120); }
   }
   title = title || (await atTitle(page));
@@ -54,7 +55,7 @@ async function play(skip, label) {
   const state = await page.evaluate(() => ({ stars: window.__ss.op.stars, caught: window.__ss.ch4 && window.__ss.ch4.caught }));
   console.log(`  ${label}: ${taps} taps, ${secs} s, pieces ${seen.join(" > ")}, ${JSON.stringify(state)}`);
   await ctx.close();
-  return { title, seen, errors };
+  return { title, seen, errors, tapped: [...tapped] };
 }
 
 const ALL = ["searchlight", "ch4-stand", "ch4-slip", "ch4-house", "ch4-reunion", "ch4-end"];
@@ -62,6 +63,7 @@ const ALL = ["searchlight", "ch4-stand", "ch4-slip", "ch4-house", "ch4-reunion",
   const r = await play(false, "played");
   g.check("played by tapping: every Chapter 4 piece opens, in order", JSON.stringify(r.seen) === JSON.stringify(ALL), r.seen);
   g.check("played by tapping: the chapter ends at the title screen", r.title);
+  g.check("played by tapping: the Mars Cake is eaten in the house (one tap) and never at the stand (Brian, 2026-12-13)", r.tapped.includes("ch4-house:cake") && !r.tapped.includes("ch4-stand:cake"), r.tapped);
   g.check("no page errors (played)", r.errors.length === 0, r.errors);
 }
 {

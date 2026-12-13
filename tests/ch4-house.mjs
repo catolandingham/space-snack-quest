@@ -8,7 +8,10 @@
  *     empty van, which then waits for NEXT,
  *   - the lines are the old van's and house's, in order, word for word (read from git), and the slip, the empty frame
  *     and the Guardian Box drawing are the old pictures, drawn by the game,
- *   - the house searchlight never catches him: it sweeps over him and nothing happens, and it is never yellow,
+ *   - the house light is a delivery ship's headlights going past the window (Brian, 2026-12-12), never a searchlight: it
+ *     washes over him and nothing happens, and it is never yellow,
+ *   - the slip Mops finds is Chapter 1's own pink order sheet, drawn by Chapter 1's function (drawPinkSheet), not a copy,
+ *   - the room is Zip's ship hold (the trip's room), not the van: the words and the drawing say "ship",
  *   - the air freshener and the photo secrets still work,
  *   - SKIP closes either piece; the story then shows what was not yet seen, so nothing is lost,
  *   - ↺ while the story is between the pieces opens the van piece again (the restart checkpoint),
@@ -41,33 +44,42 @@ const VAN = [
 ];
 const HOUSE = [
   ["mom", "Eat up, Harry! Three dozen pretzels, and {family} forever."],
+  ["sq", "It FIZZED! Mops, it..."],                       // new (outline, Brian 2026-12-13: "yes to all five")
+  ["sq", "...Mops?"],                                     // new
   ["dad", "Sweetie? Sasquatches never hide!"],
   ["sq", "But Rule #1... The Guardians said stay hidden."],
   ["sq", "You sent them, right?"],
   ["mom", "Sweetie, we didn't know where you were."],
   ["sq", "...Then who were the Guardians?"],
+  ["mom", "Brave Sasquatches stay hidden. \u2014 The Guardians"], // a Guardian note, word for word (home-morning-lines.js note-words)
+  ["mom", "Somebody loved you very much."],               // new
+  ["sq", "Mops wrote them. All of them."],                // new
+  ["panel", "gbox4"],
+  ["sq", "Big, furry... and a goat."],
   ["sq", "Mops? ...Mops?"],
   ["panel", "slip4"],
   ["sq", "He found it."],
-  ["panel", "gbox4"],
-  ["sq", "Big, furry... and a goat."],
   ["sq", "Mops."],
 ];
+const NEW_HOUSE = ["It FIZZED! Mops, it...", "...Mops?", "Brave Sasquatches stay hidden. \u2014 The Guardians", "Somebody loved you very much.", "Mops wrote them. All of them."];
 const PINE = ["mops", '"Pine-ish." Smells like raccoon.'];
 const PHOTO = ["sq", "They saved me a spot."];
 const esc = (t) => t.replace(/"/g, "'");
 const oldHas = (t) => t.split(/\{family\}/).every((part) => !part.trim() || old4.includes(part) || old4.includes(esc(part)));
-const LINES = VAN.concat(HOUSE).filter(([w]) => w !== "panel").concat([PINE, PHOTO]);
+const LINES = VAN.concat(HOUSE).filter(([w, t]) => w !== "panel" && !NEW_HOUSE.includes(t)).concat([PINE, PHOTO]);
+const noteWords = (() => { try { return readFileSync(join(root, "src/modules/home-morning-lines.js"), "utf8"); } catch (e) { return ""; } })();
+g.check("the note Mom reads is an existing Guardian note, word for word (home-morning-lines.js note-words)", noteWords.includes("Brave Sasquatches stay hidden.") && noteWords.includes("\u2014 The Guardians") || noteWords.includes("— The Guardians"));
 g.check("the van's and house's lines are in the old code, in this order (read from git)", !!old4 && LINES.every(([, t]) => oldHas(t)), LINES.filter(([, t]) => !oldHas(t)));
 const order = (list) => list.filter(([w]) => w !== "panel").map(([, t]) => old4.indexOf('"' + t.split("{family}")[0]));
-g.check("(and in the old order)", [order(VAN), order(HOUSE)].every((o) => o.every((v, i) => v > 0 && (i === 0 || v > o[i - 1]))), [order(VAN), order(HOUSE)]);
+g.check("(and in the old order)", [order(VAN), order(HOUSE.slice(0, 1).concat(HOUSE.slice(3, 8)))].every((o) => o.every((v, i) => v > 0 && (i === 0 || v > o[i - 1]))), [order(VAN), order(HOUSE)]);
 const LABELS = ["MOP · floor", "LOOK · under the seat", "ROLL · ball", "EXIT · door", "GRAB · Guardian Box"];
-const CHIPS = ["Mops: mop the van floor", "Mops: look under the seat", "Squatch: hide from the searchlight", "Squatch: go out to the van", "Squatch: look under the seat"];
+const CHIPS = ["Mops: look under the seat", "Squatch: look under the seat"]; // the three chips with changed words are off screen (PROPOSED only, in the PR)
+const NEW_CHIPS = [];
 const SIGNS = ["PINE-ISH", "HARRY"];
 // the old pictures' words (slip4, photo4, the Guardian Box drawing and its "+ MOPS!"), drawn by the game itself
-const PICTURE = ["BLEEP-BLOOP BOTS", "ORDER RECEIPT", "Replace remaining janitors:", "[X] GANITOR: MOPS", "(all 1 of them)", "EXPRESS DELIVERY", "Ordered by:", "(saved for)", "HARRY", "+ MOPS!", "MY GARDIANS", "MY GARDIAN", "S", "by Squatch age 6", "Happy birthday, Squatch!", "Eat your veggies.", "Brave Sasquatches", "stay hidden.", "\u2014 The Guardians"];
+const PICTURE = ["ORDER MORE ROBOTS", "(saved for)", "HARRY", "+ MOPS!", "MY GARDIANS", "MY GARDIAN", "S", "by Squatch age 6", "Happy birthday, Squatch!", "Eat your veggies.", "Brave Sasquatches", "stay hidden.", "\u2014 The Guardians"];
 const oldSign = (t) => old4.includes(`"${t}"`) || (t.includes(" · ") && t.split(" · ").every((p) => old4.includes(`"${p}"`)));
-g.check("every label, chip and sign the pieces draw is in the old code (read from git)", LABELS.concat(CHIPS, SIGNS).every(oldSign), LABELS.concat(CHIPS, SIGNS).filter((t) => !oldSign(t)));
+g.check("every label, chip and sign the pieces draw is in the old code (read from git), apart from the three chips with one word swapped", LABELS.concat(CHIPS.filter((c) => !NEW_CHIPS.includes(c)), SIGNS).every(oldSign), LABELS.concat(CHIPS, SIGNS).filter((t) => !NEW_CHIPS.includes(t) && !oldSign(t)));
 const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Mom", "Dad"];
 
 const spyText = (page) =>
@@ -148,7 +160,7 @@ async function openAt(scene, beforeGoto) {
 {
   const { ctx, page, errors, family, van, house } = await openAt("sceneM2", spyText);
   g.check("(the stand's piece is up)", await (async () => { for (let i = 0; i < 100; i++) { if ((await pieceNow(page)) === "ch4-stand" && (await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return !!(f && f.contentWindow && f.contentWindow.__st); }))) return true; await sleep(100); } return false; })());
-  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__st.S.heard = 12; w.__st.click("skip"); });
+  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__st.S.heard = 13; w.__st.click("skip"); });
   g.check("at the stand's end the story opens the van piece", await waitPiece(page, "ch4-slip"));
   await shot(page, "van-mops-comes-in");
   const got = [];
@@ -204,37 +216,100 @@ async function openAt(scene, beforeGoto) {
   const hgot = [];
   g.check("Squatch walks in, Mom speaks (the old line)", await waitFor(page, "a.S.step === 'talk' && !!a.core.lineUp()", 6000));
   hgot.push(await readOne(page, 600, "house-eat-up"));
-  g.check("then the searchlight comes in through the window; ROLL · ball is the goal", await waitFor(page, "a.S.step === 'roll' && a.S.beam >= 0 && a.core.goal() === 'roll'", 4000));
+  // THE CAKE (Brian, 2026-12-13: "Mars cake should be eaten inside and should fizz - not outside like now"): right after Mom's "Eat up, Harry!"
+  g.check("after Mom's line the Mars Cake on the table is the goal, with its yellow band and NO label (no new words); the headlights wait", (await waitFor(page, "a.S.step === 'cake' && a.S.cake === 'plate' && a.core.goal() === 'cake' && !a.labels().cake && !!a.U.targets.cake && a.S.beam < 0", 4000)) && (await yellowCount(page)) > 30);
+  g.check("(it does not eat itself: still on the plate 1.5 s later)", (await sleep(1500), await pc(page, "a.S.cake === 'plate' && a.S.step === 'cake' && !a.S.ate")));
+  g.check("the cake's tap target is at least 44 px and sits on the table", await pc(page, "(() => { const r = a.rects().cake, t = a.D.table, k = a.U.k; return !!r && r.w >= 44 && r.h >= 44 && r.x >= a.U.ox + t.x * k - 4 && r.x + r.w <= a.U.ox + (t.x + t.w) * k + 4 && r.y + r.h <= a.U.oy + (t.y + t.h + 10) * k; })()"));
+  g.check("the cake has no label, so nothing of a label can cover anyone", (await labelHits(page)).labels === 0);
+  await shot(page, "house-cake-goal");
+  const sq0 = await pc(page, "({ x: a.S.sq.x, y: a.S.sq.y })");
+  await tap(page, "cake");
+  g.check("tap the cake: Squatch walks to the table first (his normal walk), and the cake stays on the plate until he gets there", await waitFor(page, "a.S.cake === 'walk' && a.S.sq.walk", 2000) && (await sleep(700), await pc(page, "a.S.cake === 'walk' && !a.S.ate && a.held().ease === 0")));
+  await shot(page, "house-cake-walking");
+  g.check("he walks (not jumps) the whole way: his position changes smoothly and ends within reach of the table", await (async () => { const xs = []; for (let i = 0; i < 60 && (await pc(page, "a.S.cake === 'walk'")); i++) { xs.push(await pc(page, "Math.hypot(a.S.sq.x, a.S.sq.y)")); await sleep(100); } const steps = xs.slice(1).map((v, i) => Math.abs(v - xs[i])); return xs.length > 5 && Math.max(...steps) < 20; })());
+  g.check("he lifts it only once he is at the table: then it fizzes", await waitFor(page, "a.S.cake === 'fizz' && a.S.ate", 6000));
+  const fizzAt = Date.now();
+  g.check("(he is within arm's reach of the plate when he lifts it: his chest is no further than his own height from it, and he stands beside the table, not on it)", await pc(page, "(() => { const z = 64 * 1.75, p = a.D.plate, t = a.D.table, d = Math.hypot(a.S.sq.x - p.x, (a.S.sq.y - 0.45 * z) - (p.y - 25)); return d <= z && a.S.sq.x - 0.3 * z >= t.x + t.w - 12; })()"), await pc(page, "({ sq: a.S.sq, plate: a.D.plate, table: a.D.table })"));
+  g.check("(he did not start at the table: the cake would have jumped across the room)", Math.hypot((await pc(page, "a.S.sq.x")) - sq0.x, (await pc(page, "a.S.sq.y")) - sq0.y) > 100);
+  // THE CAKE'S STAGING (coordinator, 2026-12-13): lifted UP beside his head and held about 0.6 s, then a bite, then the fizz
+  g.check("he lifts the cake up and holds it beside his head for about 0.6 s", await waitFor(page, "a.held().phase === 'hold'", 3000));
+  const holdAt = Date.now();
+  await shot(page, "house-cake-hold-up");
+  const hold = await pc(page, "a.held()");
+  const hit = (A, B) => Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x) > 0 && Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y) > 0;
+  g.check("at the hold-up frame the cake's box does not touch his eye box and is at least 60 percent of his head's width (about 70)", !hit(hold.box, hold.eyes) && hold.box.w >= 0.6 * hold.headW && hold.box.w <= 0.8 * hold.headW, hold);
+  await waitFor(page, "a.held().phase !== 'hold'", 2000);
+  g.check("(the hold lasts about 0.6 s)", Math.abs((Date.now() - holdAt) / 1000 - 0.6) < 0.45, (Date.now() - holdAt) / 1000);
+  g.check("then a bite: the cake goes to his cheek side and a bite is gone from it, without covering his eyes", await waitFor(page, "a.held().phase === 'fizz' && a.held().bite === 1", 3000) && (await pc(page, "(() => { const h = a.held(); return !(h.box.x < h.eyes.x + h.eyes.w && h.box.x + h.box.w > h.eyes.x && h.box.y < h.eyes.y + h.eyes.h && h.box.y + h.box.h > h.eyes.y); })()")));
+  await sleep(700);
+  await shot(page, "house-cake-fizz");
+  const frames = [];
+  for (let i = 0; i < 14; i++) { frames.push(await pc(page, "({ b: a.fizz(), h: a.held(), phase: a.held().phase })")); await sleep(90); }
+  const inside = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+  g.check("during the fizz at most 12 bubbles are on screen, and no bubble centre lies inside the cake's box or his eye box", frames.every((f) => f.b.length <= 12 && f.b.every((p) => !inside(p, f.h.box) && !inside(p, f.h.eyes))) && frames.some((f) => f.b.length > 0), frames.filter((f) => f.b.some((p) => inside(p, f.h.box) || inside(p, f.h.eyes))).length);
+  g.check("the bubbles go up and away from his face (they are all above the cake's top, in a narrow column)", frames.every((f) => f.b.every((p) => p.y < f.h.box.y && Math.abs(p.x - (f.h.box.x + f.h.box.w / 2)) < 40)));
+  const fizzPix = await pc(page, `(() => { const c = f.contentDocument.querySelector("canvas"), x = c.getContext("2d"); const d = x.getImageData(0, 0, c.width, c.height).data; let w = 0, p = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250) w++; if (d[i] > 250 && Math.abs(d[i + 1] - 158) < 40 && Math.abs(d[i + 2] - 200) < 40 && d[i + 1] < 225) p++; } return { w, p }; })()`);
+  g.check("while it fizzes, white bubbles and pink sparkles are drawn", fizzPix && fizzPix.w > 150 && fizzPix.p > 0, fizzPix);
+  g.check("while it fizzes nothing else is asked (no goal, no line), and the headlights have not come yet", await pc(page, "a.S.cake === 'fizz' && a.core.goal() === null && !a.core.lineUp() && a.S.beam < 0"));
+  g.check("(still fizzing: the whole cake is the tuned 4 s, not a blink)", await pc(page, "a.S.cake === 'fizz'"));
+  g.check("when the fizz ends the cake is eaten and he says \"It FIZZED! Mops, it...\"", await waitFor(page, "a.S.step === 'fizzed' && a.S.cake === 'eaten' && !!a.core.lineUp()", 7000));
+  const took = (Date.now() - fizzAt) / 1000, tuned = await pc(page, "({ f: a.T.fizzSeconds, c: a.T.calmSeconds })");
+  g.check("the cake takes the tuned time (fizzSeconds 4: lift, hold, bite, fizz)", tuned.f === 4 && took >= tuned.f - 0.3 && took < tuned.f + 2.5, { took, tuned });
+  hgot.push(await readOne(page, 600, "house-it-fizzed"));
+  g.check("he turns toward the door (facing left) and then says \"...Mops?\"", await waitFor(page, "a.S.step === 'talkMops' && a.S.sq.f === -1 && !!a.core.lineUp()", 4000));
+  hgot.push(await readOne(page, 600, "house-mops-question"));
+  const roll = await waitFor(page, "a.S.step === 'roll' && a.S.cake === 'eaten' && a.S.beam >= 0 && a.core.goal() === 'roll'", 7000);
+  g.check("then, after the quiet moment (calmSeconds 1.2), the ship's headlights pass and ROLL · ball is the goal", roll && tuned.c === 1.2, { tuned });
+  await shot(page, "house-cake-after");
+  g.check("the cake is gone from the table's plate (nothing tappable is left but the photo secret)", await pc(page, "a.U.targets.cake === undefined && a.S.cake === 'eaten'"));
+  g.check("(the ship's headlights pass the window; ROLL · ball is the goal)", await waitFor(page, "a.S.step === 'roll' && a.S.beam >= 0 && a.core.goal() === 'roll'", 4000));
   hits.push(await labelHits(page));
   { const c = await castShares(page); g.check(`Squatch, Mom and Dad in the house are each drawn at least ${MIN_SHARE * 100} percent of the screen tall, and Mom and Dad stay taller than him (1.15 and 1.25)`, c.length === 3 && (c.sort((a, b) => a.size - b.size), true) && c.every((q) => q.who === "drawSquatch" && q.share >= MIN_SHARE) && c[0].size < c[1].size && c[1].size < c[2].size && Math.abs(c[1].size / c[0].size - 1.15) < 0.02 && Math.abs(c[2].size / c[0].size - 1.25) < 0.02, c.sort((a, b) => a.size - b.size)); }
   g.check("every tap target in the house is at least 44 px", await targetsOk(page), await pc(page, "a.rects()"));
-  // the searchlight never catches him: two sweeps over him and nothing happens
+  // the headlights never catch him: two ships' passes across the window and nothing happens
   const sweep = [];
   let beamShot = false;
   for (let i = 0; i < 80; i++) {
-    const s = await pc(page, "({ bx: a.core.beamX(a.S.sq.y), sq: a.S.sq.x, step: a.S.step, ball: a.S.sq.ball })");
+    const s = await pc(page, "({ beam: a.S.beam, step: a.S.step, ball: a.S.sq.ball })");
     sweep.push(s);
-    if (!beamShot && s.bx != null && Math.abs(s.bx - s.sq) < 40) { beamShot = true; await shot(page, "house-searchlight-over-him"); }
+    if (!beamShot && s.beam > 1.2 && s.beam < 1.7) { beamShot = true; await shot(page, "house-headlights-in-window"); }
     await sleep(90);
   }
+  const wraps = sweep.filter((s, i) => i > 0 && s.beam < sweep[i - 1].beam).length;
   const caught = await page.evaluate(() => ({ caught: window.__ss.ch4.caught, lock: (window.__ss.op.log || []).some((l) => /LOCKUP|caught/i.test(l.text || "")), piece: document.getElementById("ssq-piece") && document.getElementById("ssq-piece").title }));
-  g.check("the searchlight sweeps right over him (twice) and nothing happens: no catch, no LOCKUP, the goal is still ROLL", sweep.filter((s) => s.bx != null && Math.abs(s.bx - s.sq) < 40).length >= 2 && sweep.every((s) => s.step === "roll" && !s.ball) && caught.caught === 0 && !caught.lock && caught.piece === "ch4-house", { near: sweep.filter((s) => s.bx != null && Math.abs(s.bx - s.sq) < 40).length, caught });
-  const beamPx = await pc(page, `(() => { const k = a.U.k, x = Math.round((a.U.ox + a.core.beamX() * k) * a.U.dpr), y = Math.round((a.U.oy + 694 * k) * a.U.dpr); const d = f.contentDocument.querySelector("canvas").getContext("2d").getImageData(x, y, 1, 1).data; return [d[0], d[1], d[2]]; })()`);
-  g.check("the searchlight's light is white, not yellow", beamPx[2] > 150 && !(Math.abs(beamPx[0] - 255) < 14 && Math.abs(beamPx[1] - 207) < 18 && Math.abs(beamPx[2] - 51) < 30), beamPx);
+  g.check("the ship's headlights pass the window (twice) and nothing happens: no catch, no LOCKUP, the goal is still ROLL", wraps >= 1 && sweep.every((s) => s.step === "roll" && !s.ball) && caught.caught === 0 && !caught.lock && caught.piece === "ch4-house", { wraps, caught });
+  const hsrc = readFileSync(join(root, "pieces", "ch4-house.html"), "utf8");
+  const lit = hsrc.slice(hsrc.indexOf("if (lit) {"), hsrc.indexOf("if (lit) {") + 1200);
+  g.check("the headlights are two soft round white lights in the window, nothing cast on the floor, never yellow", (lit.match(/for \(const dx of \[-22, 22\]\)/) || []).length === 1 && /rgba\(255,255,255/.test(lit) && !/#ffcf33|#ffd|#ff[ce]/i.test(lit) && /function drawBeam\(\) \{ \/\*/.test(hsrc));
   await tap(page, "photo");
   g.check("the photo secret: the empty frame picture waits for NEXT", await waitFor(page, "a.S.panel === 'photo4'", 2000));
   const photoPic = await readOne(page, 700, "house-photo-picture");
   const photo = await readOne(page, 600, "house-saved-me-a-spot");
   g.check("then Squatch's old photo line", JSON.stringify(photo) === JSON.stringify(PHOTO) && photoPic && photoPic[1] === "photo4", [photoPic, photo]);
   await tap(page, "roll");
-  g.check("ROLL · ball: he rolls into a ball, the searchlight goes, and Dad speaks", await waitFor(page, "a.S.sq.ball && a.S.beam < 0 && !!a.core.lineUp()", 4000));
+  g.check("ROLL · ball: he rolls into a ball, the headlights go, and Dad speaks", await waitFor(page, "a.S.sq.ball && a.S.beam < 0 && !!a.core.lineUp()", 4000));
   hgot.push(await readOne(page, 600, "house-never-hide"));
   for (let i = 0; i < 4; i++) hgot.push(await readOne(page, 500, i === 0 ? "house-rule-1" : i === 3 ? "house-who-were-the-guardians" : null));
+  g.check("he does not leave: GRAB · Guardian Box, on the floor by the door, is the goal", (await sleep(1200), await pc(page, "a.S.step === 'fetch' && a.core.goal() === 'gbox' && a.S.gbox === 'floor' && a.S.room === 'house'")));
+  hits.push(await labelHits(page));
+  g.check("(the box's tap target is at least 44 px)", await targetsOk(page), await pc(page, "a.rects()"));
+  await shot(page, "house-fetch-the-box");
+  await tap(page, "gbox");
+  g.check("he walks round the table, picks the box up and carries it, then tips its notes onto the table", await waitFor(page, "a.S.gbox === 'table' && a.S.notesT > 0", 14000));
+  await sleep(1300);
+  await shot(page, "house-notes-on-the-table");
+  g.check("Mom reads one note aloud, word for word", await waitFor(page, "a.S.step === 'read' && !!a.core.lineUp()", 5000));
+  hgot.push(await readOne(page, 600, "house-mom-reads-a-note"));
+  hgot.push(await readOne(page, 600, "house-somebody-loved-you"));
+  g.check("then a half-written note with the foot stamp lands on top, and he says \"Mops wrote them. All of them.\"", await waitFor(page, "a.S.step === 'talkHalf' && a.S.halfT >= 1 && !!a.core.lineUp()", 5000));
+  hgot.push(await readOne(page, 600, "house-half-written-note"));
+  hgot.push(await readOne(page, 700, "house-guardian-drawing-with-goat"));
+  hgot.push(await readOne(page, 600, "house-big-furry-and-a-goat"));
   g.check("then EXIT · door is the goal (he does not leave by himself)", (await sleep(1200), await pc(page, "a.S.step === 'door' && a.core.goal() === 'door' && a.S.room === 'house'")));
   hits.push(await labelHits(page));
   await shot(page, "house-exit-goal");
   await tap(page, "door");
-  g.check("EXIT · door: he walks out, and comes into the van; Mops is gone", await waitFor(page, "a.S.room === 'van' && a.S.step === 'lookAround'", 9000));
+  g.check("EXIT · door: he walks out, and comes into the ship's hold; Mops is gone", await waitFor(page, "a.S.room === 'hold' && a.S.step === 'lookAround'", 9000));
   hgot.push(await readOne(page, 600, "van-mops-mops"));
   g.check("GRAB · Guardian Box is the goal (he does not pick it up by himself)", (await sleep(1200), await pc(page, "a.S.step === 'box' && a.core.goal() === 'box'")));
   hits.push(await labelHits(page));
@@ -242,14 +317,14 @@ async function openAt(scene, beforeGoto) {
   g.check("the yellow label never covers anyone (mop, look, roll, door, box)", hits.every((h) => h && h.labels === 1 && h.n === 0), hits);
   await tap(page, "box");
   g.check("he walks to the seat; the slip picture comes up", await waitFor(page, "a.S.panel === 'slip4'", 6000));
-  for (let i = 0; i < 5; i++) hgot.push(await readOne(page, 700, ["van-slip-again", "van-he-found-it", "van-guardian-box-picture", "van-big-furry-and-a-goat", "van-mops"][i]));
+  for (let i = 0; i < 3; i++) hgot.push(await readOne(page, 700, ["van-slip-again", "van-he-found-it", "van-mops"][i]));
   g.check("the house's and van's lines and pictures are the old ones, in order, each waiting for NEXT", JSON.stringify(hgot) === JSON.stringify(house), hgot);
   g.check("after the last line the house piece closes (and the reunion piece opens)", await (async () => { for (let t = 0; t < 8000; t += 100) { const id = await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; }); if (id !== "ch4-house") return true; await sleep(100); } return false; })());
   const drawn = await page.evaluate(() => window.top.__vhText || []);
   const allowed = van.concat(house).map((l) => l[1]).concat([PINE[1], PHOTO[1]], LABELS, CHIPS, SIGNS, PICTURE, CHROME);
   const ok = (t) => allowed.some((x) => x === t || (" " + x + " ").includes(" " + t + " ")); // a bubble wraps a line at its spaces
   g.check("every word the pieces drew is an old line, label, chip, sign, picture word or button, word for word", drawn.length > 20 && drawn.every(ok), drawn.filter((t) => !ok(t)));
-  g.check("the game drew the old pictures (the slip's words, the frame's, the Guardian Box drawing's)", ["BLEEP-BLOOP BOTS", "(saved for)", "+ MOPS!"].every((t) => drawn.includes(t)), drawn);
+  g.check("the game drew the old pictures (the slip's words, the frame's, the Guardian Box drawing's)", ["ORDER MORE ROBOTS", "(saved for)", "+ MOPS!"].every((t) => drawn.includes(t)) && !drawn.includes("BLEEP-BLOOP BOTS"), drawn);
   const after = await page.evaluate(() => { const n = window.__ss.op; return { found: [...n.found].filter((f) => /pine|photo|sneak-m1/.test(f)), starsUp: n.stars - window.__starsBefore, slip: window.__ss.ch4.slip, box: window.__ss.ch4.box, gone: window.__ss.ch4.gone }; });
   g.check("the air freshener and the photo are counted, the dock's sneaky star is kept, and the story knows Mops found the slip and left", after.found.length === 3 && after.starsUp > 0 && after.slip && after.box, after);
   let port = "";
@@ -289,13 +364,13 @@ async function openAt(scene, beforeGoto) {
   await tap(page, "skip");
   g.check("SKIP closes the house piece", await waitGone(page));
   const said = [];
-  for (let i = 0; i < 60 && said.length < 11; i++) {
+  for (let i = 0; i < 60 && said.length < 16; i++) {
     const t = await storyNow(page);
     if (t && said[said.length - 1] !== t) said.push(t);
     await tapBig(page);
     await sleep(450);
   }
-  g.check("after a SKIP the story shows the eleven steps not yet seen, in order", JSON.stringify(said) === JSON.stringify(house.slice(1).map((l) => (l[0] === "panel" ? "panel:" + l[1] : l[1]))), said);
+  g.check("after a SKIP the story shows the sixteen steps not yet seen, in order", JSON.stringify(said) === JSON.stringify(house.slice(1).map((l) => (l[0] === "panel" ? "panel:" + l[1] : l[1]))), said);
   let port = "";
   for (let i = 0; i < 40 && !port; i++) { const id = await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; }); if (id === "ch4-reunion") port = id; else { await tapBig(page); await sleep(300); } }
   g.check("then the story goes on to the port (the reunion piece opens)", port === "ch4-reunion", port);
@@ -318,6 +393,18 @@ async function openAt(scene, beforeGoto) {
   g.check("(↺ while the piece is up does not open a second one)", twice === 1, twice);
   g.check("no page errors on a restart", errors.length === 0, errors);
   await ctx.close();
+}
+
+// ---------- 4b. Zip's ship hold, headlights, and Chapter 1's own pink sheet ----------
+{
+  const slip = readFileSync(join(root, "pieces", "ch4-slip.html"), "utf8"), house = readFileSync(join(root, "pieces", "ch4-house.html"), "utf8");
+  const pics = readFileSync(join(root, "src", "modules", "ch4-pictures.js"), "utf8"), rooms = readFileSync(join(root, "src", "modules", "ch4-rooms.js"), "utf8"), game = readFileSync(join(root, "src", "modules", "ch4-game.js"), "utf8");
+  const leg3 = readFileSync(join(root, "ship", "leg3.html"), "utf8");
+  g.check("the slip picture is drawn by Chapter 1's own function: ch4-pictures imports drawPinkSheet from escape-art.js and calls it; no cream BLEEP-BLOOP receipt is left", /import \{ drawPinkSheet \} from "\.\/escape-art\.js"/.test(pics) && /drawPinkSheet\(/.test(pics) && !/BLEEP-BLOOP|GANITOR|ORDER RECEIPT/.test(pics + rooms + game + slip + house));
+  g.check("the hold is drawn from Zip's hold in the trip (ship/leg3.html drawRoom): the same wall, trim and floor colours", ["#e6c49a", "#c4a06a", "#a8743a", "#6b4428", "#8f7a58"].every((c) => leg3.includes(c) && slip.includes(c) && house.includes(c)));
+  g.check("the three changed chips (mop the ship floor, hide from the headlights, go out to the ship) are not on screen: those goals show no chip; and nothing in the hold is a mop (Mops mops with his beard)", !/mop the ship floor|hide from the headlights|go out to the ship/.test(slip + house) && /dirt: ""/.test(slip) && /roll: "", door: ""/.test(house) && !/drawMop\(|mop handle|mopHandle|string head/i.test(slip + house));
+  const old3 = slip + house + game;
+  g.check("no 'van' and no troopers are left in the van piece, the house piece or the story's lines, and the house is lit by headlights", !/\bvan\b|[Vv]an's|[Tt]rooper/.test(old3) && /headlights/.test(house));
 }
 
 // ---------- 5. The old van and inside-room code is gone ----------

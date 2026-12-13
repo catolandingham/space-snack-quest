@@ -3,19 +3,19 @@
 
 | Lines | Heading |
 | --- | --- |
-| 163–169 | # Master backlog |
-| 170–454 | ## Where main is (Chapter 1 redesign) |
-| 455–469 | ## Register |
-| 470–491 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 492–512 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 513–525 | ## Phase 2 (plan section 4, T13 to T18) |
-| 526–548 | ## Phase 1 (plan section 3, T5 to T12) |
-| 549–562 | ## SS40–SS44 |
-| 563–580 | ## Story rows |
-| 581–599 | ## Reset section |
-| 600–615 | ## Still open |
-| 616–619 | ## Chapter 1 replot, recorded and not built |
-| 620–870 | ## Changelog |
+| 164–170 | # Master backlog |
+| 171–455 | ## Where main is (Chapter 1 redesign) |
+| 456–470 | ## Register |
+| 471–492 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 493–513 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 514–526 | ## Phase 2 (plan section 4, T13 to T18) |
+| 527–549 | ## Phase 1 (plan section 3, T5 to T12) |
+| 550–563 | ## SS40–SS44 |
+| 564–581 | ## Story rows |
+| 582–600 | ## Reset section |
+| 601–616 | ## Still open |
+| 617–620 | ## Chapter 1 replot, recorded and not built |
+| 621–871 | ## Changelog |
 <!-- /section-index -->
 2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on #251 on #249): tally3 is page rows (`src/modules/chapter-tally.js`, no new words), `25-capture.js.orig` deleted, the pad's p1 hide and rover1 out of `src/game`, `tests/ch3-playthrough.mjs` added. Still open for Chapter 3: the pad (mug, log, ASK · Zip) is old engine code, the star table (rule S6), Leg 3's barrel line, `30-ch3.js` itself (40-ch4.js uses `go()`); see `docs/later/CH3-END-NOTE.md`.
 2026-12-11 (Chapter 3 ramp, branch `feat/ch3-ramp`, draft, do not merge until Brian says yes; stacked on `feat/ch3-temple`, PR #249): `src/modules/ch3-ramp.js` opens `pieces/ramp.html`, then Rope Rescue once, then the ramp's board part; the old ramp, float, cart and rope are out of `src/game` (178 lines net). capture-rule's four pad rover checks now run in the pad's first phase (the same change as PR #247). Open: Brian's yes on the catch timing, on catches restarting the sneak instead of LOCKUP, and on the pad and ramp drawing. Tests: `tests/ch3-ramp.mjs`.
@@ -58,6 +58,7 @@
 | 565–568 | ## Chapter 1 replot, recorded and not built |
 | 569–817 | ## Changelog |
 <!-- /section-index -->
+2026-12-12 (Chapter 4 story fixes, branch `fix/ch4-story` on `integ/ch3-ch4`, draft, do not merge until Brian says yes): twelve fixes from Brian's card answers. The dock robots are Port robots (the guard and the peeking one reuse `drawGateBot`) and Mops says "Port robots. Same kind as Stormtop. Fur sets them off."; the dock lights are timed so each hop is safe only in a dark gap (rushing is caught, waiting works, the drawn light is the tested light). At the stand, Squatch's eyes show inside the crate (like Chapter 1's), the poster reads "Lost in a Mars Cakes crate." and Mops says "Your crib was their crate."; the birthday stack is cut and a wordless fizz cake (one tap, bubbles and sparkles) replaces it. Mops waits on Zip's ship, in the hold from `ship/leg3.html` ("Go wait on the ship, Mops. Just for a bit."), and the slip is Chapter 1's pink sheet (`drawPinkSheet`). The house light is a ship's headlights. The apology is "So I got you replaced. So you'd come with me.", the dance is one round of five moves (about 12 seconds) straight into the song, sung by day at the stand with Chapter 1's lines and music, every "Baaa" is "Weeee-eenn-nnttt!", and Mom and Dad join on the last line. The ending has no mop and no singing picture; Mops sweeps with his full beard (full beard from the dock on). Three goal chips that said van or searchlight are off screen until Brian approves new words (PROPOSED). Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 4 ending, branch `feat/ch4-theend` on top of `feat/ch4-reunion`, draft, do not merge until Brian says yes): the ending is a piece, `pieces/theend.html` (`src/modules/ch4-end.js`): five wordless pictures for the old "Ever since" card, the Chapter 4 tally, THE END, the credits (from `credits-lines.js`), the old postcard and the final score, each on NEXT, then the title. The best score is saved before it opens. The pictures' scenery and story pass 173's signature are PROPOSED. The old ending card step and the tally and final panels are gone from `src/game`.
 
 2026-12-12 (Chapter 4 port, branch `feat/ch4-reunion` on top of `feat/ch4-house`, draft, do not merge until Brian says yes): the port is a piece, `pieces/reunion.html` (`src/modules/ch4-reunion.js`): "No more hiding.", a tap on Mops and Squatch walks over, the apology in the old words, Mom and Dad, then the Reunion Dance (four dances played like Chapter 1's party dance: tap the glowing spot; a miss is the same spot again, so it is never lost) and the old song. Story pass 168's new apology line and the night port art are PROPOSED. The old port walk, bot exchange, apology steps and four-press DANCE are gone from `src/game` (net about 100 lines fewer).

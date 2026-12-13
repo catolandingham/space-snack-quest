@@ -1,11 +1,13 @@
 /**
  * Chapter 4's old full-screen pictures, moved out of src/game/40-ch4.js (`v2`) when that file was retired: the empty
- * frame (photo4), the slip (slip4) and Mops added to the Guardian Box drawing (gbox4x). The van and house pieces draw
+ * frame (photo4), the slip (slip4) and Mops added to the Guardian Box drawing (gbox4x). The ship's hold and house pieces draw
  * them through the game (`drawPanel`, window.drawOldPicture); the old story's panels draw them too. Drawn as they were.
  * `drawPicture(id)` draws one and returns true, or returns false for an id that is not one of these.
  */
+import { drawPinkSheet } from "./escape-art.js";
+
 export function createCh4Pictures(deps) {
-  const { Fe, ah, g, m, r, y } = deps;
+  const { Fe, g, m, r } = deps;
   function drawPicture(l) {
     const e = deps.e;
     if (l === "photo4")
@@ -22,23 +24,10 @@ export function createCh4Pictures(deps) {
         !0
       );
     if (l === "slip4")
-      return (
-        e.save(),
-        e.translate(480, 320),
-        e.rotate(0.03),
-        m(-220, -230, 440, 460, 4),
-        r("#fffaf0", 5),
-        g("BLEEP-BLOOP BOTS", 0, -180, 28, "#3478f6", "center", 900),
-        g("ORDER RECEIPT", 0, -140, 20, "#59657d", "center", 800),
-        g("Replace remaining janitors:", 0, -70, 24, y, "center", 700),
-        g("[X] GANITOR: MOPS", 0, -20, 32, "#e5533d", "center", 900),
-        g("(all 1 of them)", 150, 4, 14, "#59657d", "center", 700),
-        g("EXPRESS DELIVERY", 0, 30, 22, y, "center", 800),
-        g("Ordered by:", -60, 110, 20, "#59657d", "center", 700),
-        ah(70, 100, 1.2),
-        e.restore(),
-        !0
-      );
+      // Chapter 1's own pink order sheet (Brian, 2026-12-12: "show Chapter 1's own pink sheet"): drawn by the one function
+      // Chapter 1 draws it with (escape-art.js drawPinkSheet), with the ORDER MORE ROBOTS box ticked by his paw print and
+      // the code 169556 in pen. It is the same sheet the Chapter 1 evening pictures show, not a copy of it.
+      return e.save(), e.translate(480, 320), e.rotate(0.03), drawPinkSheet(e, -170, -221, 340, { t: 0, paw: !0, text: !0 }), e.restore(), !0;
     if (l === "gbox4x")
       return (
         e.save(),

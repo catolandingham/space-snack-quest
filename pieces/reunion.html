@@ -13,50 +13,34 @@
 <canvas id="game"></canvas>
 <script>
 /* =====================================================================
-   THE REUNION  (Space Snack Quest, Chapter 4, the port at night; story pass 166 to 170, survey Step 9)
+   THE REUNION  (Space Snack Quest, Chapter 4, the port at night, then the stand by day; story pass 166 to 170, survey Step 9)
    Squatch comes back to the port from the house. Mops is at the foot of Zip's ramp, about to leave. "No more hiding."
    A tap on Mops and Squatch walks over to him (the one stretch of watching). The apology, word for word as the old port
-   had it (src/game/40-ch4.js g2 and z6), then Mops's "...Brave Sasquatches don't hide. I was wrong about that." and his
-   hearts. Mom and Dad come in, Dad's welcome, "Harry to my family. Squatch to my goat."
-   Then the Reunion Dance (170): four dances, the way Chapter 1's party dance plays (src/modules/party-dance.js): one spot
-   on Squatch's body glows with a ring closing round it; tap it and he strikes that pose. Mom leads the first dance, Dad
-   the second, both the third, and in the fourth Mops joins in. The leader strikes the pose first, so a kid can copy it.
-   A miss (the ring closes, or a tap somewhere else on him) is a short stumble, then the SAME spot glows again: a dance can
-   never be lost and never gets stuck. Each dance ends on a cheer, Mops's "Baaa!" (the old dance's), and one heart filled.
-   Then the song, the old seven lines, each on NEXT. SKIP is bottom left the whole time.
-   From the handoff draft (docs/handoff/chapter-pieces-ch3-ch4/p8-reunion on cursor/claude-handoff-40b0) this keeps the
-   file name, the four dances and who leads each, Mops joining the fourth, the hearts, and the night port; it drops the
-   rhythm game (its words WATCH / YOUR TURN / LEFT / RIGHT / UP / SPIN, its joy bar, its flop card and its new lines),
-   because every word on screen here must be an old one, a miss must retry the same move, and the party dance is the one
-   dance a kid already knows.
-   Every word on screen is a line, chip or sign the old port and dance already had, word for word. Squatch, Mops, Mom and
-   Dad are the game's own drawings (piece-host.js swaps them in): Mom and Dad are Squatch's drawing, taller, Mom with her
-   two pink bows, exactly as the stand piece (#254) draws them; the dance poses are Chapter 1's party poses, drawn by the
-   game's close-up drawing (window.drawSquatchPose). The port, the ship and the lights are drawn here (PROPOSED ART).
-   startPiece(canvas, { onEnd, sound }) -> onEnd({ passed: true, played, skipped, heard, danced, misses })
-     heard = how many steps of WORDS.seq were seen, so after a SKIP the story shows the rest. danced = dances finished.
+   had it (src/game/40-ch4.js g2 and z6), with Brian's 2026-12-12 change to its fourth line ("So I got you replaced. So
+   you'd come with me."), then Mops's "...Brave Sasquatches don't hide. I was wrong about that." and his hearts. Mom and
+   Dad come in, Dad's welcome, "Harry to my family. Squatch to my goat."
+   Then the song (Brian, 2026-12-13, "yes to all five": the Reunion Dance is gone). The screen fades to the stand by day with
+   Squatch in the open, and the same SING button the rest of the game has comes up once. One tap: "I'm floating in space!",
+   Mops's "Weeee-eenn-nnttt!", Mom's "What IS that?", Squatch's "It's our song.", and then all four sing the last line, as
+   before. The song is sung in daylight in front of the family's stand, out loud, with Chapter 1's real music (the recording
+   the morning plays, through the game's own home music). SKIP is bottom left the whole time.
+   At the port Squatch runs out under the dock lights and does not duck: a pool of white light lands on him and stays (no
+   hiding; nothing bad happens). Mom and Dad arrive holding notes, and Dad says "We don't need a janitor. We need whoever
+   wrote these."
+   Every word on screen is a line, chip or sign the story already had, word for word, apart from the new lines listed in
+   WORDS.seq. Squatch, Mops, Mom and Dad are the game's own drawings (piece-host.js swaps them in): Mom and Dad are
+   Squatch's drawing, taller, Mom with her two pink bows, exactly as the stand piece (#254) draws them. The port, the ship,
+   the stand and the lights are drawn here (PROPOSED ART).
+   startPiece(canvas, { onEnd, sound }) -> onEnd({ passed: true, played, skipped, heard })
+     heard = how many steps of WORDS.seq were seen, so after a SKIP the story shows the rest.
    ===================================================================== */
 const TUNING = {
   walkSpeed: 0.34,        // screen widths a second, when someone walks
   turnSeconds: 0.6,       // Mops turns round to face him, then speaks
   heartSeconds: 2.4,      // Mops's hearts rise after his last line (no words, nothing to tap)
   familySeconds: 2.2,     // Mom and Dad walk in from the gate
-  fadeSeconds: 0.35,      // into the dance and out of it
+  fadeSeconds: 0.35,      // from the night port to the stand by day
   chipAfterSeconds: 20,   // the goal chip shows after this long with nothing done (the other pieces' rule)
-  // The dance (Chapter 1's party dance rules, src/modules/party-dance.js DANCE): spots in order, and how long the ring takes
-  // to close. PLACEHOLDER numbers, for Brian to set when he plays it. Dance 4's 3.5 s is the number the survey says to hold.
-  dances: [
-    { lead: "mom", secs: 5.0, spots: ["headR", "shoulderR", "hipR", "belly"] },                                       // Mom leads
-    { lead: "dad", secs: 4.5, spots: ["headL", "headR", "shoulderL", "shoulderR", "belly"] },                         // Dad leads
-    { lead: "both", secs: 4.0, spots: ["hipL", "shoulderR", "belly", "headL", "hipR", "shoulderL"] },                 // both
-    { lead: "all", secs: 3.5, spots: ["headR", "shoulderR", "hipR", "belly", "hipL", "shoulderL", "headL", "belly"] }, // Mops joins (the party's first routine)
-  ],
-  preSeconds: 0.9,        // before a dance's first move
-  showSeconds: 0.9,       // the leader strikes the pose this long before the spot glows on Squatch
-  holdSeconds: 0.6,       // after a hit, he holds the pose (the party's hold 0.5)
-  stumbleSeconds: 1.0,    // after a miss, the stumble, then the same spot again (the party's stumble 0.9)
-  cheerSeconds: 1.8,      // the cheer after a dance, before its NEXT
-  spotMinR: 24,           // a spot's target is never under 48 px across (the party's SMALLEST)
 };
 // {family}: the snack's family name from the game (window.SSQ.snack), never spelled here.
 const WORDS = {
@@ -65,22 +49,21 @@ const WORDS = {
     { who: "sq", text: "MOPS! I'll always come get you." },                                          // z6
     { who: "mops", text: "You ordered robots, kiddo." },
     { who: "sq", text: "I'm sorry. I was scared to go without you." },
-    { who: "sq", text: "So I made you stay behind." },
+    { who: "sq", text: "So I got you replaced. So you'd come with me." },
     { who: "sq", text: "You were my Guardian the whole time." },
     { who: "mops", text: "...Brave Sasquatches don't hide. I was wrong about that." },
-    { who: "dad", text: "Forget the rules. Any goat who raised our son eats {family} with us." },
+    { who: "dad", text: "We don't need a janitor. We need whoever wrote these." },                // NEW (Brian, 2026-12-13: "yes to all five")
     { who: "sq", text: "Harry to my family. Squatch to my goat." },
-    { who: "sq", text: "♪ I'm floating in space... ♪", song: true },                       // U6, after the dance
-    { who: "mops", text: "♪ Baaa! ♪", song: true },
-    { who: "sq", text: "♪ ...but I'm not alone. ♪", song: true },
-    { who: "mops", text: "♪ Baaa-aa! ♪", song: true },
-    { who: "sq", text: "♪ Wherever you mop... ♪", song: true },
-    { who: "mops", text: "♪ Baaa! ♪", song: true },
-    { who: "sq", text: "♪ ...is my home. ♪", song: true },
+    // the song: Chapter 1's own lines (morning-lines.js sq-sing and mops-sing), Brian 2026-12-12; Mom's and Squatch's two lines are new
+    { who: "sq", text: "♪ I'm floating in space! ♪", song: true },
+    { who: "mops", text: "♪ Weeee-eenn-nnttt! ♪", song: true },
+    { who: "mom", text: "What IS that?" },
+    { who: "sq", text: "It's our song." },
+    { who: "sq", text: "♪ I'm floating in space! ♪", song: true },   // on this one all four sing
   ],
-  danceAfter: 8,                                   // the dance comes after this line
-  baa: "Baaa!",                                    // the old dance's spark over Mops (40-ch4.js D6)
-  chips: { mops: "Squatch: go get Mops", dance: "Squatch: dance with Mops" },     // CH4_CHIPS m5 and m5d
+  songAfter: 8,                                    // the SING button comes up after this line
+  chips: { mops: "Squatch: go get Mops" },     // CH4_CHIPS m5
+  verbs: { sing: "SING · song" },                  // the game's own SING button (10-ch1.js: verb SING, cap song)
   signs: { gate: "GATE", row: "→ CRATER ROW", ship: "ZIP" },               // the old port's painted words (P6)
   next: "NEXT", skip: "SKIP",
 };
@@ -88,11 +71,6 @@ const NAMES_EXTRA = { mom: ["Mom", "#ff5fa8", "#ffffff"], dad: ["Dad", "#8b4a1c"
 // The piece's own stand-ins: never called in the game (piece-host swaps in the game's drawing). Magenta if ever seen.
 function drawSquatch(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
 function drawMops(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
-function drawSquatchPose(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
-// Chapter 1's dance spots (party-dance.js SPOTS, SPOT_R); the game hands its own over (window.danceSpots) and these are
-// the same numbers, for the page played alone.
-const RU_SPOTS = { headL: { x: -15, y: -31 }, headR: { x: 15, y: -31 }, shoulderL: { x: -12, y: -19 }, shoulderR: { x: 12, y: -19 }, belly: { x: 0, y: -13 }, hipL: { x: -10, y: -7 }, hipR: { x: 10, y: -7 } };
-const RU_SPOT_R = 4.8;
 // Squatch's drawing, in his own units (squatch-art.js SQUATCH_LOOK): about 47 tall from his feet to the top of his head,
 // 38 across his ears. The page uses these to size and place people; it never draws him from them.
 const RU_TALL = 47, RU_WIDE = 38, RU_UNIT = 53; // RU_UNIT: piece-cast.js PIECE_UNIT (size = units x 53)
@@ -134,7 +112,7 @@ function ssTail(ctx, b, t, fill, lw) {
   ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
   ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
   ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
-  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  const k = h - lw * 0.7, inn = lw + 1.5, o = Math.min(lw / 2 + 1.2, Math.max(1.5, Math.hypot(tip.x - base.x, tip.y - base.y) * 0.35));
   ctx.beginPath();
   ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
   ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
@@ -293,8 +271,7 @@ function drawPretzel(ctx, x, y, k, col) { // the repo's xo(): two loops and a V,
 /* =====================================================================
    THE RULES (no drawing): a step machine.
    arrive (Squatch walks in from the gate) -> line 0 -> find (tap Mops) -> walk -> line 1 -> turn -> lines 2 to 6
-   -> hearts -> family (Mom and Dad walk in) -> lines 7, 8 -> fadeIn -> dance x 4 (each: pre, then for every spot show,
-   glow, hit or miss, then cheer, then a NEXT) -> fadeOut -> the song, lines 9 to 15 -> done
+   -> hearts -> family (Mom and Dad walk in, holding notes) -> lines 7, 8 -> fadeOut -> singGoal (SING) -> the song, lines 9 to 13 -> done
    Positions are in screen fractions: x of the width; people's feet stand on the layout's floor.
    ===================================================================== */
 function ruMakeCore(T, snack) {
@@ -307,8 +284,7 @@ function ruMakeCore(T, snack) {
     mom: { x: 1.3, on: false, walk: false, to: null }, dad: { x: 1.45, on: false, walk: false, to: null },
     hearts: -1,                                 // seconds since Mops's hearts began, -1 before
     cur: null,                                  // the line up now: { who, text, idx, song }
-    D: null,                                    // the dance now
-    danced: 0, misses: 0, fx: [], baaAt: -9,
+    lit: true,                                  // the dock lights are on him (they land on him and stay; he never hides)
   };
   const C = { S, fill };
   const to = (step) => { S.step = step; S.stepAt = S.t; };
@@ -320,15 +296,9 @@ function ruMakeCore(T, snack) {
   C.lineUp = () => S.cur;
   C.progress = () => { S.progressAt = S.t; };
   C.canAct = () => !S.cur && !S.ending && S.fade === 0;
-  /** NEXT: the line up now is read, or (between dances) the next dance begins. */
+  /** NEXT: the line up now is read. */
   C.next = () => {
     if (S.t - S.lineAt < 0.25) return false; // a double tap reads one line, not two
-    if (S.step === "danceDone") {
-      C.progress(); S.lineAt = S.t;
-      if (S.D.d < T.dances.length - 1) { S.D = newDance(S.D.d + 1); to("dance"); }
-      else { to("fadeOut"); }
-      return true;
-    }
     if (!S.cur) return false;
     const i = S.cur.idx; S.cur = null; C.progress();
     S.heard = Math.max(S.heard, i + 1);
@@ -337,8 +307,8 @@ function ruMakeCore(T, snack) {
     else if (i >= 2 && i <= 5) show(i + 1);
     else if (i === 6) { S.hearts = 0; to("hearts"); C.onHearts && C.onHearts(); }
     else if (i === 7) show(8);
-    else if (i === WORDS.danceAfter) to("fadeIn");
-    else if (i >= 9 && i < WORDS.seq.length - 1) show(i + 1);
+    else if (i === WORDS.songAfter) to("fadeOut");
+    else if (i >= WORDS.songAfter + 1 && i < WORDS.seq.length - 1) show(i + 1);
     else if (i === WORDS.seq.length - 1) { to("done"); S.ending = "done"; }
     return true;
   };
@@ -346,42 +316,11 @@ function ruMakeCore(T, snack) {
     if (!C.canAct() || S.step !== "find" || S.sq.walk) return false;
     to("walk"); go(S.sq, C.SQ_BY_MOPS); C.progress(); return true;
   };
-  // ---------- the dance (Chapter 1's party dance: party-dance.js) ----------
-  function newDance(d) { return { d, i: 0, stage: "pre", at: S.t, left: 0, misses: 0, done: [], pose: "ready", lead: "ready" }; }
-  const stage = (st) => { S.D.stage = st; S.D.at = S.t; };
-  C.spotNow = () => (S.step === "dance" && S.D && S.D.stage === "glow" ? T.dances[S.D.d].spots[S.D.i] : "");
-  C.ringLeft = () => (C.spotNow() ? Math.max(0, S.D.left / T.dances[S.D.d].secs) : 0);
-  /** A tap on the glowing spot (hit), or somewhere else on him (miss). Anywhere else does nothing. */
-  C.danceTap = (onSpot, onHim) => {
-    if (!C.spotNow()) return "";
-    if (onSpot) { hit(); return "hit"; }
-    if (onHim) { miss("wrong"); return "wrong"; }
-    return "";
+  /** The SING button, tapped once: the first sung line comes up, with the real music. */
+  C.tapSing = () => {
+    if (!C.canAct() || S.step !== "singGoal") return false;
+    to("song"); C.progress(); C.onSong && C.onSong(); show(WORDS.songAfter + 1); return true;
   };
-  function hit() {
-    const D = S.D, spot = T.dances[D.d].spots[D.i];
-    D.pose = spot; D.done.push(1); C.progress();
-    S.fx.push({ kind: "hit", spot, t: 0 });
-    stage("hit"); C.onHit && C.onHit(D);
-  }
-  function miss(why) {
-    const D = S.D, spot = T.dances[D.d].spots[D.i];
-    D.misses++; S.misses++; D.pose = "stumble";
-    S.fx.push({ kind: "miss", spot, t: 0 });
-    stage("miss"); C.onMiss && C.onMiss(why);
-  }
-  function tickDance(dt) {
-    const D = S.D, dn = T.dances[D.d], k = S.t - D.at;
-    if (D.stage === "pre" && k >= T.preSeconds) { D.lead = dn.spots[D.i]; stage("show"); }
-    else if (D.stage === "show" && k >= T.showSeconds) { D.left = dn.secs; stage("glow"); }
-    else if (D.stage === "glow") { D.left -= dt; if (D.left <= 0) miss("slow"); }
-    else if (D.stage === "hit" && k >= T.holdSeconds) {
-      D.i++; D.pose = "ready";
-      if (D.i >= dn.spots.length) { D.lead = "cheer"; D.pose = "cheer"; stage("cheer"); S.baaAt = S.t; C.onCheer && C.onCheer(D); }
-      else { D.lead = dn.spots[D.i]; stage("show"); }
-    } else if (D.stage === "miss" && k >= T.stumbleSeconds) { D.pose = "ready"; D.left = dn.secs; stage("glow"); } // the same spot again
-    else if (D.stage === "cheer" && k >= T.cheerSeconds) { S.danced = Math.max(S.danced, D.d + 1); to("danceDone"); S.lineAt = S.t; }
-  }
   const walk = (o, dt) => {
     if (o.to == null) return;
     const d = o.to - o.x, sp = T.walkSpeed * dt;
@@ -391,7 +330,6 @@ function ruMakeCore(T, snack) {
   C.tick = (dt) => {
     S.t += dt;
     walk(S.sq, dt); walk(S.mom, dt); walk(S.dad, dt);
-    S.fx = S.fx.filter((f) => (f.t += dt) < 1.1);
     if (S.step === "arrive" && !S.sq.walk) { S.sq.f = -1; to("talk0"); show(0); }
     if (S.step === "walk" && !S.sq.walk) { S.sq.f = -1; to("talk1"); show(1); }
     if (S.step === "turn") { if (S.t - S.stepAt >= T.turnSeconds * 0.4) { S.mo.f = 1; S.mo.turned = true; } if (S.t - S.stepAt >= T.turnSeconds) { to("talk2"); show(2); } }
@@ -403,29 +341,19 @@ function ruMakeCore(T, snack) {
       S.cam = Math.min(1, S.cam + dt / 0.8);
       if (S.t - S.stepAt >= T.familySeconds && !S.mom.walk && !S.dad.walk) { S.mom.f = S.dad.f = -1; S.cam = 1; to("talk7"); show(7); }
     }
-    if (S.step === "fadeIn") {
-      S.fade = Math.min(1, S.fade + dt / T.fadeSeconds);
-      if (S.fade >= 1) { S.layout = "dance"; S.D = newDance(0); to("dance"); }
-    }
-    if (S.layout === "dance" && S.step !== "fadeOut" && S.step !== "fadeIn" && S.fade > 0) S.fade = Math.max(0, S.fade - dt / T.fadeSeconds);
-    if (S.step === "dance" && S.fade === 0) tickDance(dt);
     if (S.step === "fadeOut") {
       S.fade = Math.min(1, S.fade + dt / T.fadeSeconds);
-      if (S.fade >= 1) { S.layout = "song"; to("song"); }
+      if (S.fade >= 1) { S.layout = "song"; S.lit = false; to("singGoal"); }
     }
-    if (S.step === "song") {
-      if (S.fade > 0) S.fade = Math.max(0, S.fade - dt / T.fadeSeconds);
-      if (S.fade === 0 && !S.cur && S.heard <= WORDS.danceAfter + 1) show(WORDS.danceAfter + 1);
-    }
+    if (S.layout === "song" && S.fade > 0 && S.step !== "fadeOut") S.fade = Math.max(0, S.fade - dt / T.fadeSeconds);
   };
-  C.goal = () => (C.canAct() && S.step === "find" && !S.sq.walk ? "mops" : null);
+  C.goal = () => (C.canAct() && S.step === "find" && !S.sq.walk ? "mops" : C.canAct() && S.step === "singGoal" && S.fade === 0 ? "sing" : null);
   C.chip = () => {
     if (S.t - S.progressAt < T.chipAfterSeconds || S.cur) return "";
     if (C.goal() === "mops") return WORDS.chips.mops;
-    if (C.spotNow()) return WORDS.chips.dance;
     return "";
   };
-  C.waitingNext = () => !!S.cur || S.step === "danceDone";
+  C.waitingNext = () => !!S.cur;
   return C;
 }
 
@@ -445,10 +373,10 @@ function ruStar(ctx, x, y, r, fill) {
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, k = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); }
   ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
 }
-function ruNote(ctx, x, y, s, alpha) { // a music note, drawn (the game's note: a head and a stem)
+function ruNote(ctx, x, y, s, alpha, i) { // a music note like the game's (party-art drawNote): a coloured head, an ink stem with a flag
   ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.scale(s, s);
-  ell(ctx, 0, 0, 6, 4.5, -0.4); fillStroke(ctx, "#ffffff", 2);
-  ctx.beginPath(); ctx.moveTo(5, -2); ctx.lineTo(5, -20); ctx.lineTo(12, -15); ctx.lineWidth = 2.5; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ell(ctx, 0, 0, 7, 5.2, -0.4); fillStroke(ctx, ["#ff9ec8", "#6ab0ff", "#5ed49a"][(i || 0) % 3], 2.2);
+  ctx.beginPath(); ctx.moveTo(6, -1); ctx.lineTo(6, -22); ctx.lineTo(13, -17); ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
   ctx.restore();
 }
 function ruPort(ctx, W, H, horizon, t, opts) {
@@ -487,6 +415,67 @@ function ruPort(ctx, W, H, horizon, t, opts) {
 }
 
 /* =====================================================================
+   THE STAND BY DAY (PROPOSED ART). The song is sung in daylight in front of the family's stand (Brian, 2026-12-12). The
+   stand is the stand piece's own drawing (pieces/ch4-stand.html drawPlace: cream wall, red roof with the family name, the
+   door standing open, the plain MENU board with the Mars Cake's picture, as Chapter 1 draws it), the Mars sky and the red ground, scaled to the screen.
+   ===================================================================== */
+// The Mars Cake, drawn as Chapter 1 draws it (src/modules/evening-pictures.js drawBrochureExtras, the cut-open cake on the stand's
+// brochure; Brian's yes 2026-11-27): a round chocolate cake seen from the side with a slice cut out of the front, the two cut faces
+// showing chocolate, sponge, the red middle and sponge, and a white icing squiggle (left out when `small`). (cx, cy) is the middle of
+// its top, r its radius, all in canvas pixels; the outline is the brochure's weight for that size.
+function ruCake(ctx, cx, cy, r, small) {
+  const TAU = Math.PI * 2, ry = r * 0.42, H = r * 0.85, lw = Math.max(1.2, r * 0.055);
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = INK;
+  ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r, cy + H); ctx.ellipse(cx, cy + H, r, ry, 0, Math.PI, 0, true); ctx.lineTo(cx + r, cy); ctx.closePath();
+  ctx.fillStyle = "#5e3820"; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx, cy, r, ry, 0, 0, TAU);
+  ctx.fillStyle = "#8a5228"; ctx.fill(); ctx.stroke();
+  const face = (ax, ay, bx, by, shade) => {
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, by + H); ctx.lineTo(ax, ay + H); ctx.closePath();
+    ctx.save(); ctx.clip();
+    for (const [v0, v1, col] of [[0, 0.18, "#7a4422"], [0.18, 0.45, shade], [0.45, 0.68, "#e0303a"], [0.68, 1.01, shade]]) {
+      ctx.beginPath(); ctx.moveTo(ax, ay + H * v0); ctx.lineTo(bx, by + H * v0); ctx.lineTo(bx, by + H * v1); ctx.lineTo(ax, ay + H * v1); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill();
+    }
+    ctx.restore(); ctx.stroke(); ctx.restore();
+  };
+  face(cx, cy, cx - r * 0.42, cy + ry * 0.9, "#c98b4a");
+  face(cx, cy, cx + r * 0.5, cy + ry * 0.87, "#dba274");
+  if (!small) {
+    ctx.beginPath();
+    for (let i = 0; i <= 16; i++) { const u = i / 16; ctx.lineTo(cx - r * 0.85 + r * 0.6 * u, cy - ry * 0.1 + Math.sin(u * TAU * 1.5) * ry * 0.3); }
+    ctx.strokeStyle = "#fffaf0"; ctx.lineWidth = lw * 1.5; ctx.lineCap = "round"; ctx.stroke();
+  }
+  ctx.restore();
+}
+function ruDay(ctx, W, H, horizon, t, snack) {
+  ctx.fillStyle = "#e0875a"; ctx.fillRect(0, 0, W, horizon);
+  ctx.fillStyle = "#b5623e"; ctx.fillRect(0, horizon, W, H - horizon);
+  // Mars in the sky, and a pale sun
+  const u = Math.min(W / 400, 1.6), ground = 330;
+  ctx.save(); ctx.beginPath(); ctx.arc(54 * u + 6, 52 * u, 28 * u, 0, 7); ctx.clip(); ["#e56b3d", "#d85a2f", "#ee7f52"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, 24 * u + i * 19 * u, W, 20 * u); }); ctx.restore();
+  ctx.beginPath(); ctx.arc(54 * u + 6, 52 * u, 28 * u, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, horizon); ctx.lineTo(W, horizon); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  for (const [cx, cy] of [[0.15, 0.7], [0.82, 0.78], [0.5, 0.9]]) { ell(ctx, W * cx, horizon + (H - horizon) * cy * 0.6, 24 * u, 6 * u); ctx.fillStyle = "#a5553a"; ctx.fill(); }
+  // the stand: its ground line sits on the horizon, centred
+  ctx.save(); ctx.translate((W - 400 * u) / 2, horizon - ground * u); ctx.scale(u, u);
+  const w = { x: 24, y: 134, w: 352, h: 196 }, r = { y0: 86, y1: 136 }, d = { x: 172, y: 220, w: 56, h: 110 }, m = { x: 270, y: 174, w: 84, h: 92 };
+  rrPath(ctx, w.x, w.y, w.w, w.h, 8); fillStroke(ctx, "#fff3d6", 5);
+  ctx.beginPath(); ctx.moveTo(w.x - 14, r.y1); ctx.lineTo(w.x + w.w + 14, r.y1); ctx.lineTo(w.x + w.w - 10, r.y0); ctx.lineTo(w.x + 10, r.y0); ctx.closePath(); fillStroke(ctx, "#e5533d", 4);
+  ctx.font = "900 22px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText(String(snack.family).toUpperCase(), 216, (r.y0 + r.y1) / 2 + 1);
+  ruCake(ctx, w.x + 40, 105, 13, true);
+  rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#3a2418", 4);   // the door stands open (dark inside)
+  rrPath(ctx, m.x, m.y, m.w, m.h, 6); fillStroke(ctx, "#3b414a", 3);
+  ctx.font = "900 15px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText("MENU", m.x + m.w / 2, m.y + 26);
+  ruCake(ctx, m.x + m.w / 2, m.y + 56, 22, false);
+  ctx.restore();
+}
+
+/* =====================================================================
    THE PAGE
    ===================================================================== */
 function startPiece(canvas, opts) {
@@ -509,12 +498,15 @@ function startPiece(canvas, opts) {
       o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + len + 0.05);
     } catch (e) {}
   }
-  const NOTES = [523, 587, 659, 698, 784, 880, 988, 1047];
-  core.onHit = (D) => tone(NOTES[(D.i + D.d) % NOTES.length], 0, 0.18, "triangle");
-  core.onMiss = () => { tone(220, 0, 0.14, "square"); tone(196, 0.12, 0.18, "square"); };
-  core.onCheer = () => { tone(523, 0, 0.14); tone(659, 0.12, 0.14); tone(784, 0.24, 0.26); tone(392, 0.5, 0.3, "triangle"); };
   core.onHearts = () => { tone(784, 0, 0.12); tone(988, 0.1, 0.2); };
   core.onFamily = () => {};
+  // The song's real music (Brian, 2026-12-12): the recording the morning plays, through the game's own home music, from just
+  // before its first sung line (the same way morning.js starts it and moves it on). It plays only if sound is on, and stops
+  // when this piece ends.
+  let songOn = false;
+  const home = () => { try { const P = window.parent && window.parent !== window && window.parent.SSQ; return P && P.homeMusic || null; } catch (e) { return null; } };
+  core.onSong = () => { const m = home(); if (!m || songOn) return; try { m.start("ch4-song"); m.seek(21); songOn = true; } catch (e) {} };
+  const songStop = () => { const m = home(); if (m && songOn) { try { m.stop("ch4-song"); } catch (e) {} } songOn = false; };
 
   function layout() {
     U.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -527,19 +519,6 @@ function startPiece(canvas, opts) {
   function stage() {
     const W = U.W, H = U.H, avail = H - TOP - BOTTOM, feet = H - BOTTOM - 14;
     const P = {};
-    if (S.layout === "dance") {
-      // Squatch in front, big, in the middle; Mom and Dad just behind him (their feet at the top of his head), Mops beside him.
-      const k = wide() ? Math.min(avail * 0.62 / (RU_TALL * 1.25), W / (RU_WIDE * 6)) : Math.min(W / (RU_WIDE * 2.75), avail * 0.4 / RU_TALL);
-      if (wide()) {
-        P.mom = { x: W * 0.24, y: feet, k: k * RU_K.mom }; P.dad = { x: W * 0.76, y: feet, k: k * RU_K.dad };
-        P.sq = { x: W * 0.5, y: feet, k }; P.mops = { x: W * 0.87, y: feet, k };
-      } else {
-        const back = feet - 34 - RU_TALL * k * 0.98;
-        P.mom = { x: W * 0.22, y: back, k: k * RU_K.mom }; P.dad = { x: W * 0.78, y: back, k: k * RU_K.dad };
-        P.sq = { x: W * 0.34, y: feet - 34, k }; P.mops = { x: W * 0.82, y: feet - 30, k };
-      }
-      return { horizon: wide() ? H * 0.42 : H * 0.36, P, k };
-    }
     // the port: close on Squatch and Mops (cam 0), easing out to the whole family (cam 1); the song stays out wide
     const cam = S.layout === "song" ? 1 : S.cam;
     const kNear = wide() ? avail * 0.55 / RU_TALL : Math.min(W * 0.33 / RU_WIDE, avail * 0.36 / RU_TALL);
@@ -548,16 +527,17 @@ function startPiece(canvas, opts) {
     const X = (fx) => lerp(fx, fx * 0.86 + 0.02, cam) * W; // the camera eases out: everyone closes up a little
     P.mops = { x: X(S.mo.x), y: feet, k };
     P.sq = { x: X(S.sq.x), y: feet, k };
+    if (S.layout === "song") { S.mom.on = true; S.dad.on = true; } // the family is always there for the song
     if (S.mom.on) P.mom = { x: X(S.mom.x), y: back, k: k * RU_K.mom };
     if (S.dad.on) P.dad = { x: X(S.dad.x), y: back, k: k * RU_K.dad };
-    if (S.layout === "song") { P.mops.x = W * 0.2; P.sq.x = W * 0.62; P.mom.x = W * 0.36; P.dad.x = W * 0.84; }
-    return { horizon: wide() ? H * 0.45 : lerp(H * 0.5, H * 0.46, cam), P, k };
+    if (S.layout === "song") { P.mops.x = W * 0.2; P.sq.x = W * 0.55; P.mom.x = W * 0.33; P.dad.x = W * 0.8; }
+    return { horizon: S.layout === "song" ? H * 0.56 : wide() ? H * 0.45 : lerp(H * 0.5, H * 0.46, cam), P, k };
   }
   function finish(skipped) {
     if (ended) return;
-    ended = true; cancelAnimationFrame(raf);
+    ended = true; cancelAnimationFrame(raf); songStop();
     canvas.removeEventListener("pointerdown", down); window.removeEventListener("keydown", key); window.removeEventListener("resize", layout);
-    onEnd({ passed: true, played: !skipped && S.ending === "done", skipped: !!skipped, heard: S.heard, danced: S.danced, misses: S.misses });
+    onEnd({ passed: true, played: !skipped && S.ending === "done", skipped: !!skipped, heard: S.heard });
   }
 
   /* ---------- people ---------- */
@@ -565,44 +545,28 @@ function startPiece(canvas, opts) {
   const bodyBox = (p, wideK) => ({ x: p.x - (RU_WIDE / 2) * p.k * (wideK || 1), y: p.y - (RU_TALL + 3) * p.k, w: RU_WIDE * p.k * (wideK || 1), h: (RU_TALL + 5) * p.k });
   const headBox = (p) => ({ x0: p.x - 0.3 * RU_TALL * p.k, y0: p.y - RU_TALL * p.k, x1: p.x + 0.3 * RU_TALL * p.k, y1: p.y - 0.62 * RU_TALL * p.k });
   const mopsBox = (p) => ({ x: p.x - 26 * p.k * 1.15, y: p.y - 46 * p.k * 1.15, w: 52 * p.k * 1.15, h: 50 * p.k * 1.15 });
-  function mopsHead(p) { const f = S.layout === "dance" || S.mo.turned ? 1 : -1, b = mopsBox(p); return { x0: p.x + f * 4 * p.k - 14 * p.k, y0: b.y, x1: p.x + f * 4 * p.k + 14 * p.k, y1: b.y + 22 * p.k }; }
+  function mopsHead(p) { const f = S.mo.turned ? 1 : -1, b = mopsBox(p); return { x0: p.x + f * 4 * p.k - 14 * p.k, y0: b.y, x1: p.x + f * 4 * p.k + 14 * p.k, y1: b.y + 22 * p.k }; }
   function bows(px, py, size) { // Mom's two pink bows, as the stand piece (#254) draws them
     const h = 0.98 * size;
     for (const dx of [-14, 6]) { ell(ctx, px + (dx / 150) * h, py - h, (12 / 150) * h, (7 / 150) * h); fillStroke(ctx, "#ff5fa8", 2); }
   }
+  // The notes Mom and Dad hold when they come in (plain white papers with a few lines, nothing written out): one in the paw nearer Squatch.
+  function heldNote(p, size, look) {
+    const f = /right/.test(String(look)) ? 1 : -1, w = size * 0.2, h = size * 0.15, x = p.x + f * size * 0.17 - w / 2, y = p.y - size * 0.42 - h / 2;
+    rrPath(ctx, x, y, w, h, 2); fillStroke(ctx, "#fffaf0", 2);
+    ctx.beginPath(); ctx.moveTo(x + w * 0.15, y + h * 0.3); ctx.lineTo(x + w * 0.85, y + h * 0.3); ctx.moveTo(x + w * 0.15, y + h * 0.55); ctx.lineTo(x + w * 0.7, y + h * 0.55); ctx.moveTo(x + w * 0.15, y + h * 0.8); ctx.lineTo(x + w * 0.8, y + h * 0.8); ctx.lineWidth = 1.2; ctx.strokeStyle = "#8f9bb0"; ctx.stroke();
+  }
   function drawPerson(who, p, look) {
     const size = p.k * RU_UNIT;
-    if (who === "mops") { drawMops(ctx, p.x, p.y, size, look); return; }
-    if (look && look.pose) {
-      const pose = typeof window.drawSquatchPose === "function" ? window.drawSquatchPose : drawSquatchPose;
-      pose(ctx, p.x, p.y, size, look.pose, { eyes: look.eyes || "", rot: look.rot || 0 });
-    } else drawSquatch(ctx, p.x, p.y, size, look || "");
+    if (who === "mops") { drawMops(ctx, p.x, p.y, size, look + " longbeard"); return; }
+    drawSquatch(ctx, p.x, p.y, size, look || "");
     if (who === "mom") bows(p.x, p.y, size);
+    if ((who === "mom" || who === "dad") && S.layout === "port") heldNote(p, size, look);
   }
-  function danceSpotAt(p, spot) {
-    const sp = (window.danceSpots && window.danceSpots.spots) || RU_SPOTS, R = (window.danceSpots && window.danceSpots.r) || RU_SPOT_R;
-    const s = sp[spot]; return { x: p.x + s.x * p.k, y: p.y + s.y * p.k, r: Math.max(TUNING.spotMinR, R * p.k) };
-  }
-  // the glowing spot and its closing ring: Chapter 1's party dance (party-dance-art.js drawGlow and ringColour), as it is
-  function drawGlow(s, left, t) {
-    const pulse = 0.5 + 0.5 * Math.sin(t * 9), ring = s.r * (1 + 1.3 * Math.max(0, Math.min(1, left)));
-    const halo = ctx.createRadialGradient(s.x, s.y, s.r * 0.4, s.x, s.y, s.r * 2.1);
-    halo.addColorStop(0, "rgba(255,244,140,.95)"); halo.addColorStop(1, "rgba(255,244,140,0)");
-    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 2.1, 0, 7); ctx.fill();
-    for (let i = 0; i < 8; i++) {
-      const a = t * 2 + (i / 8) * Math.PI * 2;
-      ctx.beginPath(); ctx.moveTo(s.x + Math.cos(a) * s.r * 1.12, s.y + Math.sin(a) * s.r * 1.12); ctx.lineTo(s.x + Math.cos(a) * s.r * (1.3 + 0.12 * pulse), s.y + Math.sin(a) * s.r * (1.3 + 0.12 * pulse));
-      ctx.lineWidth = Math.max(3, s.r * 0.12); ctx.strokeStyle = "#fff6aa"; ctx.lineCap = "round"; ctx.stroke();
-    }
-    ctx.beginPath(); ctx.arc(s.x, s.y, s.r * (0.94 + 0.06 * pulse), 0, 7); ctx.fillStyle = "rgba(255,246,170," + (0.5 + 0.3 * pulse).toFixed(2) + ")"; ctx.fill();
-    ctx.lineWidth = Math.max(4, s.r * 0.16); ctx.strokeStyle = "#ffffff"; ctx.stroke();
-    const col = left > 0.5 ? "#2bc48a" : left > 0.25 ? "#ffb300" : "#e5533d";
-    for (const [lw, c] of [[Math.max(9, s.r * 0.34), "rgba(30,36,48,.75)"], [Math.max(6, s.r * 0.22), col]]) { ctx.beginPath(); ctx.arc(s.x, s.y, ring, 0, 7); ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.stroke(); }
-  }
-  function bubble(l, st) {
+  function bubble(l, st, alpha) {
     const px = U.W < 500 ? 18 : 20, extra = NAMES_EXTRA[l.who], p = st.P[l.who === "sq" ? "sq" : l.who];
     const head = l.who === "mops" ? mopsHead(p) : headBox(p);
-    const o = { text: l.text, head, W: U.W, H: U.H - BOTTOM, px, maxW: Math.min(U.W - 20, 420), minY: TOP + 4 };
+    const o = { text: l.text, head, W: U.W, H: U.H - BOTTOM, px, maxW: Math.min(U.W - 20, 420), minY: TOP + 4, alpha };
     if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
     // never over anyone: if it would cover someone, it goes up above them (its tail reaches down)
     const all = keepClear(st);
@@ -624,6 +588,21 @@ function startPiece(canvas, opts) {
     return out;
   }
   function band(r) { ctx.save(); ctx.setLineDash([9, 6]); ctx.lineDashOffset = -S.t * 18; ctx.lineWidth = 4; ctx.strokeStyle = "#ffcf33"; ssRR(ctx, r.x - 4, r.y - 4, r.w + 8, r.h + 8, 12); ctx.stroke(); ctx.restore(); }
+  // The game's yellow go-here label (the house piece's): never over anyone.
+  function label(text, r, st) {
+    ctx.save(); ctx.font = "800 16px " + SS_FONT;
+    const w = Math.max(88, ctx.measureText(text).width + 30), h = 44, gap = 8, cx = r.x + r.w / 2;
+    const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x));
+    const ov = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const cands = [{ x: clampX(cx - w / 2), y: r.y - gap - h }, { x: clampX(cx - w / 2), y: r.y + r.h + gap }, { x: r.x - gap - w, y: r.y + r.h / 2 - h / 2 }, { x: r.x + r.w + gap, y: r.y + r.h / 2 - h / 2 }, { x: clampX(cx - w / 2), y: r.y - gap - h - 112 }];
+    const clear = keepClear(st).filter((b) => !(b.x === r.x && b.y === r.y) && Math.abs(b.x - (r.x - 0)) > 1);
+    let best = null, cost = 1e18;
+    for (const c of cands) { const q = { x: c.x, y: c.y, w, h }; if (q.x < 4 || q.x + w > U.W - 4 || q.y < TOP || q.y + h > U.H - BOTTOM) continue; const k = clear.reduce((a, b) => a + ov(q, b), 0); if (k < cost) { best = q; cost = k; } }
+    best = best || { x: clampX(cx - w / 2), y: r.y - gap - h, w, h };
+    ssRR(ctx, best.x, best.y, w, h, 14); ctx.fillStyle = "#ffcf33"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, best.x + w / 2, best.y + h / 2 + 1);
+    ctx.restore(); U.label = best; return best;
+  }
   function drawChip(text) {
     if (!text) return;
     ctx.save(); ctx.font = "800 15px " + SS_FONT;
@@ -631,74 +610,47 @@ function startPiece(canvas, opts) {
     ssRR(ctx, x, 10, w, 40, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, U.W / 2, 31); ctx.restore();
   }
-  // the dance's progress, drawn: four hearts (one per dance, filled when it is danced) and a dot for each move of this dance
-  function drawProgress() {
-    const D = S.D, n = TUNING.dances.length, gap = 46, y = TOP + 16;
-    for (let i = 0; i < n; i++) ruHeart(ctx, U.W / 2 + (i - (n - 1) / 2) * gap, y, 1.7, 1, i >= S.danced && !(D && i === D.d && D.stage === "cheer"));
-    if (!D || S.step !== "dance") return;
-    const spots = TUNING.dances[D.d].spots, dg = 22, dy = y + 32;
-    spots.forEach((_, i) => { ctx.beginPath(); ctx.arc(U.W / 2 + (i - (spots.length - 1) / 2) * dg, dy, 6, 0, 7); ctx.fillStyle = i < D.done.length ? "#ffffff" : "rgba(255,255,255,.18)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke(); });
-  }
   function draw() {
-    U.buttons = []; U.targets = {}; U.spot = null; U.bubble = null;
+    U.buttons = []; U.targets = {}; U.bubble = null;
     ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
-    const st = stage(), P = st.P, D = S.D, t = S.t;
+    const st = stage(), P = st.P, t = S.t;
     U.people = {}; for (const w in P) U.people[w] = w === "mops" ? mopsBox(P[w]) : bodyBox(P[w]);
-    ruPort(ctx, U.W, U.H, st.horizon, t, { gate: S.layout === "port", ship: S.layout === "port" || S.layout === "song" });
-    if (S.layout === "dance") { // the party's spotlight on him
-      const p = P.sq, g = ctx.createRadialGradient(p.x, p.y, 10, p.x, p.y, U.W * 0.5);
-      g.addColorStop(0, "rgba(255,250,210,.45)"); g.addColorStop(1, "rgba(255,250,210,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(p.x, p.y, U.W * 0.42, U.H * 0.05, 0, 0, 7); ctx.fill();
-      // who leads this dance: a white pool of light under them while they show the move
-      const D0 = S.D, lead = D0 ? TUNING.dances[D0.d].lead : "";
-      if (D0 && D0.stage !== "cheer") for (const who of ["mom", "dad", "mops"]) if (lead === who || (lead === "both" && who !== "mops") || lead === "all") { const q = P[who]; ctx.beginPath(); ctx.ellipse(q.x, q.y, RU_WIDE * q.k * 0.75, RU_WIDE * q.k * 0.16, 0, 0, 7); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fill(); }
+    if (S.layout === "song") ruDay(ctx, U.W, U.H, st.horizon, t, snack); else ruPort(ctx, U.W, U.H, st.horizon, t, { gate: S.layout === "port", ship: S.layout === "port" });
+    if (S.lit && S.layout === "port" && P.sq && S.sq.x < 1.05) { // the dock lights land on him: a white pool on the ground and a soft cone from the nearer tower, never yellow, never hiding
+      const p = P.sq, tx = U.W * 0.9, ty = st.horizon - 190 * (Math.min(U.W, U.H) / 400) - 10, top = p.y - RU_TALL * p.k;
+      const g = ctx.createLinearGradient(tx, ty, p.x, top);
+      g.addColorStop(0, "rgba(255,255,255,.26)"); g.addColorStop(1, "rgba(255,255,255,.10)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(tx - 14, ty); ctx.lineTo(tx + 14, ty); ctx.lineTo(p.x + RU_WIDE * p.k * 0.8, p.y); ctx.lineTo(p.x - RU_WIDE * p.k * 0.8, p.y); ctx.closePath(); ctx.fill();
+      ell(ctx, p.x, p.y, RU_WIDE * p.k * 1.0, RU_WIDE * p.k * 0.22); ctx.fillStyle = "rgba(255,255,255,.30)"; ctx.fill();
     }
     const items = [];
     const lineWho = S.cur && S.cur.who;
-    if (S.layout === "dance") {
-      const leads = D ? TUNING.dances[D.d].lead : "", leadPose = D ? D.lead : "ready";
-      const posed = (who) => D && (D.stage === "cheer" || ((leads === who || leads === "both" || leads === "all") && (D.stage === "show" || D.stage === "glow" || D.stage === "hit" || D.stage === "miss")));
-      const hop = (who, i) => (D && D.stage === "cheer" ? Math.abs(Math.sin(t * 9 + i)) * 10 : 0);
-      for (const who of ["mom", "dad"]) items.push({ y: P[who].y, d: () => drawPerson(who, { ...P[who], y: P[who].y - hop(who, who === "mom" ? 0 : 1) }, { pose: posed(who) ? leadPose : "ready" }) });
-      const sqPose = D ? D.pose : "ready", wob = D && D.stage === "miss" ? 1 - (t - D.at) / TUNING.stumbleSeconds : -1;
-      const sway = wob >= 0 ? Math.sin(wob * Math.PI * 3) * wob : 0;
-      items.push({ y: P.sq.y, d: () => {
-        drawPerson("sq", { ...P.sq, x: P.sq.x + sway * P.sq.k * 3, y: P.sq.y - hop("sq", 2) }, { pose: sqPose, rot: sway * 0.38 });
-        if (wob >= 0) { const top = { x: P.sq.x, y: P.sq.y - 52 * P.sq.k }; for (let i = 0; i < 3; i++) ruStar(ctx, top.x + Math.cos(t * 9 + i * 2.1) * P.sq.k * 9, top.y + Math.sin(t * 9 + i * 2.1) * P.sq.k * 2.5, P.sq.k * 1.8, "#ffffff"); }
-      } });
-      const mHop = D && (D.stage === "cheer" || (D.d === 3 && D.stage !== "pre")) ? Math.abs(Math.sin(t * 8)) * 14 : 0;
-      items.push({ y: P.mops.y, d: () => drawMops(ctx, P.mops.x, P.mops.y - mHop, P.mops.k * RU_UNIT, "left" + (D && D.d === 3 && D.stage === "hit" ? " mop" : "")) });
-    } else {
-      const sqLook = (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "") + (S.layout === "song" && lineWho === "sq" ? " sing" : "") + (S.cur && (S.cur.idx === 3 || S.cur.idx === 4) ? " sad" : "") + (S.cur && S.cur.idx === 1 ? " wide" : "");
+    {
+      const sqLook = (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "") + (S.layout === "song" && lineWho === "sq" && S.cur.song ? " sing" : "") + (S.cur && (S.cur.idx === 3 || S.cur.idx === 4) ? " sad" : "") + (S.cur && S.cur.idx === 1 ? " wide" : "");
       const sadMops = !S.mo.turned || (S.cur && S.cur.idx >= 2 && S.cur.idx <= 5);
-      const moLook = (S.mo.f > 0 ? "right" : "left") + (sadMops && S.layout === "port" ? " groan" : "");
+      const moLook = (S.mo.f > 0 ? "right" : "left") + (sadMops && S.layout === "port" ? " groan" : "") + (S.layout === "song" && lineWho === "mops" && S.cur.song ? " sing" : "");
       items.push({ y: P.mops.y - 0.1, d: () => drawPerson("mops", P.mops, moLook) });
       items.push({ y: P.sq.y, d: () => drawPerson("sq", P.sq, sqLook) });
-      for (const who of ["mom", "dad"]) if (P[who]) { const o = S[who]; items.push({ y: P[who].y, d: () => drawPerson(who, P[who], (o.f > 0 ? "right" : "left") + (o.walk ? " walk" : "")) }); }
+      const chorus = S.layout === "song" && S.cur && S.cur.idx === WORDS.seq.length - 1;
+      for (const who of ["mom", "dad"]) if (P[who]) { const o = S[who]; items.push({ y: P[who].y, d: () => drawPerson(who, P[who], (o.f > 0 ? "right" : "left") + (o.walk ? " walk" : "") + (chorus ? " sing" : "")) }); }
     }
     items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
-    // Mops's hearts, rising from him after his last line (rulebook V2), and the Baaa! of each dance's end
+    // Mops's hearts, rising from him after his last line (rulebook V2), 
     if (S.hearts >= 0 && S.hearts < TUNING.heartSeconds + 1.5 && P.mops) {
       const hd = mopsHead(P.mops), hx = (hd.x0 + hd.x1) / 2; // from his head
       for (let i = 0; i < 5; i++) { const k = (S.hearts - i * 0.35) / 1.8; if (k > 0 && k < 1) ruHeart(ctx, hx + (i - 2) * 14 + Math.sin(k * 6 + i) * 8, hd.y0 - 10 - k * 120, 1.6, 1 - k); }
     }
-    if (S.layout === "dance" && t - S.baaAt < 1.4) {
-      const b = mopsBox(P.mops), k = (t - S.baaAt) / 1.4;
-      ctx.save(); ctx.globalAlpha = 1 - k * 0.6; ctx.font = "900 30px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.strokeText(WORDS.baa, b.x + b.w / 2, b.y - 16 - k * 30); ctx.fillStyle = "#ffffff"; ctx.fillText(WORDS.baa, b.x + b.w / 2, b.y - 16 - k * 30); ctx.restore();
-    }
     // music notes over the singers
-    if (S.layout === "song" && S.cur) { const p = S.cur.who === "mops" ? P.mops : P.sq; for (let i = 0; i < 3; i++) { const k = ((t * 0.6 + i / 3) % 1); ruNote(ctx, p.x - 12 + i * 10, p.y - (RU_TALL + 6) * p.k - k * 60, 1.2, 1 - k); } }
-    // what just happened in the dance, where it happened: a burst on a hit, a grey cross on a miss (party-dance-art.js)
-    if (S.layout === "dance") for (const f of S.fx) {
-      const k = Math.min(1, f.t / 1.1), p = danceSpotAt(P.sq, f.spot);
-      if (f.kind === "hit") { ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + k * 1.6), 0, 7); ctx.lineWidth = Math.max(6, p.r * 0.35 * (1 - k)); ctx.strokeStyle = "rgba(255,255,255," + (1 - k).toFixed(2) + ")"; ctx.stroke(); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; ruHeart(ctx, p.x + Math.cos(a) * p.r * (1 + k * 2), p.y + Math.sin(a) * p.r * (1 + k * 2), 1.3, 1 - k); } }
-      else { ctx.save(); ctx.globalAlpha = Math.max(0, 1.4 - k * 1.4);  for (const [lw, c] of [[Math.max(8, p.r * 0.3), INK], [Math.max(4, p.r * 0.16), "#ffffff"]]) { ctx.beginPath(); ctx.moveTo(p.x - p.r * 0.5, p.y - p.r * 0.5); ctx.lineTo(p.x + p.r * 0.5, p.y + p.r * 0.5); ctx.moveTo(p.x + p.r * 0.5, p.y - p.r * 0.5); ctx.lineTo(p.x - p.r * 0.5, p.y + p.r * 0.5); ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.lineCap = "round"; ctx.stroke(); } ctx.restore(); }
+    // (on the last line Mom and Dad join in, and their notes rise too; Brian, 2026-12-12)
+    U.singers = [];
+    if (S.layout === "song" && S.cur && S.cur.song) {
+      const last = S.cur.idx === WORDS.seq.length - 1, who = last ? ["sq", "mom", "dad"] : [S.cur.who === "mops" ? "mops" : "sq"];
+      U.singers = who.filter((w) => P[w]);
+      for (const w of who) { const p = P[w]; if (!p) continue; const top = (RU_TALL * (RU_K[w] || 1) + 6) * p.k; for (let i = 0; i < 3; i++) { const k = ((t * 0.6 + i / 3) % 1); ruNote(ctx, p.x - 12 + i * 12, p.y - top - k * 60, 1.5, 1 - k * k * k, i); } }
     }
-    const spot = core.spotNow();
-    if (spot) { const s = danceSpotAt(P.sq, spot); drawGlow(s, core.ringLeft(), t); U.spot = s; U.targets.spot = [{ x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 }]; U.targets.him = [bodyBox(P.sq)]; }
-    if (S.layout === "dance") drawProgress();
+    if (core.goal() === "sing") { const b = bodyBox(P.sq), r = { x: b.x, y: b.y, w: Math.max(44, b.w), h: Math.max(44, b.h) }; band(r); U.targets.sing = [r]; U.sing = r; }
     if (core.goal() === "mops") { const b = mopsBox(P.mops); band(b); U.targets.mops = [{ x: b.x, y: b.y, w: Math.max(44, b.w), h: Math.max(44, b.h) }]; }
+    if (U.sing && core.goal() === "sing") label(WORDS.verbs.sing, U.sing, st); else U.sing = null;
     if (S.fade > 0) { ctx.fillStyle = "rgba(13,16,32," + (S.fade * 0.95).toFixed(3) + ")"; ctx.fillRect(0, 0, U.W, U.H); }
     if (S.cur) bubble(S.cur, st);
     drawChip(core.chip());
@@ -725,12 +677,12 @@ function startPiece(canvas, opts) {
     if (id === "skip") { finish(true); return true; }
     if (id === "next") return core.next();
     if (id === "mops") return core.tapMops();
+    if (id === "sing") return core.tapSing();
     return false;
   }
   function tapAt(x, y) {
     for (const b of U.buttons) if (inR(b, x, y)) { U.press = b.id; setTimeout(() => (U.press = ""), 120); return click(b.id); }
     if (core.waitingNext()) return false;
-    if (U.spot) { const onSpot = Math.hypot(x - U.spot.x, y - U.spot.y) <= U.spot.r, onHim = inR(U.targets.him[0], x, y); return !!core.danceTap(onSpot, onHim); }
     for (const id in U.targets) if (U.targets[id].some((r) => inR(r, x, y))) return click(id);
     return false;
   }
@@ -752,6 +704,7 @@ function startPiece(canvas, opts) {
     rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },
     keepClear: () => keepClear(U.last || stage()),
     people: () => Object.assign({}, U.people),
+    singers: () => (U.singers || []).slice(),
     bubbleBox: () => U.bubble,
     tick: (dt) => { core.tick(dt); draw(); },
     stop: () => finish(true),
