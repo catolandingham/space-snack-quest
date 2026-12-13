@@ -12,6 +12,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<script src="fit.js"></script>
 <script src="characters.js"></script>
 <script src="sounds.js"></script>
 <script>
@@ -594,11 +595,14 @@ function startShipGame(canvas, opts) {
 
   /* ---------- layout ---------- */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const FIT_MIN_TALL = 590, FIT_MIN_WIDE = 390; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
   function resize() {
     const r = canvas.getBoundingClientRect();
-    W = Math.max(200, r.width || canvas.clientWidth || 390);
-    H = Math.max(200, r.height || canvas.clientHeight || 844);
-    dpr = Math.min(3, window.devicePixelRatio || 1);
+    // a screen shorter than FIT_MIN_* gets the layout of that height drawn smaller by fitK (ship/fit.js); W stays the real width
+    fitK = FIT.last.k || 1;
+    W = Math.max(200, (r.width || canvas.clientWidth || 390) / fitK);
+    H = Math.max(200, (r.height || canvas.clientHeight || 844) / fitK);
+    dpr = Math.min(3, window.devicePixelRatio || 1) * fitK;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     layout();
   }
@@ -1093,7 +1097,7 @@ function startShipGame(canvas, opts) {
     const ty2 = ty + 34;
     const cards = [['mode-mops', WORDS.playMops, '#3478f6', 1], ['mode-two', WORDS.twoPlayers, '#2bc48a', 2]];
     if (L.portrait) {
-      const w = Math.min(W - 32, 460), h = Math.min(230, (H - ty2 - 150) / 2 - 10), x = (W - w) / 2;
+      const w = Math.min(W - 32, 460), h = Math.min(230, (H - ty2 - 162) / 2 - 10), x = (W - w) / 2; // (162: the second card ends above the NORMAL / HARD row, 112 up from the bottom)
       cards.forEach(([id, label, col, n], i) => {
         const y = ty2 + 40 + i * (h + 22);
         button(id, x, y, w, h, '', col);
@@ -1104,7 +1108,7 @@ function startShipGame(canvas, opts) {
         drawPeople(x + w * 0.78, y + h * 0.7, n, Math.min(36, h * 0.2));
       });
     } else {
-      const w = Math.min((W - 60) / 2, 400), h = Math.min(H - ty2 - 130, 360), gap = 24;
+      const w = Math.min((W - 60) / 2, 400), h = Math.min(H - ty2 - 176, 360), gap = 24; // (176: the cards end above the NORMAL / HARD row, 112 up from the bottom)
       cards.forEach(([id, label, col, n], i) => {
         const x = W / 2 - w - gap / 2 + i * (w + gap), y = ty2 + 46;
         button(id, x, y, w, h, '', col);
@@ -1265,7 +1269,7 @@ function startShipGame(canvas, opts) {
   resize();
   rafId = requestAnimationFrame(frame);
   // small hook for automated tests (read-only use)
-  const api = { stop, _S: S, _L: () => L, _slot: slotC, _row: (i) => ({ y: rowY(i), h: rowHt(i) }),
+  const api = { stop, _controls: () => FIT.report(canvas, fitK, S.buttons, RULES), _S: S, _L: () => L, _slot: slotC, _row: (i) => ({ y: rowY(i), h: rowHt(i) }),
     _newGame: (mode, first) => { S.mode = mode; newGame(first || 1); }, _setCode: (c) => { S.code = c.slice(); } };
   canvas.__cb = api;
   return api;

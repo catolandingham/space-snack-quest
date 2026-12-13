@@ -11,6 +11,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<script src="../ship/fit.js"></script>
 <script>
 /* =====================================================================
    ZIP'S RIDDLES  (Space Snack Quest, Chapter 3, Phobos, Zip's pretzel stand)
@@ -1218,7 +1219,7 @@ function startPiece(canvas, opts) {
   const audio = zrMakeAudio(opts); // the game passes sound:false (or a function) while its one speaker button is off
   const mkCore = () => zrMakeCore(TUNING, RIDDLES, rnd, { deck: opts.deck || window.SSQ_DECK });
   let core = mkCore();
-  let W = 0, H = 0, dpr = 1, L = null, ended = false, rafId = 0, lastReal = performance.now();
+  let fitK = 1, W = 0, H = 0, dpr = 1, L = null, ended = false, rafId = 0, lastReal = performance.now();
   let manual = !!opts.manualClock, autoKid = null;
   const U = { buttons: [], bubble: null, waitSince: performance.now(), lockUntil: 0, press: null, card: null, flash: 0, flashCol: "", shake: 0, floats: [],
     textMin: 99, t: 0, roverX: TUNING.roverBackX[0], roverF: 1, sweep: 0, seenZip: 0, tickAt: 99, mood: { zip: "idle", mops: "idle", sq: "idle" }, moodUntil: 0,
@@ -1226,9 +1227,12 @@ function startPiece(canvas, opts) {
 
   /* ---------------- layout ---------------- */
   function layout() {
+    // ship/fit.js: an upright screen shorter than 710 gets the 710 layout drawn smaller by fitK, so the typing tiles stay clear of DEL and SAY IT
+    if (window.FIT) FIT.setMin(710, 0);
+    fitK = (window.FIT && FIT.last.k) || 1;
     const r = canvas.getBoundingClientRect();
-    W = Math.max(200, r.width || window.innerWidth); H = Math.max(200, r.height || window.innerHeight);
-    dpr = Math.min(3, window.devicePixelRatio || 1);
+    W = Math.max(200, (r.width || window.innerWidth) / fitK); H = Math.max(200, (r.height || window.innerHeight) / fitK);
+    dpr = Math.min(3, window.devicePixelRatio || 1) * fitK;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     const land = W > H * 1.05, o = { land };
     if (!land) { o.scene = { x: 0, y: 0, w: W, h: Math.round(H * 0.52) }; o.panel = { x: 0, y: o.scene.h, w: W, h: H - o.scene.h }; }
@@ -1278,7 +1282,7 @@ function startPiece(canvas, opts) {
   }
 
   /* ---------------- input ---------------- */
-  function toLocal(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function toLocal(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / fitK, y: (e.clientY - r.top) / fitK }; }
   function down(e) {
     if (ended) return;
     e.preventDefault && e.preventDefault();
@@ -1307,7 +1311,7 @@ function startPiece(canvas, opts) {
     if (id === "again" && U.card) { audio.tap(); restart(); return; }
     if (id === "back" && U.card) return finish({ won: S.phase === "won", passed: true, points: Math.max(0, Math.round(S.points)) });
     if (id === "next") { audio.tap(); doNext(); return; }
-    if (id.startsWith("choice")) return doPick(+id.slice(6));
+    if (/^choice\d+$/.test(id)) return doPick(+id.slice(6));
     if (id === "type") { if (core.toType()) audio.tap(); return; }
     if (id === "choices") { core.toPick(); audio.tap(); return; }
     if (id.startsWith("tile")) { if (core.typeTile(+id.slice(4))) audio.tile(); return; }

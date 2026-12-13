@@ -11,6 +11,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<script src="fit.js"></script>
 <script src="characters.js"></script>
 <script src="seats.js"></script>
 <script src="sounds.js"></script>
@@ -651,11 +652,14 @@ function startShipGame(canvas, opts) {
 
   /* ---------- layout ---------- */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const FIT_MIN_TALL = 570, FIT_MIN_WIDE = 530; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
   function resize() {
     const r = canvas.getBoundingClientRect();
-    W = Math.max(200, r.width || canvas.clientWidth || 390);
-    H = Math.max(200, r.height || canvas.clientHeight || 844);
-    dpr = Math.min(3, window.devicePixelRatio || 1);
+    // a screen shorter than FIT_MIN_* gets the layout of that height drawn smaller by fitK (ship/fit.js); W stays the real width
+    fitK = FIT.last.k || 1;
+    W = Math.max(200, (r.width || canvas.clientWidth || 390) / fitK);
+    H = Math.max(200, (r.height || canvas.clientHeight || 844) / fitK);
+    dpr = Math.min(3, window.devicePixelRatio || 1) * fitK;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     const m = TUNING.boardMargin, fr = TUNING.frame, barH = TUNING.barH, trayH = TUNING.trayH;
     if (W / H < 1.05) {           // phone held upright / tall screens: Mops above the board, Squatch below
@@ -1340,7 +1344,7 @@ function startShipGame(canvas, opts) {
     text(WORDS.title, W / 2, ty, TUNING.titleFont + 2, '#ffffff', 'center', 900);
     const cards = [['mode-mops', WORDS.playMops, '#3478f6', 1], ['mode-two', WORDS.twoPlayers, '#2bc48a', 2]];
     if (L.portrait) {
-      const w = Math.min(W - 32, 460), h = Math.min(230, (H - ty - 140) / 2 - 10), x = (W - w) / 2;
+      const w = Math.min(W - 32, 460), h = Math.min(230, (H - ty - 162) / 2 - 10), x = (W - w) / 2; // (162: the second card ends above the NORMAL / HARD row, 112 up from the bottom)
       cards.forEach(([id, label, col, n], i) => {
         const y = ty + 40 + i * (h + 22);
         button(id, x, y, w, h, '', col);
@@ -1463,7 +1467,7 @@ function startShipGame(canvas, opts) {
   resize();
   rafId = requestAnimationFrame(frame);
   // small hook for automated tests (read-only use)
-  const api = { stop, _S: S, _tuning: TUNING, _diceBox: diceBox, _words: WORDS, _bg: BG, _L: () => L, _spot: spotCenter, _spotFor: spotFor, _spotAt: spotAt,
+  const api = { stop, _controls: () => FIT.report(canvas, fitK, S.buttons, RULES), _S: S, _tuning: TUNING, _diceBox: diceBox, _words: WORDS, _bg: BG, _L: () => L, _spot: spotCenter, _spotFor: spotFor, _spotAt: spotAt,
     _newGame: (mode, first) => { S.mode = mode; newGame(first || 1); },
     _setPos: (p, turn) => { S.pos = BG.clone(p); S.view = BG.clone(p); S.turn = turn; S.anims = []; S.timers = []; S.busy = false; S.screen = 'play'; beginTurn(); },
     _forceRoll: (a, b) => { S.forceRoll = [a, b]; } };
