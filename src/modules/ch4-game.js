@@ -242,7 +242,7 @@ export function createCh4Game(deps) {
     (b && b.open(done)) || done(null);
   }
   // The port is a piece (story pass 166 to 170): pieces/reunion.html, through the ch4-reunion beat. "No more hiding.",
-  // the walk to Mops, the apology, Mom and Dad, the Reunion Dance (four dances, Chapter 1's party dance) and the song.
+  // the walk to Mops, the apology, Mom and Dad holding notes, and the song (one SING tap; the Reunion Dance is gone).
   // After a SKIP, or if the piece cannot open, the story says the lines not yet seen here, so nothing is lost.
   function openPort() {
     ((n.scene = "M5"),
@@ -260,8 +260,7 @@ export function createCh4Game(deps) {
       (n.mo = { x: 620, y: 540, f: -1, walk: 0, moving: !1 }),
       (n.moPose = "stand"),
       (H.bot = null));
-    let fam = window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes",
-      seq = [
+    let seq = [
         v("sq", "No more hiding."),
         v("sq", "MOPS! I'll always come get you."),
         v("mops", "You ordered robots, kiddo."),
@@ -269,14 +268,16 @@ export function createCh4Game(deps) {
         v("sq", "So I got you replaced. So you'd come with me."),
         v("sq", "You were my Guardian the whole time."),
         v("mops", "...Brave Sasquatches don't hide. I was wrong about that."),
-        v("dad", "Forget the rules. Any goat who raised our son eats " + fam + " with us."),
+        v("dad", "We don't need a janitor. We need whoever wrote these."),
         v("sq", "Harry to my family. Squatch to my goat."),
         ...[
           // Chapter 1's own song lines (morning-lines.js sq-sing and mops-sing), Brian 2026-12-12: no new words
-          ["sq", "\u266A I'm floating in space! \u266A"],
-          ["mops", "\u266A Weeee-eenn-nnttt! \u266A"],
-          ["sq", "\u266A I'm floating in space! \u266A"],
-        ].map(([l, o]) => v(l, o, "song")),
+          ["sq", "\u266A I'm floating in space! \u266A", "song"],
+          ["mops", "\u266A Weeee-eenn-nnttt! \u266A", "song"],
+          ["mom", "What IS that?"],
+          ["sq", "It's our song."],
+          ["sq", "\u266A I'm floating in space! \u266A", "song"],
+        ].map(([l, o, k]) => v(l, o, k)),
       ],
       done = (res) => {
         let h = Math.max(0, Math.min(seq.length, (res && res.heard) || 0));
@@ -285,7 +286,7 @@ export function createCh4Game(deps) {
       b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-reunion");
     (b && b.open(done)) || done(null);
   }
-  // The end of the story, after the dance and the song: the never-caught bonus and the best score, then the ending piece
+  // The end of the story, after the song: the never-caught bonus and the best score, then the ending piece
   // (story pass 171 to 173): pieces/theend.html, through the ch4-end beat (five pictures, the tally, THE END, the
   // credits, the postcard, the final score). If it cannot open, the old THE END card. Then the title.
   function openEnd() {
