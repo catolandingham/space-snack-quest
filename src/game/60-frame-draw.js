@@ -531,6 +531,7 @@
     // A spot's ring: its circle or box on the floor, glowing, with a bouncing arrow over it. It is drawn
     // from the spot's own numbers (see spot in 00-core.js), never from a box typed in here.
     function ringZone(l) {
+      if ((n.scene || "")[0] === "G" && window.SSQ && window.SSQ.ch2GoalOutline && window.SSQ.ch2GoalOutline(e, n.room, l, n.T)) return; // Chapter 2: the outline round the thing, not a circle (src/modules/ch2-goal-outline.js)
       let o = 0,
         d = 0.5 + 0.5 * Math.sin(n.T * 5);
       (ringsDrawn.push(l.box ? { id: l.id, who: l.who, box: { ...l.box } } : { id: l.id, who: l.who, x: l.x, y: l.y, r: l.r }),
