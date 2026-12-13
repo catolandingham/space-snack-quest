@@ -371,14 +371,14 @@ const TUNING = {
 /* ---------------------- words (all on-screen text; every one PROPOSED, see WORDS.md) ---------------------- */
 const WORDS = {
   title: 'REVERSI',
-  playMops: 'PLAY MOPS',
+  playMops: 'VS MOPS',
   twoPlayers: '2 PLAYERS',
   playAgain: 'PLAY AGAIN',
   backToShip: 'BACK TO SHIP',
   youWin: 'YOU WIN!',
   squatchWins: 'SQUATCH WINS!',
   mopsWins: 'MOPS WINS!',
-  tie: "IT'S A TIE!",
+  tie: 'TIE!',
   hint: "Trap Mops's cookies between yours to flip them.",
   noMoves: 'NO MOVES!',
   pass: 'PASS',
@@ -386,7 +386,7 @@ const WORDS = {
   mStart: 'Your move, kiddo. Weeee-eenn-nnttt!',
   mBigFlip: 'Hey! Those were my cookies!',
   mCorner: 'Not my corner, kiddo!',
-  mGloat: 'Flip, flip, flip! Baaa-ha-ha!',
+  mGloat: 'Flip, flip, flip! Weeee-eenn-nnttt!',
   mPass: 'No moves? Your turn, kiddo.',
   mStuck: "Ha! You're stuck, kiddo!",
   mSmug: 'Almost all frosting now!',
@@ -508,7 +508,7 @@ const RV = (function () {
    THE GAME
    ===================================================================== */
 /* ---------- the rules card (opened by HOW TO PLAY on the start screen and "?" during play). All words PROPOSED (WORDS.md). ---------- */
-const SHIP_RULES = {"title": "HOW TO PLAY", "button": "GOT IT", "how": "HOW TO PLAY", "skip": "SKIP · game", "lines": ["Put a cookie on a square with the dashed line.", "Mops's cookies in a line between yours flip over.", "Lines go across, up and down, or slanted.", "No move? Tap PASS.", "When nobody can move, most cookies wins."]};
+const SHIP_RULES = {"title": "HOW TO PLAY", "button": "GOT IT", "how": "HOW TO PLAY", "skip": "SKIP · game", "lines": ["Put a cookie where it flips Mops's cookies.", "Mops's cookies in a line between yours flip over.", "Lines go across, up and down, or slanted.", "No move? Tap PASS.", "When nobody can move, most cookies wins."]};
 // PROPOSED ART: the two sides of a snack cookie. Squatch's side: chocolate with dark chips. Mops's side: white vanilla frosting with
 // pink and blue sprinkles on a thin baked rim. Never yellow or gold. (flat cartoon, thick dark outline)
 const RV_CHIPS = [[-0.42, -0.3], [0.18, -0.48], [0.45, 0.05], [-0.1, 0.12], [-0.4, 0.42], [0.22, 0.45]];

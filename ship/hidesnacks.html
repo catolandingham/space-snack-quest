@@ -300,13 +300,13 @@ function ssPauser() {
 
 /* =====================================================================
    SHIP GAME 7: HIDE THE SNACKS  (Space Snack Quest)
-   Each side hides 5 snack crates in an 8x8 cargo hold, then they take turns
-   tapping a square in the other side's hold. Find every crate first to win.
+   Each side hides 5 crates on an 8x8 board, then they take turns
+   tapping a square in the other side's board. Find every crate first to win.
    Every number you might want to change is in TUNING.
    ===================================================================== */
 const TUNING = {
   // ---- rules ----
-  gridSize: 8,                // the cargo hold is gridSize x gridSize squares
+  gridSize: 8,                // the board is gridSize x gridSize squares
   crates: [5, 4, 3, 3, 2],    // crate lengths (each crate is 1 square wide)
   firstTurn: 'squatch',       // who shoots first in a game against Mops: 'squatch' or 'mops'
   extraShotOnHit: false,      // PROPOSED: false = strictly one tap each; true = a hit earns another tap
@@ -345,7 +345,7 @@ const TUNING = {
   margin: 10,
   maxCell: 64,                // biggest a square of the big hold may get
   minCell: 44,                // smallest (it is a tap target)
-  ownCellMax: 28,             // the small "your hold" map
+  ownCellMax: 28,             // the small "your board" map
   ownCellMin: 16,
   sidePanelMin: 240,          // landscape: width kept for Mops and Squatch beside the holds
   sidePanelMax: 340,
@@ -362,7 +362,7 @@ const TUNING = {
 /* ---------------------- words (all on-screen text; every one PROPOSED, see WORDS.md) ---------------------- */
 const WORDS = {
   title: 'HIDE THE SNACKS',
-  playMops: 'PLAY MOPS',
+  playMops: 'VS MOPS',
   twoPlayers: '2 PLAYERS',
   playAgain: 'PLAY AGAIN',
   backToShip: 'BACK TO SHIP',
@@ -378,23 +378,23 @@ const WORDS = {
   passToSquatch: 'PASS TO SQUATCH',
   passToMops: 'PASS TO MOPS',
   passHide: 'Time to hide your crates.',
-  passShoot: 'Your turn to find snacks.',
+  passShoot: 'Your turn to find crates.',
   noPeeking: 'No peeking!',
-  holdMops: "MOPS'S HOLD",
-  holdSquatch: "SQUATCH'S HOLD",
-  holdYours: 'YOUR HOLD',
+  holdMops: "MOPS'S BOARD",
+  holdSquatch: "SQUATCH'S BOARD",
+  holdYours: 'YOUR BOARD',
   hit: 'HIT!',
   miss: 'MISS',
   sunk: 'CRATE SUNK!',
   // Mops's lines (all under 8 words)
   mHide: "Hide 'em good, kiddo.",
-  mStart: 'Find my snacks, kiddo! Weeee-eenn-nnttt!',
-  mOw: 'Hey! Paws off my snacks!',
+  mStart: 'Find my crates, kiddo! Weeee-eenn-nnttt!',
+  mOw: 'Hey! Paws off my crates!',
   mYouSank: 'You sank my crate, kiddo!',
   mFound: 'Ha! Found a crunchy one!',
-  mISank: 'Sank your crate! Baaa-ha-ha!',
+  mISank: 'Sank your crate! Weeee-eenn-nnttt!',
   mSmug: 'One more crate and I win!',
-  mWin: 'Weeee-eenn-nnttt! Your snacks are mine!',
+  mWin: 'Weeee-eenn-nnttt! Your crates are mine!',
   mLose: 'You found them all. Good game, kiddo.',
 };
 
@@ -534,7 +534,7 @@ const HS = (function () {
    THE GAME
    ===================================================================== */
 /* ---------- the rules card (opened by HOW TO PLAY on the start screen and "?" during play). All words PROPOSED (WORDS.md). ---------- */
-const SHIP_RULES = {"title": "HOW TO PLAY", "button": "GOT IT", "how": "HOW TO PLAY", "skip": "SKIP · game", "lines": ["Hide your 5 snack crates in your cargo hold.", "Take turns tapping a square in the other hold.", "Red burst: you hit a crate. Grey dot: a miss.", "Hit every square of a crate to sink it.", "Sink all 5 crates first to win."]};
+const SHIP_RULES = {"title": "HOW TO PLAY", "button": "GOT IT", "how": "HOW TO PLAY", "skip": "SKIP · game", "lines": ["Hide your 5 crates on your board.", "Take turns tapping a square on the other board.", "Red burst: you hit a crate. Grey dot: a miss.", "Hit every square of a crate to sink it.", "Sink all 5 crates first to win."]};
 const SHIP_RULES_DIAGRAM = (ctx, x, y, w, h) => { // a little hold: one crate, two hits on it, one miss
   const n = 6, m = 3, c = Math.min(w / n, h / m), gx = x + w / 2 - (n * c) / 2, gy = y + h / 2 - (m * c) / 2; ctx.save();
   ssRR(ctx, gx - 4, gy - 4, n * c + 8, m * c + 8, 8); ctx.fillStyle = "#59657d"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff"; ctx.stroke();

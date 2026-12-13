@@ -550,7 +550,7 @@ try {
   }
 
   // Nothing moves on by itself, and yellow means only "go here and act" (Brian, 2026-12-11).
-  // Dots and Boxes: no yellow hint line shows after the player waits.
+  // Dots & Boxes: no yellow hint line shows after the player waits.
   {
     const { page, ctx } = await g.open("?ch=2&debug=1", PHONE, watch);
     try {
@@ -558,7 +558,7 @@ try {
       await page.goto(origin + "/ship/dots.html?host=1", { waitUntil: "domcontentloaded" });
       await page.evaluate(() => window.startShipGame(document.querySelector("canvas"), { onEnd() {} }));
       await sleep(400);
-      // PLAY MOPS, the top mode card on a phone held upright
+      // VS MOPS, the top mode card on a phone held upright
       await page.mouse.click(PHONE.width / 2, Math.round(PHONE.height * 0.135 + Math.min(150, PHONE.height * 0.17) + 76 + 40));
       await sleep(300);
       await page.mouse.move(2, PHONE.height - 2);
@@ -575,9 +575,9 @@ try {
         }));
         await sleep(150);
       }
-      g.check("Dots and Boxes shows no yellow hint line after 11 s of waiting", gold < 20, { gold });
+      g.check("Dots & Boxes shows no yellow hint line after 11 s of waiting", gold < 20, { gold });
     } catch (e) {
-      g.check("Dots and Boxes shows no yellow hint line after 11 s of waiting", false, String(e && e.message ? e.message : e));
+      g.check("Dots & Boxes shows no yellow hint line after 11 s of waiting", false, String(e && e.message ? e.message : e));
     }
     await ctx.close();
   }
