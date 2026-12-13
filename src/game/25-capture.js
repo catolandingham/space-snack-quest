@@ -1626,8 +1626,8 @@
     // Where a voice from another room is heard: the door on that side.
     const EAR_DOORS = {
       kitchen: { diner: { x: 60, y: 330 }, gas: { x: 60, y: 330 } },
-      diner: { kitchen: { x: 880, y: 330 }, gas: { x: 60, y: 330 } },
-      gas: { diner: { x: 300, y: 300 }, kitchen: { x: 85, y: 300 } },
+      diner: { kitchen: { x: 880, y: 330 }, gas: { x: 90, y: 340 } },
+      gas: { diner: { x: 345, y: 340 }, kitchen: { x: 125, y: 340 } },
     };
     function earAt(l) {
       if (!n.scene.startsWith("G")) return null;

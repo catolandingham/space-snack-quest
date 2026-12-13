@@ -1170,16 +1170,16 @@
       if (l === "sq" && n.sq.x > -100) {
         if (n.sqPose === "sit" || n.sqPose === "sleep") {
           let q = wl;
-          return { x: 205 - 20 * q, y: 444 - 78 * q, w: 40 * q, h: 40 * q };
+          return { x: 205 - 20 * q, y: 444 - 78 * q, w: 40 * q, h: 40 * q, feet: 444 };
         }
         let q = sqDrawScale();
-        return { x: n.sq.x - 20 * q, y: n.sq.y - 78 * q, w: 40 * q, h: 36 * q };
+        return { x: n.sq.x - 20 * q, y: n.sq.y - 78 * q, w: 40 * q, h: 36 * q, feet: n.sq.y };
       }
       if (l === "mops" && n.mo.x > -100 && n.moPose !== "hidden") {
         let q = moDrawScale(),
           f = n.mo.f || 1,
           hx = n.mo.x + 14 * q * f;
-        return { x: hx - 22 * q, y: n.mo.y - 82 * q, w: 44 * q, h: 40 * q };
+        return { x: hx - 22 * q, y: n.mo.y - 82 * q, w: 44 * q, h: 40 * q, feet: n.mo.y };
       }
       return null;
     }
@@ -1238,7 +1238,7 @@
       side && ((_ = w(side.side === "left" ? side.x0 - 26 - T : side.x1 + 26, 10, c - T - 10)), ($ = w(side.y0 - 6, 24, b - R - 12)));
       // Close above the speaker's head, off every other head, on screen (src/modules/bubble-place.js, round 9 fix 48); a
       // speaker a beat places itself (speakerAt: his paw in a close-up, eyes in a plant) keeps that place.
-      let hd = (k) => (window.SSQ && window.SSQ.bubbleHead ? window.SSQ.bubbleHead(k, speakerHead(k)) : speakerHead(k)), head = ear ? null : hd(l.who),
+      let hd = (k) => (window.SSQ && window.SSQ.bubbleHead ? window.SSQ.bubbleHead(k, speakerHead(k)) : speakerHead(k)), head = ear ? window.SSQ && window.SSQ.earHead && window.SSQ.earHead(P) : hd(l.who),
         others = ["sq", "mops"].filter((k) => k !== l.who).map((k) => hd(k) && { who: k, ...hd(k) }).filter(Boolean),
         at = head && window.SSQ && window.SSQ.placeBubble && (window.SSQ.bubbleHead || !(window.SSQ.speakerAt && window.SSQ.speakerAt(l.who))) && window.SSQ.placeBubble({ x: _, y: $, w: T, h: R }, head, others, { w: c, h: b }, !!(spk || side));
       at && ((_ = at.x), ($ = at.y));
@@ -2116,7 +2116,7 @@
     function drawCap() {
       let a = n.act;
       // No caption over the crate's own LEAVE SOUP label, or over the dish while it is being scrubbed.
-      if (!a || !a.cap || !n.ctrl || n.ch1Zoom || a.verb === "LEAVE SOUP" || (n.room === "kitchen" && ch2.dishT > 0)) return;
+      if (!a || !a.cap || !n.ctrl || n.ch1Zoom || a.verb === "LEAVE SOUP" || (n.room === "kitchen" && ch2.dishT > 0) || ((n.scene || "")[0] === "G" && ((n.cur && n.cur.k === "bub") || n.live.length))) return; // (Chapter 2: no label while a bubble shows)
       // Chapter 1: no tag at all (Brian #110, 2026-11-27: the dashed gold line alone; cap-place.js THING_WORDS), else none where Squatch stands.
       if ((window.SSQ && window.SSQ.noThingWords && window.SSQ.noThingWords(n.scene)) || (/^(Q|O1$)/.test(n.scene || "") && actsWhereSquatchStands(a))) return;
       // The label is at least 156 wide, wider for long words, and always fully on the picture.

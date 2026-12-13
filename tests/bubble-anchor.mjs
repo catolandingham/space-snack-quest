@@ -116,7 +116,9 @@ for (const sc of SCENES) {
       else {
         const dx = Math.max(0, b.x - s.at.x, s.at.x - (b.x + b.w));
         const dy = Math.max(0, b.y - s.at.y, s.at.y - (b.y + b.h));
-        ok = dx <= 220 && dy <= 120;
+        // (120 up to 2026-12-12; 160 since Chapter 2's crowded rooms keep a bubble off Gloop's, Blorp's and the bots' faces and off the
+        // signs, which can put it a little farther from the speaker's feet: Brian's audit, tests/ch2-bubble-placement.mjs)
+        ok = dx <= 220 && dy <= 160;
       }
       if (!ok && bad.length < 4) bad.push({ ...s.b, room: s.room, speakerAt: s.at, otherRoom: s.otherRoom });
     }

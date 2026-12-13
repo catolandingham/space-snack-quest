@@ -3,6 +3,30 @@
 
 | Lines | Heading |
 | --- | --- |
+| 112–122 | # Space Snack Quest |
+| 123–135 | ## Hit Balloon (side game, not in Chapter 1) |
+| 136–145 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 146–412 | ## Chapter 1 redesign (on main) |
+| 413–427 | ## Music credits |
+| 428–458 | ## Source and build |
+| 459–470 | ## Debug link |
+| 471–480 | ## Automatic checks |
+| 481–484 | ## Screen fit |
+| 485–510 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 511–522 | ## Scene 1 morning |
+| 523–526 | ## SKIP on the sing-along |
+| 527–530 | ## The morning's new order and lines that move on by themselves |
+| 531–534 | ## Chapter 1 kid robot |
+| 535–552 | ## Phase 1: kitchen and diner clarity |
+| 553–565 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 566–579 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 580–589 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 590–607 | ## Progression tests |
+| 608–634 | ## Left as they were |
+<!-- /section-index -->
+2026-12-12 (`fix/ch2-bubble-placement`, draft, do not merge until Brian says yes): Chapter 2's speech bubbles keep off faces, signs and the goal outline, from Brian's bubble audit (his words: "one of the things we need to do is just an overall audit on speech bubbles ... when you actually look at what we did in chapter 1 and how things are set up now"). The gas stop, diner and kitchen use Chapter 1's own placement (`src/modules/bubble-place.js`) with a list of what to keep off: `src/modules/ch2-bubbles.js` names each room's readable signs and the faces and bodies of Gloop, Blorp, Rusty, the cook, the pump bots, Squatch and Mops, and heard-through-a-door lines now end their tail at the door. Chapter 1 is unchanged (the new rules start only when a face is marked hard, and only Chapter 2 does that). The four Chapter 2 pieces (`dishrush`, `dodgerusty`, `pumpbell`, `soupnote`) each have one more copy of the same small helper, `ssClear`, beside their copied `ssBubble`, which takes a list of boxes to keep off (`o.avoid`). In `dishrush` and `dodgerusty` Mops's head box was on the wrong side, so his tail pointed at nobody; both are fixed. No words, art or bubble style changed. Tests: `tests/ch2-bubble-placement.mjs` (1388 scene placements and 24 piece lines; it fails on main and passes here), `tests/module-build.mjs` (the new `ch2-bubbles` beat), and `tests/bubble-anchor.mjs` (a bubble may now sit up to 160 px, was 120, from a speaker's feet in a crowded room). Docs match main: yes.
+
+2026-12-12 (`feat/ship-sounds`, draft, do not merge until Brian says yes): sound effects for the ship board and card games (Brian: "we should be able to have sound effects for all the games. Think about what sound effects would look like. Probably no music necessary."). One shared file, `ship/sounds.js`, makes every effect with Web Audio; it follows the main game's speaker button and starts at the first tap. Wired: tictactoe, connect4, dots, checkers, codebreaker, crazyeights, hidesnacks, morris, reversi, yacht. Mancala and backgammon come in a follow-up. No music. No new words. Test: `tests/ship-sounds.mjs`. Docs match main: yes. Not yet played by a person.
 | 84–94 | # Space Snack Quest |
 | 95–107 | ## Hit Balloon (side game, not in Chapter 1) |
 | 108–117 | ## Spacesuit Parkour (in Chapter 1's party) |
