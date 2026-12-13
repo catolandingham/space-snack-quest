@@ -3290,7 +3290,9 @@ function startHitBalloon(canvas, options) {
     ctx.beginPath(); ctx.moveTo(tx - 22, by + bh - 1); ctx.lineTo(hx, hy - 14); ctx.lineTo(tx + 22, by + bh - 1);
     ctx.fillStyle = '#fffdf8'; ctx.fill();
     ctx.beginPath(); ctx.moveTo(tx - 22, by + bh); ctx.lineTo(hx, hy - 14); ctx.lineTo(tx + 22, by + bh); ctx.lineWidth = 5; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(tx - 20, by + bh + 1); ctx.lineTo(tx + 20, by + bh + 1); ctx.lineWidth = 7; ctx.strokeStyle = '#fffdf8'; ctx.stroke();
+    // over the seam (the same patch as bubble-tail.js): a filled shape inside the tail's two sides, from past the outline's inner edge to past its outer edge (half the line width plus 1.2), so no hairline and no bite at the corners
+    { const lw = 5, k = 22 - lw * 0.7, inn = lw + 1.5, o = lw / 2 + 1.2;
+      ctx.beginPath(); ctx.moveTo(tx - k, by + bh - inn); ctx.lineTo(tx + k, by + bh - inn); ctx.lineTo(tx + k * 0.8, by + bh + o); ctx.lineTo(tx - k * 0.8, by + bh + o); ctx.closePath(); ctx.fillStyle = '#fffdf8'; ctx.fill(); }
     ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     lines.forEach((l, i) => ctx.fillText(l, bx + bw / 2, by + 18 + lh * (i + 0.5)));
     ctx.restore();
