@@ -134,7 +134,7 @@ function ssTail(ctx, b, t, fill, lw) {
   ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
   ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
   ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
-  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  const k = h - lw * 0.7, inn = lw + 1.5, o = Math.min(lw / 2 + 1.2, Math.max(1.5, Math.hypot(tip.x - base.x, tip.y - base.y) * 0.35));
   ctx.beginPath();
   ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
   ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
@@ -636,10 +636,10 @@ function startPiece(canvas, opts) {
     const col = left > 0.5 ? "#2bc48a" : left > 0.25 ? "#ffb300" : "#e5533d";
     for (const [lw, c] of [[Math.max(9, s.r * 0.34), "rgba(30,36,48,.75)"], [Math.max(6, s.r * 0.22), col]]) { ctx.beginPath(); ctx.arc(s.x, s.y, ring, 0, 7); ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.stroke(); }
   }
-  function bubble(l, st) {
+  function bubble(l, st, alpha) {
     const px = U.W < 500 ? 18 : 20, extra = NAMES_EXTRA[l.who], p = st.P[l.who === "sq" ? "sq" : l.who];
     const head = l.who === "mops" ? mopsHead(p) : headBox(p);
-    const o = { text: l.text, head, W: U.W, H: U.H - BOTTOM, px, maxW: Math.min(U.W - 20, 420), minY: TOP + 4 };
+    const o = { text: l.text, head, W: U.W, H: U.H - BOTTOM, px, maxW: Math.min(U.W - 20, 420), minY: TOP + 4, alpha };
     if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
     // never over anyone: if it would cover someone, it goes up above them (its tail reaches down)
     const all = keepClear(st);
@@ -719,12 +719,8 @@ function startPiece(canvas, opts) {
       const hd = mopsHead(P.mops), hx = (hd.x0 + hd.x1) / 2; // from his head
       for (let i = 0; i < 5; i++) { const k = (S.hearts - i * 0.35) / 1.8; if (k > 0 && k < 1) ruHeart(ctx, hx + (i - 2) * 14 + Math.sin(k * 6 + i) * 8, hd.y0 - 10 - k * 120, 1.6, 1 - k); }
     }
-    if (S.layout === "dance" && t - S.baaAt < 1.4) {
-      const b = mopsBox(P.mops), k = (t - S.baaAt) / 1.4;
-      ctx.save(); ctx.globalAlpha = 1 - k * 0.6; ctx.font = "900 " + Math.min(30, Math.round((U.W - 24) / 11)) + "px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      const bxm = Math.max(ctx.measureText(WORDS.baa).width / 2 + 8, Math.min(U.W - ctx.measureText(WORDS.baa).width / 2 - 8, b.x + b.w / 2)); // (it is a long word: kept on the screen)
-      ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.strokeText(WORDS.baa, bxm, b.y - 16 - k * 30); ctx.fillStyle = "#ffffff"; ctx.fillText(WORDS.baa, bxm, b.y - 16 - k * 30); ctx.restore();
-    }
+    // the dance's cheer is Mops's own word, so it comes in the same speech bubble as his other lines (Brian, 2026-12-12: the cheer had no bubble), fading as it goes
+    if (S.layout === "dance" && t - S.baaAt < 1.4 && P.mops) bubble({ who: "mops", text: WORDS.baa }, { P }, (t - S.baaAt) > 1.0 ? 1 - ((t - S.baaAt) - 1.0) / 0.4 : 1);
     // music notes over the singers
     // (on the last line Mom and Dad join in, and their notes rise too; Brian, 2026-12-12)
     U.singers = [];

@@ -101,7 +101,7 @@ function ssTail(ctx, b, t, fill, lw) {
   ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
   ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
   ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
-  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  const k = h - lw * 0.7, inn = lw + 1.5, o = Math.min(lw / 2 + 1.2, Math.max(1.5, Math.hypot(tip.x - base.x, tip.y - base.y) * 0.35));
   ctx.beginPath();
   ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
   ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
@@ -497,13 +497,13 @@ function startPiece(canvas, opts) {
     return { x0: U.W / 2 - 10, y0: U.H / 2, x1: U.W / 2 + 10, y1: U.H / 2 + 10 };
   }
   /* What a bubble and its tail keep off (Brian, 2026-12-12; Chapter 1's rule: over the speaker, tail to him, never over another face, a sign or the
-     thing being talked about): the MISSING poster, the MENU board, the MARS CAKES sign, the crate while Squatch's eyes show in it, the yellow goal,
+     thing being talked about): the MISSING poster, the MENU board, the door, the MARS CAKES sign, the crate while Squatch's eyes show in it, the yellow goal,
      and everyone else's face. Screen boxes. */
   function keepOut(who) {
     const k = U.k, out = [], B = (name, x, y, w, h) => out.push({ name, x: sx(x), y: sy(y), w: w * k, h: h * k });
     const w = S_SPOT.wall, r = S_SPOT.roof, p = S_SPOT.poster, m = S_SPOT.menu, c = S_SPOT.crate;
-    B("poster", p.x, p.y, p.w, p.h); B("menu", m.x, m.y, m.w, m.h); B("sign", w.x - 14, r.y0, w.w + 28, r.y1 - r.y0);
-    B("crate", c.x - c.w / 2, c.y - c.h, c.w, c.h);
+    B("poster", p.x, p.y, p.w, p.h); B("menu", m.x, m.y, m.w, m.h); B("door", S_SPOT.door.x, S_SPOT.door.y, S_SPOT.door.w, S_SPOT.door.h); B("sign", w.x - 14, r.y0, w.w + 28, r.y1 - r.y0);
+    if (S.sq.hidden) B("crate", c.x - c.w / 2, c.y - c.h, c.w, c.h); // (only while his eyes show in it; once he is out it is just a crate)
     const face = (name, x, y, wd, ht) => B(name, x - wd / 2, y - ht, wd, ht * 0.5); // the upper half of a body: head and face
     if (who !== "mops") face("mops", S.mo.x, S.mo.y, 68, 78);
     if (!S.sq.hidden && who !== "sq") face("squatch", S.sq.x, S.sq.y, 52, 70);
@@ -529,17 +529,17 @@ function startPiece(canvas, opts) {
   };
   /* The free place nearest the speaker's head, above it or beside it (never lower than his head): the bubble, its name tag and its tail
      (the line from the bubble's nearest point to his head) touch none of ko. Tried at each width; the nearest place wins. */
-  function nearPlace(sz, hd, ko, best) {
+  function nearPlace(sz, hd, ko, best, below, tailFree) {
     const hit = (r, q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y;
     const hc = { x: (hd.x0 + hd.x1) / 2, y: (hd.y0 + hd.y1) / 2 }, { w, h } = sz;
-    for (let x = 8; x + w <= U.W - 8; x += 6) for (let y = 88; y + h <= hd.y1 + 4 && y + h <= U.H - 90; y += 4) {
+    for (let x = 8; x + w <= U.W - 8; x += 6) for (let y = 88; (below || y <= hd.y1 + 4) && y + h <= U.H - 90; y += 4) { // (the top of the bubble is never lower than his chin, one beside him may run down past it; below him only when nothing else is clear)
       const body = { x, y, w, h }, tag = { x: x + 16, y: y - 24, w: sz.nw || 70, h: 30 };
       if (hit(body, { x: hd.x0 - 4, y: hd.y0 - 4, w: hd.x1 - hd.x0 + 8, h: hd.y1 - hd.y0 + 8 })) continue; // never on the speaker's own face
       const P = { x: Math.max(x, Math.min(x + w, hc.x)), y: Math.max(y, Math.min(y + h, hc.y)) };
-      const cost = Math.hypot(P.x - hc.x, P.y - hc.y) + (y + h > hd.y0 ? 14 : 0); // (above his head is better than beside it)
+      const cost = Math.hypot(P.x - hc.x, P.y - hc.y) + (y + h > hd.y0 ? 14 : 0) + (y > hd.y1 + 4 ? 30 : 0); // (above his head is better than beside it, beside better than below)
       if (best && cost >= best.cost) continue;
       const Q = { x: Math.max(hd.x0, Math.min(hd.x1, P.x)), y: Math.max(hd.y0, Math.min(hd.y1, P.y)) };
-      if (ko.some((o) => hit(body, o) || hit(tag, o) || (cost > 6 && segHitsRect(P, Q, o)))) continue;
+      if (ko.some((o) => hit(body, o) || hit(tag, o) || (!tailFree && cost > 6 && segHitsRect(P, Q, o)))) continue;
       best = { x, y, cost };
     }
     return best;
@@ -551,11 +551,15 @@ function startPiece(canvas, opts) {
     if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
     const key = [l.text, l.who, U.W, U.H, S.mo.x | 0, S.mo.y | 0, S.sq.x | 0, S.sq.y | 0, S.sq.hidden, S.mom.on, S.mom.x | 0, S.dad.on, S.dad.x | 0, core.goal()].join("|");
     if (key !== bubbleKey) {
+      const sameLine = bubbleKey.split("|", 2).join("|") === key.split("|", 2).join("|"), kept = bubbleAt;
       bubbleKey = key; bubbleAt = null;
       const name = extra ? extra[0] : (SS_NAMES[l.who] || [""])[0], ko = keepOut(l.who);
       let best = null;
-      for (const mw of [Math.min(U.W - 20, 420), 340, 300, 260, 230]) { const sz = bubbleSize(l.text, px, mw, name), r = nearPlace(sz, hd, ko, best && best.cost < 1e8 ? { cost: best.cost } : null); if (r && (!best || r.cost < best.cost)) best = { mw, x: r.x, y: r.y, cost: r.cost }; }
-      bubbleAt = best;
+      for (const [below, tailFree] of [[false, false], [true, false], [true, true]]) { // (last: the bubble and its name tag are clear, only its tail has to cross something)
+        for (const mw of [Math.min(U.W - 20, 420), 340, 300, 260, 230]) { const sz = bubbleSize(l.text, px, mw, name), r = nearPlace(sz, hd, ko, best && best.cost < 1e8 ? { cost: best.cost } : null, below, tailFree); if (r && (!best || r.cost < best.cost)) best = { mw, x: r.x, y: r.y, cost: r.cost }; }
+        if (best) break;
+      }
+      bubbleAt = best || (sameLine ? kept : null); // (a line that finds no clear place while people walk about keeps the place it had)
     }
     if (bubbleAt) { o.maxW = bubbleAt.mw; o.at = () => ({ x: bubbleAt.x, y: bubbleAt.y }); }
     U.bubbleRect = ssBubble(ctx, o); return U.bubbleRect;

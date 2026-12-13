@@ -334,4 +334,41 @@ async function openDock(beforeGoto) {
   g.check("the Chapter 4 modules open the beat with the fallback pattern", /window\.SSQ\.beat\("ch4-dock"\)/.test(src) && /if \(!\(b && b\.open\(done\)\)\)/.test(src));
 }
 
+// ---------- 6. The opening talk's bubbles keep off the trash cans, the searchlight lamps and towers, the gate and its sign, and every face (Brian, 2026-12-12) ----------
+// (the recording: at the start Zip's bubble covered a trash can, a searchlight lamp and a light.) The boxes are measured from the dock's drawing code
+// (cans: 64 by 84 at the can's feet; towers: x 22 or 378, the lamp head 48 wide and 28 high 134 above the foot, the post 28 wide below it; the gate and sign from D), not read from the fix.
+{
+  const { ctx, page, up } = await openDock();
+  g.check("(the bubble sweep) the dock opens", up);
+  const bad = [], seen = [], patchHits = [];
+  for (let i = 0; i < 4; i++) {
+    const l = await sl(page, "a.core.lineUp() && [a.core.lineUp().who, a.core.lineUp().text]");
+    if (!l) break;
+    await sleep(600);
+    const h = await sl(page, `(() => { const who = ${JSON.stringify(l[0])}, b = a.U.bubbleRect, D = a.D, S = a.S, k = a.toScreen(1, 0).x - a.toScreen(0, 0).x, P = (x, y, w, h, name) => { const s = a.toScreen(x, y); return { name, x: s.x, y: s.y, w: w * k, h: h * k }; };
+      const ko = [];
+      D.cans.forEach((c, i) => ko.push(P(c.x - 32, c.y - 78, 64, 84, "can" + i)));
+      D.lights.forEach((L, i) => { const tx = L.side < 0 ? 22 : 378, ty = L.y + 44; ko.push(P(tx - 24, ty - 134, 48, 28, "lamp" + i)); ko.push(P(tx - 14, ty - 106, 28, 108, "post" + i)); });
+      ko.push(P(D.gate.x, D.gate.y, D.gate.w, D.gate.h + 14, "gate")); ko.push(P(D.sign.x, D.sign.y, D.sign.w, D.sign.h, "sign"));
+      if (who !== "mops") ko.push(P(S.mo.x - 34, S.mo.y - 74, 68, 78, "mops"));
+      if (who !== "sq" && !S.sq.hidden) ko.push(P(S.sq.x - 26, S.sq.y - 66, 52, 70, "squatch"));
+      if (who !== "zip" && S.zip.on) ko.push(P(S.zip.x - 20, S.zip.y - 70, 40, 76, "zip"));
+      ko.push(P(S.crate.x - 34, S.crate.y - 54, 68, 60, "crate"));
+      const hit = (p, q) => p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y;
+      const tag = { x: b.x + 16, y: b.y - 24, w: 110, h: 30 }, out = [];
+      for (const q of ko) { if (hit(b, q)) out.push("bubble:" + q.name); if (hit(tag, q)) out.push("tag:" + q.name); }
+      if (b.x < 0 || b.y - 24 < 0 || b.x + b.w > ${390} || b.y + b.h > ${844}) out.push("offscreen");
+      const pt = []; D.lights.forEach((L, i) => { const p = a.light(i), q = P(p.x - p.rx, p.y - p.ry, 2 * p.rx, 2 * p.ry, "patch" + i); if (hit(b, q)) pt.push("patch" + i); });
+      return { out, pt, rect: [b.x, b.y, b.w, b.h].map(Math.round) }; })()`);
+    seen.push(l[1].slice(0, 20));
+    h.out.length && bad.push({ who: l[0], text: l[1].slice(0, 24), hits: h.out, rect: h.rect });
+    h.pt.length && patchHits.push(l[1].slice(0, 20) + ": " + h.pt.join(","));
+    await tap(page, "next");
+    await sleep(250);
+  }
+  g.check("the four opening lines: each bubble and its name tag keep off the trash cans, the searchlight towers and lamps, the gate and its sign, the crate and every face, and stay on screen", seen.length === 4 && bad.length === 0, bad);
+  console.log("NOTE lit patches under the bubbles (the patches sweep, so they cannot all be avoided on this dock): " + (patchHits.join(" | ") || "none"));
+  await ctx.close();
+}
+
 await g.finish("ch4-dock");

@@ -246,7 +246,8 @@ async function openStand(beforeGoto, caught = 0) {
         const tag = { x: b.x + 16, y: b.y - 24, w: 70, h: 30 }, hc = { x: (hd.x0 + hd.x1) / 2, y: (hd.y0 + hd.y1) / 2 };
         const P = { x: Math.max(b.x, Math.min(b.x + b.w, hc.x)), y: Math.max(b.y, Math.min(b.y + b.h, hc.y)) };
         const tail = { x: Math.min(P.x, hc.x) - 2, y: Math.min(P.y, hc.y) - 2, w: Math.abs(P.x - hc.x) + 4, h: Math.abs(P.y - hc.y) + 4 };
-        const hits = []; for (const o of ko) { if (hit(b, o)) hits.push("bubble:" + o.name); if (hit(tag, o)) hits.push("tag:" + o.name); if (hit(tail, o) && o.name !== "goal") hits.push("tail:" + o.name); }
+        const own = [["door", a.D.door], ["poster", a.D.poster], ["menu", a.D.menu]].map(([name, r]) => ({ name: "own:" + name, x: a.U.ox + r.x * a.U.k, y: a.U.oy + r.y * a.U.k, w: r.w * a.U.k, h: r.h * a.U.k })); // (measured from the stand's own table, not from keepOut)
+        const hits = []; for (const o of own) { if (hit(b, o)) hits.push("bubble:" + o.name); if (hit(tag, o)) hits.push("tag:" + o.name); } for (const o of ko) { if (hit(b, o)) hits.push("bubble:" + o.name); if (hit(tag, o)) hits.push("tag:" + o.name); if (hit(tail, o) && o.name !== "goal") hits.push("tail:" + o.name); }
         if (b.x < 0 || b.y - 24 < 0 || b.x + b.w > W || b.y + b.h > H) hits.push("offscreen");
         return hits; })()`);
       h && h.length && bad.push({ n, who: r.l[0], text: r.l[1].slice(0, 30), h });
@@ -256,8 +257,23 @@ async function openStand(beforeGoto, caught = 0) {
     if (r.goal) { if (r.goal === "hug") { if (Date.now() - hugAt < 700) { await sleep(50); continue; } hugAt = Date.now(); } await A(`a.click(${JSON.stringify(r.goal)})`); await sleep(20); }
   }
   g.check("the sweep saw at least 20 lines", n >= 20, n);
-  g.check("no bubble, name tag or tail covers the MISSING poster, the MENU board, the MARS CAKES sign, the crate, or Mops, Squatch, Mom or Dad", bad.length === 0, bad);
+  g.check("no bubble, name tag or tail covers the MISSING poster, the MENU board, the door, the MARS CAKES sign, the crate, or Mops, Squatch, Mom or Dad", bad.length === 0, bad);
+  console.log("NOTE stand bubble sweep: " + n + " lines, " + bad.length + " with a hit");
   await ctx.close();
+}
+
+// ---------- 8. no outline line across the mouth of a bubble's tail (Brian, 2026-12-10 and 2026-12-12; main's PR #279) ----------
+// The seam patch that covers the bubble's own outline reached only 1.5 px past the edge, which left a hairline. It now reaches lw / 2 + 1.2, never past a
+// third of a short tail. Every Chapter 4 piece's tail copy (ssTail) and the engine's (bubble-tail.js) must carry the new line, not `o = 1.5`.
+{
+  const files = ["pieces/searchlight.html", "pieces/ch4-stand.html", "pieces/ch4-slip.html", "pieces/ch4-house.html", "pieces/reunion.html", "pieces/theend.html", "src/modules/bubble-tail.js"];
+  const old = [], missing = [];
+  for (const f of files) {
+    const src = readFileSync(join(root, f), "utf8"), copies = [...src.matchAll(/function (?:ssTail|drawBubbleTail)\b[\s\S]*?\n\}/g)].map((m) => m[0]);
+    copies.length === 0 && missing.push(f + " (no tail function)");
+    for (const c of copies) { /\bo = 1\.5\b/.test(c) && old.push(f); /o = Math\.min\(lw \/ 2 \+ 1\.2, Math\.max\(1\.5, Math\.hypot\(tip\.x - base\.x, tip\.y - base\.y\) \* 0\.35\)\)/.test(c) || missing.push(f); }
+  }
+  g.check("the tail's seam patch is the new one in every Chapter 4 piece and the engine (no old `o = 1.5` left)", old.length === 0 && missing.length === 0, { old, missing });
 }
 
 await g.finish("ch4-stand");

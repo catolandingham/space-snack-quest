@@ -119,7 +119,7 @@ function ssTail(ctx, b, t, fill, lw) {
   ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
   ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
   ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
-  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  const k = h - lw * 0.7, inn = lw + 1.5, o = Math.min(lw / 2 + 1.2, Math.max(1.5, Math.hypot(tip.x - base.x, tip.y - base.y) * 0.35));
   ctx.beginPath();
   ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
   ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
@@ -882,12 +882,82 @@ function startPiece(canvas, opts) {
     if (who === "pbot") { const b = S.bot, k = D_SIZE.bot; return { x0: sx(b.x - 24 * k), y0: sy(b.y - 84 * k), x1: sx(b.x + 24 * k), y1: sy(b.y - 34 * k) }; }
     return { x0: U.W / 2 - 10, y0: U.H / 2, x1: U.W / 2 + 10, y1: U.H / 2 + 10 };
   }
+  /* What a bubble and its tail keep off (Brian, 2026-12-12, the Chapter 4 recording: at the start Zip's bubble covered a trash can, a searchlight lamp
+     and a light's patch; Chapter 1's rule: over the speaker, tail to him, never over another face, a sign or the things the scene is about): the three
+     trash cans, each searchlight tower with its lamp, the lit patches (where they are now), the GATE and its sign, the Port Bot, the crate, and every
+     face on the dock. `strict` false drops the lit patches (they move; the cans, the lamps, the faces and the signs never give way). Screen boxes. */
+  function keepOut(who, strict) {
+    const k = U.k, out = [], B = (name, x, y, w, h) => out.push({ name, x: sx(x), y: sy(y), w: w * k, h: h * k });
+    D_SPOT.cans.forEach((c, i) => B("can" + i, c.x - 32, c.y - 78, 64, 84));
+    D_SPOT.lights.forEach((L, i) => { const t = towerAt(i); B("lamp" + i, t.x - 26, t.y - 136, 52, 30); B("tower" + i, t.x - 18, t.y - 108, 36, 112); });
+    if (strict) D_SPOT.lights.forEach((L, i) => { const p = dkLightAt(i, S.lt); B("patch" + i, p.x - p.rx, p.y - p.ry, 2 * p.rx, 2 * p.ry); });
+    const g = D_SPOT.gate, sg = D_SPOT.sign; B("gate", g.x, g.y, g.w, g.h + 14); B("sign", sg.x, sg.y, sg.w, sg.h);
+    // the bodies of the others (the speaker's own body is not kept off: the tail ends on it), and the crate
+    if (who !== "mops") B("mops", S.mo.x - 34, S.mo.y - 74, 68, 78);
+    B("crate", S.crate.x - 34, S.crate.y - 54, 68, 60);
+    if (who !== "pbot") B("pbot", S.bot.x - 30, S.bot.y - 92 * D_SIZE.bot, 60, 96 * D_SIZE.bot);
+    if (!S.sq.hidden && who !== "sq") B("squatch", S.sq.x - 26, S.sq.y - 66, 52, 70);
+    if (S.zip.on && who !== "zip") B("zip", S.zip.x - 20, S.zip.y - 70 * D_SIZE.zip - 6, 40, 78 * D_SIZE.zip + 10);
+    for (const w of ["sq", "mops", "zip", "pbot"]) {
+      if (w === who || (w === "zip" && !S.zip.on) || (w === "sq" && S.sq.hidden)) continue;
+      const h = headOf(w); out.push({ name: "face:" + w, x: h.x0, y: h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 });
+    }
+    const goal = core.goal(); if (goal && U.targets[goal]) for (const q of U.targets[goal]) out.push({ name: "goal", x: q.x - 4, y: q.y - 4, w: q.w + 8, h: q.h + 8 });
+    return out;
+  }
+  const segHitsRect = (a, b, r) => { // does the segment a-b cross the rectangle r?
+    let t0 = 0, t1 = 1; const dx = b.x - a.x, dy = b.y - a.y;
+    for (const [p, q] of [[-dx, a.x - r.x], [dx, r.x + r.w - a.x], [-dy, a.y - r.y], [dy, r.y + r.h - a.y]]) {
+      if (p === 0) { if (q < 0) return false; } else { const t = q / p; if (p < 0) { if (t > t1) return false; t0 = Math.max(t0, t); } else { if (t < t0) return false; t1 = Math.min(t1, t); } }
+    }
+    return t0 <= t1;
+  };
+  // the size ssBubble will make for this text at this maximum width (the same sums as ssBubble)
+  function bubbleSize(text, px, maxW0, name) {
+    ctx.save(); ctx.font = "800 " + px + "px " + SS_FONT;
+    const maxW = Math.max(150, Math.min(maxW0, U.W - 20)), lines = ssWrap(ctx, text, maxW - 44), tw = Math.max(...lines.map((q) => ctx.measureText(q).width));
+    let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
+    ctx.restore();
+    return { w: Math.max(Math.min(maxW, Math.max(110, tw + 44, name ? nw + 32 : 0)), Math.min(U.W - 12, tw + 44)), h: lines.length * (px + 6) + (name ? 32 : 18), nw };
+  }
+  /* The free place nearest the speaker's head (above it, beside it, or, when nothing else is clear, below it): the bubble, its name tag and its tail
+     (the line from the bubble's nearest point to his head) touch none of ko. Tried at each width; the nearest place wins. */
+  function nearPlace(sz, hd, ko, best, below) {
+    const hit = (r, q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y;
+    const hc = { x: (hd.x0 + hd.x1) / 2, y: (hd.y0 + hd.y1) / 2 }, { w, h } = sz;
+    for (let x = 8; x + w <= U.W - 8; x += 6) for (let y = 88; y + h <= U.H - 90; y += 4) {
+      if (!below && y + h > hd.y1 + 4) continue;
+      const body = { x, y, w, h }, tag = { x: x + 16, y: y - 24, w: sz.nw || 70, h: 30 };
+      if (hit(body, { x: hd.x0 - 4, y: hd.y0 - 4, w: hd.x1 - hd.x0 + 8, h: hd.y1 - hd.y0 + 8 })) continue; // never on the speaker's own face
+      const P = { x: Math.max(x, Math.min(x + w, hc.x)), y: Math.max(y, Math.min(y + h, hc.y)) };
+      const cost = Math.hypot(P.x - hc.x, P.y - hc.y) + (y + h > hd.y0 ? 14 : 0) + (y > hd.y1 ? 30 : 0); // (above his head is better than beside it, beside better than below)
+      if (best && cost >= best.cost) continue;
+      const Q = { x: Math.max(hd.x0, Math.min(hd.x1, P.x)), y: Math.max(hd.y0, Math.min(hd.y1, P.y)) };
+      if (ko.some((o) => hit(body, o) || hit(tag, o) || (cost > 6 && segHitsRect(P, Q, o)))) continue;
+      best = { x, y, cost };
+    }
+    return best;
+  }
+  let bubbleKey = "", bubbleAt = null;
   function bubble(l, small) {
     const px = U.W < 500 ? 18 : 20;
-    const extra = NAMES_EXTRA[l.who];
-    const o = { text: l.text, head: headOf(l.who), W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 420), minY: 72, small };
+    const extra = NAMES_EXTRA[l.who], hd = headOf(l.who);
+    const o = { text: l.text, head: hd, W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 420), minY: 72, small };
     if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
-    const b = ssBubble(ctx, o); U.textMin = Math.min(U.textMin, px); return b;
+    // the place is worked out when the line comes up or the people move, not every frame (the lights move; the bubble stays where it is read)
+    const key = [l.text, l.who, U.W, U.H, S.mo.x | 0, S.mo.y | 0, S.sq.x | 0, S.sq.y | 0, S.sq.hidden, S.zip.on, S.zip.x | 0, S.bot.x | 0, S.crate.x | 0, S.crate.y | 0, small ? 1 : 0].join("|");
+    if (key !== bubbleKey) {
+      bubbleKey = key; bubbleAt = null;
+      const name = extra ? extra[0] : (SS_NAMES[l.who] || [""])[0];
+      outer: for (const [strict, below] of [[true, false], [false, false], [true, true], [false, true]]) {
+        const ko = keepOut(l.who, strict);
+        let best = null;
+        for (const mw of [Math.min(U.W - 20, 420), 340, 300, 260, 230, 200]) { const sz = bubbleSize(l.text, px, mw, name), r = nearPlace(sz, hd, ko, best, below); if (r && (!best || r.cost < best.cost)) best = { mw, x: r.x, y: r.y, cost: r.cost }; }
+        if (best) { bubbleAt = best; bubbleAt.strict = strict; bubbleAt.below = below; break outer; }
+      }
+    }
+    if (bubbleAt) { o.maxW = bubbleAt.mw; o.at = () => ({ x: bubbleAt.x, y: bubbleAt.y }); }
+    const b = ssBubble(ctx, o); U.textMin = Math.min(U.textMin, px); U.bubbleRect = b; U.bubblePlace = bubbleAt && { strict: bubbleAt.strict, below: bubbleAt.below }; return b;
   }
   // soft white: what the line up names (rule 4, named-glow.js): the gate, the port robots, the cans
   function glow(rect) {
@@ -1078,7 +1148,7 @@ function startPiece(canvas, opts) {
   const api = {
     click, core, U, S,
     rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },
-    keepClear: () => keepClear(),
+    keepClear: () => keepClear(), keepOut, headOf,
     labels: () => { const out = {}; for (const id in U.targets) if (U.targets[id][1]) out[id] = U.targets[id][1]; return out; },
     light: (i) => dkLightAt(i, S.lt),
     lightAt: dkLightAt, D: D_SPOT, T: TUNING,
