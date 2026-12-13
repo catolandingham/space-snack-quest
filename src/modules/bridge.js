@@ -481,10 +481,12 @@ export function createBridge() {
      * Where a bubble sits (bubble-place.js): close over the speaker, off heads, and, unless it is placed beside its
      * speaker on purpose, off the goal's thing and the things the scene names (R10).
      */
-    placeBubble(box, head, others, screen, keep = false) {
+    placeBubble(box, head, others, screen, keep = false, wrap = null) {
       // (fixer 2 (b), 2026-11-28: a bubble placed beside its speaker on purpose keeps off the named things too: the
       // morning's wall speaker covered the TV)
-      return placeBubble(box, head, others, screen, keep, this.bubbleThingsNow());
+      // (`wrap`: the line as the game wrapped it; used only while a live beat asks for narrower wraps, Chapter 2's ch2-bubbles.js)
+      const narrow = wrap && [...beats.values()].some((b) => b.bubbleWrap && (!b.active || b.active()));
+      return placeBubble(box, head, others, screen, keep, this.bubbleThingsNow(), narrow ? wrap : null);
     },
     /**
      * The order the big button tries a beat's spots in (fixer 2, 2026-11-28; the older program offers the first one in
