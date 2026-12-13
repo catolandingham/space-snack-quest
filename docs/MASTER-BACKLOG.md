@@ -3,20 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 154–160 | # Master backlog |
-| 161–445 | ## Where main is (Chapter 1 redesign) |
-| 446–460 | ## Register |
-| 461–482 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 483–503 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 504–516 | ## Phase 2 (plan section 4, T13 to T18) |
-| 517–539 | ## Phase 1 (plan section 3, T5 to T12) |
-| 540–553 | ## SS40–SS44 |
-| 554–571 | ## Story rows |
-| 572–590 | ## Reset section |
-| 591–606 | ## Still open |
-| 607–610 | ## Chapter 1 replot, recorded and not built |
-| 611–861 | ## Changelog |
+| 156–162 | # Master backlog |
+| 163–447 | ## Where main is (Chapter 1 redesign) |
+| 448–462 | ## Register |
+| 463–484 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 485–505 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 506–518 | ## Phase 2 (plan section 4, T13 to T18) |
+| 519–541 | ## Phase 1 (plan section 3, T5 to T12) |
+| 542–555 | ## SS40–SS44 |
+| 556–573 | ## Story rows |
+| 574–592 | ## Reset section |
+| 593–608 | ## Still open |
+| 609–612 | ## Chapter 1 replot, recorded and not built |
+| 613–863 | ## Changelog |
 <!-- /section-index -->
+2026-12-13 (`fix/ch2-floor-and-signs`, draft, do not merge until Brian says yes): Chapter 2's diner floor is a warm tan tile, and every sign, door and frame word in the gas lot, diner and kitchen is drawn inside its own sign at 9 CSS px or more on a phone (Brian's yes of 2026-12-13 to review cards c2-floor and c2-signs; see DECISIONS). COINS ONLY is on the red GAS pump. Signs, doors and frames got wider so the words fit; no word changed. The kitchen floor is grey-blue, not white, and is unchanged. `tests/ch2-room-art.mjs` fails on main and passes here. `tests/ch2-goal-chip.mjs`, `tests/ch2-playthrough.mjs` and `tests/ch2-switch.mjs` already fail on main the same way. Docs match main: yes.
+
 2026-12-12 (`fix/ch2-bubble-placement`, draft, do not merge until Brian says yes): Chapter 2 speech bubbles keep off faces, signs and the goal outline (Brian's audit of 2026-12-12; see DECISIONS and README). Open and not done here: the audit's non-bubble Chapter 2 items (a plain white diner floor and two glowing floor rings, pump bots with no cone at the crate, an empty yellow ring at the lower right, "PUMP" labels clipped at the left edge, up to 7 text items on screen at once, Mops and Squatch drawn at different sizes between scenes, and the "baa" chip in `soupnote`, which is Brian's call). `tests/ch2-goal-chip.mjs` already fails on main (a Chapter 2 chip, "Squatch: cross the lot to the crate", has no row in the lines file); this PR does not touch it. Docs match main: yes.
 
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.

@@ -90,7 +90,7 @@ function beginPiece(api, id, opts) {
   frame.id = "ssq-piece";
   frame.title = id;
   frame.src = file + "?host=1";
-  frame.style.cssText = "position:fixed;inset:0 0 env(safe-area-inset-bottom,0px) 0;width:100%;border:0;z-index:2147483002;background:#c5d4e8";
+  frame.style.cssText = "position:fixed;top:0;left:0;width:100%;height:calc(100% - env(safe-area-inset-bottom,0px));border:0;z-index:2147483002;background:#c5d4e8";
   let started = false;
   const finish = (res) => {
     if (!openPiece || openPiece.frame !== frame) return;
