@@ -352,7 +352,7 @@ const H_SPOT = {
   frames: [{ x: 16, y: 70 }, { x: 72, y: 70 }, { x: 128, y: 70 }, { x: 184, y: 70 }], frameW: 50, frameH: 58, empty: 2,
   door: { x: 16, y: 184, w: 58, h: 146 }, inDoor: { x: 45, y: 338 },
   table: { x: 20, y: 440, w: 290, h: 35, leg: 70 }, cakes: [218], plate: { x: 262, y: 440 }, sqTable: { x: 346, y: 520 },
-  sqStop: { x: 330, y: 640 }, mom: { x: 72, y: 556 }, dad: { x: 172, y: 560 },
+  sqStop: { x: 190, y: 730 }, mom: { x: 72, y: 556 }, dad: { x: 172, y: 560 },
   vanStop: { x: 300, y: 576 }, vanBox: { x: 270, y: 520 },
 };
 // Everyone is drawn HK times the first size (Dec 12: they stood about 7 to 9 percent of the screen tall, with a lot of empty room); their sizes to each other are unchanged.
@@ -702,7 +702,7 @@ function startPiece(canvas, opts) {
     if (S.room === "house") drawHouse(); else drawHold();
     const items = [];
     const bx = core.beamX(S.sq.y), lit = bx != null && S.beamFade === 0 && Math.abs(bx - S.sq.x) < 70;
-    const sqMood = (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "") + (S.sq.ball ? " ball" : "") + (S.cake === "fizz" ? " happy" : "") + (lit || (S.cur && S.cur.idx === 6) || (S.cur && S.cur.idx === 5) ? " wide" : "");
+    const sqMood = (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "") + (S.sq.ball ? " ball" : "") + (lit || (S.cur && S.cur.idx === 6) || (S.cur && S.cur.idx === 5) ? " wide" : "");
     const hideSq = S.step === "fade" && S.fade > 0.6;
     if (!hideSq) items.push({ y: S.sq.y + 0.1, d: () => drawSquatch(ctx, sx(S.sq.x), sy(S.sq.y), H_SIZE.squatch * k, sqMood) });
     if (S.room === "house") {
