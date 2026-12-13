@@ -351,14 +351,14 @@ const H_SPOT = {
   window: { x: 238, y: 46, w: 132, h: 104 },
   frames: [{ x: 16, y: 70 }, { x: 72, y: 70 }, { x: 128, y: 70 }, { x: 184, y: 70 }], frameW: 50, frameH: 58, empty: 2,
   door: { x: 16, y: 184, w: 58, h: 146 }, inDoor: { x: 45, y: 338 },
-  table: { x: 214, y: 318, w: 178, h: 22 }, cakes: [236, 370], plate: { x: 303, y: 318 }, sqTable: { x: 262, y: 404 },
-  sqStop: { x: 92, y: 610 }, mom: { x: 214, y: 566 }, dad: { x: 328, y: 566 },
+  table: { x: 20, y: 440, w: 290, h: 35, leg: 70 }, cakes: [218], plate: { x: 262, y: 440 }, sqTable: { x: 346, y: 520 },
+  sqStop: { x: 330, y: 640 }, mom: { x: 72, y: 556 }, dad: { x: 172, y: 560 },
   vanStop: { x: 300, y: 576 }, vanBox: { x: 270, y: 520 },
 };
 // Everyone is drawn HK times the first size (Dec 12: they stood about 7 to 9 percent of the screen tall, with a lot of empty room); their sizes to each other are unchanged.
 const HK = 1.75;
 // The Mars Cake's radii (world units): the two on the table, the one on the plate, and the one he holds. Held, it is about 37 percent of his head's width (Brian, 2026-12-13: it covered his face), at his mouth, under his eyes.
-const CAKE = { r: { side: 12, plate: 16, held: 14 }, headW: 0.68, eyeY: 0.62, heldDown: 0.40, heldAhead: 0.36 };
+const CAKE = { r: { side: 22, plate: 30, held: 17 }, headW: 0.68, eyeY: 0.62, heldDown: 0.40, heldAhead: 0.36 };
 const H_SIZE = { squatch: 64 * HK, mom: 64 * HK * 1.15, dad: 64 * HK * 1.25 }; // Mom and Dad: the old stand's 1.15 and 1.25
 // The Mars Cake, drawn as Chapter 1 draws it (src/modules/evening-pictures.js drawBrochureExtras, the cut-open cake on the stand's
 // brochure; Brian's yes 2026-11-27): a round chocolate cake seen from the side with a slice cut out of the front, the two cut faces
@@ -477,7 +477,7 @@ function hsMakeCore(T, snack) {
     S.t += dt;
     toward(S.sq, T.squatchWalkSpeed, dt);
     if (S.step === "arrive") { if (Math.hypot(S.sq.x - H_SPOT.inDoor.x, S.sq.y - H_SPOT.inDoor.y) > 40) S.door = Math.max(0, S.door - dt * 3); if (!S.sq.walk) { S.sq.f = 1; to("talk"); show(0); } }
-    if (S.step === "cakeWalk" && !S.sq.walk) { S.sq.f = 1; S.cake = "fizz"; S.cakeT = 0; S.ate = true; to("eat"); C.onFizz && C.onFizz(); }
+    if (S.step === "cakeWalk" && !S.sq.walk) { S.sq.f = -1; S.cake = "fizz"; S.cakeT = 0; S.ate = true; to("eat"); C.onFizz && C.onFizz(); }
     if (S.cake === "fizz") { S.cakeT += dt; if (S.cakeT >= T.fizzSeconds) { S.cake = "eaten"; to("calm"); } }
     if (S.step === "calm" && S.t - S.stepAt >= T.calmSeconds) { S.beam = 0; to("roll"); C.progress(); C.onLight && C.onLight(); }
     if (S.step === "balled" && S.t - S.stepAt >= T.ballSeconds) { to("talk2"); show(1); }
@@ -590,9 +590,9 @@ function startPiece(canvas, opts) {
     rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#3a2418", 4);
     if (S.door < 1) { const dw = d.w * (1 - S.door * 0.85); rrPath(ctx, d.x, d.y, dw, d.h, 6); fillStroke(ctx, "#8b4a1c", 3); ctx.beginPath(); ctx.arc(d.x + dw - 11, d.y + 80, 4.5, 0, 7); ctx.fillStyle = "#e8c38f"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
     const t = H_SPOT.table;
-    rrPath(ctx, t.x + 10, t.y + t.h - 2, 10, 44, 2); fillStroke(ctx, "#8a5a2b", 2.5); rrPath(ctx, t.x + t.w - 20, t.y + t.h - 2, 10, 44, 2); fillStroke(ctx, "#8a5a2b", 2.5);
-    rrPath(ctx, t.x, t.y, t.w, t.h, 6); fillStroke(ctx, "#a8743a", 3);
-    for (const x of H_SPOT.cakes) mcCake(ctx, x, t.y + 2 - CAKE.r.side * 1.27, CAKE.r.side, true);
+    rrPath(ctx, t.x + 16, t.y + t.h - 2, 14, t.leg, 2); fillStroke(ctx, "#8a5a2b", 3); rrPath(ctx, t.x + t.w - 30, t.y + t.h - 2, 14, t.leg, 2); fillStroke(ctx, "#8a5a2b", 3);
+    rrPath(ctx, t.x, t.y, t.w, t.h, 8); fillStroke(ctx, "#a8743a", 3.5);
+    for (const x of H_SPOT.cakes) mcCake(ctx, x, t.y + 2 - CAKE.r.side * 1.27, CAKE.r.side, false);
     ctx.restore();
   }
   // The ship's headlights are two soft round lights in the window (drawHouse); nothing is cast on the floor. Never yellow.
@@ -637,7 +637,7 @@ function startPiece(canvas, opts) {
   function goalRect(id) {
     const k = U.k, b = (o) => ({ x: sx(o.x), y: sy(o.y), w: o.w * k, h: o.h * k });
     if (id === "roll") return b({ x: S.sq.x - 30 * HK, y: S.sq.y - 72 * HK, w: 60 * HK, h: 76 * HK });
-    if (id === "cake") { const c = H_SPOT.plate; return b({ x: c.x - 48, y: c.y - 40, w: 96, h: 56 }); }
+    if (id === "cake") { const c = H_SPOT.plate, r = CAKE.r.plate; return b({ x: c.x - 1.5 * r, y: c.y - 2.0 * r, w: 3 * r, h: 2.0 * r + 6 }); }
     if (id === "door") return b(H_SPOT.door);
     if (id === "photo") { const f = H_SPOT.frames[H_SPOT.empty]; return b({ x: f.x, y: f.y, w: H_SPOT.frameW, h: H_SPOT.frameH }); }
     if (id === "box") { const x = V_SPOT.box; return b({ x: x.x - 4, y: x.y - 14, w: x.w + 8, h: x.h + 16 }); }
@@ -672,7 +672,7 @@ function startPiece(canvas, opts) {
     const c = H_SPOT.plate, t = S.cakeT, fz = S.cake === "fizz", z = H_SIZE.squatch, R = CAKE.r;
     const lift = fz ? Math.min(1, t / 0.5) : 0, ease = lift * lift * (3 - 2 * lift);
     const onPlate = { x: c.x, y: c.y + 2 - R.plate * 0.3 - R.plate * 0.95 }, r = lerp(R.plate, R.held, ease);
-    const held = { x: S.sq.x + CAKE.heldAhead * z, y: S.sq.y - CAKE.heldDown * z - 0.425 * R.held };
+    const held = { x: S.sq.x + S.sq.f * CAKE.heldAhead * z, y: S.sq.y - CAKE.heldDown * z - 0.425 * R.held };
     return { x: lerp(onPlate.x, held.x, ease), y: lerp(onPlate.y, held.y, ease), r, ease };
   }
   function drawCake() {
@@ -682,13 +682,13 @@ function startPiece(canvas, opts) {
     if (fz && t > 0.4) { // the fizz
       const f = Math.min(1, (t - 0.4) / 0.3) * (t > TUNING.fizzSeconds - 0.5 ? Math.max(0, (TUNING.fizzSeconds - t) / 0.5) : 1);
       ctx.save(); ctx.globalAlpha = f;
-      for (let i = 0; i < 40; i++) { // pale bubbles rise off the cake
-        const ph = ((t * 0.55 + i * 0.137) % 1), a = i * 2.399, rr = (5 + (i % 6) * 4) * u;
-        const px = sx(g.x + Math.cos(a) * rr * (0.5 + ph)), py = sy(g.y - 4 - ph * (90 + (i % 5) * 18) * u), sz = (2.2 + (i % 4) * 1.3) * k * u;
+      for (let i = 0; i < 14; i++) { // a few big pale bubbles rise off the cake
+        const ph = ((t * 0.5 + i * 0.071) % 1), a = i * 2.399, rr = (3 + (i % 5) * 3) * u;
+        const px = sx(g.x + Math.cos(a) * rr * (0.5 + ph)), py = sy(g.y - 6 * u - ph * (70 + (i % 5) * 14) * u), sz = (4.2 + (i % 4) * 1.9) * k * u;
         ctx.beginPath(); ctx.arc(px, py, sz, 0, 7); ctx.fillStyle = i % 3 === 0 ? "#ffd1e6" : "rgba(255,255,255,.88)"; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = "#8fdcff"; ctx.stroke();
       }
-      for (let i = 0; i < 12; i++) { // sparkles: four-point stars popping round the cake
-        const ph = ((t * 1.5 + i * 0.27) % 1), a = i * 0.9 + t * 1.2, px = sx(g.x + Math.cos(a) * (20 + (i % 3) * 8) * u), py = sy(g.y + 6 + Math.sin(a) * 16 * u - (i % 4) * 8 * u), sz = (1 - ph) * 7 * k * u;
+      for (let i = 0; i < 6; i++) { // sparkles: four-point stars popping round the cake
+        const ph = ((t * 1.5 + i * 0.27) % 1), a = i * 0.9 + t * 1.2, px = sx(g.x + Math.cos(a) * (20 + (i % 3) * 8) * u), py = sy(g.y + 6 + Math.sin(a) * 16 * u - (i % 4) * 8 * u), sz = (1 - ph) * 8 * k * u;
         ctx.beginPath(); ctx.moveTo(px, py - sz * 1.6); ctx.lineTo(px + sz * .4, py - sz * .4); ctx.lineTo(px + sz * 1.6, py); ctx.lineTo(px + sz * .4, py + sz * .4); ctx.lineTo(px, py + sz * 1.6); ctx.lineTo(px - sz * .4, py + sz * .4); ctx.lineTo(px - sz * 1.6, py); ctx.lineTo(px - sz * .4, py - sz * .4); ctx.closePath();
         ctx.fillStyle = i % 2 ? "#ffffff" : "#ff9ec8"; ctx.fill();
       }
@@ -708,8 +708,8 @@ function startPiece(canvas, opts) {
     if (S.room === "house") {
       // Mom and Dad: Squatch's drawing, taller, Mom with two pink bows (the old stand's So; PROPOSED ART)
       const parent = (p, size, bows) => {
-        drawSquatch(ctx, sx(p.x), sy(p.y), size * k, "left");
-        if (bows) { const h = 0.98 * size * k, f = 1; for (const dx of [-14, 6]) { ell(ctx, sx(p.x) + f * (dx / 150) * h, sy(p.y) - h, (12 / 150) * h, (7 / 150) * h); fillStroke(ctx, "#ff5fa8", 2); } }
+        drawSquatch(ctx, sx(p.x), sy(p.y), size * k, "right");
+        if (bows) { const h = 0.98 * size * k, f = -1; for (const dx of [-14, 6]) { ell(ctx, sx(p.x) + f * (dx / 150) * h, sy(p.y) - h, (12 / 150) * h, (7 / 150) * h); fillStroke(ctx, "#ff5fa8", 2); } }
       };
       items.push({ y: H_SPOT.mom.y, d: () => parent(H_SPOT.mom, H_SIZE.mom, true) });
       items.push({ y: H_SPOT.dad.y + 0.2, d: () => parent(H_SPOT.dad, H_SIZE.dad, false) });

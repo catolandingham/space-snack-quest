@@ -221,7 +221,7 @@ async function openAt(scene, beforeGoto) {
   g.check("he walks (not jumps) the whole way: his position changes smoothly and ends within reach of the table", await (async () => { const xs = []; for (let i = 0; i < 60 && (await pc(page, "a.S.cake === 'walk'")); i++) { xs.push(await pc(page, "Math.hypot(a.S.sq.x, a.S.sq.y)")); await sleep(100); } const steps = xs.slice(1).map((v, i) => Math.abs(v - xs[i])); return xs.length > 5 && Math.max(...steps) < 20; })());
   g.check("he lifts it only once he is at the table: then it fizzes", await waitFor(page, "a.S.cake === 'fizz' && a.S.ate", 6000));
   const fizzAt = Date.now();
-  g.check("(he is within reach of the plate when he lifts it: his chest is no further than 0.8 of his height from it)", await pc(page, "(() => { const z = a.S.sq.y, p = a.D.plate, d = Math.hypot(a.S.sq.x - p.x, (a.S.sq.y - 0.45 * 64 * 1.75) - (p.y - 12)); return d <= 0.8 * 64 * 1.75; })()"), await pc(page, "({ sq: a.S.sq, plate: a.D.plate })"));
+  g.check("(he is within arm's reach of the plate when he lifts it: his chest is no further than his own height from it, and he stands beside the table, not on it)", await pc(page, "(() => { const z = 64 * 1.75, p = a.D.plate, t = a.D.table, d = Math.hypot(a.S.sq.x - p.x, (a.S.sq.y - 0.45 * z) - (p.y - 25)); return d <= z && a.S.sq.x - 0.3 * z >= t.x + t.w - 12; })()"), await pc(page, "({ sq: a.S.sq, plate: a.D.plate, table: a.D.table })"));
   g.check("(he did not start at the table: the cake would have jumped across the room)", Math.hypot((await pc(page, "a.S.sq.x")) - sq0.x, (await pc(page, "a.S.sq.y")) - sq0.y) > 100);
   await sleep(1200);
   await shot(page, "house-cake-fizz");
