@@ -31,7 +31,7 @@ TIC-TAC-TOE
 STACK FOUR
 MANCALA
 CHECKERS
-DOTS AND BOXES
+DOTS & BOXES
 WALK AWAY
 
 ## Stub game screen (only for a game whose file isn't built in yet)

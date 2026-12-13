@@ -73,11 +73,14 @@ Brian said "go ahead" in the Snack Quest Chat on Dec 11, 2026. These words are A
 - No match? Draw until a card fits, then play it.
 - Deck empty and no match? Tap PASS.
 - 1 TO 5 or 2 TO 6: those five in a row is 30.
-- HIDE A CODE FOR MOPS
+- MAKE A CODE FOR MOPS
 - NOT CRACKED · n RIGHT SPOT(S)
-- Crack Mops's code of 4 snack lights. Then hide one for him.
-- Tap lights to make a guess. Then tap CHECK.
-- Filled dot: right light, right spot.
+- Crack Mops's code of 4 colors. Then make one for him.
+- Tap colors to make a guess. Then tap CHECK.
+- Filled dot: right color, right spot.
+- Ring: right color, wrong spot.
+- Tap 4 colors. Then LOCK IT.
+- Nobody cracks it? Most colors in the right spot wins.
 
 NORMAL and HARD are on every shelf game except Backgammon. Backgammon is on Leg 3 only (Brian, 2026-12-12: "Add backgammon wherever you think"); its tile reads BACKGAMMON, the game's own title. A full chapter reset forgets the ostrich find. ↺ keeps it. Brian, Dec 11, 2026, left that as it is.
 

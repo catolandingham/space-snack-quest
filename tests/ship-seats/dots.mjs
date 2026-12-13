@@ -1,4 +1,4 @@
-// Dots and Boxes. Squatch (player 1, bottom edge) and Mops (player 2, top edge) each have their animal and score at their own edge,
+// Dots & Boxes. Squatch (player 1, bottom edge) and Mops (player 2, top edge) each have their animal and score at their own edge,
 // the board between them; a box shows its owner's mark the right way up for its owner; the end card shows each player's result at their end.
 export async function run(h) {
   const { page } = h;

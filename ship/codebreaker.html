@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Words on this page are PROPOSED, except NORMAL, HARD, HIDE A CODE FOR MOPS, NOT CRACKED · n RIGHT SPOT(S), and the first three rules lines, which are APPROVED (Dec 11, 2026). Classic rules, Dec 12, 2026. -->
+<!-- Words on this page are PROPOSED, except NORMAL, HARD, MAKE A CODE FOR MOPS, NOT CRACKED · n RIGHT SPOT(S), and the first three rules lines, which are APPROVED (Dec 11, 2026). Classic rules, Dec 12, 2026. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -163,7 +163,7 @@ const SS_SKIP = { after: 3, target: 44 };
 function ssClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function ssRR(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function ssPaint(ctx, fill, lw) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } }
-// bubble-tail.js tailPlan + drawBubbleTail (speech), as-is
+// bubble-tail.js tailPlan + drawBubbleTail (speech), as-is; the seam patch reaches lw / 2 + 1.2 past the edge so no outline hairline shows across the mouth (Brian, 2026-12-10 and 2026-12-12)
 function ssTail(ctx, b, t, fill, lw) {
   const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, below = t.y0 >= b.y + b.h - 4, above = t.y1 <= b.y + 4;
   const side = below ? "bottom" : above ? "top" : cx > b.x + b.w ? "right" : cx < b.x ? "left" : "bottom";
@@ -176,7 +176,7 @@ function ssTail(ctx, b, t, fill, lw) {
   ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
   ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
   ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
-  const k = h - lw * 0.7, inn = lw + 1.5, o = 1.5;
+  const k = h - lw * 0.7, inn = lw + 1.5, o = Math.min(lw / 2 + 1.2, Math.max(1.5, Math.hypot(tip.x - base.x, tip.y - base.y) * 0.35));
   ctx.beginPath();
   ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
   ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
@@ -300,13 +300,13 @@ function ssPauser() {
 
 /* =====================================================================
    SHIP GAME 8: CODE BREAKER  (Space Snack Quest)
-   Classic: hide a code of 4 snack lights; crack the other's code in 10 guesses. Fewer guesses wins.
+   Classic: make a code of 4 colors; crack the other's code in 10 guesses. Fewer guesses wins.
    Every number you might want to change is in TUNING.
    ===================================================================== */
 const TUNING = {
   // ---- rules ----
   slots: 4,                   // lights in a code
-  colors: 6,                  // how many kinds of snack light there are (up to 6)
+  colors: 6,                  // how many colors there are (up to 6)
   guesses: 10,                // guesses to crack a code (classic: 10), the same for everyone at every level
   repeatsAllowed: true,       // a code may use the same light twice (classic)
 
@@ -345,7 +345,7 @@ const TUNING = {
   maxBoardW: 460,
   rowH: 34,                   // a used or waiting row (squeezed to fit if needed)
   rowHNow: 54,                // the row being filled in (taller: its lights are tap targets)
-  lightBtn: 52,               // the six snack-light buttons
+  lightBtn: 52,               // the six color buttons
   sidePanelMin: 250,          // landscape: width kept for Mops and Squatch beside the board
   sidePanelMax: 360,
   bubbleFont: 18,
@@ -357,7 +357,7 @@ const TUNING = {
   volume: 0.22,
 };
 
-/* The six snack lights. Each has a colour AND a shape, so a colour-blind kid can play. No yellow or gold (yellow means "go here"). PROPOSED ART */
+/* The six colors. Each has a colour AND a shape, so a colour-blind kid can play. No yellow or gold (yellow means "go here"). PROPOSED ART */
 const LIGHTS = [
   { fill: '#e2453c', dark: '#9e2620', shape: 'heart' },
   { fill: '#2f6fe4', dark: '#1b4396', shape: 'square' },
@@ -370,7 +370,7 @@ const LIGHTS = [
 /* ---------------------- words (all on-screen text; every one PROPOSED, see WORDS.md) ---------------------- */
 const WORDS = {
   title: 'CODE BREAKER',
-  playMops: 'PLAY MOPS',
+  playMops: 'VS MOPS',
   twoPlayers: '2 PLAYERS',
   playAgain: 'PLAY AGAIN',
   backToShip: 'BACK TO SHIP',
@@ -388,7 +388,7 @@ const WORDS = {
   squatchMakes: 'SQUATCH MAKES THE CODE',
   squatchLook: 'Squatch, look away!',
   mopsLook: 'Mops, look away!',
-  makeCode: 'Tap 4 lights. Then LOCK IT.',
+  makeCode: 'Tap 4 colors. Then LOCK IT.',
   passSquatch: 'PASS TO SQUATCH',
   passMops: 'PASS TO MOPS',
   crackIt: 'Crack the code!',
@@ -396,19 +396,19 @@ const WORDS = {
   inGuesses: (n) => n === 1 ? 'IN 1 GUESS' : 'IN ' + n + ' GUESSES',
   notCracked: 'NOT CRACKED',
   notCrackedBest: (n) => 'NOT CRACKED · ' + n + (n === 1 ? ' RIGHT SPOT' : ' RIGHT SPOTS'), // APPROVED (Dec 11, 2026): the tie-break when nobody cracks it
-  hideForMops: 'HIDE A CODE FOR MOPS',  // APPROVED (Dec 11, 2026): vs Mops, round 2
+  makeForMops: 'MAKE A CODE FOR MOPS',  // APPROVED (Dec 11, 2026): vs Mops, round 2
   squatchName: 'SQUATCH',
   mopsName: 'MOPS',
   // Mops's lines (all under 8 words)
   mStart: 'Crack my code, kiddo. Weeee-eenn-nnttt!',
   mClose: 'Hey! Too close, kiddo!',
-  mCold: 'Baaa-ha-ha! Not even warm!',
+  mCold: 'Weeee-eenn-nnttt! Not even warm!',
   mSmug: 'Two guesses left. Tick tock.',
   mWin: 'Weeee-eenn-nnttt! My code stands!',
   mLose: 'You cracked it! Good game, kiddo.',
   // two players
   mStart2: 'My turn to crack. Hmm.',
-  mMissed2: 'Baaa. That code beat me.',
+  mMissed2: 'Weeee-eenn-nnttt. That code beat me.',
   m2Win: 'Weeee-eenn-nnttt! Goat brain wins!',
   mTie: 'A tie? Rematch, kiddo!',
 };
@@ -516,8 +516,8 @@ const CB = (() => {
    ===================================================================== */
 /* ---------- the rules card (Dec 10, Brian: "simple rules for all the games that can be clicked on"). All words PROPOSED (WORDS.md). ---------- */
 const SHIP_RULES = { title: 'HOW TO PLAY', button: 'GOT IT', how: 'HOW TO PLAY', skip: 'SKIP · game',
-  lines: ['Crack Mops\'s code of 4 snack lights. Then hide one for him.', 'Tap lights to make a guess. Then tap CHECK.', 'Filled dot: right light, right spot.',
-    'Ring: right light, wrong spot.', TUNING.guesses + ' guesses each. Fewer guesses wins!', 'Nobody cracks it? Most lights in the right spot wins.'] };
+  lines: ['Crack Mops\'s code of 4 colors. Then make one for him.', 'Tap colors to make a guess. Then tap CHECK.', 'Filled dot: right color, right spot.',
+    'Ring: right color, wrong spot.', TUNING.guesses + ' guesses each. Fewer guesses wins!', 'Nobody cracks it? Most colors in the right spot wins.'] };
 // the card's little picture: one guess and its clue dots (1 filled, 2 rings, 1 empty)
 const SHIP_RULES_DIAGRAM = (ctx, x, y, w, h) => {
   const rh = h * 0.62, rw = Math.min(w, rh * 6), ox = x + (w - rw) / 2, ry = y + (h - rh) / 2, pegW = rh * 1.5; ctx.save();
@@ -527,7 +527,7 @@ const SHIP_RULES_DIAGRAM = (ctx, x, y, w, h) => {
   cbDrawPegs(ctx, ox + rw - pegW - 6, cy, pegW, [1, 2], 4, 4);
   ctx.restore();
 };
-/* ---------- the snack lights and the clue dots (PROPOSED ART). Plain functions: the rules card uses them too. ---------- */
+/* ---------- the colors and the clue dots (PROPOSED ART). Plain functions: the rules card uses them too. ---------- */
 function cbShape(ctx, shape, x, y, s) { // s = half size
   ctx.beginPath();
   if (shape === 'heart') { ctx.moveTo(x, y + s * 0.85); ctx.bezierCurveTo(x - s * 1.25, y - s * 0.05, x - s * 0.65, y - s * 1.05, x, y - s * 0.4); ctx.bezierCurveTo(x + s * 0.65, y - s * 1.05, x + s * 1.25, y - s * 0.05, x, y + s * 0.85); }
@@ -542,14 +542,14 @@ function cbDrawLight(ctx, x, y, r, c, o) {
   ctx.save(); if (o.alpha != null) ctx.globalAlpha *= o.alpha;
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = L.fill; ctx.fill();
   ctx.lineWidth = Math.max(2, r * 0.14); ctx.strokeStyle = '#1e2430'; ctx.stroke();
-  // a flat shine (the "light" in snack light)
+  // a flat shine
   ctx.beginPath(); ctx.arc(x - r * 0.34, y - r * 0.38, r * 0.2, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fill();
   // its shape, so colour-blind kids can tell them apart
   cbShape(ctx, L.shape, x + r * 0.04, y + r * 0.06, r * 0.5);
   ctx.fillStyle = c === 5 ? '#59657d' : '#ffffff'; ctx.fill(); ctx.lineWidth = Math.max(1.2, r * 0.07); ctx.strokeStyle = L.dark; ctx.stroke();
   ctx.restore();
 }
-// clue dots for one guess: fb = [right spot, right light wrong spot]; n = how many slots; shown = how many have popped in yet
+// clue dots for one guess: fb = [right spot, right color wrong spot]; n = how many slots; shown = how many have popped in yet
 function cbDrawPegs(ctx, x, cy, w, fb, n, shown) {
   const r = Math.max(4, Math.min(w / (n * 2.6), 8)), step = w / n;
   for (let i = 0; i < n; i++) {
@@ -1088,7 +1088,7 @@ function startShipGame(canvas, opts) {
     ctx.fillStyle = 'rgba(20,24,46,0.55)'; ctx.fillRect(0, 0, W, H);
     const ty = L.portrait ? Math.max(78, H * 0.09) : Math.max(40, H * 0.09); // (upright: under the SKIP row)
     text(WORDS.title, W / 2, ty, TUNING.titleFont + 2, '#ffffff', 'center', 900);
-    // three snack lights under the title: what the game is about, at a glance
+    // three colors under the title: what the game is about, at a glance
     const lr = 16; [0, 3, 2, 4].forEach((c, i) => cbDrawLight(ctx, W / 2 + (i - 1.5) * 42, ty + 42, lr, c));
     const ty2 = ty + 34;
     const cards = [['mode-mops', WORDS.playMops, '#3478f6', 1], ['mode-two', WORDS.twoPlayers, '#2bc48a', 2]];
@@ -1145,7 +1145,7 @@ function startShipGame(canvas, opts) {
     const setter = -S.cracker;
     if (S.mode === 'mops') drawFigures(t); else drawFigures(t, setter === -1 ? 'mops' : 'squatch'); // (vs Mops: no secret, both stand there)
     const top = L.lock.y, cx = L.bx + L.bw / 2;
-    let yy = top + 18; yy += textLines(S.mode === 'mops' ? WORDS.hideForMops : setter === -1 ? WORDS.mopsMakes : WORDS.squatchMakes, cx, yy, L.bw - 20, 26, '#ffffff');
+    let yy = top + 18; yy += textLines(S.mode === 'mops' ? WORDS.makeForMops : setter === -1 ? WORDS.mopsMakes : WORDS.squatchMakes, cx, yy, L.bw - 20, 26, '#ffffff');
     text(WORDS.makeCode, cx, yy + 10, 18, '#8fdcff', 'center', 800);
     // the code panel: four big windows; tap a light in it to take it out
     const ph = 96, py = Math.max(yy + 36, (yy + 36 + L.pal.y - ph) / 2), sw = Math.min(84, (L.bw - 40) / TUNING.slots), r = Math.min(30, sw * 0.38);

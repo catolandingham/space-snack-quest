@@ -51,7 +51,7 @@ TIC-TAC-TOE — PROPOSED
 STACK FOUR — PROPOSED (the game's own title; was FOUR IN A ROW; not "Connect 4", which is a product name)
 MANCALA — PROPOSED
 CHECKERS — PROPOSED
-DOTS AND BOXES — PROPOSED
+DOTS & BOXES — PROPOSED
 WALK AWAY — PROPOSED
 
 ## Stub game screen (until the real games plug in)
