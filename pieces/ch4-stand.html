@@ -276,18 +276,37 @@ function stHeart(ctx, x, y, s, alpha, empty) {
   else { ctx.fillStyle = "#ff5f7a"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); }
   ctx.restore();
 }
-// The Mars Cake (Brian: a round chocolate cake with a red middle). (x, y) is the middle of its top; o.plate puts it on a plate,
-// o.bite takes a bite out of the side. Drawn small on the roof's sign, and in the house piece it is the cake he eats.
-function stCake(ctx, x, y, k, o) {
-  o = o || {};
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  if (o.plate) { ell(ctx, 0, 14, 36, 9); fillStroke(ctx, "#ffffff", 2.5); }
-  const r = 22, H = 18;
-  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(-r, H); ctx.ellipse(0, H, r, 8, 0, Math.PI, 0, true); ctx.lineTo(r, 0); ctx.closePath(); fillStroke(ctx, "#5e3820", 2.5);
-  ctx.save(); ctx.beginPath(); ctx.moveTo(-r, H * 0.45); ctx.lineTo(r, H * 0.45); ctx.lineTo(r, H * 0.7); ctx.lineTo(-r, H * 0.7); ctx.closePath(); ctx.clip(); ctx.fillStyle = "#e0303a"; ctx.fillRect(-r, 0, 2 * r, H + 8); ctx.restore();
-  ell(ctx, 0, 0, r, 8); fillStroke(ctx, "#8a5228", 2.5);
-  ctx.beginPath(); ctx.moveTo(-r * 0.7, -1); ctx.quadraticCurveTo(-r * 0.3, -5, 0, -1); ctx.quadraticCurveTo(r * 0.3, 3, r * 0.6, -1); ctx.lineWidth = 3; ctx.strokeStyle = "#fffaf0"; ctx.lineCap = "round"; ctx.stroke();
-  if (o.bite) { ctx.beginPath(); ctx.arc(r * 0.78, 4, 9, 0, 7); ctx.fillStyle = "#f2c9a0"; ctx.fill(); }
+// The Mars Cake, drawn as Chapter 1 draws it (src/modules/evening-pictures.js drawBrochureExtras, the cut-open cake on the stand's
+// brochure; Brian's yes 2026-11-27): a round chocolate cake seen from the side with a slice cut out of the front, the two cut faces
+// showing chocolate, sponge, the red middle and sponge, and a white icing squiggle (left out when `small`). (cx, cy) is the middle of
+// its top, r its radius, all in canvas pixels; the outline is the brochure's weight for that size.
+function mcCake(ctx, cx, cy, r, small) {
+  const TAU = Math.PI * 2, ry = r * 0.42, H = r * 0.85, lw = Math.max(1.2, r * 0.055);
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = INK;
+  ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r, cy + H); ctx.ellipse(cx, cy + H, r, ry, 0, Math.PI, 0, true); ctx.lineTo(cx + r, cy); ctx.closePath();
+  ctx.fillStyle = "#5e3820"; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx, cy, r, ry, 0, 0, TAU);
+  ctx.fillStyle = "#8a5228"; ctx.fill(); ctx.stroke();
+  const face = (ax, ay, bx, by, shade) => {
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, by + H); ctx.lineTo(ax, ay + H); ctx.closePath();
+    ctx.save(); ctx.clip();
+    for (const [v0, v1, col] of [[0, 0.18, "#7a4422"], [0.18, 0.45, shade], [0.45, 0.68, "#e0303a"], [0.68, 1.01, shade]]) {
+      ctx.beginPath(); ctx.moveTo(ax, ay + H * v0); ctx.lineTo(bx, by + H * v0); ctx.lineTo(bx, by + H * v1); ctx.lineTo(ax, ay + H * v1); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill();
+    }
+    ctx.restore(); ctx.stroke(); ctx.restore();
+  };
+  face(cx, cy, cx - r * 0.42, cy + ry * 0.9, "#c98b4a");
+  face(cx, cy, cx + r * 0.5, cy + ry * 0.87, "#dba274");
+  if (!small) {
+    ctx.beginPath();
+    for (let i = 0; i <= 16; i++) { const u = i / 16; ctx.lineTo(cx - r * 0.85 + r * 0.6 * u, cy - ry * 0.1 + Math.sin(u * TAU * 1.5) * ry * 0.3); }
+    ctx.strokeStyle = "#fffaf0"; ctx.lineWidth = lw * 1.5; ctx.lineCap = "round"; ctx.stroke();
+  }
   ctx.restore();
 }
 // The old poster face (60-frame-draw.js XV + the face): a fur blob with a pale face and two dots.
@@ -465,7 +484,7 @@ function startPiece(canvas, opts) {
     rrPath(ctx, w.x, w.y, w.w, w.h, 8); fillStroke(ctx, "#fff3d6", 5);
     ctx.beginPath(); ctx.moveTo(w.x - 14, r.y1); ctx.lineTo(w.x + w.w + 14, r.y1); ctx.lineTo(w.x + w.w - 10, r.y0); ctx.lineTo(w.x + 10, r.y0); ctx.closePath(); fillStroke(ctx, "#e5533d", 4);
     ctx.font = "900 22px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText(snack.FAMILY, SW.w / 2 + 16, (r.y0 + r.y1) / 2 + 1);
-    stCake(ctx, w.x + 40, r.y1 - 12 - 26 * 0.6, 0.6);
+    mcCake(ctx, w.x + 40, 105, 13, true);
     // the door: shut, rattling while Mops knocks, then open (dark inside)
     const rattle = S.step === "knocking" && S.knockT < TUNING.knockSeconds ? Math.sin(S.knockT * 30) * 2 * (Math.floor(S.knockT / (TUNING.knockSeconds / 3)) < 3 ? 1 : 0) : 0;
     rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#3a2418", 4);
@@ -480,7 +499,7 @@ function startPiece(canvas, opts) {
     ctx.font = "900 14px " + SS_FONT; ctx.fillStyle = INK; ctx.fillText(WORDS.signs.harry, p.x + p.w / 2, p.y + p.h - 14);
     rrPath(ctx, m.x, m.y, m.w, m.h, 6); fillStroke(ctx, "#3b414a", 3);
     ctx.font = "900 15px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText(WORDS.signs.menu, m.x + m.w / 2, m.y + 26);
-    stCake(ctx, m.x + m.w / 2, m.y + 60, 0.9); // the menu is only the Mars Cake's picture under MENU (no price words)
+    mcCake(ctx, m.x + m.w / 2, m.y + 56, 22, false); // the menu is only the Mars Cake's picture under MENU (no price words)
     ctx.restore();
   }
   function headOf(who) {

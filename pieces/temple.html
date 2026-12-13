@@ -807,7 +807,7 @@ function startPiece(canvas, opts) {
       drawBandedPlanet(ctx, "mars", mx, my, r, 3);
       ctx.save(); ctx.setLineDash([10, 10]); ctx.beginPath(); ctx.moveTo(px + r * 0.5, py - 8); ctx.lineTo(mx - r - 6, my + 6); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke(); ctx.restore();
       drawPretzel(ctx, (px + mx) / 2, (py + my) / 2 - 24, 0.9, "#c98a4b");
-      for (let i = 0; i < 3; i++) { ell(ctx, mx, my + 4 - i * 9, r * 0.32, r * 0.09); fillStroke(ctx, ["#5e3820", "#e0303a", "#8a5228"][i], 2); }
+      for (let i = 0; i < 3; i++) { ell(ctx, mx, my + 4 - i * 9, r * 0.32, r * 0.09); fillStroke(ctx, "#e8a548", 2); }
       ctx.font = "900 16px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(WORDS.mapLabels[0], px, py + r * 0.45 + 22); ctx.fillText(WORDS.mapLabels[1], mx, my + r + 22);
       U.textMin = Math.min(U.textMin, 16);

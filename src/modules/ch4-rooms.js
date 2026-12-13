@@ -9,9 +9,10 @@
  * now, read at each draw (the older program swaps it for the sheet tool's pictures).
  */
 import { XF, VO, P0, IN, HL, QA } from "./ch4-game.js";
+import { drawMarsCake } from "./ch4-cake.js";
 
 export function createCh4Rooms(deps) {
-  const { C, F, Fe, H, L, Mo, Pt, Re, Ut, X, XV, ah, b, c, g, ga, he, m, n, r, ringOf, wV, x, xo, y, yn } = deps;
+  const { C, F, Fe, H, L, Pt, Re, Ut, X, XV, ah, b, c, g, ga, he, m, n, r, ringOf, wV, x, xo, y, yn } = deps;
   const xf = XF, vo = VO, In = IN, Hl = HL, Qa = QA;
   function speakerAt(l) {
     if (!n.scene.startsWith("M")) return null;
@@ -100,7 +101,7 @@ export function createCh4Rooms(deps) {
       e.closePath(),
       r("#e5533d", 4),
       g((window.SSQ && window.SSQ.snack ? window.SSQ.snack("FAMILY") : "CAKES"), 620, 112, 22, "#ffffff", "center", 900),
-      Mo(380, 112, 0.6),
+      drawMarsCake(deps.e, 380, 105, 13, !0),
       m(Qa.x - 44, 240, 88, 150, 6),
       r("#8b4a1c", 4),
       F(Qa.x + 28, 320, 5, "#ffcf33"),
@@ -113,7 +114,7 @@ export function createCh4Rooms(deps) {
       m(Hl.x - 50, 180, 100, 120, 6),
       r("#3b414a", 3),
       g("MENU", Hl.x, 210, 12, "#ffffff", "center", 900),
-      Mo(Hl.x, 270, 1));
+      drawMarsCake(deps.e, Hl.x, 245, 20, !1));
     let l = [];
     (H.mom && l.push({ y: 520, d: () => drawParent(H.momX, 520, 1.15, -1, !0) }),
       H.dad && l.push({ y: 521, d: () => drawParent(H.dadX, 521, 1.25, -1, !1) }),

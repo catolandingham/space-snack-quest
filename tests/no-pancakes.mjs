@@ -18,6 +18,8 @@ const check = (name, ok, detail) => {
 const walk = (dir) => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const files = ["pieces", "ship", "src"].flatMap((d) => walk(join(root, d))).filter((f) => /\.(html|js|mjs|json|css)$/.test(f));
 
+// the drawing check covers Chapter 4's files only: Chapters 1 and 2 keep their own drawings (Brian, 2026-12-13)
+const CH4 = /^(pieces\/(ch4-[^/]*|reunion|theend)\.html|src\/modules\/ch4-[^/]*\.js)$/;
 const hits = [], oldSign = [], oldArt = [];
 for (const f of files) {
   readFileSync(f, "utf8").split("\n").forEach((line, i) => {
@@ -27,12 +29,12 @@ for (const f of files) {
       if (/pancake/i.test(rest)) hits.push(where + ": " + line.trim().slice(0, 120));
     }
     if (/Stack\s*(·|\\u00b7|\\xb7)\s*3/i.test(line)) oldSign.push(where);
-    if (/e8a548/i.test(line) && /\* 7,\s*22,\s*6/.test(line)) oldArt.push(where);
+    if (CH4.test(relative(root, f)) && /e8a548/i.test(line) && /\* 7,\s*22,\s*6/.test(line)) oldArt.push(where);
   });
 }
 check("the word pancake does not appear under pieces/, ship/ or src/ (ids and the decision-120 comments excepted)", hits.length === 0, hits);
 check('the old menu sign "Stack · 3" is gone from pieces/, ship/ and src/', oldSign.length === 0, oldSign);
-check("the four-gold-discs stack drawing is gone", oldArt.length === 0, oldArt);
+check("the four-gold-discs stack drawing is gone from Chapter 4's files", oldArt.length === 0, oldArt);
 // the ids stay (leave ids alone)
 check("(the internal id mops-pancake-go is still there: ids are left alone)", /mops-pancake-go/.test(readFileSync(join(root, "src/modules/escape-lines.js"), "utf8")));
 process.exit(failed ? 1 : 0);
