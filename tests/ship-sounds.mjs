@@ -61,7 +61,7 @@ const games = {
   async tictactoe(t) {
     const { page } = t;
     const tapId = async (id) => { const hit = await page.evaluate((id) => { const h = window.__game.debug().hits.find((x) => x.id === id); return h && { x: h.x + h.w / 2, y: h.y + h.h / 2 }; }, id); if (!hit) return false; await t.tap(hit.x, hit.y); return true; };
-    const fast = () => page.evaluate(() => { const T = window.startShipGame.ai.TUNING; T.endCardDelayMs = 300; T.mopsThinkMin = 100; T.mopsThinkMax = 150; });
+    const fast = () => page.evaluate(() => { const T = window.startShipGame.ai.TUNING; T.endCardDelayMs = 300; T.mopsThinkMin = 100; T.mopsThinkMax = 150; T.mopsLevel = "hard"; /* normal Mops misses a win 1 time in 10 on purpose */ });
     const start = async () => { await fast(); check("tictactoe: before any tap SFX is not unlocked", await page.evaluate(() => !window.SFX.unlocked())); await tapId("pickMops"); await t.until(() => window.__game.debug().st.screen === "play"); await sleep(300); };
     const mine = (n) => window.__game.debug().st.board.filter(Boolean).length >= n && window.__game.debug().st.turn === "S";
     await start();
@@ -202,7 +202,7 @@ const games = {
     const { page } = t;
     const setup = (o) => page.evaluate((o) => window.__game._setup(o), o);
     const myCard = (n) => page.evaluate((k) => { const S = window.__game._S, hand = S.G.hands[S.turn].find((x) => x.n === k); const c = hand && S.cards.find((x) => x.id === hand.id && x.mine); return c && { x: c.x + (c.visW || c.w) / 2, y: c.y + c.h / 2 }; }, n);
-    const fast = () => page.evaluate(() => { TUNING.mopsThinkMs = 150; TUNING.turnEndMs = 150; TUNING.endCardDelayMs = 300; TUNING.mopsAfterDrawMs = 150; });
+    const fast = () => page.evaluate(() => { TUNING.mopsThinkMs = 150; TUNING.turnEndMs = 150; TUNING.endCardDelayMs = 300; TUNING.mopsAfterDrawMs = 150; TUNING.mopsLevel = "hard"; /* normal Mops skips a playable card 3 times in 100 on purpose */ });
     await page.evaluate(() => window.__game._newGame("mops", "s")); await fast(); await sleep(400); await t.clear();
     const base = { mode: "mops", turn: "s", top: ["donut", 3], suit: "donut", s: [["donut", 5], ["cookie", 7], ["pickle", 2]], m: [["donut", 9], ["icepop", 4], ["pickle", 6]], draw: [["cookie", 2], ["cookie", 3]] };
     await setup(base); await sleep(300); await t.clear();
