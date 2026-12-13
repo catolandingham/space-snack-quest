@@ -25,6 +25,7 @@ export const PIECES = Object.freeze({
   zipriddles: "pieces/zipriddles.html",
   temple: "pieces/temple.html",
   ramp: "pieces/ramp.html",
+  "ch3-depot": "pieces/ch3-depot.html",
   roperescue: "pieces/roperescue.html",
   searchlight: "pieces/searchlight.html",
   "ch4-stand": "pieces/ch4-stand.html",

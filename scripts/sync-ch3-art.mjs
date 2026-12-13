@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
-export const PIECES = ["ch3-found.html", "zipriddles.html", "temple.html", "ramp.html", "roperescue.html"];
+export const PIECES = ["ch3-found.html", "zipriddles.html", "temple.html", "ramp.html", "roperescue.html", "ch3-depot.html"];
 const START = "/* ===== CH3 ART START (the master is pieces/ch3-art.js; node scripts/sync-ch3-art.mjs pastes it here) ===== */";
 const END = "/* ===== CH3 ART END ===== */";
 const master = readFileSync(join(root, "pieces", "ch3-art.js"), "utf8").replace(/\s+$/, "");
