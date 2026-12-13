@@ -45,12 +45,13 @@ const WORDS = {
     { who: "mops", text: "...Lost in a Mars Cakes crate." },                           // the poster spot (Brian, 2026-12-12)
     { who: "mops", text: "Your crib was their crate." },                               // (Brian, 2026-12-12)
     { who: "sq", text: "...That's ME?" },
+    { who: "mops", text: "I saw this on Phobos. I should have said." },               // outline, NEW (Brian, 2026-12-13: "yes to all five")
     { who: "mom", text: "Can I help you, goat?" },                                     // E6
     { who: "mops", text: "I think I found something of yours." },
     { who: "mops", text: "Come on out, kiddo." },
     { who: "mom", text: "Harry? ...HARRY! It's you!" },
     { who: "dad", text: "Come in, come in! {family}!" },                               // k6
-    { who: "dad", text: "Oh, um... goats wait outside, I think? Health rules. Sorry, fella!" },
+    { who: "dad", text: "And a janitor! Broom's round the back, friend." },            // outline, NEW (it replaces the "goats wait outside... Health rules" line)
     { who: "sq", text: "Go wait on the ship, Mops. Just for a bit." },               // (Brian, 2026-12-12)
     { who: "mops", text: "...Sure, kiddo." },
   ],
@@ -262,6 +263,7 @@ const S_SPOT = {
   poster: { x: 46, y: 174, w: 84, h: 106 },
   menu: { x: 270, y: 174, w: 84, h: 92 },
   crate: { x: 96, y: 590, w: 128, h: 92 },     // feet line of the crate (its bottom middle)
+  crateFront: { x: 176, y: 610 },              // where Mops wheels it, up to the door, with Squatch inside
   sqStart: { x: -40, y: 580 }, sqHide: { x: 96, y: 572 }, sqOut: { x: 168, y: 482 }, sqHug: { x: 186, y: 482 },
   moStart: { x: 440, y: 630 }, moLook: { x: 262, y: 604 }, moPoster: { x: 88, y: 404 }, moDoor: { x: 132, y: 440 },
   moAside: { x: 352, y: 536 }, moAway: { x: 300, y: 640 },
@@ -320,8 +322,9 @@ function stFace(ctx, x, y, k) {
   ctx.restore();
 }
 // The pretzel crate, drawn plain: slats, two metal ends, PRETZELS on it (the old crate's own word).
-function stCrate(ctx, x, y, w, h) {
+function stCrate(ctx, x, y, w, h, spin) { // the old crate, on two small wheels (the dock's cart); spin >= 0 turns them while it is wheeled
   const l = x - w / 2, t = y - h;
+  for (const wx of [-w * 0.3, w * 0.3]) { ell(ctx, x + wx, y + 2, 9, 9); fillStroke(ctx, "#59657d", 3); if (spin >= 0) { const a = spin * 9; ctx.beginPath(); ctx.moveTo(x + wx, y + 2); ctx.lineTo(x + wx + Math.cos(a) * 7, y + 2 + Math.sin(a) * 7); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); } }
   rrPath(ctx, l, t, w, h, 4); fillStroke(ctx, "#d9a35b", 4);
   ctx.strokeStyle = "#a8743a"; ctx.lineWidth = 2;
   for (let A = 1; A < 4; A++) { ctx.beginPath(); ctx.moveTo(l + 14, t + (A * h) / 4); ctx.lineTo(l + w - 14, t + (A * h) / 4); ctx.stroke(); }
@@ -343,6 +346,7 @@ function stMakeCore(T, snack) {
     mom: { on: false, x: S_SPOT.inDoor.x, y: S_SPOT.inDoor.y, to: null, f: -1 },
     dad: { on: false, x: S_SPOT.inDoor.x, y: S_SPOT.inDoor.y, to: null, f: -1 },
     door: 0, knockT: 0, hugs: 0, hugT: 0, lastHug: -9, hearts: [], poster: false,
+    crate: { x: S_SPOT.crate.x, y: S_SPOT.crate.y, rolling: false },
     cur: null, // the line up now: { who, text, idx } (idx is its place in WORDS.lines)
   };
   const C = { S };
@@ -364,16 +368,16 @@ function stMakeCore(T, snack) {
     const i = S.cur.idx; S.cur = null; C.progress();
     if (i >= 0) S.heard = Math.max(S.heard, i + 1);
     if (i === 0) S.step = "poster";
-    else if (i === 1 || i === 2) show(i + 1);
-    else if (i === 3) S.step = "knock";
-    else if (i === 4) show(5);
-    else if (i === 5) show(6);
-    else if (i === 6) { S.step = "out"; S.sq.hidden = false; S.sq.hideAtCrate = false; go(S.sq, S_SPOT.sqOut); go(S.mo, S_SPOT.moAside); S.dad.on = true; go(S.dad, S_SPOT.dad); }
-    else if (i === 7) S.step = "hug";
-    else if (i === 8) { S.step = "after"; show(9); go(S.mo, S_SPOT.moAway); } // Dad's welcome, then straight on to the goat rule (the cake is eaten in the house)
-    else if (i === 9) show(10);
-    else if (i === 10) { S.mo.bow = true; show(11); }
-    else if (i === 11) { S.step = "done"; S.ending = "done"; }
+    else if (i === 1 || i === 2 || i === 3) show(i + 1);
+    else if (i === 4) S.step = "knock";
+    else if (i === 5) { S.step = "wheelGo"; go(S.mo, { x: S.crate.x - 90, y: S.crate.y }); } // Mops goes round behind the old crate to wheel it forward
+    else if (i === 6) show(7);
+    else if (i === 7) { S.step = "out"; S.sq.hidden = false; S.sq.hideAtCrate = false; S.sq.x = S.crate.x; S.sq.y = S.crate.y - 18; go(S.sq, S_SPOT.sqOut); go(S.mo, S_SPOT.moAside); S.dad.on = true; go(S.dad, S_SPOT.dad); }
+    else if (i === 8) S.step = "hug";
+    else if (i === 9) { S.step = "after"; show(10); go(S.mo, S_SPOT.moAway); } // Dad's welcome, then "And a janitor!" (the cake is eaten in the house)
+    else if (i === 10) show(11);
+    else if (i === 11) { S.mo.bow = true; show(12); }
+    else if (i === 12) { S.step = "done"; S.ending = "done"; }
     return true;
   };
   C.tapPoster = () => { if (!C.canAct() || S.step !== "poster" || S.mo.walk) return false; S.step = "posterWalk"; go(S.mo, S_SPOT.moPoster); C.progress(); return true; };
@@ -404,10 +408,20 @@ function stMakeCore(T, snack) {
     if (S.step === "knocking") {
       S.knockT += dt;
       if (S.knockT >= T.knockSeconds) { S.door = Math.min(1, S.door + dt * 3); if (S.door >= 1 && !S.mom.on) { S.mom.on = true; go(S.mom, S_SPOT.mom); } }
-      if (S.mom.on && !S.mom.walk) { S.step = "door"; show(4); }
+      if (S.mom.on && !S.mom.walk) { S.step = "door"; show(5); }
     }
-    if (S.step === "out" && !S.sq.walk && !S.dad.walk) { S.sq.f = 1; S.step = "harry"; show(7); }
-    if (S.step === "hugged" && S.hugT === 0) { S.step = "after"; show(8); }
+    // Mops wheels the old crate up to the door, Squatch inside it (his eyes show over the top board)
+    if (S.step === "wheelGo" && !S.mo.walk) { S.mo.f = 1; S.step = "wheel"; S.crate.rolling = true; }
+    if (S.step === "wheel") {
+      const to = S_SPOT.crateFront, dx = to.x - S.crate.x, dy = to.y - S.crate.y, d = Math.hypot(dx, dy), sp = 70 * dt;
+      S.mo.walk = true; S.mo.f = 1;
+      if (d <= sp) { S.crate.x = to.x; S.crate.y = to.y; S.crate.rolling = false; S.mo.walk = false; S.step = "wheeled"; show(6); }
+      else { S.crate.x += (dx / d) * sp; S.crate.y += (dy / d) * sp; }
+      S.mo.x = S.crate.x - 90; S.mo.y = S.crate.y;
+    }
+    if (S.sq.hidden) { S.sq.x = S.crate.x; S.sq.y = S.crate.y - 18; }
+    if (S.step === "out" && !S.sq.walk && !S.dad.walk) { S.sq.f = 1; S.step = "harry"; show(8); }
+    if (S.step === "hugged" && S.hugT === 0) { S.step = "after"; show(9); }
   };
   C.goal = () => {
     if (!C.canAct()) return null;
@@ -515,7 +529,7 @@ function startPiece(canvas, opts) {
      and everyone else's face. Screen boxes. */
   function keepOut(who) {
     const k = U.k, out = [], B = (name, x, y, w, h) => out.push({ name, x: sx(x), y: sy(y), w: w * k, h: h * k });
-    const w = S_SPOT.wall, r = S_SPOT.roof, p = S_SPOT.poster, m = S_SPOT.menu, c = S_SPOT.crate;
+    const w = S_SPOT.wall, r = S_SPOT.roof, p = S_SPOT.poster, m = S_SPOT.menu, c = { x: S.crate.x, y: S.crate.y, w: S_SPOT.crate.w, h: S_SPOT.crate.h };
     B("poster", p.x, p.y, p.w, p.h); B("menu", m.x, m.y, m.w, m.h); B("door", S_SPOT.door.x, S_SPOT.door.y, S_SPOT.door.w, S_SPOT.door.h); B("sign", w.x - 14, r.y0, w.w + 28, r.y1 - r.y0);
     if (S.sq.hidden) B("crate", c.x - c.w / 2, c.y - c.h, c.w, c.h); // (only while his eyes show in it; once he is out it is just a crate)
     const face = (name, x, y, wd, ht) => B(name, x - wd / 2, y - ht, wd, ht * 0.5); // the upper half of a body: head and face
@@ -643,10 +657,10 @@ function startPiece(canvas, opts) {
     ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
     drawPlace();
     const hugging = S.hugT > 0, items = [];
-    items.push({ y: S_SPOT.crate.y, d: () => {
-      ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); stCrate(ctx, S_SPOT.crate.x, S_SPOT.crate.y, S_SPOT.crate.w, S_SPOT.crate.h); ctx.restore();
+    items.push({ y: S.crate.y, d: () => {
+      ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); stCrate(ctx, S.crate.x, S.crate.y, S_SPOT.crate.w, S_SPOT.crate.h, S.crate.rolling ? S.t : -1); ctx.restore();
       if (S.sq.hidden) { // his eyes are INSIDE the crate, in the dark gap under its top board (Chapter 1's crate, pickup-art.js drawPkCrate)
-        const c = S_SPOT.crate, top = c.y - c.h, ey = top + c.h * 0.18;
+        const c = { x: S.crate.x, y: S.crate.y, w: S_SPOT.crate.w, h: S_SPOT.crate.h }, top = c.y - c.h, ey = top + c.h * 0.18;
         U.eyes = { x: c.x, y: ey, crate: { x0: c.x - c.w / 2, y0: top, x1: c.x + c.w / 2, y1: c.y } };
         ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k);
         rrPath(ctx, c.x - 22, ey - 7, 44, 14, 4); ctx.fillStyle = "#2a1d12"; ctx.fill();

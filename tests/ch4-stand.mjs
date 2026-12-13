@@ -5,7 +5,10 @@
  *     come through it unchanged,
  *   - nothing moves on by itself: every line and the poster picture wait for NEXT, Mops's READ and KNOCK wait for their
  *     tap, and each of the five hugs is its own tap (a tap too soon after the last one waits),
- *   - the twelve lines are the old stand's lines, in order, word for word (read from git),
+ *   - the thirteen lines are the old stand's lines plus the two approved new ones (2026-12-13, "yes to all five"), in order, word for word:
+ *     Mops's "I saw this on Phobos. I should have said." after "...That's ME?", and Dad's "And a janitor! Broom's round the back, friend."
+ *     in place of the "goats wait outside... Health rules" line,
+ *   - Mops wheels the old crate (Squatch inside, his eyes over the top board) up to the door, and Squatch climbs out of it on "Come on out, kiddo.",
  *   - nothing hunts him after the hugs (cones off for good, as before),
  *   - the board is a plain menu (Brian, 2026-12-12: no flip, no birthday stack, no "Every year. Just in case."),
  *   - no cake at the stand (Brian, 2026-12-13: the Mars Cake is eaten inside, in the house: tests/ch4-house.mjs); after Dad's welcome the goat rule comes straight up,
@@ -35,18 +38,19 @@ const LINES = [
   ["mops", "...Lost in a Mars Cakes crate."],        // Brian's approved words, 2026-12-12 (the old: "...Lost in a {name} shipment.")
   ["mops", "Your crib was their crate."],            // approved (the old: "Your crib was a {name} crate.")
   ["sq", "...That's ME?"],
+  ["mops", "I saw this on Phobos. I should have said."], // outline, NEW (Brian, 2026-12-13)
   ["mom", "Can I help you, goat?"],
   ["mops", "I think I found something of yours."],
   ["mops", "Come on out, kiddo."],
   ["mom", "Harry? ...HARRY! It's you!"],
   ["dad", "Come in, come in! {family}!"],
-  ["dad", "Oh, um... goats wait outside, I think? Health rules. Sorry, fella!"],
+  ["dad", "And a janitor! Broom's round the back, friend."], // outline, NEW (Brian, 2026-12-13)
   ["sq", "Go wait on the ship, Mops. Just for a bit."], // approved (the old: "Go wait in the van, Mops. Just for a bit.")
   ["mops", "...Sure, kiddo."],
 ];
 const oldHasLine = (t) => t.split(/\{name\}|\{family\}/).every((part) => !part.trim() || old4.includes(part));
-const APPROVED = ["...Lost in a Mars Cakes crate.", "Your crib was their crate.", "Go wait on the ship, Mops. Just for a bit."]; // Brian's 2026-12-12 answers
-g.check("the twelve lines are the old stand's (read from git), except the three Brian approved on 2026-12-12", !!old4 && LINES.every(([, t]) => APPROVED.includes(t) || oldHasLine(t)) && APPROVED.every((t) => LINES.some((l) => l[1] === t) && !oldHasLine(t)), LINES.filter(([, t]) => !APPROVED.includes(t) && !oldHasLine(t)));
+const APPROVED = ["...Lost in a Mars Cakes crate.", "Your crib was their crate.", "Go wait on the ship, Mops. Just for a bit.", "I saw this on Phobos. I should have said.", "And a janitor! Broom's round the back, friend."]; // Brian's 2026-12-12 and 2026-12-13 answers
+g.check("the thirteen lines are the old stand's (read from git), except the five Brian approved (2026-12-12 and 2026-12-13)", !!old4 && LINES.every(([, t]) => APPROVED.includes(t) || oldHasLine(t)) && APPROVED.every((t) => LINES.some((l) => l[1] === t) && !oldHasLine(t)), LINES.filter(([, t]) => !APPROVED.includes(t) && !oldHasLine(t)));
 const SIGNS = ["MISSING", "HARRY", "MENU", "PRETZELS", "our baby HARRY", "Lost in a", "Please bring him home."];
 const NEW_SIGNS = ["Mars Cakes crate."]; // the poster's last line, approved 2026-12-12 (the old: "{NAME} shipment")
 const LABELS = ["READ · poster", "KNOCK · door", "HUG! · Mom and Dad"];
@@ -136,12 +140,19 @@ async function openStand(beforeGoto, caught = 0) {
   await tap(page, "poster");
   g.check("READ · poster: Mops walks to it, and the MISSING picture waits for NEXT", await waitFor(page, "a.S.panel === 'poster'", 6000) && (await sleep(1000), await st(page, "a.S.panel === 'poster'")));
   await tap(page, "next");
-  for (let i = 0; i < 3; i++) got.push(await readOne(page));
+  for (let i = 0; i < 4; i++) got.push(await readOne(page)); // "Lost in...", "Your crib...", "...That's ME?", Mops's new "I saw this on Phobos. I should have said."
   g.check("Mops does not knock by himself; the door is the goal", (await sleep(1000), await st(page, "a.S.step === 'knock' && a.core.goal() === 'door' && a.S.door === 0")));
   hits.push(await labelHits(page));
   await tap(page, "door");
   g.check("KNOCK · door: Mops walks over and knocks, the door opens, and Mom comes out", await waitFor(page, "a.S.step === 'door' && a.S.mom.on && a.S.door >= 1", 9000));
-  for (let i = 0; i < 3; i++) got.push(await readOne(page));
+  got.push(await readOne(page)); // Mom: "Can I help you, goat?"
+  const crate0 = await st(page, "({ x: a.S.crate.x, y: a.S.crate.y })");
+  g.check("Mops wheels the old crate forward to the door (it moves, Mops pushes it, Squatch stays inside with his eyes over the top board), and then says \"I think I found something of yours.\"", await waitFor(page, "a.S.step === 'wheeled' && !!a.core.lineUp() && a.core.lineUp().idx === 6", 12000));
+  const crate1 = await st(page, "({ x: a.S.crate.x, y: a.S.crate.y, hidden: a.S.sq.hidden, sqx: a.S.sq.x, mox: a.S.mo.x })");
+  g.check("the crate really moved (about 80 px right), Squatch is still in it and went with it, Mops is at its side", crate1.x - crate0.x > 40 && crate1.hidden && Math.abs(crate1.sqx - crate1.x) < 1 && crate1.mox < crate1.x - 70, { crate0, crate1 });
+  const eyes2 = await st(page, "a.eyes()");
+  g.check("his eyes are still in the dark gap under the top board, now at the crate's new place", !!eyes2 && Math.abs(eyes2.y - (eyes2.crate.y0 + 0.18 * (eyes2.crate.y1 - eyes2.crate.y0))) < 0.5);
+  for (let i = 0; i < 2; i++) got.push(await readOne(page));
   g.check("Squatch comes out from behind the crate, and Dad steps out beside Mom", await waitFor(page, "a.S.step === 'harry' && !a.S.sq.hidden && a.S.dad.on", 9000));
   got.push(await readOne(page));
   g.check("then the hug is the goal, and no hug happens by itself", (await sleep(1500), await st(page, "a.S.step === 'hug' && a.S.hugs === 0 && a.core.goal() === 'hug'")));
@@ -155,10 +166,10 @@ async function openStand(beforeGoto, caught = 0) {
   const sizes = await st(page, "({ sq: a.size.squatch, mom: a.size.mom, dad: a.size.dad })");
   g.check("Squatch is drawn at his normal size beside Mom and Dad (the shared squatch art at 64, Mom 1.15 and Dad 1.25 of it)", !!sizes && Math.abs(sizes.mom / sizes.sq - 1.15) < 0.001 && Math.abs(sizes.dad / sizes.sq - 1.25) < 0.001, sizes);
   // THE CAKE MOVED INSIDE (Brian, 2026-12-13: "Mars cake should be eaten inside and should fizz - not outside like now"): after Dad's welcome the stand goes straight on to the goat rule
-  g.check("no cake at the stand: after Dad's welcome the goat rule comes straight up (no cake step, no plate, no yellow goal, no dead pause)", (await waitFor(page, "a.S.step === 'after' && !!a.core.lineUp() && a.core.lineUp().idx === 9", 1500)) && (await st(page, "a.core.goal() === null && a.S.cake === undefined && a.U.targets.cake === undefined && !a.S.ate")), await st(page, "({ step: a.S.step, line: a.core.lineUp() && a.core.lineUp().idx })"));
+  g.check("no cake at the stand: after Dad's welcome the goat rule comes straight up (no cake step, no plate, no yellow goal, no dead pause)", (await waitFor(page, "a.S.step === 'after' && !!a.core.lineUp() && a.core.lineUp().idx === 10", 1500)) && (await st(page, "a.core.goal() === null && a.S.cake === undefined && a.U.targets.cake === undefined && !a.S.ate")), await st(page, "({ step: a.S.step, line: a.core.lineUp() && a.core.lineUp().idx })"));
   g.check("(no cake code is left in the stand piece)", !/drawCake|tapCake|onFizz|fizzSeconds|S_SPOT\.cake|sqCake/.test(readFileSync(join(root, "pieces", "ch4-stand.html"), "utf8")));
   for (let i = 0; i < 3; i++) got.push(await readOne(page));
-  g.check("the twelve lines are the old stand's, in order, each waiting for NEXT (with Brian's three approved ones)", JSON.stringify(got) === JSON.stringify(want), got);
+  g.check("the thirteen lines are the old stand's plus the two new approved ones, in order, each waiting for NEXT", JSON.stringify(got) === JSON.stringify(want), got);
   g.check("after the last line the piece closes", await waitGone(page));
   const drawn = await page.evaluate(() => window.top.__stText || []);
   const allowed = want.map((l) => l[1]).concat(SIGNS, LABELS, CHIPS, CHROME, [`Lost in a`, ...NEW_SIGNS, `— ${(await page.evaluate(() => window.SSQ.snack("family")))}, Crater Row`, await page.evaluate(() => window.SSQ.snack("FAMILY"))]);
@@ -182,13 +193,13 @@ async function openStand(beforeGoto, caught = 0) {
   await tap(page, "skip");
   g.check("SKIP closes the piece", await waitGone(page));
   const said = [];
-  for (let i = 0; i < 40 && said.length < 11; i++) {
+  for (let i = 0; i < 40 && said.length < 12; i++) {
     const t = await storyLine(page);
     if (t && said[said.length - 1] !== t) said.push(t);
     await tapBig(page);
     await sleep(450);
   }
-  g.check("after a SKIP the story says the eleven lines not yet read, in order", JSON.stringify(said) === JSON.stringify(want.slice(1).map((l) => l[1])), said);
+  g.check("after a SKIP the story says the twelve lines not yet read, in order", JSON.stringify(said) === JSON.stringify(want.slice(1).map((l) => l[1])), said);
   g.check("(the catches from the dock come through: 2)", (await page.evaluate(() => window.__ss.ch4.caught)) === 2);
   g.check("no page errors after a SKIP", errors.length === 0, errors);
   await ctx.close();
@@ -198,7 +209,7 @@ async function openStand(beforeGoto, caught = 0) {
 {
   const { ctx, page, errors, up, want } = await openStand(null, 0);
   g.check("(late skip run) the stand opens", up);
-  await st(page, "(() => { a.S.heard = 12; return true; })()");
+  await st(page, "(() => { a.S.heard = 13; return true; })()");
   await tap(page, "skip");
   g.check("SKIP at the very end closes the piece and the story says nothing again; it goes on to the van", (await waitGone(page)) && (await (async () => { for (let i = 0; i < 80; i++) { const r = await page.evaluate(() => [window.__ss.ch4.phase === "m3i" ? "van" : "", window.__ss.op.cur && window.__ss.op.cur.b ? window.__ss.op.cur.b.text : ""]); if (r[1] && want.some((l) => l[1] === r[1])) return false; if (r[0] === "van") return true; await sleep(100); } return false; })()));
   g.check("no page errors after a late SKIP", errors.length === 0, errors);

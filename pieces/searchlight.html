@@ -13,72 +13,49 @@
 <canvas id="game"></canvas>
 <script>
 /* =====================================================================
-   SEARCHLIGHT SNEAK  (Space Snack Quest, Chapter 4, the Mars dock; story pass items 157 and 158)
-   Zip lands them on the Mars dock. The opening talk is the old Chapter 4 opening, word for word (src/game/40-ch4.js nq()).
-   Mops wheels the crate up the dock to the gate and waits there; the lights pass over him (nobody looks twice at a goat).
-   Then Squatch crosses: three searchlights sweep three lanes of the dock, and he hops from trash can to trash can.
-   The lit patch on the ground is exactly where a light sees him; a little white arrow shows where it goes next. In a can,
-   only his eyes show and no light can see him. Arriving in a can does not finish the hop: the next hop is safe only in the
-   dark gap after a light has passed (Brian, 2026-12-12), so he sits in the can, watches the light go by, and then runs.
-   Tapping the next can at the wrong moment puts him in the light (the lights are slow and wide, and the three are timed so
-   that tapping straight away from can to can is always seen: tests/ch4-dock.mjs plays it both ways). Last, the Port Bot at
-   the gate: its cone covers the way in, so he sings from the last can and the bot rolls over to listen, eyes shut, while
-   he slips through the gate.
-   Why he hides at all (Brian, 2026-12-12): the port's robots are the same kind as the ones on Stormtop, and they take any
-   fur for a Wookiee. The locals are fine. So everything on the dock that looks for him is a port robot (the Port Bot and
-   the robot that walks in when he is seen), drawn with the Port Bot's own drawing.
-   A sighting is the game's one capture rule (D1): SECURITY!, a robot walks in from the side, and he has time to hide
-   ("They lost you."). If it reaches him: the Port Bot's line, the LOCKUP card, and TRY AGAIN starts the same
-   stretch again (from the last can he was in). Nothing moves the story on by itself: every line waits for NEXT. SKIP is
-   bottom left the whole time.
-   Every word on screen is a line, label or sign the game already has (src/game/40-ch4.js and 25-capture.js before this
-   piece replaced the dock), word for word, or a button the other pieces already use.
-   startPiece(canvas, { onEnd, sound }) -> onEnd({ won, passed: true, points, played, skipped, heard, catches })
+   THE MARS DOCK  (Space Snack Quest, Chapter 4; story pass items 157 and 158, rebuilt 2026-12-13 to the approved outline, scenes 1 and 2)
+   Zip lands them on Mars. The whole dock is drifted with Squatch's fur: nobody has swept since the robots choked on it.
+   Mops wheels the crate up the dock to the gate and waits there. Three plain dock searchlights sweep three lanes, and Squatch
+   hops from trash can to trash can out of habit (a can hides him from every light). Being seen is safe here (Brian, 2026-12-13:
+   "the last time he hides"): the first time a light lands on him, or when he steps out of the last can if none has, nothing bad
+   happens. A dock worker walks over and says where the stand is, and Squatch walks on in the open. There is no capture, no
+   card and no way to fail.
+   The gate is jammed solid with fur. The player, as Mops, clears it with his beard: three taps, each a walk to a drift and a short
+   sweep, the same play as the ship's hold (pieces/ch4-slip.html). The gate opens and the worker cheers.
+   Every word on screen is a line, label or sign from the approved outline (story-outline-v2-ch3-ch4-2026-12-13.md, "yes to all five")
+   or the game's own, or a button the other pieces already use. Nothing moves the story on by itself: every line waits for NEXT.
+   SKIP is bottom left the whole time.
+   startPiece(canvas, { onEnd, sound }) -> onEnd({ won, passed: true, points, played, skipped, heard, catches: 0 })
    ===================================================================== */
 const TUNING = {
   squatchWalkSpeed: 92,   // dock units a second (the dock is 400 wide and 720 tall)
-  mopsWalkSpeed: 150,     // Mops wheeling the crate up to the gate (watch only, about 3.5 seconds)
+  mopsWalkSpeed: 150,     // Mops wheeling the crate up to the gate, and walking to a drift of fur
+  workerSpeed: 110,       // the dock worker walking over
   hopSeconds: 0.25,       // hopping into a can
-  spotSeconds: 0.5,       // in a light (or the Port Bot's cone) this long and he is seen. Out or in a can before that: safe.
-  forgetSeconds: 0.7,     // how fast the "?" empties once he is out of the light
-  lightPad: 4,            // a light only counts his feet once they are this far inside its edge (a fair edge)
-  // the robot that comes when he is seen (the game's security, 25-capture.js qSec, drawn as a port robot): walks in from the side; a hidden Squatch makes it leave
-  guardSpeed: 100,        // security walks in at this speed (slower than the other pieces' 140: the dock is long)
-  guardWaitSeconds: 1.0,  // security waits this long after SECURITY! before walking in, so a kid sees the shout first
-  guardReach: 26,
-  guardLeaveSpeed: 220,
-  lostAfter: 1.6,         // hidden this long with the guard gone: "They lost you."
-  // the Port Bot at the gate
-  botConeHalf: 0.4,       // narrower than the old gate bot's 0.55, so it watches only the last run, can 3 to the gate
-  botConeLength: 230,
-  botSpeed: 120,
-  listenSeconds: 3,       // how long it stands at the can, listening (PLACEHOLDER until Brian plays it)
-  chipAfterSeconds: 20,   // the goal words show only after this long without progress (rulebook S5)
+  spotSeconds: 0.5,       // in a light this long and the worker comes over (nothing bad)
+  forgetSeconds: 0.7,
+  lightPad: 4,            // a light only counts his feet once they are this far inside its edge
+  mopSeconds: 0.8,        // one sweep of one drift (the ship's hold: mopSeconds 0.8)
+  furNeeded: 3,           // three sweeps (the ship's hold: dirtNeeded 3)
+  cheerSeconds: 1.6,      // the small cheer after the gate opens, before the piece ends
+  chipAfterSeconds: 20,   // the goal words show only after this long without progress
   minTextPx: 14,
 };
-/* ---------- every word on screen. All of them are lines, labels and signs the game already had on its old dock. ---------- */
+/* ---------- every word on screen (the approved outline, Chapter 4 scenes 1 and 2) ---------- */
 const WORDS = {
-  // the old Chapter 4 opening (40-ch4.js nq), in its order. {family} is the family's snack name, from the game.
   talk: [
-    ["zip", "Mars dock! The {family} stand's past the gate. Tuesdays. Three dozen."],
-    ["mops", "Port robots. Same kind as Stormtop. Fur sets them off."],                            // Brian, 2026-12-12: approved words
-    ["mops", "I'll walk on ahead. Nobody looks twice at a goat."],
-    ["sq", "Trash cans. I'll use them on purpose."],
+    ["zip", "Mars. Nobody's swept since the robots choked."],           // outline, NEW, approved 2026-12-13
+    ["sq", "Trash cans. I'll use them on purpose."],                    // the old dock's line, kept
   ],
-  chips: { sneak: "Squatch: sneak to the gate", run: "Squatch: run to the gate" },   // 40-ch4.js CH4_CHIPS m1 and m1:run
-  verbs: { can: "HIDE · trash can", sing: "SING · song" },                         // the old dock's spots
-  security: "SECURITY!",                                                           // 25-capture.js sSec's call
-  lostYou: "They lost you.",                                                       // 25-capture.js lostYou
-  caught: {
-    light4: { line: "WOOKIE?! IN THE LIGHT!", cause: "The searchlight found Squatch on the dock. Security caught him." },
-    gate4: { line: "Say CHEESE! Proof of a Wookiee!", cause: "The gate bot saw Squatch on the dock. Security caught him." },
-  },
-  signs: { gate: "GATE", row: "→ CRATER ROW", port: "PORT", ship: "ZIP" },   // the old dock's painted words
+  worker: "Stand's past the gate, hon.",                                // outline, NEW
+  cheer: "A JANITOR! Look at that beard!",                              // outline, NEW
+  chips: { sneak: "Squatch: sneak to the gate" },                      // 40-ch4.js CH4_CHIPS m1
+  verbs: { can: "HIDE · trash can" },                                  // the old dock's spot
+  signs: { gate: "GATE", row: "→ CRATER ROW", ship: "ZIP" },          // the old dock's painted words
   next: "NEXT",
   skip: "SKIP",
-  tryAgain: "TRY AGAIN",   // the LOCKUP card's button in the other pieces (Dodge Rusty)
 };
-const NAMES_EXTRA = { zip: ["Zip", "#7a4a2a", "#ffffff"], pbot: ["Port Bot", "#e5533d", "#ffffff"] };
+const NAMES_EXTRA = {};
 /* The piece's own drawSquatch and drawMops are never used inside the game: piece-host.js swaps in the game's drawers
    (piece-cast.js). Opened on its own (no host) they draw a magenta square, the same as the other new pieces. */
 function drawSquatch(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
@@ -327,79 +304,6 @@ function tpEyes(ctx, x, y, k, t) { // the game's hiding eyes (10-ch1.js ga): two
   const shut = Math.sin(t * 2.3) > 0.94 ? 0.25 : 1;
   for (const s of [-9, 9]) { ell(ctx, x + s * k, y, 6 * k, 6 * k * shut); fillStroke(ctx, "#ffffff", 2); ell(ctx, x + (s + 1) * k, y + k, 2.4 * k, 2.4 * k * shut); ctx.fillStyle = INK; ctx.fill(); }
 }
-function tpCone(ctx, c, alert) { // the Chapter 1 cone look (party-watch.js paintSightCone, calm): dashed and pale; red when it sees
-  ctx.save(); ctx.beginPath(); ctx.moveTo(c.ox, c.oy); ctx.arc(c.ox, c.oy, c.len, c.a - c.half, c.a + c.half); ctx.closePath();
-  if (alert) { ctx.fillStyle = "rgba(229,83,61,.32)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(160,40,30,.9)"; ctx.stroke(); }
-  else { ctx.setLineDash([10, 7]); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(60,64,90,.85)"; ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
-  ctx.restore();
-}
-
-/* ---- security, as Chapter 2 does it (qSec): somebody sees Squatch, security walks in from the side, he has time to hide.
-        hidden or rolled up: security turns round and leaves ("They lost you."); reached: the LOCKUP card ---- */
-function ssSecNew(by, fromX, fromY) { return { x: fromX, y: fromY, mode: "come", hide: 0, by: by || "" }; }
-/* o = { speed (170), speedY (130), reach (48), leaveSpeed (240), midX, minX, maxX } in the piece's own units. Returns "come" | "leave" | "lost" | "caught". */
-function ssSecStep(sec, dt, tx, ty, hidden, o) {
-  if (hidden) {
-    sec.hide += dt; sec.mode = "leave"; sec.x += (sec.x < o.midX ? -1 : 1) * o.leaveSpeed * dt;
-    return sec.hide > 1.6 && (sec.x < o.minX || sec.x > o.maxX) ? "lost" : "leave";
-  }
-  sec.hide = 0; sec.mode = "come";
-  const dx = tx - sec.x, dy = ty - sec.y, d = Math.hypot(dx, dy) || 1;
-  sec.x += (dx / d) * o.speed * dt; sec.y += (dy / d) * (o.speedY || o.speed) * dt;
-  return d < o.reach ? "caught" : "come";
-}
-/* The robot that walks in when he is seen: a port robot, the Port Bot's own drawing (drawGateBot, below). Brian, 2026-12-12:
-   the danger on the Mars dock is the port's robots, the same kind as on Stormtop, which take any fur for a Wookiee; it is not
-   a person or a trooper. (It was the old blue SEC guard.) Feet at (sec.x, sec.y), looking the way it goes. */
-function ssSecDraw(ctx, sec, k, t, sqx) {
-  const leaving = sec.mode === "leave", dir = leaving ? (sec.x < DW.w / 2 ? -1 : 1) : (sqx != null && sqx < sec.x ? -1 : 1);
-  drawGateBot(ctx, sec.x, sec.y, k || 1, { face: dir < 0 ? Math.PI : 0, alarm: !leaving, moving: true, step: (t || 0) * 10 });
-}
-function ssToast(ctx, W, y, text, alpha) { // "They lost you." (the repo's hudNote)
-  ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha == null ? 1 : alpha)); ctx.font = "800 18px " + SS_FONT;
-  const w = ctx.measureText(text).width + 36, x = W / 2 - w / 2;
-  ssRR(ctx, x, y, w, 38, 19); ctx.fillStyle = "#1e2430"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
-  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, W / 2, y + 20); ctx.restore();
-}
-
-/* ---- the LOCKUP card (60-frame-draw.js "jail"): dark card, a cell with bars, LOCKUP, who saw him, the captor's joke ----
-   o = { cause: "Gloop saw Squatch at the sink. Security caught him.", caption: "Seen from the window.", lines: [["Gloop", "text", "#color"], ...], label: "TRY AGAIN", pressed }
-   Draws the card and returns the button rectangle. */
-function ssLockupCard(ctx, W, H, o) {
-  ctx.save();
-  ctx.fillStyle = "#1e2430"; ctx.fillRect(0, 0, W, H);
-  const pad = Math.max(10, W * 0.04), tp = Math.max(26, Math.min(44, W / 11, H / 12));
-  // round 5: the whole card (title, cause, cell, lines, button) is measured first and centred top to bottom, with TRY AGAIN
-  // right under the lines, instead of leaving a big empty gap above a button pinned to the bottom edge on tall screens
-  const cp = Math.max(14, Math.min(22, W / 20)); ctx.font = "800 " + cp + "px " + SS_FONT;
-  const cl = ssWrap(ctx, o.cause, W - pad * 2), btnH = 52, jokeLines = (o.lines || []);
-  const jokeH = jokeLines.length * 34 + (jokeLines.length ? 8 : 0), headH = tp * 1.2 + cl.length * (cp + 4) + 6, btnGap = 22;
-  const y0 = Math.max(8, H * 0.04), botM = Math.max(10, H * 0.025);
-  const cellH = Math.max(90, Math.min(300, H - y0 - headH - btnH - jokeH - pad * 3));
-  const total = headH + cellH + 10 + jokeH + btnGap + btnH;
-  let y = Math.max(y0, Math.min((H - total) / 2, H - botM - total));
-  ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.font = "800 " + tp + "px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText("LOCKUP", W / 2, y); y += tp * 1.2;
-  ctx.font = "800 " + cp + "px " + SS_FONT; ctx.fillStyle = "#8fdcff";
-  cl.forEach((t, i) => ctx.fillText(t, W / 2, y + i * (cp + 4))); y += cl.length * (cp + 4) + 6;
-  const cx = pad + 6, cw = W - cx * 2;
-  ssRR(ctx, cx, y, cw, cellH, 8); ctx.fillStyle = "#2a3348"; ctx.fill();
-  const n = Math.max(4, Math.min(7, Math.round(cw / 64))), gap = cw / n;
-  if (typeof drawSquatch === "function") drawSquatch(ctx, W / 2 + (n % 2 ? gap / 2 : 0), y + cellH - 8, Math.min(cellH * 0.8, 120), "sad closed"); // round 5: stands between two bars (an odd number of bars put one right down his middle), a bit bigger in short cells
-  for (let i = 0; i < n; i++) { ssRR(ctx, cx + gap * (i + 0.5) - 8, y + 6, 16, cellH - 12, 4); ctx.fillStyle = "#d5dbe6"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = SS_INK; ctx.stroke(); }
-  if (o.caption) { ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = "#1e2430"; const w = ctx.measureText(o.caption).width + 20, ccx = cellH < 150 ? cx + cw - w / 2 - 12 : W / 2; /* round 5: on a short (sideways) cell the caption moves to the right so it no longer hides Squatch */ ssRR(ctx, ccx - w / 2, y + cellH - 30, w, 24, 12); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.fillStyle = "#1e2430"; ctx.textBaseline = "middle"; ctx.fillText(o.caption, ccx, y + cellH - 17); }
-  y += cellH + 10;
-  jokeLines.forEach((l, i) => {
-    const px = 15; ctx.font = "800 " + px + "px " + SS_FONT; const name = l[0], tw = ctx.measureText(name).width + 14;
-    ctx.textBaseline = "middle"; ctx.textAlign = "left";
-    const full = W - pad * 2; ssRR(ctx, pad, y + i * 34, full, 30, 10); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke();
-    ssRR(ctx, pad + 4, y + i * 34 + 4, tw, 22, 8); ctx.fillStyle = l[2] || "#59657d"; ctx.fill(); ctx.fillStyle = l[3] || "#ffffff"; ctx.fillText(name, pad + 11, y + i * 34 + 16);
-    ctx.font = "700 " + px + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.fillText(l[1], pad + 4 + tw + 8, y + i * 34 + 16);
-  });
-  const bw = Math.min(220, W - pad * 2), r = { x: W / 2 - bw / 2, y: Math.min(H - btnH - botM, y + jokeH + btnGap - (jokeLines.length ? 8 : 0)), w: bw, h: btnH };
-  ssDrawBtn(ctx, r, o.label || "TRY AGAIN", { kind: "go", px: 20, pressed: o.pressed });
-  ctx.restore();
-  return r;
-}
 /* ---------- the Mars dock's own pictures (drawing only). From the searchlight draft (PR #235, p7-searchlight
    scenery.js), which drew the old dock's parts (40-ch4.js P6, L6, H6): the rust-red floor, grey lamp posts, plain grey
    trash cans, the PORT bot, the GATE sign. PROPOSED ART: the dock seen from above at a slant, at dusk; each light hangs
@@ -416,7 +320,7 @@ const D_SPOT = {
   crate: { x: 356, y: 632 },
   moGate: { x: 356, y: 172 },
   crateGate: { x: 356, y: 140 },
-  secPeek: { x: 382, y: 214 },
+  workerGate: { x: 92, y: 168 },
   cans: [{ x: 300, y: 536 }, { x: 100, y: 396 }, { x: 300, y: 256 }],
   // each light: its lane (the patch's middle line), where it sweeps from and to, how fast, and its tower's side
   // (Brian, 2026-12-12: the wait is real. Slow, wide lights: the same speed, so the three keep one beat, and a hop is safe
@@ -431,9 +335,12 @@ const D_SPOT = {
     { y: 304, x0: 84, x1: 316, speed: 50, wait: 0.9, t0: 1.1, side: -1 },
   ],
   lightRx: 80, lightRy: 38,
-  bot: { post: { x: 80, y: 176 }, face: -0.05, listen: { x: 238, y: 262 } },
 };
-const D_SIZE = { squatch: 64, mops: 60, zip: 0.9, bot: 0.86, guard: 0.9, can: 0.72 };
+// the fur drifted across the gate (Mops clears these three with his beard) and across the dock
+const D_FUR = [{ x: 148, y: 138 }, { x: 252, y: 138 }, { x: 200, y: 168 }];
+const D_DRIFTS = [[52, 214, 1.1], [352, 196, 0.9], [236, 330, 1.2], [36, 520, 1.0], [350, 640, 0.9], [150, 470, 0.8], [246, 410, 0.7], [70, 620, 0.8], [360, 330, 0.8], [30, 330, 0.7]];
+const D_SIZE = { squatch: 64, mops: 60, zip: 0.9, worker: 82, can: 0.72 };
+const FUR = "#6b4428", FUR_DARK = "#55351f";   // Squatch's fur colours (src/modules/squatch-art.js SQUATCH_LOOK)
 const SL_INK = INK;
 function slDot(ctx, x, y, r, col) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); }
 // the old dock's trash can (40-ch4.js L6): banded body, lid. lidUp 0..1 lifts the lid (hopping in, or peeking out).
@@ -480,24 +387,6 @@ function drawBeam(ctx, hx, hy, cx, cy, rx, ry, heat, alarm) {
   ctx.fillStyle = "rgba(" + c + ",.16)"; ctx.fill();
   ctx.restore();
 }
-// the old dock's PORT bot (40-ch4.js H6): white box, dark screen with a round eye that looks where it looks, two wheels.
-// face = where it looks (radians); blind = listening (the eye is a shut line)
-function drawGateBot(ctx, x, y, k, o) {
-  o = o || {}; const a = o.face || 0;
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ell(ctx, 0, 0, 30, 8); ctx.fillStyle = "rgba(20,14,24,.3)"; ctx.fill();
-  ctx.translate(0, o.moving ? Math.sin(o.step || 0) * 1.5 : 0);
-  rrPath(ctx, -26, -70, 52, 62, 10); fillStroke(ctx, "#dfe4ea", 3);
-  rrPath(ctx, -20, -62, 40, 28, 7); fillStroke(ctx, SL_INK, 2);
-  const ex = Math.cos(a) * 7, ey = -48 + Math.sin(a) * 4;
-  if (o.blind) { ctx.beginPath(); ctx.moveTo(-9 + ex, ey); ctx.quadraticCurveTo(ex, ey + 4, 9 + ex, ey); ctx.lineWidth = 4; ctx.strokeStyle = "#8fdcff"; ctx.lineCap = "round"; ctx.stroke(); }
-  else { const col = o.alarm ? "#e5533d" : o.heat > 0.02 ? "#ff8a3d" : "#ffffff"; ell(ctx, ex, ey, 10, 8.5); ctx.fillStyle = col; ctx.fill(); slDot(ctx, ex + Math.cos(a) * 3.4, ey + Math.sin(a) * 2.6, 4, SL_INK); }
-  ctx.font = "900 15px " + SS_FONT; ctx.fillStyle = "#59657d"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.signs.port, 0, -22);
-  for (const wx of [-14, 14]) { ell(ctx, wx, -6, 7, 7); fillStroke(ctx, "#59657d", 2.5); }
-  ctx.beginPath(); ctx.moveTo(0, -70); ctx.lineTo(0, -80); ctx.lineWidth = 3; ctx.strokeStyle = SL_INK; ctx.stroke();
-  ell(ctx, 0, -82, 4, 4); fillStroke(ctx, o.alarm ? "#e5533d" : "#ffffff", 2);
-  ctx.restore();
-}
 // the old crate (10-ch1.js Ys look), on two small wheels (PROPOSED ART: the wheels)
 function drawCrate(ctx, x, y, k, t, rolling) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -513,6 +402,37 @@ function drawHeart(ctx, x, y, s, alpha) {
   ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-12, -2, -8, -12, 0, -6); ctx.bezierCurveTo(8, -12, 12, -2, 0, 6); ctx.closePath();
   ctx.fillStyle = "#ff5f7a"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = SL_INK; ctx.stroke(); ctx.restore();
 }
+// a drift of Squatch's fur (a scalloped mound, his fur colours, a few tufts); s = size, 0..1 as it is swept away
+function drawFurPile(ctx, x, y, k, s) {
+  if (!(s > 0)) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(k * s, k * s);
+  ell(ctx, 0, 2, 36, 7); ctx.fillStyle = "rgba(20,14,24,.28)"; ctx.fill();
+  const lumps = [[-26, -6, 9], [-16, -11, 11], [-4, -17, 13], [10, -15, 12], [21, -9, 10], [29, -3, 7], [-6, -5, 13], [12, -4, 11]];
+  ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.lineJoin = "round";
+  for (const [cx, cy, r] of lumps) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.fillStyle = FUR; for (const [cx, cy, r] of lumps) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); }
+  ctx.lineWidth = 2; ctx.strokeStyle = FUR_DARK; ctx.lineCap = "round";
+  for (const [a, b, c, d] of [[-20, -8, -16, -14], [-6, -12, -2, -20], [8, -10, 12, -18], [20, -6, 24, -12], [-2, -3, 3, -8], [14, -2, 18, -6], [-12, -2, -9, -7]]) { ctx.beginPath(); ctx.moveTo(a, b); ctx.quadraticCurveTo((a + c) / 2 + 2, (b + d) / 2, c, d); ctx.stroke(); }
+  ctx.restore();
+}
+// the dock worker: the party's own person drawing (src/modules/party-art.js drawPerson), standing, with the cap and without the badge, in the dock's orange
+function drawWorker(ctx, x, y, h, f, t) {
+  const k = h / 100, ow = Math.max(1, h * 0.022) / k, skin = "#c98b62", shirt = "#e8823a", pants = "#3a3f52", cap = "#c9632a", sh = "#2b2f3c";
+  const rr = (X, Y, W, H, R, fl) => { rrPath(ctx, X, Y, W, H, R); fillStroke(ctx, fl, ow); };
+  const ov = (X, Y, RX, RY, fl) => { ell(ctx, X, Y, RX, RY); fillStroke(ctx, fl, ow); };
+  ctx.save(); ctx.translate(x, y + Math.sin(t * 2 + x * 0.01) * h * 0.012); ctx.scale(k * (f < 0 ? -1 : 1), k);
+  ell(ctx, 0, 1, 16, 3); ctx.fillStyle = "rgba(30,36,48,.16)"; ctx.fill();
+  rr(-9, -34, 8, 32, 2, pants); rr(1, -34, 8, 32, 2, pants); ov(-6, -1, 7, 3.5, sh); ov(6, -1, 7, 3.5, sh);
+  rr(-21, -70, 7, 30, 3, shirt); ov(-17.5, -38, 3.6, 3.6, skin);
+  ctx.save(); ctx.translate(17.5, -68); rr(-3.5, -2, 7, 30, 3, shirt); ov(0, 30, 3.6, 3.6, skin); ctx.restore();
+  rr(-15, -72, 30, 40, 7, shirt);
+  ctx.beginPath(); ctx.moveTo(-15, -50); ctx.lineTo(15, -50); ctx.lineWidth = ow; ctx.strokeStyle = "#fffdf8"; ctx.stroke(); // a pale band across the shirt (a dock vest)
+  ov(0, -84, 12, 12, skin);
+  for (const ex of [-4, 4]) { ell(ctx, ex, -83.6, 1.6, 1.6); ctx.fillStyle = INK; ctx.fill(); }
+  ctx.beginPath(); ctx.arc(0, -80, 3.5, 0.3, Math.PI - 0.3); ctx.lineWidth = ow * 0.8; ctx.strokeStyle = INK; ctx.stroke();
+  rr(-12, -97, 24, 7, 3, cap); rr(-2, -93, 17, 3.5, 1.5, cap);
+  ctx.restore();
+}
 /** Where light i's patch is at time t: it sweeps x0 to x1 and back, waiting a little at each end (a steady beat). */
 function dkLightAt(i, t) {
   const L = D_SPOT.lights[i], run = (L.x1 - L.x0) / L.speed, cyc = 2 * (run + L.wait);
@@ -525,35 +445,22 @@ function dkLightAt(i, t) {
 }
 /** True when his feet (x, y) are inside patch p (counting the fair edge). */
 function dkInLight(p, x, y) { const rx = p.rx - TUNING.lightPad, ry = p.ry - TUNING.lightPad; return ((x - p.x) / rx) ** 2 + ((y - p.y) / ry) ** 2 < 1; }
-/** The Port Bot's look from its eye. */
-function dkConeOf(b) { return { ox: b.x, oy: b.y - 48 * D_SIZE.bot, a: b.face, half: TUNING.botConeHalf, len: TUNING.botConeLength }; }
-function dkInCone(c, x, y) {
-  const dx = x - c.ox, dy = y - c.oy, d = Math.hypot(dx, dy);
-  if (d > c.len) return false;
-  let da = Math.atan2(dy, dx) - c.a;
-  while (da > Math.PI) da -= Math.PI * 2;
-  while (da < -Math.PI) da += Math.PI * 2;
-  return Math.abs(da) <= c.half;
-}
-/** The point of Squatch the Port Bot sees: his middle. */
-function dkSeenPoint(s) { return { x: s.x, y: s.y - 0.45 * D_SIZE.squatch }; }
 
 /* =====================================================================
-   THE RULES (no drawing): a step machine. Steps: talk, mops, play, caught, arrive, done.
-   A line or the LOCKUP card up (S.lines, S.card) stops every clock that matters: nothing moves on while it waits.
+   THE RULES (no drawing): a step machine. Steps: talk, mops, play, worker, open, jam, cheer, arrive, done.
+   A line up (S.lines) stops every clock that matters: nothing moves on while it waits. Nothing here can fail.
    ===================================================================== */
 function dkMakeCore(T, family) {
   const S = {
-    t: 0, lt: 0, step: "talk", lines: [], lineAt: 0, said: [], card: "", talkAt: 0,
+    t: 0, lt: 0, step: "talk", lines: [], lineAt: 0, said: [], talkAt: 0,
     sq: { x: D_SPOT.start.x, y: D_SPOT.start.y, f: 1, walk: false, hidden: false, at: -1, from: -1, to: -1, hopT: 0 },
-    mo: { x: D_SPOT.moStart.x, y: D_SPOT.moStart.y, f: -1, walk: false, leg: 0 },
+    mo: { x: D_SPOT.moStart.x, y: D_SPOT.moStart.y, f: -1, walk: false, leg: 0, mopping: -1, mopT: 0, target: null },
     crate: { x: D_SPOT.crate.x, y: D_SPOT.crate.y, rolling: false },
     zip: { x: D_SPOT.zip.x, y: D_SPOT.zip.y, on: true, leave: false },
-    secPeek: { on: false, x: D_SPOT.secPeek.x, y: D_SPOT.secPeek.y, leave: false },
-    heat: D_SPOT.lights.map(() => 0), alarm: -1, alarmT: 0,
-    bot: { x: D_SPOT.bot.post.x, y: D_SPOT.bot.post.y, face: D_SPOT.bot.face, state: "post", timer: 0, heat: 0, alarm: 0, step: 0 },
-    sang: false, guard: null, lostT: 0, bark: null, flash: 0, hearts: 0,
-    catches: 0, safeAt: -1, progressAt: 0, ending: "", heard: false, caughtBy: "", sings: 0,
+    worker: { on: false, x: DW.w + 40, y: 0, f: -1, walk: false, to: null, arrived: false },
+    heat: D_SPOT.lights.map(() => 0), seen: false,
+    fur: D_FUR.map(() => 1), cleaned: 0, gateOpen: 0, cheerT: 0,
+    progressAt: 0, ending: "", heard: false, hearts: 0,
   };
   const C = { S };
   const fill = (s) => String(s).replace("{family}", family || "Cakes");
@@ -569,30 +476,16 @@ function dkMakeCore(T, family) {
     return true;
   };
   C.start = () => {
-    const items = WORDS.talk.map((l, i) => line(l[0], fill(l[1])));
-    items[0].after = () => { S.talkAt = 1; S.secPeek.on = true; };
-    items[1].after = () => { S.talkAt = 2; S.secPeek.leave = true; };
-    items[2].after = () => { S.talkAt = 3; };
-    items[3].after = () => { S.talkAt = 4; S.heard = true; S.step = "mops"; S.mo.walk = true; S.mo.leg = 0; S.zip.leave = true; };
+    const items = WORDS.talk.map((l) => line(l[0], fill(l[1])));
+    items[0].after = () => { S.talkAt = 1; };
+    items[1].after = () => { S.talkAt = 2; S.heard = true; S.step = "mops"; S.mo.walk = true; S.mo.leg = 0; S.zip.leave = true; };
     say(items);
   };
-  C.canAct = () => !S.lines.length && !S.card && !S.ending && S.step === "play";
+  C.canAct = () => !S.lines.length && !S.ending && (S.step === "play" || S.step === "open" || S.step === "jam");
   const canPos = (i) => D_SPOT.cans[i];
-  /** The can index nearest Squatch among the ones he may run to now (his last can, the one he is going to). */
-  C.hideCans = () => {
-    const out = [];
-    for (const i of [S.sq.from, S.sq.to, S.sq.at]) if (i >= 0 && i <= 2 && !out.includes(i)) out.push(i);
-    if ((S.sq.at === 3 || S.sq.from === 3 || S.sq.to === 3) && !out.includes(2)) out.push(2); // at or near the gate: the last can
-    return out;
-  };
-  C.nearestHideCan = () => {
-    let best = -1, bd = 1e9;
-    for (const i of C.hideCans()) { const c = canPos(i), d = Math.hypot(c.x - S.sq.x, c.y - S.sq.y); if (d < bd) { bd = d; best = i; } }
-    return best;
-  };
   /** Squatch goes to can i (from where he is): the next can, or back to the last one. */
   C.tapCan = (i) => {
-    if (!C.canAct() || i < 0 || i > 2) return false;
+    if (!C.canAct() || S.step !== "play" || i < 0 || i > 2) return false;
     const sq = S.sq;
     if (sq.walk) { // turning back (or on) while out in the open
       if (i !== sq.from && i !== sq.to) return false;
@@ -603,50 +496,32 @@ function dkMakeCore(T, family) {
     if (sq.hidden && i === sq.at) return false;
     if (!sq.hidden && i === sq.at) { sq.to = i; sq.from = i; sq.walk = true; return true; } // standing by his can: back in
     if (i !== sq.at + 1 && i !== sq.at - 1) return false;
-    if (S.guard && !C.hideCans().includes(i)) return false;
     sq.hidden = false; sq.from = sq.at; sq.to = i; sq.walk = true;
     return true;
   };
-  C.tapGate = () => {
-    if (!C.canAct() || S.guard || S.sq.walk || S.sq.at !== 2) return false;
-    S.sq.hidden = false; S.sq.from = 2; S.sq.to = 3; S.sq.walk = true;
-    return true;
-  };
-  C.sing = () => {
-    if (!C.canAct() || S.guard || S.sq.walk || S.sq.at !== 2 || !S.sq.hidden || S.bot.state !== "post") return false;
-    S.bot.state = "go"; S.bot.heat = 0; S.sang = true; S.sings++;
-    C.progress();
-    return true;
-  };
-  C.tryAgain = () => {
-    if (!S.card) return false;
-    S.card = ""; S.guard = null; S.alarm = -1; S.alarmT = 0; S.bark = null; S.lostT = 0;
-    S.heat = S.heat.map(() => 0);
-    Object.assign(S.bot, { x: D_SPOT.bot.post.x, y: D_SPOT.bot.post.y, face: D_SPOT.bot.face, state: "post", timer: 0, heat: 0, alarm: 0 });
-    S.sang = false;
+  /** A light lands on him, and nothing bad happens: a dock worker walks over and points the way (Brian, 2026-12-13: being seen is safe on Mars). */
+  function sighted() {
+    if (S.seen) return;
     const sq = S.sq;
-    sq.walk = false; sq.from = sq.to = -1; sq.at = S.safeAt;
-    if (S.safeAt >= 0) { const c = canPos(S.safeAt); sq.x = c.x; sq.y = c.y; sq.hidden = true; }
-    else { sq.x = D_SPOT.start.x; sq.y = D_SPOT.start.y; sq.hidden = false; }
-    S.step = "play"; C.progress();
+    S.seen = true; S.step = "worker"; sq.walk = false; sq.hidden = false; sq.from = sq.to = -1; S.heat = S.heat.map(() => 0);
+    const side = sq.x < 250 ? 1 : -1;
+    S.worker = { on: true, x: side > 0 ? DW.w + 40 : -40, y: Math.max(D_SPOT.gate.at.y + 70, sq.y), f: -side, walk: true, to: { x: sq.x + side * 64, y: Math.max(D_SPOT.gate.at.y + 70, sq.y) }, arrived: false };
+    S.flash = 1; C.onSeen && C.onSeen();
+  }
+  C.tapGate = () => {
+    if (!C.canAct()) return false;
+    const sq = S.sq;
+    if (S.step === "play") { if (sq.walk || sq.at !== 2) return false; sighted(); return true; } // leaving his last can: a light is on him, scripted if no light has been yet
+    if (S.step !== "open" || sq.walk) return false;
+    sq.hidden = false; sq.from = -1; sq.to = 3; sq.walk = true;
     return true;
   };
-  function sighted(by, light) {
-    S.alarm = light; S.alarmT = 9;
-    if (by === "gate4") S.bot.alarm = 1;
-    S.bark = { who: "pbot", text: WORDS.security, until: S.t + 2.2 };
-    S.guardWait = T.guardWaitSeconds;
-    S.guard = ssSecNew(by, S.sq.x < DW.w / 2 ? DW.w + 30 : -30, // from the far side, so there is time to hide
-       Math.min(DW.h - 40, S.sq.y + 20));
-    S.heat = S.heat.map(() => 0); S.bot.heat = 0;
-    C.onAlarm && C.onAlarm();
-  }
-  function caught(by) {
-    S.step = "caught"; S.catches++; S.caughtBy = by; S.sq.walk = false; S.bark = null;
-    say([line("pbot", WORDS.caught[by].line, () => { S.card = by; })]);
-    if (by === "gate4") S.flash = 1; // "Say CHEESE!": the camera flash goes with the line
-    C.onCaught && C.onCaught();
-  }
+  /** Mops, as the player, clears one drift of fur off the gate with his beard (the ship's mopping play, pieces/ch4-slip.html: walk to it, head down, a short sweep). */
+  C.tapFur = (i) => {
+    if (!C.canAct() || S.step !== "jam" || S.mo.walk || S.mo.mopping >= 0 || !(S.fur[i] > 0)) return false;
+    S.mo.target = i; S.mo.walk = true; C.progress();
+    return true;
+  };
   const toward = (o, tx, ty, sp, dt) => {
     const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     if (d < 1e-3) return true;
@@ -657,14 +532,11 @@ function dkMakeCore(T, family) {
   };
   C.tick = (dt) => {
     S.t += dt;
-    if (S.bark && S.t > S.bark.until) S.bark = null;
     if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 1.6);
-    if (S.lostT > 0) S.lostT = Math.max(0, S.lostT - dt);
     if (S.sq.hopT > 0) S.sq.hopT = Math.max(0, S.sq.hopT - dt);
-    if (S.card || S.step === "caught") return;
-    S.lt += dt; // the lights sweep while the talk is up too (they cannot see anyone then)
-    // the port robot that peeks in while Mops says "Port robots"
-    if (S.secPeek.on && S.secPeek.leave) { S.secPeek.x += 160 * dt; if (S.secPeek.x > DW.w + 40) S.secPeek.on = false; }
+    S.lt += dt; // the lights sweep while the talk is up too
+    if (S.cheerT > 0) S.cheerT += dt;
+    if (S.gateOpen > 0) S.gateOpen = Math.min(1, S.gateOpen + dt * 1.2);
     if (S.lines.length || S.ending) return;
     if (S.step === "mops") {
       const m = S.mo;
@@ -677,76 +549,76 @@ function dkMakeCore(T, family) {
       }
       return;
     }
-    if (S.step === "arrive") { S.hearts += dt; if (S.hearts > 1.5) { S.step = "done"; S.ending = "won"; } return; }
-    if (S.step !== "play") return;
+    if (S.step === "worker") {
+      const w = S.worker;
+      if (w.walk && toward(w, w.to.x, w.to.y, T.workerSpeed, dt)) { w.walk = false; w.arrived = true; w.f = S.sq.x > w.x ? 1 : -1; say([line("worker", WORDS.worker, () => { S.step = "open"; S.worker.toGate = true; C.progress(); })]); }
+      return;
+    }
+    if (S.step === "arrive") { S.hearts += dt; if (S.hearts > T.cheerSeconds) { S.step = "done"; S.ending = "won"; } return; }
+    const w = S.worker;
+    if (w.on && w.toGate) { const was = w.x; toward(w, D_SPOT.workerGate.x, D_SPOT.workerGate.y, T.workerSpeed, dt); w.walk = Math.abs(w.x - was) > 0.01; }
+    if (S.step === "jam") {
+      const m = S.mo;
+      if (m.walk && m.target != null) {
+        const f = D_FUR[m.target];
+        if (toward(m, f.x + 40, f.y + 16, T.mopsWalkSpeed, dt)) { m.walk = false; m.f = -1; m.mopping = m.target; m.mopT = 0; m.target = null; C.onMop && C.onMop(); }
+      }
+      if (m.mopping >= 0) {
+        m.mopT += dt; S.fur[m.mopping] = Math.max(0.0001, 1 - m.mopT / T.mopSeconds);
+        if (m.mopT >= T.mopSeconds) {
+          S.fur[m.mopping] = 0; m.mopping = -1; S.cleaned++; C.progress();
+          if (S.cleaned >= T.furNeeded) { S.step = "cheer"; S.gateOpen = 0.0001; S.cheerT = 0.0001; w.f = 1; say([line("worker", WORDS.cheer, () => { S.step = "arrive"; S.hearts = 0; })]); C.onCheer && C.onCheer(); }
+        }
+      }
+      return;
+    }
+    if (S.step === "cheer") return;
+    if (S.step !== "play" && S.step !== "open") return;
     const sq = S.sq;
     // walking
     if (sq.walk) {
       const to = sq.to === 3 ? D_SPOT.gate.at : canPos(sq.to);
       if (toward(sq, to.x, to.y, T.squatchWalkSpeed, dt)) {
         sq.walk = false;
-        if (sq.to === 3 && S.guard) { sq.at = 3; sq.from = sq.to = -1; return; } // seen on the way: the gate does not count, security comes
-        if (sq.to === 3) { sq.at = 3; S.step = "arrive"; S.hearts = 0; C.progress(); return; }
-        sq.at = sq.to; sq.hidden = true; sq.hopT = T.hopSeconds; if (!S.guard) S.safeAt = sq.at; sq.from = sq.to = -1;
+        if (sq.to === 3) { sq.at = 3; sq.f = 1; S.step = "jam"; C.progress(); return; }
+        sq.at = sq.to; sq.hidden = true; sq.hopT = T.hopSeconds; sq.from = sq.to = -1;
         C.progress(); C.onHop && C.onHop();
       }
     }
-    // the lights
-    const open = !sq.hidden;
-    for (let i = 0; i < D_SPOT.lights.length; i++) {
-      const p = dkLightAt(i, S.lt);
-      if (open && !S.guard && dkInLight(p, sq.x, sq.y)) { S.heat[i] += dt / T.spotSeconds; if (S.heat[i] >= 1) { sighted("light4", i); break; } }
-      else S.heat[i] = Math.max(0, S.heat[i] - dt / T.forgetSeconds);
-    }
-    if (S.alarmT > 0 && !S.guard) S.alarmT = 0;
-    // the Port Bot
-    const b = S.bot;
-    if (b.state === "post") {
-      b.face = D_SPOT.bot.face;
-      const p = dkSeenPoint(sq);
-      if (open && !S.guard && dkInCone(dkConeOf(b), p.x, p.y)) { b.heat += dt / T.spotSeconds; if (b.heat >= 1) sighted("gate4", -1); }
-      else b.heat = Math.max(0, b.heat - dt / T.forgetSeconds);
-    } else if (b.state === "go") {
-      b.step += dt * 10; b.face = 0;
-      if (toward(b, D_SPOT.bot.listen.x, D_SPOT.bot.listen.y, T.botSpeed, dt)) { b.state = "listen"; b.timer = T.listenSeconds; }
-    } else if (b.state === "listen") {
-      b.face = 0; b.timer = Math.max(0, b.timer - dt);
-      if (b.timer === 0) b.state = "back";
-    } else if (b.state === "back") {
-      b.step += dt * 10; b.face = Math.PI;
-      if (toward(b, D_SPOT.bot.post.x, D_SPOT.bot.post.y, T.botSpeed, dt)) { b.state = "post"; b.face = D_SPOT.bot.face; S.sang = false; C.progress(); }
-    }
-    if (!S.guard) b.alarm = 0;
-    // the guard
-    if (S.guard) {
-      if (S.guardWait > 0 && !sq.hidden) { S.guardWait -= dt; return; }
-      const r = ssSecStep(S.guard, dt, sq.x, sq.y, sq.hidden, { speed: T.guardSpeed, reach: T.guardReach, leaveSpeed: T.guardLeaveSpeed, midX: DW.w / 2, minX: -50, maxX: DW.w + 50 });
-      if (r === "caught") return caught(S.guard.by);
-      if (r === "lost") { S.guard = null; S.alarm = -1; S.lostT = 2.5; if (sq.hidden && sq.at >= 0) S.safeAt = sq.at; C.progress(); }
+    // the lights: one that lands on him once is a sighting that costs nothing
+    if (S.step === "play" && !S.seen) {
+      const open = !sq.hidden;
+      for (let i = 0; i < D_SPOT.lights.length; i++) {
+        const p = dkLightAt(i, S.lt);
+        if (open && dkInLight(p, sq.x, sq.y)) { S.heat[i] += dt / T.spotSeconds; if (S.heat[i] >= 1) { sighted(); break; } }
+        else S.heat[i] = Math.max(0, S.heat[i] - dt / T.forgetSeconds);
+      }
     }
   };
   C.chip = () => {
-    if (S.step !== "play" || S.lines.length || S.card || S.guard || S.t - S.progressAt < T.chipAfterSeconds) return "";
-    return S.sq.at === 2 && S.bot.state !== "post" ? WORDS.chips.run : WORDS.chips.sneak;
+    if (S.step !== "play" || S.lines.length || S.t - S.progressAt < T.chipAfterSeconds) return "";
+    return WORDS.chips.sneak;
   };
   /** The one thing to tap next (it gets the yellow band, and its "VERB · thing" label if it has one), or null. */
   C.goal = () => {
     if (!C.canAct()) return null;
     const sq = S.sq;
-    if (S.guard) { if (sq.hidden) return null; const i = C.nearestHideCan(); return i >= 0 ? "can" + i : null; }
+    if (S.step === "jam") { if (S.mo.walk || S.mo.mopping >= 0) return null; const i = S.fur.findIndex((v) => v > 0); return i >= 0 ? "fur" + i : null; }
     if (sq.walk) return null;
+    if (S.step === "open") return "gate";
     if (sq.at < 2) return "can" + (sq.at + 1);
-    if (sq.at === 2) return S.bot.state === "post" && !S.sang ? "sing" : "gate";
+    if (sq.at === 2) return "gate";
     return null;
   };
   /** Everything else that answers a tap now (no band). */
   C.taps = () => {
     if (!C.canAct()) return [];
     const sq = S.sq, out = [];
-    if (sq.walk) { if (sq.from >= 0 && sq.from <= 2) out.push("can" + sq.from); else if (sq.from === 3) out.push("can2"); return out; }
+    if (S.step === "jam") { if (S.mo.walk || S.mo.mopping >= 0) return out; S.fur.forEach((v, i) => { if (v > 0) out.push("fur" + i); }); return out; }
+    if (S.step === "open") return sq.walk ? out : ["gate"];
+    if (sq.walk) { if (sq.from >= 0 && sq.from <= 2) out.push("can" + sq.from); return out; }
     if (sq.at >= 1) out.push("can" + (sq.at - 1));
     if (sq.at >= 0 && sq.at <= 2 && !sq.hidden) out.push("can" + sq.at);
-    if (S.guard) return out;
     if (sq.at < 2) out.push("can" + (sq.at + 1));
     if (sq.at === 2) out.push("gate");
     return out;
@@ -778,10 +650,10 @@ function startPiece(canvas, opts) {
       o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + len + 0.05);
     } catch (e) {}
   }
-  core.onAlarm = () => { tone(520, 0, 0.18, "square"); tone(390, 0.22, 0.18, "square"); tone(520, 0.44, 0.18, "square"); };
-  core.onCaught = () => { tone(300, 0, 0.3, "triangle"); tone(220, 0.3, 0.4, "triangle"); };
+  core.onSeen = () => { tone(660, 0, 0.12, "triangle"); };
+  core.onMop = () => { tone(420, 0, 0.12, "triangle"); tone(360, 0.18, 0.12, "triangle"); };
+  core.onCheer = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.2)); };
   core.onHop = () => { tone(660, 0, 0.08); tone(440, 0.08, 0.1); };
-  function songTune() { [392, 523, 659, 523, 392, 330, 392, 523, 659].forEach((f, i) => tone(f, i * 0.3, 0.28)); }
 
   function layout() {
     U.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -805,7 +677,7 @@ function startPiece(canvas, opts) {
   }
   function result(skipped) {
     const won = !skipped && S.ending === "won";
-    return { won, passed: true, points: won ? 100 : 0, played: won, skipped: !!skipped, heard: S.heard, catches: S.catches };
+    return { won, passed: true, points: won ? 100 : 0, played: won, skipped: !!skipped, heard: S.heard, catches: 0 };
   }
 
   /* ---------- drawing ---------- */
@@ -818,6 +690,8 @@ function startPiece(canvas, opts) {
     ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
     // craters
     for (const [cx, cy] of [[60, 150], [340, 120], [180, 280], [370, 380], [40, 430], [250, 520], [90, 560], [360, 470], [200, 420], [150, 610]]) { ell(ctx, cx, cy, 22, 6); ctx.fillStyle = "#7d3c2b"; ctx.fill(); }
+    // the fur drifted over the whole dock (nobody has swept since the robots choked)
+    for (const [fx, fy, fs] of D_DRIFTS) drawFurPile(ctx, fx, fy, 1.0, fs);
     // each light's track: a faint dashed line across its lane, with a tick at each end (where it turns)
     for (const L of D_SPOT.lights) {
       ctx.save(); ctx.setLineDash([8, 10]); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.28)";
@@ -830,8 +704,12 @@ function startPiece(canvas, opts) {
     for (let a = 0; a < 14; a++) slDot(ctx, (a * 113) % DW.w, 4 + ((a * 37) % 26), 1.4, "#ffffff");
     rrPath(ctx, -10, 30, DW.w + 20, DW.wall - 26, 8); fillStroke(ctx, "#59657d", 4);
     const g = D_SPOT.gate;
-    rrPath(ctx, g.x, g.y, g.w, g.h, 6); fillStroke(ctx, "#3b414a", 4);
-    ctx.beginPath(); ctx.moveTo(g.x + g.w / 2, g.y + 6); ctx.lineTo(g.x + g.w / 2, g.y + g.h); ctx.lineWidth = 3; ctx.strokeStyle = SL_INK; ctx.stroke();
+    rrPath(ctx, g.x, g.y, g.w, g.h, 6); fillStroke(ctx, "#14101a", 4);          // the opening
+    const half = (g.w / 2 - 2) * (1 - 0.92 * S.gateOpen);
+    rrPath(ctx, g.x + 2, g.y + 2, half, g.h - 4, 4); fillStroke(ctx, "#3b414a", 3.5);
+    rrPath(ctx, g.x + g.w - 2 - half, g.y + 2, half, g.h - 4, 4); fillStroke(ctx, "#3b414a", 3.5);
+    // jammed solid with fur: three heaps across the gate's foot, smaller as each is swept
+    for (let i = 0; i < 3; i++) drawFurPile(ctx, g.x + 18 + i * 32, g.y + g.h + 4, 1.45, S.fur[i]);
     const sg = D_SPOT.sign;
     rrPath(ctx, sg.x, sg.y, sg.w, sg.h, 6); fillStroke(ctx, "#1e2430", 3);
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff";
@@ -847,28 +725,17 @@ function startPiece(canvas, opts) {
     ctx.beginPath(); ctx.moveTo(150, DW.h + 10); ctx.lineTo(270, DW.h + 10); ctx.lineTo(252, hullY - 12); ctx.lineTo(168, hullY - 12); ctx.closePath(); fillStroke(ctx, "#59657d", 3);
     ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.35)"; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(162, hullY - 12 + k * 7); ctx.lineTo(258, hullY - 12 + k * 7); ctx.stroke(); }
     // the lit patches and their beams
-    const busy = S.step === "caught" || !!S.card;
+    const busy = false;
     for (let i = 0; i < D_SPOT.lights.length; i++) {
-      const p = dkLightAt(i, S.lt), tw = towerAt(i), alarm = S.alarm === i && !!S.guard;
-      drawPool(ctx, p.x, p.y, p.rx, p.ry, S.heat[i], alarm);
-      drawBeam(ctx, tw.x, tw.y - 120, p.x, p.y, p.rx, p.ry, S.heat[i], alarm);
+      const p = dkLightAt(i, S.lt), tw = towerAt(i), alarm = false;
+      drawPool(ctx, p.x, p.y, p.rx, p.ry, 0, false);
+      drawBeam(ctx, tw.x, tw.y - 120, p.x, p.y, p.rx, p.ry, 0, false);
       // where it goes next: a little white arrow just past its edge, on its track
       if (!busy) {
         const ax = p.x + p.dir * (p.rx + 14);
         ctx.save(); ctx.beginPath(); ctx.moveTo(ax + p.dir * 10, p.y); ctx.lineTo(ax - p.dir * 4, p.y - 9); ctx.lineTo(ax - p.dir * 4, p.y + 9); ctx.closePath();
         ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SL_INK; ctx.stroke(); ctx.restore();
       }
-    }
-    // the Port Bot's cone, on the ground, while it guards the gate
-    if (S.bot.state === "post") {
-      const c = dkConeOf(S.bot), seen = S.bot.alarm > 0 && !!S.guard;
-      // (on the ground only, never over the wall and its sign)
-      ctx.save(); ctx.beginPath(); ctx.rect(-60, DW.wall + 4, DW.w + 120, DW.h); ctx.clip(); ctx.beginPath();
-      ctx.moveTo(c.ox, c.oy); ctx.arc(c.ox, c.oy, c.len, c.a - c.half, c.a + c.half); ctx.closePath();
-      if (seen) { ctx.fillStyle = "rgba(229,83,61,.32)"; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(160,40,30,.95)"; ctx.stroke(); }
-      else if (S.bot.heat > 0.02) { ctx.fillStyle = "rgba(255,160,90," + (0.18 + 0.25 * S.bot.heat).toFixed(2) + ")"; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(255,138,61,.95)"; ctx.stroke(); }
-      else { ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fill(); ctx.setLineDash([10, 7]); ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.stroke(); ctx.setLineDash([]); }
-      ctx.restore();
     }
     ctx.restore();
   }
@@ -879,12 +746,12 @@ function startPiece(canvas, opts) {
     }
     if (who === "mops") { const z = D_SIZE.mops * 1.15, hx = S.mo.x + S.mo.f * 0.4 * z; return { x0: sx(hx - 0.25 * z), y0: sy(S.mo.y - 1.1 * z), x1: sx(hx + 0.25 * z), y1: sy(S.mo.y - 0.7 * z) }; }
     if (who === "zip") return { x0: sx(S.zip.x - 14 * D_SIZE.zip), y0: sy(S.zip.y - 70 * D_SIZE.zip), x1: sx(S.zip.x + 14 * D_SIZE.zip), y1: sy(S.zip.y - 40 * D_SIZE.zip) };
-    if (who === "pbot") { const b = S.bot, k = D_SIZE.bot; return { x0: sx(b.x - 24 * k), y0: sy(b.y - 84 * k), x1: sx(b.x + 24 * k), y1: sy(b.y - 34 * k) }; }
+    if (who === "worker") { const w = S.worker, z = D_SIZE.worker; return { x0: sx(w.x - 0.1 * z), y0: sy(w.y - 0.98 * z), x1: sx(w.x + 0.1 * z), y1: sy(w.y - 0.74 * z) }; }
     return { x0: U.W / 2 - 10, y0: U.H / 2, x1: U.W / 2 + 10, y1: U.H / 2 + 10 };
   }
   /* What a bubble and its tail keep off (Brian, 2026-12-12, the Chapter 4 recording: at the start Zip's bubble covered a trash can, a searchlight lamp
      and a light's patch; Chapter 1's rule: over the speaker, tail to him, never over another face, a sign or the things the scene is about): the three
-     trash cans, each searchlight tower with its lamp, the lit patches (where they are now), the GATE and its sign, the Port Bot, the crate, and every
+     trash cans, each searchlight tower with its lamp, the lit patches (where they are now), the GATE and its sign, the dock worker, the crate, and every
      face on the dock. `strict` false drops the lit patches (they move; the cans, the lamps, the faces and the signs never give way). Screen boxes. */
   function keepOut(who, strict) {
     const k = U.k, out = [], B = (name, x, y, w, h) => out.push({ name, x: sx(x), y: sy(y), w: w * k, h: h * k });
@@ -895,11 +762,11 @@ function startPiece(canvas, opts) {
     // the bodies of the others (the speaker's own body is not kept off: the tail ends on it), and the crate
     if (who !== "mops") B("mops", S.mo.x - 34, S.mo.y - 74, 68, 78);
     B("crate", S.crate.x - 34, S.crate.y - 54, 68, 60);
-    if (who !== "pbot") B("pbot", S.bot.x - 30, S.bot.y - 92 * D_SIZE.bot, 60, 96 * D_SIZE.bot);
+    if (S.worker.on && who !== "worker") B("worker", S.worker.x - 22, S.worker.y - 1.02 * D_SIZE.worker, 44, 1.06 * D_SIZE.worker);
     if (!S.sq.hidden && who !== "sq") B("squatch", S.sq.x - 26, S.sq.y - 66, 52, 70);
     if (S.zip.on && who !== "zip") B("zip", S.zip.x - 20, S.zip.y - 70 * D_SIZE.zip - 6, 40, 78 * D_SIZE.zip + 10);
-    for (const w of ["sq", "mops", "zip", "pbot"]) {
-      if (w === who || (w === "zip" && !S.zip.on) || (w === "sq" && S.sq.hidden)) continue;
+    for (const w of ["sq", "mops", "zip", "worker"]) {
+      if (w === who || (w === "zip" && !S.zip.on) || (w === "worker" && !S.worker.on) || (w === "sq" && S.sq.hidden)) continue;
       const h = headOf(w); out.push({ name: "face:" + w, x: h.x0, y: h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 });
     }
     const goal = core.goal(); if (goal && U.targets[goal]) for (const q of U.targets[goal]) out.push({ name: "goal", x: q.x - 4, y: q.y - 4, w: q.w + 8, h: q.h + 8 });
@@ -945,7 +812,7 @@ function startPiece(canvas, opts) {
     const o = { text: l.text, head: hd, W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 420), minY: 72, small };
     if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
     // the place is worked out when the line comes up or the people move, not every frame (the lights move; the bubble stays where it is read)
-    const key = [l.text, l.who, U.W, U.H, S.mo.x | 0, S.mo.y | 0, S.sq.x | 0, S.sq.y | 0, S.sq.hidden, S.zip.on, S.zip.x | 0, S.bot.x | 0, S.crate.x | 0, S.crate.y | 0, small ? 1 : 0].join("|");
+    const key = [l.text, l.who, U.W, U.H, S.mo.x | 0, S.mo.y | 0, S.sq.x | 0, S.sq.y | 0, S.sq.hidden, S.zip.on, S.zip.x | 0, S.worker.x | 0, S.worker.on, S.crate.x | 0, S.crate.y | 0, small ? 1 : 0].join("|");
     if (key !== bubbleKey) {
       bubbleKey = key; bubbleAt = null;
       const name = extra ? extra[0] : (SS_NAMES[l.who] || [""])[0];
@@ -968,7 +835,7 @@ function startPiece(canvas, opts) {
   function gateRect() { const g = D_SPOT.gate; return { x: sx(g.x), y: sy(g.y), w: g.w * U.k, h: (g.h + 14) * U.k }; }
   function goalRect(id) {
     if (id === "gate") return gateRect();
-    if (id === "sing") return canRect(2);
+    if (/^fur\d$/.test(id)) { const f = D_FUR[+id[3]], k = U.k; return { x: sx(f.x - 34), y: sy(f.y - 34), w: 68 * k, h: 44 * k }; }
     if (/^can\d$/.test(id)) return canRect(+id[3]);
     return null;
   }
@@ -976,13 +843,13 @@ function startPiece(canvas, opts) {
     ctx.save(); ctx.setLineDash([9, 6]); ctx.lineDashOffset = -t * 18; ctx.lineWidth = 4; ctx.strokeStyle = "#ffcf33";
     ssRR(ctx, rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8, 12); ctx.stroke(); ctx.restore();
   }
-  // What a label must never cover: Mops, the crate, the gate, the Port Bot, and Squatch when he is out (screen boxes).
+  // What a label must never cover: Mops, the crate, the gate, the worker, and Squatch when he is out (screen boxes).
   function keepClear() {
     const k = U.k, box = (x, y, w, h) => ({ x: sx(x), y: sy(y), w: w * k, h: h * k }), out = [];
     out.push(box(S.mo.x - 34, S.mo.y - 74, 68, 78));
     out.push(box(S.crate.x - 34, S.crate.y - 54, 68, 60));
     const g = D_SPOT.gate; out.push(box(g.x, g.y, g.w, g.h + 14));
-    out.push(box(S.bot.x - 30, S.bot.y - 92 * D_SIZE.bot, 60, 96 * D_SIZE.bot));
+    if (S.worker.on) out.push(box(S.worker.x - 22, S.worker.y - 1.02 * D_SIZE.worker, 44, 1.06 * D_SIZE.worker));
     if (!S.sq.hidden) out.push(box(S.sq.x - 26, S.sq.y - 66, 52, 70));
     return out;
   }
@@ -1030,7 +897,7 @@ function startPiece(canvas, opts) {
     const named = S.step === "talk" && l ? S.talkAt : -1;
     // what stands on the dock, back to front
     const items = [];
-    for (let i = 0; i < D_SPOT.lights.length; i++) { const tw = towerAt(i), p = dkLightAt(i, S.lt); items.push({ y: tw.y - 200, d: () => { const hx = (p.x - tw.x) / 200, alarm = S.alarm === i && !!S.guard; const head = drawTowerAt(tw, hx, S.heat[i], alarm); if (S.heat[i] > 0.02 && !alarm) mark("?", sx(head.x), sy(head.y - 30), "#ff8a3d"); if (alarm) mark("!", sx(head.x), sy(head.y - 30), "#e5533d"); } }); }
+    for (let i = 0; i < D_SPOT.lights.length; i++) { const tw = towerAt(i), p = dkLightAt(i, S.lt); items.push({ y: tw.y - 200, d: () => { const hx = (p.x - tw.x) / 200; drawTowerAt(tw, hx, 0, false); } }); }
     D_SPOT.cans.forEach((c, i) => items.push({ y: c.y, d: () => {
       const inside = S.sq.hidden && S.sq.at === i;
       const hop = inside && S.sq.hopT > 0 ? S.sq.hopT / TUNING.hopSeconds : 0;
@@ -1038,58 +905,40 @@ function startPiece(canvas, opts) {
       ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); drawCan(ctx, c.x, c.y, { lidUp: inside ? 0.3 + 0.7 * hop : 0, inside, rock: rock * (Math.sin(t * 20) > 0 ? 1 : 0.5) }); ctx.restore();
       if (inside) tpEyes(ctx, sx(c.x - 2), sy(c.y - 0.72 * 92), k * 0.8, t); // only his eyes, under the lid
     } }));
+    D_FUR.forEach((f, i) => items.push({ y: f.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); drawFurPile(ctx, f.x, f.y, 1.25, S.fur[i]); ctx.restore(); } }));
     items.push({ y: S.crate.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); drawCrate(ctx, S.crate.x, S.crate.y, 0.8, t, S.crate.rolling && S.mo.walk); ctx.restore(); } });
-    items.push({ y: S.mo.y, d: () => drawMops(ctx, sx(S.mo.x), sy(S.mo.y), D_SIZE.mops * k, (S.mo.f > 0 ? "right" : "left") + (S.mo.walk && S.step === "mops" ? " walk" : "") + " longbeard") });
+    items.push({ y: S.mo.y, d: () => drawMops(ctx, sx(S.mo.x), sy(S.mo.y), D_SIZE.mops * k, (S.mo.f > 0 ? "right" : "left") + (S.mo.walk ? " walk" : "") + (S.mo.mopping >= 0 ? " mop" : "") + " longbeard") });
     if (!S.sq.hidden || S.step === "arrive" || S.ending) items.push({ y: S.sq.y, d: () => drawSquatch(ctx, sx(S.sq.x), sy(S.sq.y), D_SIZE.squatch * k, (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "")) });
     if (S.zip.on) items.push({ y: S.zip.y, d: () => drawZip(ctx, sx(S.zip.x), sy(S.zip.y), D_SIZE.zip * k, S.zip.leave ? -1 : 1, l && l.who === "zip" ? "talk" : "idle", t) });
-    items.push({ y: S.bot.y, d: () => drawGateBot(ctx, sx(S.bot.x), sy(S.bot.y), D_SIZE.bot * k, { face: S.bot.face, blind: S.bot.state !== "post", alarm: S.bot.alarm > 0 && !!S.guard, heat: S.bot.heat, moving: S.bot.state === "go" || S.bot.state === "back", step: S.bot.step }) });
-    if (S.guard) items.push({ y: S.guard.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); ssSecDraw(ctx, S.guard, D_SIZE.bot, t, S.sq.x); ctx.restore(); } });
-    if (S.secPeek.on) items.push({ y: S.secPeek.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); ssSecDraw(ctx, S.secPeek, D_SIZE.bot, t, S.sq.x); ctx.restore(); } });
+    if (S.worker.on) items.push({ y: S.worker.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); drawWorker(ctx, S.worker.x, S.worker.y, D_SIZE.worker, S.worker.f, t); ctx.restore(); } });
     items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
-    // the Port Bot: "?" while it is noticing him; notes while it listens (one fewer for each second gone)
-    const bh = { x: sx(S.bot.x), y: sy(S.bot.y - 96 * D_SIZE.bot) };
-    if (S.bot.state === "post" && S.bot.heat > 0.02 && !S.guard) mark("?", bh.x, bh.y, "#ff8a3d");
-    if (S.bot.alarm > 0 && S.guard) mark("!", bh.x, bh.y, "#e5533d");
-    if (S.bot.state !== "post") {
-      const c = D_SPOT.cans[2];
-      for (let j = 0; j < 2; j++) { // notes drift from the can to the bot, so it shows the song is what pulls it
-        const q = (t * 0.8 + j * 0.5) % 1, a = { x: c.x - 10, y: c.y - 80 }, b = { x: S.bot.x, y: S.bot.y - 80 * D_SIZE.bot };
-        ctx.save(); ctx.globalAlpha = Math.min(1, Math.sin(q * Math.PI) * 1.6); tpNote(ctx, sx(lerp(a.x, b.x, q)), sy(lerp(a.y, b.y, q) - Math.sin(q * Math.PI) * 26), k * 0.6); ctx.restore();
-      }
-      const left = S.bot.state === "listen" ? Math.ceil(S.bot.timer) : S.bot.state === "go" ? TUNING.listenSeconds : 0;
-      for (let i = 0; i < left; i++) tpNote(ctx, bh.x - (left - 1) * 13 * k + i * 26 * k, bh.y - 6 * k, k * 0.7);
+    // the small cheer when the gate opens: a few bright bits from the worker's spot over the gate (no yellow)
+    if (S.cheerT > 0) for (let i = 0; i < 16; i++) {
+      const q = Math.min(1, S.cheerT * 0.8 - (i % 5) * 0.05), cols = ["#ff5f7a", "#8fdcff", "#ffffff", "#2bc48a", "#b27cff"];
+      if (q <= 0) continue;
+      const gx = D_SPOT.gate.x + D_SPOT.gate.w / 2 + (i - 8) * 14, gy = D_SPOT.gate.y + D_SPOT.gate.h + 24 - q * 90 + (i % 3) * 10;
+      ctx.save(); ctx.globalAlpha = 1 - q * 0.5; ell(ctx, sx(gx), sy(gy + q * q * 40 + 8), 8 * k, 5.5 * k); ctx.fillStyle = cols[i % 5]; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); ctx.restore();
     }
-    // Mops's hearts when Squatch reaches the gate
-    if (S.step === "arrive" || S.ending) for (let i = 0; i < 3; i++) { const q = Math.min(1, Math.max(0, S.hearts * 1.2 - i * 0.25)); if (q > 0) drawHeart(ctx, sx(S.mo.x - 50 - i * 14), sy(S.mo.y - 40 - q * 30), k * 1.2, 1 - q * 0.4); }
     // what the line up names glows soft white
-    if (named === 0) glow(gateRect());
-    if (named === 1) { glow({ x: sx(S.bot.x - 30 * D_SIZE.bot), y: sy(S.bot.y - 90 * D_SIZE.bot), w: 60 * D_SIZE.bot * k, h: 96 * D_SIZE.bot * k }); if (S.secPeek.on) glow({ x: sx(S.secPeek.x - 30 * D_SIZE.bot), y: sy(S.secPeek.y - 90 * D_SIZE.bot), w: 60 * D_SIZE.bot * k, h: 96 * D_SIZE.bot * k }); } // "Port robots": the Port Bot and the one peeking in
-    if (named === 3) for (let i = 0; i < 3; i++) glow(canRect(i));
+    if (named === 1) for (let i = 0; i < 3; i++) glow(canRect(i));
     // the goal: its band and its label, and its finger target; other taps get only a finger target
     const goal = core.goal();
     if (goal) {
       const r = goalRect(goal);
       band(r, t);
-      const text = goal === "sing" ? WORDS.verbs.sing : goal === "gate" ? "" : WORDS.verbs.can;
+      const text = /^can\d$/.test(goal) ? WORDS.verbs.can : "";
       U.targets[goal] = [finger(r)];
       // (the label goes on the side of the can away from Squatch, so it never covers him or the light he is in)
-      const canY = goal === "sing" ? D_SPOT.cans[2].y : /^can\d$/.test(goal) ? D_SPOT.cans[+goal[3]].y : 0;
-      const below = goal === "sing" || S.sq.y < canY - 4;
+      const canY = /^can\d$/.test(goal) ? D_SPOT.cans[+goal[3]].y : 0;
+      const below = S.sq.y < canY - 4;
       if (text) U.targets[goal].push(label(text, r, below));
     }
     for (const id of core.taps()) if (!U.targets[id]) U.targets[id] = [finger(goalRect(id))];
     // a bark (no NEXT: a shout during play), the line up, the toast, the goal words
-    if (S.bark && !l) bubble(S.bark, true);
     if (l) bubble(l);
-    if (S.lostT > 0 && !l) ssToast(ctx, U.W, 62, WORDS.lostYou, Math.min(1, S.lostT));
     drawChip(core.chip());
-    // the camera flash (the gate bot's "Say CHEESE!")
-    if (S.flash > 0) { ctx.fillStyle = "rgba(255,255,255," + Math.min(0.9, S.flash).toFixed(2) + ")"; ctx.fillRect(0, 0, U.W, U.H); }
-    // the LOCKUP card
-    if (S.card) {
-      const r = ssLockupCard(ctx, U.W, U.H, { cause: WORDS.caught[S.card].cause, label: WORDS.tryAgain, pressed: U.press === "again" });
-      U.buttons.push(Object.assign({ id: "again" }, r));
-    }
+    // a light lands on him: one soft white flash (nothing bad happens)
+    if (S.flash > 0) { ctx.fillStyle = "rgba(255,255,255," + Math.min(0.35, S.flash * 0.35).toFixed(2) + ")"; ctx.fillRect(0, 0, U.W, U.H); }
     // buttons: NEXT under a line, SKIP bottom left
     const bhh = 52, by = U.H - bhh - 18;
     if (l) {
@@ -1113,22 +962,21 @@ function startPiece(canvas, opts) {
     if (ended) return false;
     if (id === "skip") { finish(result(true)); return true; }
     if (id === "next") return core.next();
-    if (id === "again") return core.tryAgain();
-    if (id === "sing") { const ok = core.sing(); if (ok) songTune(); return ok; }
+    if (/^fur\d$/.test(id)) return core.tapFur(+id[3]);
     if (id === "gate") return core.tapGate();
     if (/^can\d$/.test(id)) return core.tapCan(+id[3]);
     return false;
   }
   function tapAt(x, y) {
     for (const b of U.buttons) if (inR(b, x, y)) { U.press = b.id; setTimeout(() => (U.press = ""), 120); return click(b.id); }
-    if (core.lineUp() || S.card) return false; // while a line or the card waits, only its button and SKIP answer
+    if (core.lineUp()) return false; // while a line waits, only its button and SKIP answer
     const goal = core.goal();
     if (goal && U.targets[goal] && U.targets[goal].some((r) => inR(r, x, y))) return click(goal);
     for (const id in U.targets) if (U.targets[id].some((r) => inR(r, x, y))) return click(id);
     return false;
   }
   function down(e) { const p = canvas.getBoundingClientRect(); tapAt(e.clientX - p.left, e.clientY - p.top); }
-  function key(e) { if (e.key === "Enter" || e.key === " ") { if (core.lineUp()) click("next"); else if (S.card) click("again"); } }
+  function key(e) { if (e.key === "Enter" || e.key === " ") { if (core.lineUp()) click("next"); } }
 
   function frame(now) {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
@@ -1153,7 +1001,6 @@ function startPiece(canvas, opts) {
     light: (i) => dkLightAt(i, S.lt),
     lightAt: dkLightAt, D: D_SPOT, T: TUNING,
     inLight: (i, x, y) => dkInLight(dkLightAt(i, S.lt), x, y),
-    inCone: (x, y) => dkInCone(dkConeOf(S.bot), x, y),
     toScreen: (x, y) => ({ x: sx(x), y: sy(y) }),
     tick: (dt) => { core.tick(dt); draw(); },
     stop: () => finish(result(true)),

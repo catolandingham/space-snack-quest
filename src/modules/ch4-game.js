@@ -109,14 +109,11 @@ export function createCh4Game(deps) {
   function openDock() {
     (start(), (n.scene = "M1"), (H.phase = "m1"));
     let talk = [
-        v("zip", "Mars dock! The " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand's past the gate. Tuesdays. Three dozen."),
-        v("mops", "Port robots. Same kind as Stormtop. Fur sets them off."),
-        v("mops", "I'll walk on ahead. Nobody looks twice at a goat."),
+        v("zip", "Mars. Nobody's swept since the robots choked."),
         v("sq", "Trash cans. I'll use them on purpose."),
       ],
       done = (res) => {
-        for (let i = 0; i < ((res && res.catches) || 0); i++) countCatch();
-        res && res.played && !res.catches && Ta("sneak-m1");
+        res && res.played && Ta("sneak-m1");
         J([...(res && res.heard ? [] : talk), B2(), N(openStand)]);
       },
       b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-dock");
@@ -143,12 +140,13 @@ export function createCh4Game(deps) {
         v("mops", "...Lost in a Mars Cakes crate."),
         v("mops", "Your crib was their crate.", "whisper"),
         v("sq", "...That's ME?", "whisper"),
+        v("mops", "I saw this on Phobos. I should have said."),
         v("mom", "Can I help you, goat?"),
         v("mops", "I think I found something of yours."),
         v("mops", "Come on out, kiddo.", "whisper"),
         v("mom", "Harry? ...HARRY! It's you!"),
         v("dad", "Come in, come in! " + snack("family", "Cakes") + "!"),
-        v("dad", "Oh, um... goats wait outside, I think? Health rules. Sorry, fella!"),
+        v("dad", "And a janitor! Broom's round the back, friend."),
         v("sq", "Go wait on the ship, Mops. Just for a bit."),
         v("mops", "...Sure, kiddo."),
       ],
