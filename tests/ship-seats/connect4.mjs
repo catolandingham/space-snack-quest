@@ -32,12 +32,30 @@ export async function run(h) {
   };
   let s = await oneSide("2 PLAYER, player 1's turn", ["animal-0", "animal-1"]);
   const m = byId(s, "animal-1"), q = byId(s, "animal-0");
-  const L = await page.evaluate(() => { const l = window.__game._layout(); return { boardTop: l.by, boardBottom: l.by + l.bh, bx: l.bx, bw: l.bw, fig: l.fig, feetY: l.feetY, sqX: l.sqX, moX: l.moX }; });
+  const L = await page.evaluate(() => { const l = window.__game._layout(); return { boardTop: l.by, boardBottom: l.by + l.bh, bx: l.bx, bw: l.bw, fig: l.fig, feetY: l.feetY, sqX: l.sqX, moX: l.moX, nameY: l.nameY, floorTop: l.floorTop }; });
   const box = (x) => ({ x0: x - L.fig * 0.4, x1: x + L.fig * 0.4, y0: L.feetY - L.fig * 1.17, y1: L.feetY + 28 });
   const sq = box(L.sqX), mo = box(L.moX);
   h.check("Squatch's feet are below the board's bottom edge", q && q.y > L.boardBottom && sq.y0 > L.boardBottom, { q, L });
   h.check("Mops's feet are below the board's bottom edge, upright", m && m.y > L.boardBottom && mo.y0 > L.boardBottom && m.rot === 0, { m, L });
   h.check("Squatch is on the left and Mops on the right, and they do not overlap", L.sqX < L.moX && sq.x1 < mo.x0, { sq, mo });
+  // the drawn feet: the lowest painted row of each figure, measured from the page's own drawing calls at this size
+  const feet = await page.evaluate((fig) => {
+    const low = (fn) => { const cv = document.createElement("canvas"); cv.width = 500; cv.height = 500; const c = cv.getContext("2d"); fn(c, 250, 300, fig, "idle"); const d = c.getImageData(0, 0, 500, 500).data; let lo = 0; for (let y = 0; y < 500; y++) for (let x = 0; x < 500; x++) if (d[(y * 500 + x) * 4 + 3] > 20) lo = y; return lo - 300; };
+    const nameW = (t) => { const c = document.createElement("canvas").getContext("2d"); c.font = "bold 15px sans-serif"; return c.measureText(t).width; };
+    return { sq: low(drawSquatch), mo: low(drawMops), sqName: nameW("SQUATCH"), moName: nameW("MOPS") };
+  }, L.fig);
+  const sqSole = L.feetY + feet.sq + L.fig * 0.017, moSole = L.feetY + feet.mo;   // (Squatch is drawn lowered by 0.017 of his height in 2 PLAYERS)
+  h.check("both figures' feet are on one line (within 2 px)", Math.abs(sqSole - moSole) <= 2, { sqSole, moSole });
+  h.check("the floor band's top edge is level with the feet", Math.abs(L.floorTop - Math.max(sqSole, moSole)) <= 3, { floorTop: L.floorTop, sqSole, moSole });
+  const nameBox = (x, w) => ({ x0: x - w / 2 - 2, x1: x + w / 2 + 2, y0: L.nameY - 8, y1: L.nameY + 8 });
+  const chipBox = (x, dir) => { const r = Math.max(14, L.fig * 0.12), cx = x + dir * L.fig * 0.5 * 0.78, cy = L.feetY - L.fig * 0.1; return { x0: cx - r, x1: cx + r, y0: cy - r, y1: cy + r }; };
+  const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  const sqFig = { x0: L.sqX - L.fig * 0.5, x1: L.sqX + L.fig * 0.5, y0: L.feetY - L.fig * 1.2, y1: sqSole }, moFig = { x0: L.moX - L.fig * 0.8, x1: L.moX + L.fig * 0.6, y0: L.feetY - L.fig * 1.3, y1: moSole };
+  h.check("Squatch's name touches neither his figure nor his piece chip", !hit(nameBox(L.sqX, feet.sqName), sqFig) && !hit(nameBox(L.sqX, feet.sqName), chipBox(L.sqX, 1)));
+  h.check("Mops's name touches neither his figure nor his piece chip", !hit(nameBox(L.moX, feet.moName), moFig) && !hit(nameBox(L.moX, feet.moName), chipBox(L.moX, -1)));
+  h.check("the names sit on the floor band, on the screen", L.nameY - 8 >= L.floorTop && L.nameY + 8 <= h.H, L);
+  const gapUnder = L.feetY - L.fig * 1.17 - L.boardBottom;
+  h.check("the gap between the board's bottom and the figures' tops is 129 px: room for the tallest bubble (78 px) with its tail and name tag, and no more", gapUnder >= 125 && gapUnder <= 132, gapUnder);
   h.check("both figures fit on the screen", sq.y1 <= h.H && mo.y1 <= h.H && sq.x0 >= 0 && mo.x1 <= h.W, { sq, mo });
   h.check("the board is clear of the top buttons' row and on the screen", L.boardTop > 70 && L.boardBottom < sq.y0, L);
   await h.shot("two-p1-turn");

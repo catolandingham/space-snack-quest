@@ -604,11 +604,13 @@ function startShipGame(canvas, opts) {
     // below it, and Mops's speech bubble has its own strip between the board and the two of them.
     l.two = G.mode === 'two' && G.screen !== 'menu' && portrait;
     if (l.two) {
-      const fig = Math.min(120, Math.max(84, H * 0.15)), bubbleH = 78, topY = 84;
-      l.feetY = H - 40; const figTop = l.feetY - fig * 1.17, avail = figTop - 4 - bubbleH - 6 - topY;
-      const cell = Math.min((W - 16) / (COLS + 0.56), 110, avail / (ROWS + 0.56 + 0.62)), pad = cell * 0.28, bw = cell * COLS + pad * 2, bh = cell * ROWS + pad * 2;
-      l.fig = fig; l.cell = cell; l.pad = pad; l.bw = bw; l.bh = bh; l.bx = (W - bw) / 2;
-      l.by = topY + cell * 0.62 + Math.max(0, (avail - cell * (ROWS + 0.56 + 0.62)) / 2);
+      // the gap under the board (129 px) is the room for Mops's tallest speech bubble (78 px, measured) with its tail and name tag; the figures stand
+      // on a floor band whose top edge is level with both pairs of feet, with the names on the band below them
+      const fig = Math.min(140, Math.max(84, H * 0.17)), bubbleH = 78, topY = 84;
+      l.feetY = H - 52; l.floorTop = l.feetY + Math.round(fig * 0.09); l.nameY = l.floorTop + 22;
+      const figTop = l.feetY - fig * 1.17, bottom = figTop - (bubbleH + 51);   // 78 px bubble, its 21 px tail, its 20 px name tag on top, and 10 px of air under the board's feet
+      const cell = Math.min((W - 16) / (COLS + 0.56), 110, (bottom - topY) / (ROWS + 0.56 + 0.62)), pad = cell * 0.28, bw = cell * COLS + pad * 2, bh = cell * ROWS + pad * 2;
+      l.fig = fig; l.cell = cell; l.pad = pad; l.bw = bw; l.bh = bh; l.bx = (W - bw) / 2; l.by = bottom - bh;
       l.sqX = Math.max(fig * 0.4, W * 0.2); l.moX = Math.min(W - fig * 0.4, W * 0.8);
       l.bubbleBottom = l.feetY - fig * 1.17 - 4; l.gapX = W / 2; l.gapY = l.feetY - fig * 0.5;
     }
@@ -689,8 +691,8 @@ function startShipGame(canvas, opts) {
     ctx.beginPath(); ctx.arc(px, py, 22, 0, 6.3); ctx.fillStyle = '#3fb7a8'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = DARK; ctx.stroke();
     ctx.beginPath(); ctx.ellipse(px, py, 36, 8, -0.3, 0, 6.3); ctx.lineWidth = 6; ctx.strokeStyle = DARK; ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#f2a1c4'; ctx.stroke();
     // cabin floor behind the two friends
-    const fy = L.feetY - 6;
-    ctx.fillStyle = '#34396f'; ctx.fillRect(0, fy, W, L.portrait ? 30 : H - fy);
+    const fy = L.two ? L.floorTop : L.feetY - 6;
+    ctx.fillStyle = '#34396f'; ctx.fillRect(0, fy, W, L.two ? H - fy : L.portrait ? 30 : H - fy);
     ctx.fillStyle = DARK; ctx.fillRect(0, fy, W, 4);
   }
   function drawBoard() {
@@ -724,25 +726,25 @@ function startShipGame(canvas, opts) {
     const lit1 = G.screen !== 'play' || G.turn === 1, lit2 = G.screen !== 'play' || G.turn === 2;
     const over = G.screen === 'over' || !!G.result;
     [[1, L.sqX], [2, L.moX]].forEach(function (a) {
-      const who = a[0], x = a[1], lit = over ? true : (who === 1 ? lit1 : lit2), fy = L.feetY;
+      const who = a[0], x = a[1], lit = over ? true : (who === 1 ? lit1 : lit2), fy = L.feetY, sd = L.two && who === 1 ? L.fig * 0.017 : 0;   // (2 PLAYERS: Squatch's soles sit 0.017 of his height higher than Mops's hooves, so he is lowered by that to put both pairs of feet on one line)
       SEATS.draw(ctx, 0, x, fy, function () {
       if (lit && G.screen === 'play' && !over) { // glow under the one whose turn it is
         ctx.save(); ctx.globalAlpha = 0.45 + 0.2 * Math.sin(now / 250); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x, fy, L.fig * 0.46, L.fig * 0.1, 0, 0, 6.3); ctx.fill(); ctx.restore();
       }
       if (lit) {
-        if (who === 1) drawSquatch(ctx, x, fy, L.fig, moodOf('sq')); else drawMops(ctx, x, fy, L.fig, moodOf('mo'));
+        if (who === 1) drawSquatch(ctx, x, fy + sd, L.fig, moodOf('sq')); else drawMops(ctx, x, fy, L.fig, moodOf('mo'));
       } else { // dimmed: draw on a spare canvas first so the floor does not show through him
         const S = Math.ceil(L.fig * 1.5);
         if (!dimCv) dimCv = document.createElement('canvas');
         if (dimCv.width !== Math.ceil(S * dpr)) { dimCv.width = Math.ceil(S * dpr); dimCv.height = Math.ceil(S * dpr); }
         const dc = dimCv.getContext('2d'); dc.setTransform(dpr, 0, 0, dpr, 0, 0); dc.clearRect(0, 0, S, S);
         if (who === 1) drawSquatch(dc, S / 2, S * 0.9, L.fig, moodOf('sq')); else drawMops(dc, S / 2, S * 0.9, L.fig, moodOf('mo'));
-        ctx.save(); ctx.globalAlpha = 0.55; ctx.drawImage(dimCv, x - S / 2, fy - S * 0.9, S, S); ctx.restore();
+        ctx.save(); ctx.globalAlpha = L.two ? 0.8 : 0.55; ctx.drawImage(dimCv, x - S / 2, fy + (who === 1 ? sd : 0) - S * 0.9, S, S); ctx.restore();
       }
       // name + piece chip
-      text(who === 1 ? 'SQUATCH' : 'MOPS', x, fy + 20, 15, lit ? '#fff' : 'rgba(255,255,255,0.55)', 'center', false);
+      text(who === 1 ? 'SQUATCH' : 'MOPS', x, L.two ? L.nameY : fy + 20, 15, lit ? '#fff' : (L.two ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.55)'), 'center', false);
       const cy = fy - L.fig * 0.1 - (lit && !over ? Math.abs(Math.sin(now / 220)) * 6 : 0);
-      drawPiece(x + (who === 1 ? 1 : -1) * L.fig * 0.5 * (L.portrait ? 0.78 : 0.82), cy, Math.max(14, L.fig * 0.12), who, lit ? 1 : 0.4);
+      drawPiece(x + (who === 1 ? 1 : -1) * L.fig * 0.5 * (L.portrait ? 0.78 : 0.82), cy, Math.max(14, L.fig * 0.12), who, lit ? 1 : (L.two ? 0.7 : 0.4));
       }, 'animal-' + (who - 1));
     });
     // turn pointer in the middle of the two
