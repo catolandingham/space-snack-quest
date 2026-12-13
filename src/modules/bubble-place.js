@@ -19,6 +19,7 @@
  * speakerBox, or a head-sized box under its speakerAt point).
  */
 import { tailPlan } from "./bubble-tail.js";
+import { narrowerWraps } from "./bubble-wrap.js";
 
 export const BUBBLE = Object.freeze({ gap: 16, side: 12, edge: 10, top: 20, pad: 6, tag: 24 });
 
@@ -29,9 +30,10 @@ const bubbleClampY = (y, h, screen) => Math.max(BUBBLE.top, Math.min(screen.h - 
 /**
  * `box` { x, y, w, h } the bubble where the caller would put it; `head` { x, y, w, h } the speaker's head; `others` the
  * other heads on screen; `screen` { w, h }; `keep` true for a bubble placed beside its speaker on purpose; `things` boxes
- * { x0, x1, y0, y1 } to keep clear of when it can (rule 4). Returns { x, y } (top left).
+ * { x0, x1, y0, y1 } to keep clear of when it can (rule 4); `wrap` (Chapter 2 only, see bubbleNarrow) { lines, m, lh, ph } the
+ * line as the game wrapped it. Returns { x, y } (top left), plus { w, h, lines } when the same words were wrapped narrower.
  */
-export function placeBubble(box, head, others, screen, keep = false, things = []) {
+export function placeBubble(box, head, others, screen, keep = false, things = [], wrap = null) {
   const list = (things || []).filter(Boolean),
     rect = (b) => ({ x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0, light: b.light }),
     clear = list.map(rect);
@@ -40,7 +42,14 @@ export function placeBubble(box, head, others, screen, keep = false, things = []
   // a short tail (bubbleBest).
   // (the speaker's own face is in the list too: it is `head`, whose body the bubble keeps off and whose tag it may touch)
   const same = (b) => Math.abs(b.x0 - head.x) < 1 && Math.abs(b.y0 - head.y) < 1 && Math.abs(b.x1 - head.x - head.w) < 1 && Math.abs(b.y1 - head.y - head.h) < 1;
-  if (list.some((b) => b.hard)) return bubbleBest(box, head, others, screen, keep, list.filter((b) => !b.hard).map(rect), list.filter((b) => b.hard && !same(b)).map(rect));
+  if (list.some((b) => b.hard)) {
+    const soft = list.filter((b) => !b.hard).map(rect),
+      hard = list.filter((b) => b.hard && !same(b)).map(rect),
+      at = bubbleBest(box, head, others, screen, keep, soft, hard);
+    // Chapter 2 (the only scene that marks faces `hard`, and the only caller that passes `wrap`): a bubble that could only go
+    // below its speaker is tried narrower first
+    return (wrap && at.y >= head.y + head.h - 1 && bubbleNarrow(box, head, others, screen, keep, soft, hard, wrap)) || at;
+  }
   if (clear.length) {
     const p = bubbleTry(box, head, others, screen, keep, clear);
     if (p) return p;
@@ -131,6 +140,34 @@ function bubbleBest(box, head, others, screen, keep, soft, hard) {
     at = { x: best.x, y: best.y };
   }
   bestMemo = { key, at };
+  return at;
+}
+
+let narrowMemo = { key: "", at: null };
+
+/**
+ * The same words wrapped narrower (up to three lines, bubble-wrap.js), the widest that sits above the speaker or beside him
+ * clear of every face, sign and thing, with its tail clean (bubbleCost under 3e4), kept on screen. A wrap that leaves one short
+ * word alone on its last line is taken only when no other width fits. Returns { x, y, w, h, lines }, or null (it stays below).
+ */
+function bubbleNarrow(box, head, others, screen, keep, soft, hard, wrap) {
+  const key = JSON.stringify([wrap.lines, wrap.lh, wrap.ph, head, others, soft, hard, screen, keep, box.x, box.y]);
+  if (narrowMemo.key === key) return narrowMemo.at;
+  let at = null;
+  const wraps = narrowerWraps(wrap);
+  for (const pass of [false, true]) {
+    for (const c of wraps) {
+      if (c.orphan && !pass) continue;
+      const b = { x: box.x, y: box.y, w: c.w, h: c.h },
+        p = bubbleTry(b, head, others, screen, keep, [...soft, ...hard]);
+      if (p && p.y < head.y + head.h - 1 && bubbleCost(p, c.w, c.h, head, others, soft, hard, screen) < 3e4) {
+        at = { x: p.x, y: p.y, w: c.w, h: c.h, lines: c.lines };
+        break;
+      }
+    }
+    if (at) break;
+  }
+  narrowMemo = { key, at };
   return at;
 }
 

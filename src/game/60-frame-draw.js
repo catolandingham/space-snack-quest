@@ -1240,8 +1240,8 @@
       // speaker a beat places itself (speakerAt: his paw in a close-up, eyes in a plant) keeps that place.
       let hd = (k) => (window.SSQ && window.SSQ.bubbleHead ? window.SSQ.bubbleHead(k, speakerHead(k)) : speakerHead(k)), head = ear ? window.SSQ && window.SSQ.earHead && window.SSQ.earHead(P) : hd(l.who),
         others = ["sq", "mops"].filter((k) => k !== l.who).map((k) => hd(k) && { who: k, ...hd(k) }).filter(Boolean),
-        at = head && window.SSQ && window.SSQ.placeBubble && (window.SSQ.bubbleHead || !(window.SSQ.speakerAt && window.SSQ.speakerAt(l.who))) && window.SSQ.placeBubble({ x: _, y: $, w: T, h: R }, head, others, { w: c, h: b }, !!(spk || side));
-      at && ((_ = at.x), ($ = at.y));
+        at = head && window.SSQ && window.SSQ.placeBubble && (window.SSQ.bubbleHead || !(window.SSQ.speakerAt && window.SSQ.speakerAt(l.who))) && window.SSQ.placeBubble({ x: _, y: $, w: T, h: R }, head, others, { w: c, h: b }, !!(spk || side), ear ? null : { lines: d, m: (t) => e.measureText(t).width, lh: s + 6, ph: o ? 18 : 32 });
+      at && ((_ = at.x), ($ = at.y), at.lines && ((d = at.lines), (T = at.w), (R = at.h)));
       for (let CV = 0; CV < 8; CV++) {
         let NV = mq.find((ze) => _ < ze[0] + ze[2] + 6 && _ + T + 6 > ze[0] && $ < ze[1] + ze[3] + 6 && $ + R + 6 > ze[1]);
         if (!NV) break;
@@ -1255,7 +1255,7 @@
             x: _,
             y: $,
             w: T,
-            h: R,
+            h: R, lines: d.length,
             ear,
             head: head && { x: head.x, y: head.y, w: head.w, h: head.h }, others,
             at: performance.now(),
