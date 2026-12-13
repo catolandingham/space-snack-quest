@@ -36,6 +36,7 @@ import { BOARD } from "./party-board-sounds.js";
 import { lastCutaway } from "./cutaway.js";
 import { SPEAKER } from "./morning.js";
 import { placeLabel, THING_WORDS } from "./cap-place.js";
+import { setCh2Engine } from "./ch2-goal-outline.js";
 import { quietLine } from "./party-lines.js";
 import { registerHitBalloon } from "./party-game-starts.js";
 import { quietBedtimeLine } from "./bedtime-story-lines.js";
@@ -97,6 +98,7 @@ export const BEAT_WRITES = Object.freeze(["ch1Rolled", "ch1Morning", "ch1PartyNo
 // (walkTo: a tap's walk, started by the reach rule's taps, act-spot.js; fix 33, Brian 2026-11-28)
 
 export function createBridge() {
+  const ch2Drawn = new Map(); // (Chapter 2 outlines drawn: ch2GoalOutline)
   const beats = new Map();
   // His crayon in the crate bed's stamp is there until a rebuilt beat says he has rubbed it out (the evening's 39b, and
   // every beat after it: crayonGone()).
@@ -185,6 +187,7 @@ export function createBridge() {
       setRoomEngine(engine);
       // (an outline is covered only by the real pixels of someone in front of its thing: drawn-bounds.js, fix 67)
       setPeopleDrawers(peopleDrawersNow);
+      setCh2Engine(engine);
     },
     /** True while Squatch is ducked behind the snack counter: the walk leaves him where he is (duck-hold.js). */
     holdStill: duckHolds,
@@ -781,7 +784,7 @@ export function createBridge() {
       else if (target.source) {
         // a thing the game draws: its own set pixels give the box, so its foot line is its lowest real pixel, not the search box's bottom
         const src = target.source();
-        M = src ? thingPixels(room + ":" + spotId + ":px:drawn", src, target.trace) : null;
+        M = src ? thingPixels(room + ":" + spotId + ":px:drawn" + (target.sig ? ":" + target.sig() : ""), src, target.trace) : null;
         drawn = M && M.box;
       } else if (picture && picture.complete && picture.naturalWidth) drawn = pictureThingBox(room + ":" + spotId + ":foot:" + picture.src, picture, target.trace);
       if (!drawn) return target.rect || target.trace; // (nothing readable yet: no line, never a typed box round a drawn thing)
@@ -799,6 +802,20 @@ export function createBridge() {
         c.restore();
       });
       return target.rect || target.trace;
+    },
+    /**
+     * Chapter 2's goal, outlined round its thing (ch2-goal-outline.js) by the same code as Chapter 1's (drawGoalOutline).
+     * `spot` is the goal's spot (its id and the room's name pick the thing). Always true, so the older
+     * program draws no circle on the floor. Notes each outline drawn (tests: ch2Outlines).
+     */
+    ch2GoalOutline(ctx, room, spot, time) {
+      const box = api.drawGoalOutline(ctx, room, spot.id, null, time, []);
+      box && ch2Drawn.set(room + ":" + spot.id, { room, id: spot.id, box, time });
+      return true; // (a spot with no thing to outline draws nothing: Chapter 2 has no circle on the floor)
+    },
+    /** Tests: the Chapter 2 outlines drawn so far, newest time last: [{ room, id, box, time }]. */
+    ch2Outlines() {
+      return [...ch2Drawn.values()];
     },
     /** Where a "VERB · thing" label goes: next to its thing, clear of Squatch and other things. See cap-place.js. */
     placeLabel,

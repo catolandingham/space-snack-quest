@@ -1807,7 +1807,7 @@
         F(s, q - 88, 4, l.look > 0 ? "#ffcf33" : "#2bc48a"));
     }
     function tq(l, o, i, s) {
-      (ringOf(s), Ys(l, o), i && ga(l, o - 58));
+      (Ys(l, o), i && ga(l, o - 58));
     }
     function kitchenPhase(ph) {
       // Phases whose work happens in the kitchen.
@@ -1907,7 +1907,6 @@
         m(po.x - 30, 290, 60, 90, 4),
         r("#e5533d", 4),
         g("OPEN", po.x, 318, 12, "#ffffff", "center", 900),
-        ringOf("backd"),
         m(Sa.x - 28, 300, 56, 80, 4),
         r("#a8743a", 4),
         g("KITCHEN", Sa.x, 290, 10, y, "center", 900));
@@ -2005,13 +2004,11 @@
           XV(865, 128, 14, 14, 9, 3, 0),
           wV("#8b4a1c", 2),
           g("?", 865, 128, 14, "#ffffff", "center", 900)),
-        ringOf("kdoor"),
         m(Cl.x - 40, 240, 80, 140, 4),
         r("#cfd8e3", 4),
         L(Cl.x, 280, 16),
         r("#8fdcff", 3),
         g("KITCHEN", Cl.x, 230, 10, y, "center", 900),
-        ringOf("dfront"),
         m(20, 260, 56, 120, 4),
         r("#e5533d", 4),
         g("EXIT", 48, 300, 12, "#ffffff", "center", 900),
@@ -2035,8 +2032,6 @@
         r("#e5533d", 4),
         m(140, 306, 680, 18, 6),
         r("#fff3d6", 3),
-        ringOf("counter"),
-        ringOf("jar"),
         m(Dl.x - 20, 250, 40, 56, 8),
         r("rgba(200,235,255,.7)", 3),
         g("TIPS", Dl.x, 262, 9, y, "center", 900));
@@ -2184,9 +2179,7 @@
       }
       (n.act && n.act.verb === "GRAB" && (m(400, 248, 88, 28, 10), r("#2bc48a", 3), g("GRAB", 444, 262, 16, "#ffffff", "center", 900)),
         ch2.rumbleT > 0 && (X(n.sq.x, n.sq.y - 18, 22, 10), r("#f2b84b", 2)));
-      (ringOf("sink"),
-        ringOf("rail"),
-        C([KV.x, 316, KV.x, 298, KV.x + 26, 298], "#8b97a6", 5),
+      (C([KV.x, 316, KV.x, 298, KV.x + 26, 298], "#8b97a6", 5),
         L(KV.x + 26, 304, 5),
         r("#8fdcff", 2),
         m(KV.x - 50, 320, 100, 22, 6),

@@ -3,26 +3,27 @@
 
 | Lines | Heading |
 | --- | --- |
-| 135–145 | # Space Snack Quest |
-| 146–158 | ## Hit Balloon (side game, not in Chapter 1) |
-| 159–168 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 169–435 | ## Chapter 1 redesign (on main) |
-| 436–450 | ## Music credits |
-| 451–481 | ## Source and build |
-| 482–493 | ## Debug link |
-| 494–503 | ## Automatic checks |
-| 504–507 | ## Screen fit |
-| 508–533 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 534–545 | ## Scene 1 morning |
-| 546–549 | ## SKIP on the sing-along |
-| 550–553 | ## The morning's new order and lines that move on by themselves |
-| 554–557 | ## Chapter 1 kid robot |
-| 558–575 | ## Phase 1: kitchen and diner clarity |
-| 576–588 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 589–602 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 603–612 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 613–630 | ## Progression tests |
-| 631–657 | ## Left as they were |
+| 136–146 | # Space Snack Quest |
+| 147–150 | ## Chapter 2 goals are an outline round the thing |
+| 151–163 | ## Hit Balloon (side game, not in Chapter 1) |
+| 164–173 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 174–440 | ## Chapter 1 redesign (on main) |
+| 441–455 | ## Music credits |
+| 456–486 | ## Source and build |
+| 487–498 | ## Debug link |
+| 499–508 | ## Automatic checks |
+| 509–512 | ## Screen fit |
+| 513–538 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 539–550 | ## Scene 1 morning |
+| 551–554 | ## SKIP on the sing-along |
+| 555–558 | ## The morning's new order and lines that move on by themselves |
+| 559–562 | ## Chapter 1 kid robot |
+| 563–580 | ## Phase 1: kitchen and diner clarity |
+| 581–593 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 594–607 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 608–617 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 618–635 | ## Progression tests |
+| 636–662 | ## Left as they were |
 <!-- /section-index -->
 2026-12-12 (`fix/short-screen-fit`, draft, do not merge until Brian says yes): every button is reachable on a short phone screen. Brian, 2026-12-12, from a phone screenshot of Hide the Snacks in Brave on an iPhone, at the HIDE YOUR CRATES step: "I can't access the bottom option here, fix this and audit elsewhere". The visible page there was about 390 x 640, and the layout needed about 800 tall, so READY sat below the edge. New `ship/fit.js` (loaded by the ship pages, the side pages and the pieces that scale) sizes the canvas to the visible area (visual viewport, less `env(safe-area-inset-bottom)`) and, on a screen shorter than a page's layout needs, draws that layout smaller instead of letting buttons fall off. A normal 390 x 844 phone is not changed. Test: `tests/short-screen-fit.mjs` (every control on the visible screen with 8 px to spare at the bottom, none overlapping, 390 wide at 844, 740, 664, 640, 600 tall, 844x390, 740x360, and a toolbar drawn over the page). Docs match main: yes. Not yet played by a person, not tried on a real iPhone.
 2026-12-12 (`feat/ship-sounds`, draft, do not merge until Brian says yes): sound effects for the ship board and card games (Brian: "we should be able to have sound effects for all the games. Think about what sound effects would look like. Probably no music necessary."). One shared file, `ship/sounds.js`, makes every effect with Web Audio; it follows the main game's speaker button and starts at the first tap. Wired: tictactoe, connect4, dots, checkers, codebreaker, crazyeights, hidesnacks, morris, reversi, yacht. Mancala and backgammon come in a follow-up. No music. No new words. Test: `tests/ship-sounds.mjs`. Docs match main: yes. Not yet played by a person.
@@ -142,6 +143,10 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 **Decisions:** [`docs/DECISIONS.md`](docs/DECISIONS.md) is the single source of truth. If this README or any other doc disagrees with it, `docs/DECISIONS.md` wins. Where things stand is [`docs/STATE.md`](docs/STATE.md). Open asks are [`docs/old/OPEN-ASKS.md`](docs/old/OPEN-ASKS.md).
 
 **New here?** Read [`docs/START-HERE.md`](docs/START-HERE.md). It names the four files that say what Chapter 1 should be, the ranked problem list, and the loop to follow. Brian's own messages are in [`docs/grok-archive/squatchbot-brian-words.md`](docs/grok-archive/squatchbot-brian-words.md).
+
+## Chapter 2 goals are an outline round the thing
+
+Brian, 2026-12-13: "Chapter 1's rule is that a goal is never a circle on the floor: it is a dashed yellow outline round the thing itself, with a white label." Chapter 2's goals (the gas stop's crates and kitchen door, the diner's Gloop, tip jar, kitchen door and exit, the kitchen's order window, sink and crate) are now that dashed outline. The code is `src/modules/ch2-goal-outline.js` (what each outline goes round) and Chapter 1's own `drawGoalOutline` (`src/modules/bridge.js`); the older program's `ringZone` hands Chapter 2's goals to it. The white "VERB · thing" label is the game's own, with the words each step already had. Test: `tests/ch2-goal-outline.mjs`. Pictures: `~/Claude/snack-quest-shots/ch2-goal-outline/`.
 
 ## Hit Balloon (side game, not in Chapter 1)
 
