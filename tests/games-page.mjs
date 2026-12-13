@@ -59,7 +59,7 @@ const info = await list.evaluate(() => ({
 await list.screenshot({ path: join(SHOTS, "games-list.png"), fullPage: true });
 check("the page title is Snack Quest games", info.title === "Snack Quest games", info.title);
 const WANT = {
-  "Board and card games": ["Tic-Tac-Toe", "Stack Four", "Mancala", "Checkers", "Dots and Boxes", "Hide the Snacks", "Code Breaker", "Crazy Eights", "Reversi", "Nine Men's Morris", "Yacht", "Backgammon"],
+  "Board and card games": ["Tic-Tac-Toe", "Stack Four", "Mancala", "Checkers", "Dots & Boxes", "Hide the Snacks", "Code Breaker", "Crazy Eights", "Reversi", "Nine Men's Morris", "Yacht", "Backgammon"],
   "Party games": ["Hit Balloon", "Spacesuit Parkour", "Spacesuit Parkour, forever run", "Mop-Off"],
   "Extras": ["Secret handshake"],
 };

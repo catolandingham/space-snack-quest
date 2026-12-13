@@ -3,29 +3,75 @@
 
 | Lines | Heading |
 | --- | --- |
-| 89–99 | # Space Snack Quest |
-| 100–112 | ## Hit Balloon (side game, not in Chapter 1) |
-| 113–122 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 123–389 | ## Chapter 1 redesign (on main) |
-| 390–404 | ## Music credits |
-| 405–435 | ## Source and build |
-| 436–447 | ## Debug link |
-| 448–457 | ## Automatic checks |
-| 458–461 | ## Screen fit |
-| 462–487 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 488–499 | ## Scene 1 morning |
-| 500–503 | ## SKIP on the sing-along |
-| 504–507 | ## The morning's new order and lines that move on by themselves |
-| 508–511 | ## Chapter 1 kid robot |
-| 512–528 | ## Phase 1: kitchen and diner clarity |
-| 529–541 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 542–555 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 556–565 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 566–583 | ## Progression tests |
-| 584–610 | ## Left as they were |
+| 135–145 | # Space Snack Quest |
+| 146–158 | ## Hit Balloon (side game, not in Chapter 1) |
+| 159–168 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 169–435 | ## Chapter 1 redesign (on main) |
+| 436–450 | ## Music credits |
+| 451–481 | ## Source and build |
+| 482–493 | ## Debug link |
+| 494–503 | ## Automatic checks |
+| 504–507 | ## Screen fit |
+| 508–533 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 534–545 | ## Scene 1 morning |
+| 546–549 | ## SKIP on the sing-along |
+| 550–553 | ## The morning's new order and lines that move on by themselves |
+| 554–557 | ## Chapter 1 kid robot |
+| 558–575 | ## Phase 1: kitchen and diner clarity |
+| 576–588 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 589–602 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 603–612 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 613–630 | ## Progression tests |
+| 631–657 | ## Left as they were |
 <!-- /section-index -->
 2026-12-12 (`fix/short-screen-fit`, draft, do not merge until Brian says yes): every button is reachable on a short phone screen. Brian, 2026-12-12, from a phone screenshot of Hide the Snacks in Brave on an iPhone, at the HIDE YOUR CRATES step: "I can't access the bottom option here, fix this and audit elsewhere". The visible page there was about 390 x 640, and the layout needed about 800 tall, so READY sat below the edge. New `ship/fit.js` (loaded by the ship pages, the side pages and the pieces that scale) sizes the canvas to the visible area (visual viewport, less `env(safe-area-inset-bottom)`) and, on a screen shorter than a page's layout needs, draws that layout smaller instead of letting buttons fall off. A normal 390 x 844 phone is not changed. Test: `tests/short-screen-fit.mjs` (every control on the visible screen with 8 px to spare at the bottom, none overlapping, 390 wide at 844, 740, 664, 640, 600 tall, 844x390, 740x360, and a toolbar drawn over the page). Docs match main: yes. Not yet played by a person, not tried on a real iPhone.
 2026-12-12 (`feat/ship-sounds`, draft, do not merge until Brian says yes): sound effects for the ship board and card games (Brian: "we should be able to have sound effects for all the games. Think about what sound effects would look like. Probably no music necessary."). One shared file, `ship/sounds.js`, makes every effect with Web Audio; it follows the main game's speaker button and starts at the first tap. Wired: tictactoe, connect4, dots, checkers, codebreaker, crazyeights, hidesnacks, morris, reversi, yacht. Mancala and backgammon come in a follow-up. No music. No new words. Test: `tests/ship-sounds.mjs`. Docs match main: yes. Not yet played by a person.
+| 112–122 | # Space Snack Quest |
+| 123–135 | ## Hit Balloon (side game, not in Chapter 1) |
+| 136–145 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 146–412 | ## Chapter 1 redesign (on main) |
+| 413–427 | ## Music credits |
+| 428–458 | ## Source and build |
+| 459–470 | ## Debug link |
+| 471–480 | ## Automatic checks |
+| 481–484 | ## Screen fit |
+| 485–510 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 511–522 | ## Scene 1 morning |
+| 523–526 | ## SKIP on the sing-along |
+| 527–530 | ## The morning's new order and lines that move on by themselves |
+| 531–534 | ## Chapter 1 kid robot |
+| 535–552 | ## Phase 1: kitchen and diner clarity |
+| 553–565 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 566–579 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 580–589 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 590–607 | ## Progression tests |
+| 608–634 | ## Left as they were |
+<!-- /section-index -->
+2026-12-12 (`fix/ch2-bubble-placement`, draft, do not merge until Brian says yes): Chapter 2's speech bubbles keep off faces, signs and the goal outline, from Brian's bubble audit (his words: "one of the things we need to do is just an overall audit on speech bubbles ... when you actually look at what we did in chapter 1 and how things are set up now"). The gas stop, diner and kitchen use Chapter 1's own placement (`src/modules/bubble-place.js`) with a list of what to keep off: `src/modules/ch2-bubbles.js` names each room's readable signs and the faces and bodies of Gloop, Blorp, Rusty, the cook, the pump bots, Squatch and Mops, and heard-through-a-door lines now end their tail at the door. Chapter 1 is unchanged (the new rules start only when a face is marked hard, and only Chapter 2 does that). The four Chapter 2 pieces (`dishrush`, `dodgerusty`, `pumpbell`, `soupnote`) each have one more copy of the same small helper, `ssClear`, beside their copied `ssBubble`, which takes a list of boxes to keep off (`o.avoid`). In `dishrush` and `dodgerusty` Mops's head box was on the wrong side, so his tail pointed at nobody; both are fixed. No words, art or bubble style changed. Tests: `tests/ch2-bubble-placement.mjs` (1388 scene placements and 24 piece lines; it fails on main and passes here), `tests/module-build.mjs` (the new `ch2-bubbles` beat), and `tests/bubble-anchor.mjs` (a bubble may now sit up to 160 px, was 120, from a speaker's feet in a crowded room). Docs match main: yes.
+
+2026-12-12 (`feat/ship-sounds`, draft, do not merge until Brian says yes): sound effects for the ship board and card games (Brian: "we should be able to have sound effects for all the games. Think about what sound effects would look like. Probably no music necessary."). One shared file, `ship/sounds.js`, makes every effect with Web Audio; it follows the main game's speaker button and starts at the first tap. Wired: tictactoe, connect4, dots, checkers, codebreaker, crazyeights, hidesnacks, morris, reversi, yacht. Mancala and backgammon come in a follow-up. No music. No new words. Test: `tests/ship-sounds.mjs`. Docs match main: yes. Not yet played by a person.
+| 84–94 | # Space Snack Quest |
+| 95–107 | ## Hit Balloon (side game, not in Chapter 1) |
+| 108–117 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 118–384 | ## Chapter 1 redesign (on main) |
+| 385–399 | ## Music credits |
+| 400–430 | ## Source and build |
+| 431–442 | ## Debug link |
+| 443–452 | ## Automatic checks |
+| 453–456 | ## Screen fit |
+| 457–482 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 483–494 | ## Scene 1 morning |
+| 495–498 | ## SKIP on the sing-along |
+| 499–502 | ## The morning's new order and lines that move on by themselves |
+| 503–506 | ## Chapter 1 kid robot |
+| 507–524 | ## Phase 1: kitchen and diner clarity |
+| 525–537 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 538–551 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 552–561 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 562–579 | ## Progression tests |
+| 580–606 | ## Left as they were |
+<!-- /section-index -->
+2026-12-12 (`feat/ship-sounds`, draft, do not merge until Brian says yes): sound effects for the ship board and card games (Brian: "we should be able to have sound effects for all the games. Think about what sound effects would look like. Probably no music necessary."). One shared file, `ship/sounds.js`, makes every effect with Web Audio; it follows the main game's speaker button and starts at the first tap. Wired: tictactoe, connect4, dots, checkers, codebreaker, crazyeights, hidesnacks, morris, reversi, yacht (merged as #277), and mancala and backgammon (2026-12-12, `feat/ship-sounds-2`, draft, do not merge until Brian says yes; Brian listened to the set and said "merge 277"). No music. No new words. Test: `tests/ship-sounds.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-12 (`feat/codebreaker-undo`, draft, do not merge until Brian says yes): Code Breaker has an undo (Brian: "In Code Breaker, we want to be able to hit back and undo after you click one into place."). Tap a filled slot in the current guess to empty it, or tap the wordless back-arrow button beside CHECK to take back the last peg; it also works while a player sets the code in 2 PLAYER, and a scored row can never be undone. No new words. Test: `tests/codebreaker-undo.mjs`. Docs match main: yes. Not yet played by a person.
 
@@ -520,6 +566,7 @@ Branch `phase-1-kitchen-clarity` makes Chapter 2 clear to a 10-year-old (plan se
 - Every Chapter 2 state offers a way forward (BACK · kitchen, Squatch in control after the soup, g4l resets to the next dishes) and Squatch is out of sight while Mops is out front. `tests/ch2-next-step.mjs` writes the action table to `tests/out/next-step.json`.
 - No capture while the player is Mops; a shoo costs no stars; the LOCKUP card says who saw Squatch and where. `tests/ch2-capture-cause.mjs`.
 - Speech bubbles sit over the speaker, one at a time; a voice from another room gets an ear at the door. `tests/bubble-anchor.mjs`.
+- No line across a speech bubble's tail, in the game, every piece and ship page, the cutaway bubbles and Hit Balloon (Brian, 2026-12-12). `tests/bubble-tail-seam.mjs`.
 - The soup bowl rests on Mops' head, with steam and a spoon. `tests/soup-on-head.mjs`.
 - Every Chapter 2 action reads "VERB · thing" on the button and the picture, in letters at least 16 px. `tests/action-labels.mjs`.
 - The help line names only controls that work. `tests/help-text.mjs`.

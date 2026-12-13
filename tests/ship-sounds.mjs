@@ -1,7 +1,7 @@
 /**
  * Sound effects of the ship board and card games (Brian, 2026-12-12: "we should be able to have sound effects for all the
  * games"). One shared file, ship/sounds.js (window.SFX), keeps SFX.log: the last 50 sound names that were allowed to play.
- * For each of the 10 games this plays scripted moves in VS MOPS mode and asserts which sounds fired, that nothing fires
+ * For each of the 12 games this plays scripted moves in VS MOPS mode and asserts which sounds fired, that nothing fires
  * while the speaker is off (window.SHIP_SOUND_ALLOWED() false, which is how the main game hands over its speaker button),
  * that nothing fires before the first tap, and that a page with no AudioContext at all still plays without a page error.
  *   SSQ_PORT_OFFSET=45 SSQ_SHOTS=$(mktemp -d) node tests/ship-sounds.mjs [game ...]
@@ -357,6 +357,116 @@ const games = {
       await t.clear(); await t.tap(row.x, row.y);
       await t.heard(`the last row, ${label}`, [want], 6000);
     }
+  },
+
+  async mancala(t) {
+    const { page } = t;
+    const lay = () => page.evaluate(() => { const l = window.__game._layout(); const g = window.__game._g; return { buttons: l.buttons.map((b) => ({ id: b.label, x: b.x, y: b.y, w: b.w, h: b.h })), R: l.R.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h })), screen: g.screen, phase: g.phase, turn: g.turn }; });
+    const press = async (id) => { for (let i = 0; i < 100; i++) { const b = (await lay()).buttons.find((x) => x.id === id); if (b) { await t.tap(b.x + b.w / 2, b.y + b.h / 2); return true; } await sleep(60); } return false; };
+    const tapPit = async (i) => { const { R } = await lay(); await t.tap(R[i].x + R[i].w / 2, R[i].y + R[i].h / 2); };
+    const ready = (turn = 0) => t.until((tn) => { const g = window.__game._g; return g.screen === "play" && g.phase === "await" && g.turn === tn && !!g.tapResolve; }, 20000, turn);
+    // lay the cakes out as asked: { pit: count }, the rest empty (stores are pits 6 and 13)
+    const setPits = (o) => page.evaluate((o) => { const g = window.__game._g; const all = window.__cakes || (window.__cakes = [].concat(...g.pits)); let k = 0; for (let i = 0; i < 14; i++) { g.pits[i] = []; for (let n = 0; n < (o[i] || 0); n++) { const c = all[k++]; c.loc = i; c.state = "rest"; g.pits[i].push(c); } } }, o);
+    const fast = () => page.evaluate(() => { window.__game._tuning.mopsThinkMs = 100; window.__game._tuning.endCardDelayMs = 200; });
+    const fresh = async (id) => { await t.load(); await fast(); await press(id); await ready(0); await sleep(200); await t.clear(); };
+    await fast();
+    check("mancala: before any tap SFX is not unlocked and nothing has played", await page.evaluate(() => !window.SFX.unlocked() && window.SFX.log.length === 0));
+    await press("VS MOPS");
+    await t.heard("the menu button", ["tap"], 1500);
+    await ready(0); await sleep(200); await t.clear();
+    // pit 2 holds 4 cakes: pick up, one plink per cake, the last lands in the store: an extra turn
+    await tapPit(2);
+    const l1 = await t.heard("a pit sown into the store, then another turn", ["tap", "sow", "place", "good"], 4000);
+    check("mancala: one sow plink per cake dropped in a pit (three before the store)", l1.filter((n) => n === "sow").length === 3, l1);
+    check("mancala: no turn blip in VS MOPS", !l1.includes("turn"), l1);
+    await ready(0);
+    await t.muted("a sow and Mops's reply", async () => { await tapPit(0); await ready(0); });
+    // a capture: pit 0 has one cake and pit 1 is empty, with three cakes opposite
+    await ready(0); await setPits({ 0: 1, 5: 2, 8: 2, 11: 3 }); await sleep(200); await t.clear();
+    await tapPit(0);
+    await t.heard("a capture", ["tap", "sow", "capture", "place"], 5000);
+    // a tap on an empty pit
+    await ready(0); await setPits({ 5: 2, 8: 2, 9: 2 }); await sleep(200); await t.clear();
+    await tapPit(0);
+    await t.heard("a tap on an empty pit", ["nope"], 1500);
+    // the game ends: win, lose, tie
+    await ready(0); await setPits({ 5: 1, 6: 30, 12: 1 }); await t.clear();
+    await tapPit(5);
+    await t.heard("the last cake home, Squatch ahead", ["place", "win"], 8000);
+    await fresh("VS MOPS"); await ready(0); await setPits({ 5: 1, 13: 30, 12: 1 }); await t.clear();
+    await tapPit(5);
+    await t.heard("Mops ahead", ["lose"], 8000);
+    await fresh("VS MOPS"); await ready(0); await setPits({ 5: 1, 6: 10, 13: 11 }); await t.clear();
+    await tapPit(5);
+    await t.heard("level", ["tie"], 8000);
+    // 2 PLAYERS: a turn blip when the go passes, and either side winning is a win
+    await t.load(); await fast(); await press("2 PLAYERS"); await ready(0); await sleep(200); await t.clear();
+    await tapPit(0);
+    await t.heard("2 PLAYERS after a move", ["tap", "sow", "turn"], 4000);
+    await ready(1); await setPits({ 12: 1, 13: 30, 5: 1 }); await t.clear();
+    await tapPit(12);
+    await t.heard("2 PLAYERS the top player wins", ["win"], 8000);
+    check("mancala: 2 PLAYERS the top player winning is not a lose", !(await t.log()).includes("lose"), await t.log());
+  },
+
+  async backgammon(t) {
+    const { page } = t;
+    const press = async (id) => { for (let i = 0; i < 100; i++) { const b = await page.evaluate((k) => { const b = window.__game._S.buttons.find((x) => x.id === k); return b && { x: b.x, y: b.y, w: b.w, h: b.h }; }, id); if (b) { await t.tap(b.x + b.w / 2, b.y + b.h / 2); return true; } await sleep(60); } return false; };
+    const spotXY = (k) => page.evaluate((k) => window.__game._spot(typeof k === "string" ? k : window.__game._spotFor(1, k)), k);
+    const tapSpot = async (k) => { const p = await spotXY(k); await t.tap(p.x, p.y); };
+    const setPos = (s, m, turn) => page.evaluate((s, m, turn) => { const p = { s: new Array(26).fill(0), m: new Array(26).fill(0) }; for (const k in s) p.s[k] = s[k]; for (const k in m) p.m[k] = m[k]; window.__game._setPos(p, turn); }, s, m, turn);
+    const fast = () => page.evaluate(() => { const T = window.__game._tuning; T.mopsThinkMs = 60; T.rollMs = 150; T.slideMs = 80; T.hitFlyMs = 80; T.turnEndMs = 80; T.mopsMoveGapMs = 60; T.endCardDelayMs = 200; });
+    const mine = (phase) => t.until((p) => { const S = window.__game._S; return S.screen === "play" && S.turn === 1 && S.phase === p && !S.busy && !S.anims.length; }, 15000, phase);
+    const idle = () => t.until(() => { const S = window.__game._S; return !S.busy && !S.anims.length; }, 8000);
+    const roll = async (a, b) => { if (a) await page.evaluate((a, b) => window.__game._forceRoll(a, b), a, b); await tapSpot("dice"); return t.until(() => { const S = window.__game._S; return S.phase === "move" || S.phase === "nomove"; }, 6000); };
+    const move = async (from, to) => { const sel = await page.evaluate(() => window.__game._S.sel); if (sel !== from) await tapSpot(from); await tapSpot(to === 0 ? "offS" : to); await idle(); };
+    await fast();
+    check("backgammon: before any tap SFX is not unlocked and nothing has played", await page.evaluate(() => !window.SFX.unlocked() && window.SFX.log.length === 0));
+    await press("mode-mops"); await t.until(() => window.__game._S.screen === "play"); await mine("roll"); await sleep(200); await t.clear();
+    await roll(3, 1);
+    await t.heard("the dice rolled", ["dice"], 2000);
+    // pick a piece and move it
+    await t.clear();
+    { const mv = await page.evaluate(() => window.__game._S.legal[0]); await move(mv.from, mv.to); }
+    await t.heard("a piece picked and slid", ["slide"], 2000);
+    // finish the turn and let Mops play his
+    for (let i = 0; i < 4; i++) { const s = await page.evaluate(() => { const S = window.__game._S; return { turn: S.turn, phase: S.phase, mv: S.legal[0] }; }); if (s.turn !== 1 || !s.mv) break; await move(s.mv.from, s.mv.to); }
+    await mine("roll");
+    check("backgammon: no turn blip in VS MOPS", !(await t.log()).includes("turn"), await t.log());
+    await t.muted("a roll, a move and Mops's reply", async () => { await roll(); for (let i = 0; i < 4; i++) { const s = await page.evaluate(() => { const S = window.__game._S; return { turn: S.turn, mv: S.legal[0] }; }); if (s.turn !== 1 || !s.mv) break; await move(s.mv.from, s.mv.to); } await mine("roll"); }, 500);
+    // a hit: a lone Mops piece on Squatch's spot 5
+    await setPos({ 8: 1, 13: 1, 0: 13 }, { 20: 1, 0: 13, 1: 1 }, 1); await mine("roll"); await roll(3, 2); await t.clear();
+    await move(8, 5);
+    await t.heard("a piece hit", ["slide", "capture"], 2000);
+    // bearing off: one, then the last
+    await setPos({ 0: 13, 1: 1, 2: 1 }, { 13: 15 }, 1); await mine("roll"); await roll(1, 2); await t.clear();
+    await move(1, 0);
+    await t.heard("a piece borne off", ["place"], 2000);
+    check("backgammon: bearing off a piece that is not the last is not a good chime", !(await t.log()).includes("good"), await t.log());
+    await t.clear();
+    await move(2, 0);
+    await t.heard("the last piece borne off", ["place", "good", "win"], 3000);
+    // a roll with doubles
+    await t.load(); await fast(); await press("mode-mops"); await mine("roll"); await sleep(200);
+    await setPos({ 24: 2, 13: 5, 8: 3, 6: 5 }, { 24: 2, 13: 5, 8: 3, 6: 5 }, 1); await mine("roll"); await t.clear();
+    await roll(4, 4);
+    await t.heard("doubles", ["dice", "good"], 2000);
+    // a piece that cannot move: on the bar, tapping another piece
+    await setPos({ 25: 1, 10: 1, 0: 13 }, { 13: 15 }, 1); await mine("roll"); await roll(2, 3); await t.clear();
+    await tapSpot(10);
+    await t.heard("a piece that cannot move", ["nope"], 1500);
+    // Mops bears off his last piece: lose
+    await setPos({ 13: 15 }, { 0: 14, 1: 1 }, -1); await t.clear();
+    await t.heard("Mops bears off his last piece", ["dice", "place", "good", "lose"], 8000);
+    // 2 PLAYERS: the turn blip; either side winning is a win
+    await t.load(); await fast(); await press("mode-two"); await t.until(() => window.__game._S.screen === "play"); await mine("roll"); await sleep(200);
+    await setPos({ 10: 1, 0: 14 }, { 0: 14, 1: 1 }, 1); await mine("roll"); await roll(1, 2); await t.clear();
+    await move(10, 9); await move(9, 7);
+    await t.heard("2 PLAYERS after a turn", ["slide", "turn"], 3000);
+    await setPos({ 0: 14, 1: 1 }, { 13: 15 }, 1); await mine("roll"); await roll(1, 2); await t.clear();
+    await move(1, 0);
+    await t.heard("2 PLAYERS the last piece home", ["place", "good", "win"], 3000);
+    check("backgammon: 2 PLAYERS a win is not a lose", !(await t.log()).includes("lose"), await t.log());
   },
 };
 
