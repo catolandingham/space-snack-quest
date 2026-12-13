@@ -1898,18 +1898,18 @@
       for (let A = 0; A < 8; A++) (X(60 + A * 120, 600 - (A % 3) * 40, 22, 6), r("#8a7f74", 0));
       (m(30, 120, 340, 260, 10), r("#ffe3c4", 5), m(46, 66, 308, 50, 10), r("#2b3a67", 4));
       let l = Math.sin(n.T * 3) > -0.6;
-      (g("GLOOP'S GAS & GRUB", 200, 92, 22, l ? "#ff5fa8" : "#9c4f78", "center", 900),
+      ((window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "GLOOP'S GAS & GRUB", 200, 92, l ? "#ff5fa8" : "#9c4f78") : g("GLOOP'S GAS & GRUB", 200, 92, 22, l ? "#ff5fa8" : "#9c4f78", "center", 900)),
         m(140, 170, 120, 80, 6),
         r("#8fdcff", 4),
         eq(200, 250, 0.7),
         m(140, 170, 120, 80, 6),
         r(null, 4),
-        m(po.x - 30, 290, 60, 90, 4),
+        m(po.x - 36, 290, 72, 90, 4),
         r("#e5533d", 4),
-        g("OPEN", po.x, 318, 12, "#ffffff", "center", 900),
-        m(Sa.x - 28, 300, 56, 80, 4),
+        (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "OPEN", po.x, 318, "#ffffff") : g("OPEN", po.x, 318, 12, "#ffffff", "center", 900)),
+        m(Sa.x - 54, 300, 108, 80, 4),
         r("#a8743a", 4),
-        g("KITCHEN", Sa.x, 290, 10, y, "center", 900));
+        (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "KITCHEN", Sa.x, 322, y) : g("KITCHEN", Sa.x, 290, 10, y, "center", 900)));
       let o = C0;
       (m(o.x - 130, o.y - 90, 260, 120, 50), r("#dfe4ea", 5));
       for (let A of [-60, 0, 60]) (L(o.x + A, o.y - 40, 14), r("#8fdcff", 3));
@@ -1922,26 +1922,26 @@
         r("#b5bcc8", 3));
       let i = o.x - 120,
         s = o.y + 10;
-      (m(i - 16, s - 16, 32, 32, 6),
+      (m(i - 33, s - 30, 66, 54, 6),
         r("#59657d", 3),
-        g("FUEL", i, s + 28, 10, "#ffffff", "center", 900),
-        m(i - 10, s - 8, 20, 16, 2),
+        (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "FUEL", i, s - 14, "#ffffff") : g("FUEL", i, s + 28, 10, "#ffffff", "center", 900)),
+        m(i - 10, s - 2, 20, 16, 2),
         r(ch2.fuel ? "#2bc48a" : Math.sin(n.T * 5) > 0 ? "#e5533d" : "#59657d", 2));
       let q = [];
       (q.push({
         y: we.y,
         d: () => {
-          (m(we.x - 30, we.y - 120, 60, 120, 8),
+          (m(we.x - 42, we.y - 120, 84, 120, 8),
             r("#e5533d", 4),
-            m(we.x - 20, we.y - 106, 40, 30, 4),
+            m(we.x - 28, we.y - 106, 56, 30, 4),
             r("#fff3d6", 2.5),
-            g("GAS", we.x, we.y - 91, 14, "#e5533d", "center", 900),
-            g("COINS ONLY", we.x, we.y - 56, 8, "#ffffff", "center", 900));
-          let A = ch2.hose ? n.mo.x + n.mo.f * 30 : ch2.fuel ? -1 : we.x + 34,
+            (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "GAS", we.x, we.y - 91, "#e5533d") : g("GAS", we.x, we.y - 91, 14, "#e5533d", "center", 900)),
+            (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "COINS\nONLY", we.x, we.y - 50, "#ffffff") : g("COINS ONLY", we.x, we.y - 56, 8, "#ffffff", "center", 900)));
+          let A = ch2.hose ? n.mo.x + n.mo.f * 30 : ch2.fuel ? -1 : we.x + 46,
             T = ch2.hose ? n.mo.y - 60 : we.y - 50;
           A > 0 &&
             (e.beginPath(),
-            e.moveTo(we.x + 30, we.y - 70),
+            e.moveTo(we.x + 42, we.y - 70),
             e.quadraticCurveTo((we.x + A) / 2, Math.max(we.y + 20, T + 60), A, T),
             (e.strokeStyle = y),
             (e.lineWidth = 6),
@@ -1980,21 +1980,20 @@
     function ZA() {
       ((e.fillStyle = "#ffe9d6"), e.fillRect(0, 0, c, 380));
       for (let o = 0; o < c; o += 40)
-        for (let i = 380; i < b; i += 40) ((e.fillStyle = ((o + i) / 40) % 2 ? "#ffffff" : "#e8eef5"), e.fillRect(o, i, 40, 40));
+        for (let i = 380; i < b; i += 40) ((e.fillStyle = ((o + i - 380) / 40) % 2 ? "#e0c595" : "#d1b27f"), e.fillRect(o, i, 40, 40));
       if (
         (C([0, 380, c, 380], y, 4),
         g("GLOOP'S", 620, 44, 26, "#ff5fa8", "center", 900),
-        m(oa.x - 40, 90, 80, 90, 4),
+        m(oa.x - 80, 84, 160, 150, 4),
         r("#c9a227", 4),
-        m(oa.x - 32, 98, 64, 74, 2),
+        m(oa.x - 72, 92, 144, 134, 2),
         r("#fffaf0", 2),
         ch2.flipFrame
-          ? (g("EMPLOYEE", oa.x, 108, 9, y, "center", 900),
-            g("OF THE MONTH", oa.x, 120, 7, y, "center", 900),
-            C([oa.x, 128, oa.x, 166], "#a8743a", 4),
-            XV(oa.x, 162, 14, 6, 10, 3, 0),
+          ? ((window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "EMPLOYEE\nOF THE\nMONTH", oa.x, 128, y) : (g("EMPLOYEE", oa.x, 108, 9, y, "center", 900), g("OF THE MONTH", oa.x, 120, 7, y, "center", 900))),
+            C([oa.x, 168, oa.x, 206], "#a8743a", 4),
+            XV(oa.x, 202, 14, 6, 10, 3, 0),
             wV("#dfe4ea", 2))
-          : (e.save(), e.translate(oa.x, 135), e.rotate(0.3), m(-30, -36, 60, 72, 2), r("#d9c7a3", 2.5), e.restore()),
+          : (e.save(), e.translate(oa.x, 159), e.rotate(0.3), m(-30, -36, 60, 72, 2), r("#d9c7a3", 2.5), e.restore()),
         m(800, 70, 130, 90, 8),
         r("#2b3a67", 4),
         m(810, 80, 110, 70, 4),
@@ -2004,14 +2003,14 @@
           XV(865, 128, 14, 14, 9, 3, 0),
           wV("#8b4a1c", 2),
           g("?", 865, 128, 14, "#ffffff", "center", 900)),
-        m(Cl.x - 40, 240, 80, 140, 4),
+        m(Cl.x - 58, 240, 116, 140, 4),
         r("#cfd8e3", 4),
         L(Cl.x, 280, 16),
         r("#8fdcff", 3),
-        g("KITCHEN", Cl.x, 230, 10, y, "center", 900),
-        m(20, 260, 56, 120, 4),
+        (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "KITCHEN", Cl.x, 322, y) : g("KITCHEN", Cl.x, 230, 10, y, "center", 900)),
+        m(18, 260, 64, 120, 4),
         r("#e5533d", 4),
-        g("EXIT", 48, 300, 12, "#ffffff", "center", 900),
+        (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "EXIT", 50, 300, "#ffffff") : g("EXIT", 48, 300, 12, "#ffffff", "center", 900)),
         eq(480, 290, 1.25),
         m(640, 210, 90, 56, 6),
         r("#59657d", 3),
@@ -2019,11 +2018,11 @@
         e.save(),
         e.translate(B0.x + 30, 190),
         e.rotate(-0.12),
-        m(-26, -18, 52, 36, 3),
+        m(ch2.flipCard ? -72 : -38, -22, ch2.flipCard ? 144 : 76, 44, 3),
         r(ch2.flipCard ? "#fff3d6" : "#ff8a3d", 2.5),
         ch2.flipCard
-          ? (g("Greetings", 0, -6, 8, y, "center", 900), g("from MARS!", 0, 6, 8, "#e5533d", "center", 900))
-          : g("MARS", 0, 0, 11, "#ffffff", "center", 900),
+          ? ((window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "Greetings", 0, -11, y) : g("Greetings", 0, -6, 8, y, "center", 900)), (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "from MARS!", 0, 12, "#e5533d") : g("from MARS!", 0, 6, 8, "#e5533d", "center", 900)))
+          : (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "MARS", 0, 0, "#ffffff") : g("MARS", 0, 0, 11, "#ffffff", "center", 900)),
         e.restore(),
         ch2.reg)
       )
@@ -2032,9 +2031,9 @@
         r("#e5533d", 4),
         m(140, 306, 680, 18, 6),
         r("#fff3d6", 3),
-        m(Dl.x - 20, 250, 40, 56, 8),
+        m(Dl.x - 30, 250, 60, 56, 8),
         r("rgba(200,235,255,.7)", 3),
-        g("TIPS", Dl.x, 262, 9, y, "center", 900));
+        (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "TIPS", Dl.x, 262, y) : g("TIPS", Dl.x, 262, 9, y, "center", 900)));
       for (let o = 0; o < ch2.jar / 10; o++) (X(Dl.x, 298 - o * 6, 12, 4), r("#ffcf33", 1.5));
       (X(Ma.x, 304, 30, 7),
         r("#ffffff", 2.5),
@@ -2061,7 +2060,7 @@
         ch2.rumbleT > 0 && (X(n.sq.x, n.sq.y - 36, 16, 9), r("#f2b84b", 2)),
         ch2.greasy &&
           x.mops &&
-          (m(n.mo.x - 30, n.mo.y - 78, 60, 24, 6), r("#8fdcff", 3), g("MOP", n.mo.x, n.mo.y - 66, 14, "#1e2430", "center", 800)),
+          (m(n.mo.x - 30, n.mo.y - 78, 60, 24, 6), r("#8fdcff", 3), (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "MOP", n.mo.x, n.mo.y - 66, "#1e2430") : g("MOP", n.mo.x, n.mo.y - 66, 14, "#1e2430", "center", 800))),
         !x.mops &&
           (ch2.phase === "wash1" || ch2.phase === "wash5") &&
           (m(n.sq.x + 16, n.sq.y - 52, 14, 9, 3), r("#f2c14e", 2), m(n.sq.x + 6, n.sq.y - 34, 12, 8, 4), r("#e7b08a", 2)),
@@ -2073,9 +2072,9 @@
         r("rgba(30,36,48,.14)", 0),
         m(16, 100, 100, 280, 6),
         r("#e5533d", 4),
-        m(30, 124, 72, 150, 4),
+        m(22, 124, 88, 150, 4),
         r("#c94432", 2),
-        g("DINER", 66, 210, 16, "#ffffff", "center", 900),
+        (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "DINER", 66, 210, "#ffffff") : g("DINER", 66, 210, 16, "#ffffff", "center", 900)),
         m(128, 286, 820, 94, 4),
         r("#c5ced8", 3),
         m(128, 286, 820, 28, 3),
