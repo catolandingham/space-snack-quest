@@ -33,6 +33,8 @@ const next = (page) => page.evaluate(() => {
 
   const opened = await page.evaluate(() => window.SSQ.startPiece("cast-check", {}));
   g.check("the cast check opens", opened === true);
+  const fr = await page.evaluate(() => { const r = document.getElementById("ssq-piece").getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), iw: innerWidth, ih: innerHeight }; });
+  g.check("the piece's frame fills the screen (not an iframe's default 150 px)", fr.w >= fr.iw - 1 && fr.h >= fr.ih - 1, fr);
   let drew = false;
   for (let i = 0; i < 40 && !drew; i++) {
     await page.evaluate(() => window.__ss.tick(0.05));
