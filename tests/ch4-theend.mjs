@@ -1,6 +1,9 @@
 /**
  * Chapter 4's ending, played as one piece (pieces/theend.html with src/modules/ch4-end.js), with real touch taps:
- *   - after the reunion's song the story opens the ending piece; four wordless pictures (the singing picture is cut, Brian 2026-12-12), each waiting for NEXT,
+ *   - after the reunion's song the story opens the ending piece; four pictures (Brian, 2026-12-13, "yes to all five": a swept Crater Row with an
+ *     empty can; the school door with MOPS'S SCHOOL and the plate Head Ganitor; the class with small Sasquatches at desks, Squatch helping one,
+ *     Mops at the board "Rule #1: Brave Sasquatches don't hide."; Mops mopping the school floor with his beard under the Guardian drawing
+ *     with the goat), wordless except for those signs, each waiting for NEXT; "GOATS EAT FREE" is gone,
  *   - then the Chapter 4 tally (the old rows, word for word, from the game), THE END, the credits
  *     (src/modules/credits-lines.js), the old postcard (drawn by the game) and the final score, each on NEXT,
  *   - nothing moves on by itself; every tap target is at least 44 px; no yellow anywhere,
@@ -22,10 +25,10 @@ const SHOTS = process.env.SSQ_SHOTS || "";
 SHOTS && mkdirSync(SHOTS, { recursive: true });
 let shotN = 0;
 const shot = async (page, name) => { if (!SHOTS) return; shotN++; await page.screenshot({ path: join(SHOTS, `${String(shotN).padStart(2, "0")}-${name}.png`), type: "png" }); };
-const WORDS_MENU = "GOATS EAT FREE";
+const SIGNS = ["MOPS'S SCHOOL", "Head Ganitor", "Rule #1:", "Brave Sasquatches don't hide."]; // the outline's signs (Brian, 2026-12-13)
 const ORDER = ["pic0", "pic1", "pic2", "pic3", "tally", "end", "credits", "postcard", "final"];
-const NAMES = ["no-more-hiding", "mops-sweeps-full-beard", "goats-eat-free", "guardians-with-mops", "tally", "the-end", "credits", "postcard", "final-score"];
-const OLD = ["GOATS EAT FREE", "CHAPTER 4 · MARS", "THE END", "Thanks for playing!", "FINAL SCORE", "Sneaky enough!", "Very sneaky!", "Ghost-level sneaky!", "Best on this device: ★ "];
+const NAMES = ["squatch-on-a-swept-crater-row", "school-door-mops-school-head-ganitor", "school-class-rule-1", "mops-mops-the-school-guardian-drawing", "tally", "the-end", "credits", "postcard", "final-score"];
+const OLD = ["CHAPTER 4 · MARS", "THE END", "Thanks for playing!", "FINAL SCORE", "Sneaky enough!", "Very sneaky!", "Ghost-level sneaky!", "Best on this device: ★ "];
 // The old ending, before the piece (the port's commit, 90339c53), read from git so the words cannot drift.
 const gitShow = (f) => { try { return execFileSync("git", ["show", "90339c53:" + f], { cwd: root, encoding: "utf8" }); } catch (e) { return ""; } };
 const old4 = gitShow("src/game/40-ch4.js"), oldFrame = gitShow("src/game/60-frame-draw.js"), now4 = ["ch4-game", "ch4-rooms", "ch4-pictures"].map((f) => readFileSync(join(root, "src", "modules", f + ".js"), "utf8")).join("\n");
@@ -59,7 +62,7 @@ async function openAtEnding(viewport, beforeGoto) {
   // the reunion piece: say every line was heard and close it, so the story goes straight to the ending
   for (let i = 0; i < 100 && (await pieceNow(page)) !== "ch4-reunion"; i++) await sleep(100);
   await sleep(400);
-  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__ru.S.heard = 16; w.__ru.click("skip"); });
+  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__ru.S.heard = 14; w.__ru.click("skip"); });
   return run;
 }
 
@@ -96,12 +99,14 @@ async function openAtEnding(viewport, beforeGoto) {
   g.check("the credits are src/modules/credits-lines.js, every line", creds.every((c) => drawn.includes(c) || c.split(" ").every((w) => drawn.some((d) => (" " + d + " ").includes(" " + w + " ")))), creds.filter((c) => !drawn.includes(c)));
   const oldOk = (s) => [s, s.replace("\u00B7", "\\xB7"), s.replace("\u2605", "\\u2605")].some((q) => old4.includes(q) || oldFrame.includes(q)) || (s === "Thanks for playing!" && oldFrame.includes('"Thanks for playing, Nick!".replace(", Nick", "")'));
   g.check("the piece's own words are the old code's (in git before this change)", !!old4 && OLD.every(oldOk), OLD.filter((s) => !oldOk(s)));
-  const allowed = OLD.concat(creds, rows, ["NEXT", "SKIP", "★ " + (await pc(page, "a.data.stars")), "Best on this device: ★ " + (await pc(page, "a.data.best"))]);
-  // the crayon menu is drawn one letter at a time; the game's own pictures (the Guardian Box drawing, the postcard) draw
+  const allowed = OLD.concat(SIGNS, creds, rows, ["NEXT", "SKIP", "★ " + (await pc(page, "a.data.stars")), "Best on this device: ★ " + (await pc(page, "a.data.best"))]);
+  // the game's own pictures (the Guardian Box drawing, the postcard) draw
   // their old words themselves, so those may be any words already in the old program
   const oldGame = execFileSync("git", ["ls-tree", "--name-only", "90339c53", "src/game/"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean).map(gitShow).join("\n");
-  const ok = (s) => allowed.some((x) => x === s || (" " + x + " ").includes(" " + s + " ")) || /^\u2605 \d+$/.test(s) || (s.length === 1 && WORDS_MENU.includes(s)) || (s.length > 3 && [s, s.replace("\u2014", "\\u2014")].some((q) => oldGame.includes(q))) || /^Big furry /.test(s);
+  // (the lone "S" is the last letter of "MY GARDIANS" in the game's own Guardian drawing, which draws it backwards as a child would)
+  const ok = (s) => allowed.some((x) => x === s || (" " + x + " ").includes(" " + s + " ")) || /^\u2605 \d+$/.test(s) || s === "S" || (s.length > 3 && [s, s.replace("\u2014", "\\u2014")].some((q) => oldGame.includes(q))) || /^Big furry /.test(s);
   g.check("every word the piece drew is an old word, a tally row, a credit or a button (the game draws the postcard)", drawn.filter((s) => !ok(s)).length === 0, drawn.filter((s) => !ok(s)));
+  g.check("the four pictures carry their signs: MOPS'S SCHOOL and the plate Head Ganitor, and the board's rule; and GOATS EAT FREE is gone", SIGNS.every((w) => drawn.includes(w)) && !drawn.some((d) => /GOATS EAT FREE|EAT FREE/.test(d)), drawn.filter((d) => /SCHOOL|Ganitor|Rule|Brave|GOATS/.test(d)));
   g.check("the postcard is the game's own old picture", drawn.includes("Greetings from MARS!") && drawn.some((d) => /^Wish you were here/.test(d)), drawn.filter((d) => /MARS|Wish/.test(d)));
   await tap(page, "next");
   let title = false;
@@ -148,6 +153,9 @@ async function openAtEnding(viewport, beforeGoto) {
 {
   const te = readFileSync(join(root, "pieces", "theend.html"), "utf8");
   g.check("no mop is drawn in the ending: no mop handle, no string head, no mop shape", !/mop handle|mopHandle|string head|stringHead|drawMop\(|"mop"|#b08a4a[^\n]*handle/i.test(te.replace(/\/\/[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/function drawMops[^\n]*/, "").replace(/"left mop longbeard"/, "")), te.split("\n").filter((l) => /mop handle|drawMop\(/i.test(l)));
+  g.check("the class picture has three or four small Sasquatches at desks, each with a different bow colour, all drawn smaller than Squatch, and none of them yellow", (() => { const m = te.match(/const kids = \[([^;]*)\];/), c = te.match(/bowCols = \[([^\]]*)\]/); if (!m || !c) return false; const n = (m[1].match(/\[0\./g) || []).length, cols = c[1].match(/#[0-9a-f]{6}/gi) || []; return n >= 3 && n <= 4 && new Set(cols).size >= n && !cols.some((q) => /^#ff[c-f]/i.test(q)) && /kk = ks \* 0\.55/.test(te); })());
+  g.check("Squatch helps one of them and Mops stands at the board (both drawn by the game's own drawing)", /drawSquatch\(ctx, W \* 0\.8, floorY \+ 300, ks \* TE_UNIT, "left"\)/.test(te) && /drawMops\(ctx, W \* 0\.2, floorY \+ 90, ks \* 0\.95 \* TE_UNIT, "right longbeard"\)/.test(te));
+  g.check("the last picture pins the Guardian drawing with the goat (the game's own gbox4) above Mops mopping with his beard (no mop drawn)", /oldPicture\("gbox4"\)/.test(te) && /"left mop longbeard"/.test(te));
   g.check("the singing picture is gone: the piece has no fifth picture step ('pic4') and its steps are four pictures, the tally, THE END, the credits, the postcard, the final score", !/pic4/.test(te) && /STEPS = \["pic0", "pic1", "pic2", "pic3", "tally", "end", "credits", "postcard", "final"\]/.test(te));
   const files = ["searchlight", "ch4-stand", "ch4-slip", "reunion", "theend"];
   const bad = files.filter((f) => { const t = readFileSync(join(root, "pieces", f + ".html"), "utf8"); const calls = t.split("\n").filter((l) => /drawMops\(ctx, /.test(l)); return calls.length === 0 || calls.some((l) => !/longbeard/.test(l) && !/look \+|mood \+/.test(l) ) || !/longbeard/.test(t); });

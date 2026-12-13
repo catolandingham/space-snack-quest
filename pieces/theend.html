@@ -14,25 +14,27 @@
 <script>
 /* =====================================================================
    THE END  (Space Snack Quest, Chapter 4's ending; story pass 171 to 173, survey Step 10)
-   Four wordless pictures (Brian, 2026-12-12: the separate singing picture is gone, the song is sung in daylight at the
-   stand now), one for each part of the old "Ever since" card (each waits for NEXT), then the Chapter 4
-   tally, THE END, the credits, the postcard and the final score; the last NEXT goes back to the title.
-     1  no more hiding: Squatch out in the daylight on Crater Row, arms up, beside an empty trash can
-     2  Mops sweeps the stand (badly): Mops with his head down, sweeping the floor in front of the family's stand with
-        his BEARD at its full length (Brian, 2026-12-12: no mop at all; Chapter 1's trim is over), the floor still streaky
-     3  the menu says, in crayon: GOATS EAT FREE (the old card's own words, on the menu board)
-     4  the old Guardian Box drawing with Mops added (the game's own picture, gbox4)
-   Every word on screen is the old code's: the tally rows and the final score's words (40-ch4.js x2 and the "final"
+   Four wordless pictures (Brian, 2026-12-12: the separate singing picture is gone; 2026-12-13, "yes to all five": the pictures
+   are the school), each waits for NEXT, then the Chapter 4 tally, THE END, the credits, the postcard and the final score;
+   the last NEXT goes back to the title.
+     1  no more hiding: Squatch out in the daylight on a swept Crater Row (no fur drifts), arms up, beside an empty trash can
+     2  a school door with the sign MOPS'S SCHOOL and a small plate beside it that says Head Ganitor
+     3  inside: three Sasquatches at desks, small (Squatch's drawing at a smaller size) with different bow colours, Squatch
+        helping one, and Mops by the board that says "Rule #1: Brave Sasquatches don't hide."
+     4  after class: Mops mopping the school floor with his beard, content (hearts), and the Guardian drawing with the goat
+        pinned on the wall (the game's own picture, gbox4)
+   The only words are the signs: MOPS'S SCHOOL, Head Ganitor and the board's rule (all approved in the outline, Brian 2026-12-13).
+   Every other word on screen is the old code's: the tally rows and the final score's words (40-ch4.js x2 and the "final"
    panel), "THE END" and "Thanks for playing!" (60-frame-draw.js), the credits (src/modules/credits-lines.js, handed over
    by the piece host as window.SSQ_CREDITS) and the old postcard (drawn by the game, 25-capture.js "postcard").
    SKIP (on the pictures only) goes straight to the tally. Nothing moves on by itself.
    The scores come from the game (opts.data: rows, stars, rating, best); played alone the page uses sample numbers.
    Characters: the game's own drawings (the piece host swaps these stand-ins). Crater Row in daylight, the stand, the
-   trash can, the menu board: PROPOSED ART.
+   trash can, the school: PROPOSED ART.
    ===================================================================== */
 const WORDS = {
   next: "NEXT", skip: "SKIP",
-  menu: "GOATS EAT FREE",
+  school: "MOPS'S SCHOOL", plate: "Head Ganitor", rule: ["Rule #1:", "Brave Sasquatches don't hide."], // the outline's signs (Brian, 2026-12-13)
   tallyTitle: "CHAPTER 4 · MARS",
   end: "THE END", thanks: "Thanks for playing!",
   finalTitle: "FINAL SCORE", rating: ["Sneaky enough!", "Very sneaky!", "Ghost-level sneaky!"], best: "Best on this device: ★ ",
@@ -277,21 +279,41 @@ function teCan(ctx, x, y, k) {
   ctx.save(); ctx.translate(48, -6); ctx.rotate(0.5); ell(ctx, 0, 0, 30, 8); fillStroke(ctx, "#a9b1bf", 4); ctx.restore();
   ctx.restore();
 }
-/* Crayon words: each letter a little crooked, in a waxy line (the old card says the menu is in crayon). */
-function teCrayon(ctx, text, cx, cy, px, col, maxW) {
-  ctx.save(); ctx.font = "900 " + px + "px " + SS_FONT; ctx.textBaseline = "middle";
-  let w = ctx.measureText(text).width;
-  if (w > maxW) { px = Math.floor(px * maxW / w); ctx.font = "900 " + px + "px " + SS_FONT; w = ctx.measureText(text).width; }
-  let x = cx - w / 2;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i], cw = ctx.measureText(ch).width;
-    ctx.save(); ctx.translate(x + cw / 2, cy + Math.sin(i * 1.7) * px * 0.06); ctx.rotate(Math.sin(i * 2.3) * 0.09);
-    ctx.textAlign = "center"; ctx.lineWidth = Math.max(2, px * 0.08); ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.strokeText(ch, 0, 0);
-    ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.fillText(ch, 0, 0); ctx.restore();
-    x += cw;
-  }
-  ctx.restore();
-  return px;
+/* The school (PROPOSED ART): a front wall with a door, the sign over it and a small plate beside it. */
+function teSchoolFront(ctx, W, H, horizon, words) {
+  const u = Math.min(W, H) / 400, bw = Math.min(W * 0.9, 360 * u), bx = (W - bw) / 2, top = horizon - 230 * u;
+  rrPath(ctx, bx, top, bw, horizon - top, 6); fillStroke(ctx, "#f3e7d3", 4);
+  ctx.fillStyle = "#8b4a1c"; ctx.fillRect(bx - 4, top - 14 * u, bw + 8, 16 * u); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeRect(bx - 4, top - 14 * u, bw + 8, 16 * u);
+  for (const wx of [0.14, 0.86]) { rrPath(ctx, bx + bw * wx - 26 * u, top + 70 * u, 52 * u, 56 * u, 5); fillStroke(ctx, "#8fdcff", 3); ctx.beginPath(); ctx.moveTo(bx + bw * wx, top + 70 * u); ctx.lineTo(bx + bw * wx, top + 126 * u); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
+  const dw = 92 * u, dh = 150 * u, dx = W / 2 - dw / 2, dy = horizon - dh;
+  rrPath(ctx, dx, dy, dw, dh, 8); fillStroke(ctx, "#a8743a", 5);
+  rrPath(ctx, dx + 12 * u, dy + 14 * u, dw - 24 * u, 50 * u, 5); fillStroke(ctx, "#8fdcff", 3);
+  ell(ctx, dx + dw - 14 * u, dy + dh * 0.55, 5 * u, 5 * u); fillStroke(ctx, "#dfe4ea", 2.5);
+  // the step
+  rrPath(ctx, dx - 14 * u, horizon - 6 * u, dw + 28 * u, 14 * u, 3); fillStroke(ctx, "#c5ced8", 3);
+  // the sign over the door
+  const sw = Math.min(bw - 20, 270 * u), sh = 50 * u, sx = W / 2 - sw / 2, sy = dy - sh - 22 * u;
+  rrPath(ctx, sx, sy, sw, sh, 8); fillStroke(ctx, "#2f3b35", 4);
+  let px = Math.round(28 * u); ctx.font = "900 " + px + "px " + SS_FONT; while (ctx.measureText(words.school).width > sw - 20 && px > 10) { px--; ctx.font = "900 " + px + "px " + SS_FONT; }
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(words.school, W / 2, sy + sh / 2 + 1);
+  // the small plate beside the door, at eye height
+  const ppx = Math.max(12, Math.round(13 * u)); ctx.font = "800 " + ppx + "px " + SS_FONT;
+  const pw = ctx.measureText(words.plate).width + 18, ph = 28 * u, pxx = dx + dw + 14 * u, pyy = dy + 52 * u;
+  rrPath(ctx, pxx, pyy, pw, ph, 4); fillStroke(ctx, "#c5ced8", 3);
+  ctx.font = "800 " + ppx + "px " + SS_FONT; ctx.fillStyle = INK; ctx.fillText(words.plate, pxx + pw / 2, pyy + ph / 2 + 1);
+  return { door: { x: dx, y: dy, w: dw, h: dh }, plate: { x: pxx, y: pyy, w: pw, h: ph } };
+}
+/* A school room (PROPOSED ART): the wall (with a window), the floor, and the room's floor line. */
+function teRoom(ctx, W, H, floorY) {
+  ctx.fillStyle = "#f3e7d3"; ctx.fillRect(0, 0, W, floorY);
+  ctx.fillStyle = "#d8b98a"; ctx.fillRect(0, floorY, W, H - floorY);
+  ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(W, floorY); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = "#a8743a"; ctx.fillRect(0, floorY - 14, W, 14); // the skirting
+}
+/* A small desk: the top and two legs, drawn over a child's lower half so the child is sitting behind it. */
+function teDesk(ctx, x, y, w) {
+  rrPath(ctx, x - w * 0.42, y + 14, 7, 34, 2); fillStroke(ctx, "#8a5a2b", 2.5); rrPath(ctx, x + w * 0.42 - 7, y + 14, 7, 34, 2); fillStroke(ctx, "#8a5a2b", 2.5);
+  rrPath(ctx, x - w / 2, y, w, 16, 4); fillStroke(ctx, "#c9955a", 3);
 }
 
 function startPiece(canvas, opts) {
@@ -323,42 +345,61 @@ function startPiece(canvas, opts) {
   const feet = () => U.H - BOTTOM - 44;
   // the size of a character so that Squatch is `frac` of the free height (and fits `wfrac` of the width)
   const kFor = (frac, wfrac) => Math.min((U.H - BOTTOM - 70) * frac / TE_TALL, U.W * wfrac / TE_WIDE);
-  function bows(px, py, size) { const h = 0.98 * size; for (const dx of [-14, 6]) { ell(ctx, px + (dx / 150) * h, py - h, (12 / 150) * h, (7 / 150) * h); fillStroke(ctx, "#ff5fa8", 2); } }
+  function bows(px, py, size, col) { const h = 0.98 * size; for (const dx of [-14, 6]) { ell(ctx, px + (dx / 150) * h, py - h, (12 / 150) * h, (7 / 150) * h); fillStroke(ctx, col || "#ff5fa8", 2); } }
   const pose = (x, y, k, id) => (typeof window.drawSquatchPose === "function" ? window.drawSquatchPose : drawSquatchPose)(ctx, x, y, k * TE_UNIT, id, {});
 
   function picture(n) {
     const W = U.W, H = U.H, fy = feet(), horizon = wide() ? H * 0.5 : H * 0.48, t = S.t;
-    if (n === 0) { // no more hiding
+    if (n === 0) { // no more hiding: a swept Crater Row, no fur drifts, an empty can
       teDay(ctx, W, H, horizon, { stand: true });
+      // the broom's long marks in the red dirt: the row is swept clean
+      ctx.save(); ctx.globalAlpha = 0.28; ctx.lineWidth = 3; ctx.strokeStyle = "#f2dcc6"; ctx.lineCap = "round";
+      for (let i = 0; i < 6; i++) { const yy = fy - 16 - i * 14; ctx.beginPath(); ctx.moveTo(W * 0.08 + (i % 2) * 20, yy); ctx.quadraticCurveTo(W * 0.5, yy - 8, W * 0.92 - (i % 3) * 18, yy + 2); ctx.stroke(); }
+      ctx.restore();
       const k = kFor(0.5, wide() ? 0.3 : 0.55);
-      teCan(ctx, W * (wide() ? 0.68 : 0.72), fy, k * 0.3);
-      pose(W * (wide() ? 0.42 : 0.38), fy - Math.abs(Math.sin(t * 4)) * 8, k, "cheer");
-    } else if (n === 1) { // Mops sweeps the stand with his beard (badly)
-      teDay(ctx, W, H, horizon, { stand: true });
-      const k = kFor(wide() ? 0.45 : 0.36, wide() ? 0.45 : 0.62);
-      // the floor: wet streaks, and the dirt he missed
-      for (let i = 0; i < 5; i++) { ctx.save(); ctx.globalAlpha = 0.45; ell(ctx, W * (0.18 + i * 0.16), fy - 6 - (i % 2) * 14, 40, 7, 0.1 * (i - 2)); ctx.fillStyle = "#8fdcff"; ctx.fill(); ctx.restore(); }
-      for (const [fx, dy] of [[0.12, -40], [0.86, -26], [0.62, 4]]) { ell(ctx, W * fx, fy + dy, 18, 6); ctx.fillStyle = "#7a4a2a"; ctx.fill(); }
-      const mx = W * 0.58 + Math.sin(t * 3.4) * 10;
-      drawMops(ctx, mx, fy, k * TE_UNIT, "left mop longbeard"); // head down, sweeping with his full beard (no mop is drawn)
-    } else if (n === 2) { // the menu, in crayon
-      teDay(ctx, W, H, horizon, { stand: true });
-      const u = Math.min(W, H) / 400, bw = Math.min(W - 40, 340 * u * 1.1), bh = bw * 0.62, bx = (W - bw) / 2, by = Math.max(70, horizon - bh * 0.9);
-      ctx.save(); ctx.translate(W / 2, by + bh / 2); ctx.rotate(-0.03);
-      rrPath(ctx, -bw / 2, -bh / 2, bw, bh, 10); fillStroke(ctx, "#2f3b35", 6); // the menu board
-      rrPath(ctx, -bw / 2 + 10, -bh / 2 + 10, bw - 20, bh - 20, 6); ctx.lineWidth = 3; ctx.strokeStyle = "#8b4a1c"; ctx.stroke();
-      teCrayon(ctx, WORDS.menu, 0, 0, Math.round(bw * 0.12), "#ff8fb8", bw - 50);
-      ctx.restore();
-      const k = kFor(wide() ? 0.4 : 0.26, 0.5);
-      drawMops(ctx, W * 0.7, fy, k * TE_UNIT, "left longbeard");
-      for (let i = 0; i < 3; i++) { const a = ((t * 0.6 + i / 3) % 1); teHeart(ctx, W * 0.66 + i * 16, fy - 60 * k - a * 90, 1.8, 1 - a); }
-    } else if (n === 3) { // the Guardian Box drawing, with Mops
-      ctx.fillStyle = "#f2dcc6"; ctx.fillRect(0, 0, W, H);
-      const P = { cx: 720, cy: 335, w: 430, h: 470 }, k = Math.min((W - 24) / P.w, (H - BOTTOM - 60) / P.h);
-      ctx.save(); ctx.translate(W / 2, (H - BOTTOM) / 2 - 10); ctx.scale(k, k); ctx.translate(-P.cx, -P.cy);
-      ctx.beginPath(); ctx.rect(P.cx - P.w / 2, P.cy - P.h / 2, P.w, P.h); ctx.clip();
-      oldPicture("gbox4");
-      ctx.restore();
+      teCan(ctx, W * (wide() ? 0.66 : 0.66), fy, k * 0.3);
+      pose(W * (wide() ? 0.4 : 0.34), fy - Math.abs(Math.sin(t * 4)) * 8, k, "cheer");
+    } else if (n === 1) { // the school door: MOPS'S SCHOOL, and the small plate Head Ganitor
+      teDay(ctx, W, H, H * 0.66, { stand: false });
+      teSchoolFront(ctx, W, H, H * 0.66, WORDS);
+    } else if (n === 2) { // inside: small Sasquatches at desks, Squatch helping one, Mops at the board
+      const floorY = H * 0.36;
+      teRoom(ctx, W, H, floorY);
+      const bw = Math.min(W - 30, 360), bh = Math.min(floorY - 70, bw * 0.4), bx = (W - bw) / 2, by = 40;
+      rrPath(ctx, bx, by, bw, bh, 8); fillStroke(ctx, "#2f5d4a", 5); // the board
+      ctx.fillStyle = "#a8743a"; ctx.fillRect(bx + 6, by + bh - 4, bw - 12, 6);
+      let rpx = Math.round(bw * 0.075); ctx.font = "800 " + rpx + "px " + SS_FONT; const rw = Math.max(...WORDS.rule.map((l) => ctx.measureText(l).width));
+      while (rw * (rpx / Math.round(bw * 0.075)) > bw - 24 && rpx > 11) rpx--;
+      ctx.font = "800 " + rpx + "px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      WORDS.rule.forEach((l, i) => ctx.fillText(l, W / 2, by + bh / 2 + (i - 0.5) * rpx * 1.35));
+      const ks = kFor(0.2, wide() ? 0.2 : 0.3), kk = ks * 0.55, bowCols = ["#3478f6", "#2bc48a", "#9b6bff", "#e5533d"];
+      const kids = [[0.5, floorY + 120, 0], [0.8, floorY + 120, 1], [0.22, floorY + 250, 2], [0.5, floorY + 250, 3]];
+      for (const [fx, yy, ci] of kids) {
+        drawSquatch(ctx, W * fx, yy, kk * TE_UNIT, ci % 2 ? "left" : "right");
+        bows(W * fx, yy, kk * TE_UNIT, bowCols[ci]);
+        teDesk(ctx, W * fx, yy - 0.34 * TE_TALL * kk, 84);
+      }
+      // Mops by the board (reading it) and Squatch helping the child at the front desk
+      drawMops(ctx, W * 0.2, floorY + 90, ks * 0.95 * TE_UNIT, "right longbeard");
+      drawSquatch(ctx, W * 0.8, floorY + 300, ks * TE_UNIT, "left");
+    } else if (n === 3) { // after class: Mops mops the floor with his beard, content; the Guardian drawing with the goat on the wall
+      const floorY = H * 0.4;
+      teRoom(ctx, W, H, floorY);
+      rrPath(ctx, W * 0.08, 60, W * 0.22, floorY * 0.4, 6); fillStroke(ctx, "#8fdcff", 4); // the window
+      // the Guardian drawing with the goat, pinned up (the game's own picture, gbox4)
+      { const P = { cx: 720, cy: 335, w: 430, h: 470 }, kk = Math.min((W * 0.5) / P.w, (floorY - 60) / P.h), cx = W * 0.64, cy = 40 + (P.h * kk) / 2;
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.03); ctx.scale(kk, kk); ctx.translate(-P.cx, -P.cy);
+        ctx.beginPath(); ctx.rect(P.cx - P.w / 2, P.cy - P.h / 2, P.w, P.h); ctx.clip();
+        oldPicture("gbox4");
+        ctx.restore();
+        ell(ctx, cx, 40, 6, 6); fillStroke(ctx, "#e5533d", 2.5); // the pin
+      }
+      // the floor Mops has done: a wide shining strip behind him, and a little soap
+      const fy2 = floorY + (H - floorY) * 0.55, k = kFor(wide() ? 0.4 : 0.26, 0.5), mx = W * 0.58 + Math.sin(t * 2.6) * 26;
+      ctx.save(); ctx.globalAlpha = 0.55; ell(ctx, W * 0.5, fy2 + 4, W * 0.42, 22); ctx.fillStyle = "#fff3d6"; ctx.fill(); ctx.restore();
+      for (let i = 0; i < 4; i++) { const a = (t * 0.5 + i / 4) % 1; ctx.save(); ctx.globalAlpha = 1 - a; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(mx - 60 + i * 38, fy2 - 14 - a * 20, 3 + i % 2, 0, 7); ctx.fill(); ctx.restore(); }
+      drawMops(ctx, mx, fy2, k * TE_UNIT, "left mop longbeard"); // head down, cleaning with his beard (no mop is drawn)
+      for (let i = 0; i < 3; i++) { const a = ((t * 0.5 + i / 3) % 1); teHeart(ctx, mx + 30 + i * 16, fy2 - 60 * k - a * 90, 1.8, 1 - a); }
     }
   }
   // The game's own picture (the piece host hands over window.drawOldPicture); its full-screen backdrop is left out.
