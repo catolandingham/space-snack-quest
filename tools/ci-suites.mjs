@@ -34,7 +34,7 @@ export const NOT_SUITES = new Set([
   // This file still plays all four when you run it yourself. It is not one suite:
   // together they took about 20 minutes, right at the cap (pull request 224).
   "ch1-kid-play.mjs",
-  // The same for the short screen check: about 26 minutes, so it is two suites (short-screen-fit-shelf.mjs and short-screen-fit-story.mjs).
+  // The same for the short screen check: about 26 minutes, so it is two suites (short-screen-fit-shelf.mjs and short-screen-fit-rest.mjs).
   "short-screen-fit.mjs",
   "short-screen-fit-pages.mjs",
   "short-screen-fit-piece.mjs",

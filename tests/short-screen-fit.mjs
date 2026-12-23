@@ -11,7 +11,7 @@
  * the green button and comes first; PLAY AGAIN is white. Any step that shows both buttons is checked, colours read off the screen.
  *
  * All the pages together take about 26 minutes, over the 20 minute cap, so the check runs them as two suites, short-screen-fit-shelf.mjs and
- * short-screen-fit-story.mjs. This file is the runner of both, and still does every page when you run it yourself.
+ * short-screen-fit-rest.mjs. This file is the runner of both, and still does every page when you run it yourself.
  *
  *   SSQ_PORT_OFFSET=80 SSQ_SHOTS=$(mktemp -d) node tests/short-screen-fit.mjs [page ...]
  *   SSQ_FIT_SIZES=390x700,390x640   only these sizes (WxH, the visible area)
@@ -149,6 +149,7 @@ function helpers(name, mod, page, size) {
 
 try {
   for (const name of names) {
+    const began = Date.now();
     const mod = await import(new URL(`${name}.mjs`, dir));
     for (const size of SIZES) {
       if (mod.sizes && !mod.sizes(size)) continue;
@@ -164,7 +165,7 @@ try {
         await o.ctx.close();
       }
     }
-    console.log(`done ${name}`);
+    console.log(`done ${name} ${Math.round((Date.now() - began) / 1000)}s`);
   }
 } finally {
   await g.finish("short-screen-fit");

@@ -190,8 +190,8 @@
 - **The riddles live in one place**, `ship/riddles-data.js`. The old quiz page `pieces/zipriddles.html` is gone; nothing in the game opened it.
 - **Nobody in Chapter 4 is smaller than before its look pass, on any screen.** The pass drew the family about 6 percent smaller in the house on mid-height phones (390x740), and everyone up to 19 percent smaller at the dock on big upright tablets. Both keep at least their old size again; `tests/ch4-look.mjs` checks 14 screens. His 14.1 percent in the house is the curled-up ball, the same as before.
 - **The game starts without the module script.** Stand-ins in `src/game/90-input-shell.js` cover the hall alarm; Chapters 3 and 4 are all modules, so without them the game goes to the title. `tests/morning-fallback.mjs` plays it.
-- **The short screen check is two suites** (`short-screen-fit-shelf.mjs`, `short-screen-fit-story.mjs`): together it took 26 minutes, over the 20 minute cap. The story suite takes every page the shelf list does not name, so no page can be left out.
-- Checks: `tests/short-screen-fit-shelf.mjs` and `-story.mjs` (reads the colours and order of every end card), `tests/ch3-play.mjs`, `tests/ch3-playthrough.mjs`, `tests/ch3-lines.mjs`, `tests/ch3-depot.mjs`, `tests/ship-riddles.mjs`, `tests/mopoff-v2.mjs`, `tests/hit-balloon-stage.mjs`.
+- **The short screen check is two suites** (`short-screen-fit-shelf.mjs`, `short-screen-fit-rest.mjs`): together it took 26 minutes, over the 20 minute cap. The second takes every page the shelf list does not name, so no page can be left out.
+- Checks: `tests/short-screen-fit-shelf.mjs` and `-rest.mjs` (reads the colours and order of every end card), `tests/ch3-play.mjs`, `tests/ch3-playthrough.mjs`, `tests/ch3-lines.mjs`, `tests/ch3-depot.mjs`, `tests/ship-riddles.mjs`, `tests/mopoff-v2.mjs`, `tests/hit-balloon-stage.mjs`.
 
 ## Chapter 2's walking rooms: look and consistency fixes, made by Claude (2026-12-23, `fix/ch2-rooms-pass`; listed for Brian's veto; no new words)
 
@@ -234,7 +234,7 @@ Tests: `tests/ch2-rooms-look.mjs`, `tests/ch2-side-games.mjs`, `tests/ch2-goal-o
 - The pump bell's crate is Chapter 1's own (`drawPkCrate`, handed over by `src/modules/piece-host.js`). Squatch is at least a tenth of the field in Dodge Rusty and the pump bell, and the things round him are drawn larger with him; the hiding rules, footprints and speeds are unchanged.
 - End cards in the three side games: BACK TO THE STORY is green, PLAY AGAIN is white.
 - The Tic-Tac-Toe menu has the other shelf games' layout and lettering (blue VS MOPS, green 2 PLAYERS, NORMAL and HARD at the bottom), with one more row for CLASSIC and BIG.
-- Checks: `tests/ch2-sidegames-look.mjs` and `tests/ship-rides-look.mjs` read the drawings' own pixels at 390x844, 390x640 and 844x390; `tests/short-screen-fit-shelf.mjs` and `-story.mjs` reads the tags.
+- Checks: `tests/ch2-sidegames-look.mjs` and `tests/ship-rides-look.mjs` read the drawings' own pixels at 390x844, 390x640 and 844x390; `tests/short-screen-fit-shelf.mjs` and `-rest.mjs` reads the tags.
 
 ## Chapter 4 look and consistency pass (Claude, 2026-12-23, `fix/ch4-pass`, for Brian's veto; four labels are the only new words)
 These are look and consistency fixes made by Claude after Brian said "I think you can take another pass without requiring me". None of them is Brian's own pick, so each one is listed here for his veto. No spoken line or sign changed and the order of the scenes is the same.
