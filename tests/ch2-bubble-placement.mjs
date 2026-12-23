@@ -140,6 +140,18 @@ const PIC_KEYS = [
   ["lot-mops-full-tank", "g1", "mops", "Full tank.", 0],
   ["lot-mops-bots-on-ramp", "g1", "mops", "Bots on the ramp. Squatch, sing from the crate!", 0],
   ["kitchen-cook-wookie", "wash1", "cook", "A WOOKIE!"],
+  // lines the wrap moves above (or beside) the speaker, and lines that stay below (the 2026-12-13 wrap)
+  ["moved-diner-mops-twenty-years", "g2", "mops", "Twenty years of floors. Pots are easy.", 0],
+  ["moved-diner-mops-hes-hungry", "g4", "mops", "Soup instead of gas. He's hungry.", 0],
+  ["moved-lot-squatch-glued-pot", "g1", "sq", "This pot is GLUED with grease!", 0],
+  ["moved-lot-bot-fill-er-up", "g1", "bot2", "Fill 'er up! HOLD STILL!"],
+  ["three-lines-diner-mops-balanced-left-wall", "g2", "mops", "Balanced on my head. Don't bump me.", 4],
+  ["three-lines-diner-mops-put-us-off-right", "g2", "mops", "They put us off here. This is the gas stop.", 2],
+  ["still-below-diner-squatch-secret", "g2", "sq", "Secret ingredient: sasquatch hair?! ...Gross. But I'll keep it secret.", 0],
+  ["still-below-diner-mops-hungry-cook", "g2", "mops", "Hungry. I'll cook the tickets, then ask Gloop what the jar covers.", 2],
+  ["still-below-diner-mops-employee-left-wall", "g2", "mops", "Employee of the Month: the mop. Every month.", 4],
+  ["still-below-diner-mops-bots-ramp", "g4", "mops", "Bots on the ramp. Squatch, sing from the crate!", 2],
+  ["still-below-diner-mops-pretzel-packing", "g4", "mops", "That's pretzel packing! Back in the barrel, uh, pretzels.", 2],
 ];
 
 /** Runs in the page: puts one line up, draws it, and reports where everything is. */
@@ -199,7 +211,7 @@ function lineInPage([who, text, spot, room]) {
   // a speaker of the scene who is drawn at a point only (no head box of the engine's): his face box above is the truth
   return {
     who, text, ear: !!lb.ear, room, spot, on: { tv: !!c2.tv, flipFrame: !!c2.flipFrame },
-    bubble: { x: lb.x, y: lb.y, w: lb.w, h: lb.h },
+    bubble: { x: lb.x, y: lb.y, w: lb.w, h: lb.h }, lines: lb.lines,
     target: t && { x0: t.x0, y0: t.y0, x1: t.x1, y1: t.y1 },
     faces,
     cap: n.lastCap ? { x: n.lastCap.box.x0, y: n.lastCap.box.y0, w: n.lastCap.box.x1 - n.lastCap.box.x0, h: n.lastCap.box.y1 - n.lastCap.box.y0 } : null,
@@ -210,7 +222,10 @@ function lineInPage([who, text, spot, room]) {
 const failing = [];
 let swept = 0;
 const unavoidable = [],
-  below = [];
+  below = [],
+  tooTall = [],
+  threeLine = [];
+const BELOW_MAX = Number(process.env.SSQ_BELOW_MAX || 49); // the placements below their speaker after the wrap (221 on main before it); lines that cannot fit above in three lines stay below, and the count may never rise
 /**
  * Every place on the screen (a coarse search) where the line would pass judge(): how many, and the shortest tail among
  * them. A line the game places badly while such a place exists is a failure; one with none is listed, not counted.
@@ -254,6 +269,8 @@ for (const [phase, room, setup] of SCENES) {
           gap = r.ear ? 0 : gapOf(r),
           item = { room, phase: phase + (setup ? "+words" : ""), who, text, spot };
         { const sb = speakerBox(r); !r.ear && r.bubble.y > sb.y + sb.h - 1 && below.push(`${room}/${phase} ${who} ${JSON.stringify(text)}${spot ? " at " + spot : ""}`); }
+        r.lines === 3 && threeLine.push(`${room}/${phase} ${who} ${JSON.stringify(text)}${spot ? " at " + spot : ""}`);
+        r.lines > 3 && tooTall.push(`${room}/${phase} ${who} ${JSON.stringify(text)}: ${r.lines} lines`);
         if (bad.length || gap > MAX_TAIL) {
           const c = cleanPlaces(r, signs);
           // a clean place within reach (a tail up to 120): the game must have found one about as near as it can be
@@ -280,8 +297,12 @@ for (const [phase, room, setup] of SCENES) {
   g.check(`${phase}: no page errors`, errors.length === 0, errors);
   await ctx.close();
 }
-console.log(`  (${below.length} placements put the bubble below its speaker, because above him is blocked)`);
+console.log(`  (${below.length} of ${swept} placements put the bubble below its speaker; ${[...new Set(below.map((b) => b.replace(/ at .*/, "")))].length} different lines)`);
 process.env.SSQ_VERBOSE && [...new Set(below.map((b) => b.replace(/ at .*/, "")))].forEach((b) => console.log("  BELOW " + b));
+console.log(`  (${threeLine.length} placements are three lines)`);
+process.env.SSQ_VERBOSE && threeLine.forEach((b) => console.log("  THREE " + b));
+g.check(`no more than ${BELOW_MAX} of the ${swept} placements put the bubble below its speaker (${below.length} do)`, below.length <= BELOW_MAX, below.slice(0, 3));
+g.check(`no Chapter 2 scene bubble has more than three lines (${tooTall.length} do)`, tooTall.length === 0, tooTall.slice(0, 3));
 console.log(`  (${unavoidable.length} placements have no clean place anywhere on the screen, so they are not counted)`);
 process.env.SSQ_VERBOSE && unavoidable.forEach((f) => console.log(`  NO-PLACE ${f.room}/${f.phase} ${f.who} ${JSON.stringify(f.text)}${f.spot ? " at " + f.spot : ""}: ${[...new Set(f.bad)].join("; ")}`));
 for (const f of failing) f.dump && console.log(f.dump);
@@ -341,7 +362,8 @@ const WRAP = () => {
     return r;
   };
 };
-const pieceFails = [];
+const pieceFails = [],
+  pieceBelow = [];
 let pieceSwept = 0;
 let currentPiece = "";
 const shotTaken = new Set();
@@ -355,6 +377,7 @@ async function runPiece(name, query, drive) {
   const cases = await drive(page);
   for (const c of cases) {
     pieceSwept++;
+    c.head && c.rect.y >= c.head.y1 - 1 && pieceBelow.push(`${name}/${c.where} ${JSON.stringify(c.text)}`);
     const bad = judgePiece(c);
     bad.length && pieceFails.push({ piece: name, text: c.text, who: c.who, where: c.where, bad, dump: { rect: c.rect, head: c.head, headTruth: c.headTruth } });
   }
@@ -479,6 +502,8 @@ await runPiece("soupnote", "", async (page) => {
   return [{ ...call, where: "mops", truth: [], headTruth: { x0: call.head.x0, y0: call.head.y0, x1: call.head.x1, y1: call.head.y1 } }];
 });
 
+console.log(`  (${pieceBelow.length} of ${pieceSwept} piece lines put the bubble below its speaker; the pieces have their own copy of the bubble code and are not changed here)`);
+process.env.SSQ_VERBOSE && pieceBelow.forEach((b) => console.log("  PIECE-BELOW " + b));
 for (const f of pieceFails) console.log(`  FAIL-PIECE ${f.piece}/${f.where} ${JSON.stringify(f.text)}: ${f.bad.join("; ")}${process.env.SSQ_VERBOSE ? " " + JSON.stringify(f.dump) : ""}`);
 g.check(`every speech line a Chapter 2 piece draws keeps off faces and signs, on screen, tail to the speaker (${pieceSwept} lines, ${pieceFails.length} failing)`, pieceSwept >= 12 && pieceFails.length === 0, pieceFails.slice(0, 3));
 
