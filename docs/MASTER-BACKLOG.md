@@ -3,19 +3,19 @@
 
 | Lines | Heading |
 | --- | --- |
-| 176–182 | # Master backlog |
-| 183–467 | ## Where main is (Chapter 1 redesign) |
-| 468–482 | ## Register |
-| 483–504 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 505–525 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 526–538 | ## Phase 2 (plan section 4, T13 to T18) |
-| 539–561 | ## Phase 1 (plan section 3, T5 to T12) |
-| 562–575 | ## SS40–SS44 |
-| 576–593 | ## Story rows |
-| 594–612 | ## Reset section |
-| 613–628 | ## Still open |
-| 629–632 | ## Chapter 1 replot, recorded and not built |
-| 633–887 | ## Changelog |
+| 177–183 | # Master backlog |
+| 184–468 | ## Where main is (Chapter 1 redesign) |
+| 469–483 | ## Register |
+| 484–505 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 506–526 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 527–539 | ## Phase 2 (plan section 4, T13 to T18) |
+| 540–562 | ## Phase 1 (plan section 3, T5 to T12) |
+| 563–576 | ## SS40–SS44 |
+| 577–594 | ## Story rows |
+| 595–613 | ## Reset section |
+| 614–629 | ## Still open |
+| 630–633 | ## Chapter 1 replot, recorded and not built |
+| 634–888 | ## Changelog |
 <!-- /section-index -->
 2026-12-23 (`feat/zips-riddles`, do not merge until Brian says yes; base `fix/rides-sidegames-pass`): Zip's Riddles is the thirteenth shelf game (`ship/riddles.html`, Legs 2 and 3, and the games page), with all 81 riddles from the old Chapter 3 quiz and no penalty. Brian approved the shelf game and its title on 2026-12-13; the rest is listed in DECISIONS for his veto. Open: when `pieces/zipriddles.html` goes, `ship/riddles-data.js` is the one copy. Test: `tests/ship-riddles.mjs`. Docs match main: yes. Not yet played by a person.
 
@@ -25,6 +25,7 @@
 
 2026-12-12 (`fix/ch2-bubble-placement`, draft, do not merge until Brian says yes): Chapter 2 speech bubbles keep off faces, signs and the goal outline (Brian's audit of 2026-12-12; see DECISIONS and README). Open and not done here: the audit's non-bubble Chapter 2 items (a plain white diner floor and two glowing floor rings, pump bots with no cone at the crate, an empty yellow ring at the lower right, "PUMP" labels clipped at the left edge, up to 7 text items on screen at once, Mops and Squatch drawn at different sizes between scenes, and the "baa" chip in `soupnote`, which is Brian's call). `tests/ch2-goal-chip.mjs` already fails on main (a Chapter 2 chip, "Squatch: cross the lot to the crate", has no row in the lines file); this PR does not touch it. Docs match main: yes.
 
+2026-12-23 (Chapter 3 robot depot, branch `feat/ch3-depot-play`, on top of `fix/ch3-story`; no pull request yet, do not merge until Brian says yes): the depot scene is built and tested on its own (`?piece=ch3-depot`). Still open: Brian's yes or veto on its rules (`docs/DECISIONS.md`, "The depot is the heart of Chapter 3"), a person playing it, and the PROPOSED name tag "Robot" on the robot's bubble (off screen until he says). Tests: `tests/ch3-depot.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 3 story fixes, branch `fix/ch3-story`, draft, do not merge until Brian says yes; base `integ/ch3-ch4`): Brian's seven card answers. Zip is the real raccoon and the local runs off with the pretzel; the rovers are the port's and Zip's two rover orders are gone; the four repeated lines show once; in the temple Squatch steps out beside Mops and the song lines are said with nobody else in the room; the ramp rover is lured well past the barrel facing away, its cone is drawn all the time and is the cone that is tested; Mops says "I'm goating in space." while he floats; one ship and one stand drawing on every Chapter 3 screen (`pieces/ch3-art.js`, synced by `scripts/sync-ch3-art.mjs`); the tally's Sneaky row can reach its top number. No new words. Test: `tests/ch3-story-fixes.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on #251 on #249): tally3 is page rows (`src/modules/chapter-tally.js`, no new words), `25-capture.js.orig` deleted, the pad's p1 hide and rover1 out of `src/game`, `tests/ch3-playthrough.mjs` added. Still open for Chapter 3: the pad (mug, log, ASK · Zip) is old engine code, the star table (rule S6), Leg 3's barrel line, `30-ch3.js` itself (40-ch4.js uses `go()`); see `docs/later/CH3-END-NOTE.md`.

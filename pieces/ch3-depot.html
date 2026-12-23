@@ -13,39 +13,47 @@
 <canvas id="game"></canvas>
 <script>
 /* =====================================================================
-   THE DEPOT  (Space Snack Quest, Chapter 3 rebuild, outline v2 scenes 3 and 4; a FIRST PLAYABLE SKETCH, not in the chapter yet)
-   A garage of new janitor robots. Mops walks the pretzel crate in by himself. Squatch crosses the test floor:
-   part one the old way (HIDE in a barrel, SING a robot away), then one robot corners him and chokes on his fur ("Fur clogs them."),
-   part two the new way (SHAKE · fur stalls the nearest robot a few seconds) through a last row he cannot hide from.
-   From the choke on, nothing can catch him: a robot that sees him just chokes too.
-   Every word on screen is listed in WORDS below: the outline's lines (Brian's "yes to all five", 2026-12-13) or words the
-   Chapter 3 pieces already have (HIDE · barrel, SING · song, the catch line, NEXT, SKIP). Anything else would be PROPOSED.
-   Every number to tune is in TUNING. Tap the floor to walk; tap a yellow label to hide or sing; SHAKE is the bottom button.
-   startPiece(canvas, { onEnd, sound }) -> onEnd({ won, passed: true, points, played, skipped, catches, caught, stalls, stalledRobots, shakes, chokes })
+   THE DEPOT  (Space Snack Quest, Chapter 3 rebuild, outline v2 scenes 3 and 4)
+   A garage of new janitor robots. Mops walks the pretzel crate in to the far door by himself; behind him the robots
+   switch on. Squatch crosses the test floor: part one the old way (HIDE in a shipping crate, SING a robot away). The first
+   robot that reaches him grabs him and chokes on his fur ("Fur clogs them."). If none has by the last row, a robot of the
+   last row does. There is no retry anywhere. Part two the new way: SHAKE · fur stalls the nearest robot for a few
+   seconds; the last row slides across to block him and leaves its post for nobody, so SHAKE is the only way through.
+   The world is 390 wide and 844 high: at 390x844 one unit is one pixel. Everybody stands in rows about 120 apart (a robot is
+   103 high with its antenna), and nobody ever moves into anybody or anything: every step is tested first (free()), and every walk is
+   planned round what stands there (route()).
+   Every word on screen is listed in WORDS below. Every number to tune is in TUNING. Tap the floor to walk; tap a yellow
+   label to do what it says; SHAKE is the bottom button.
+   startPiece(canvas, { onEnd, sound }) -> onEnd({ won, passed: true, points, played, skipped, catches, caught, stalls, stalledRobots, shakes, chokes, seenEarly })
+   (catches is always 0 and caught always false: nothing here can be lost. seenEarly: a robot saw him before the last row.)
    ===================================================================== */
 const TUNING = {
-  songSeconds: 7,         // how long one song keeps a robot listening
-  roverRollSpeed: 70,     // a robot rolling over to listen, world units a second
-  patrolSpeed: 36,        // a robot walking its lane
-  returnSpeed: 55,        // a robot rolling back to its lane after the song
-  mopsWalkSpeed: 95,
-  squatchWalkSpeed: 90,
-  coneHalf: 0.55,         // the same width the temple's rovers look (30-ch3.js n6: 0.55)
-  coneLength: 120,
-  rowConeLength: 85,      // the last row stands close together, so its cones are shorter
-  turnY: 540,             // Squatch above this line (and out of a barrel) is the turn: it happens once and cannot be failed
-  turnWakeSeconds: 0.7,
-  turnRollSpeed: 170,
-  turnGrabSeconds: 0.7,
+  songSeconds: 8,         // how long one song keeps a robot listening
+  listenRollSpeed: 85,    // a robot rolling over to listen, world units a second
+  patrolSpeed: 38,        // a robot rolling along its lane
+  paceSpeed: 24,          // the last row, before the turn
+  guardSpeed: 135,        // the last row sliding across to block him (part two)
+  chaseSpeed: 62,         // a lane robot coming at him in part two
+  returnSpeed: 75,        // a robot rolling back to its lane or its place
+  mopsWalkSpeed: 150,
+  squatchWalkSpeed: 118,
+  coneHalf: 0.44, coneLength: 120,         // a lane robot's look, along its lane
+  rowConeHalf: 0.3, rowConeLength: 155,    // the last row's look, down the floor
+  lastRowY: 575,          // out of a crate and above this line, the last row has him (the turn happens at the latest here)
+  lastRowGrace: 0.9,      // but never sooner than this after he climbs out of a crate
+  turnSpotSeconds: 0.6,   // the robot sees him (yellow cone, "!") before it speaks
+  turnRollSpeed: 150,
+  turnGrabSeconds: 0.8,
   turnChokeSeconds: 2.0,  // shudder, cough, light out
-  stallSeconds: 4,        // how long SHAKE (or a choke) keeps a robot out. PLACEHOLDER until Brian plays it
+  stallSeconds: 4,        // how long SHAKE (or a choke) keeps a robot out
   shakeCooldown: 1.5,
-  shakeReach: 115,        // the nearest robot this close to Squatch's feet is the one that stalls
+  shakeReach: 200,        // the nearest robot this close to Squatch (feet to feet) is the one that stalls
   shakeAnimSeconds: 0.35,
-  seenChokeSeconds: 1.0,  // a robot that sees him in part two shudders and coughs this long (its stall counts from the start)
-  seenFreezeSeconds: 0.6, // and Squatch waits this long while it does
-  wakeSeconds: 0.5,       // a robot blinking back on after a stall
-  rowFlipSeconds: 2.2,    // the last row's robots turn round together this often
+  seenChokeSeconds: 1.0,  // a robot that reaches him in part two shudders and coughs this long (its stall counts from the start)
+  seenFreezeSeconds: 0.5, // and Squatch waits this long while it does
+  backOff: 72, backSpeed: 110, // a robot that has choked on him rolls back this far, so it never walls him in
+  wakeSeconds: 0.5,       // a robot blinking on
+  stuckHintSeconds: 7,    // SHAKE's ring comes back if he has stood still this long with a robot in reach
   endSeconds: 0.9,        // the pause at the door before the piece reports
   chipFirstSeconds: 8,    // the goal words show this long when play starts
   chipAfterSeconds: 20,   // and again after this long without progress (rulebook S5)
@@ -55,17 +63,18 @@ const TUNING = {
 const WORDS = {
   intro: [["mops", "...Those are for my job."], ["sq", "...I did that.", "whisper"]],
   chip: "Squatch: sneak past the new robots",
-  verbs: { hide: "HIDE · barrel", sing: "SING · song", shake: "SHAKE · fur" },
-  seen: [["rover", "Loose rug! ROLL IT UP!"]],   // the catch line the ramp already has; the old catch lines about Mops and the barrel do not fit here
-  turn: [["sq", "Fur clogs them."]],
+  verbs: { hide: "HIDE · crate", sing: "SING · song", shake: "SHAKE · fur", go: "GO · door" },
+  seen: "Loose rug! ROLL IT UP!",   // the catch line the ramp already has, said by the robot as it comes at him
+  turn: "Fur clogs them.",
   banner: "JANITOR BOTS", crate: ["SHIP TO:", "STORMTOP"], test: ["FUR TEST:", "FAILED"],
   next: "NEXT", skip: "SKIP",
 };
-const NAMES_EXTRA = { rover: ["Rover", "#59657d", "#ffffff"] };
-/* The piece's own drawSquatch and drawMops are never used inside the game: piece-host.js swaps in the game's drawers
-   (piece-cast.js). Opened on its own (no host) they draw a magenta square, the same as the other pieces. */
+/* The piece's own drawSquatch, drawMops and drawCleaningRobot are never used inside the game: piece-host.js swaps in the
+   game's drawers (piece-cast.js for the two; Chapter 1's cleaning robot, loading-bay-art.js drawRobot, for the robots).
+   Opened on its own (no host) they draw a magenta square, the same as the other pieces. */
 function drawSquatch(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
 function drawMops(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
+function drawCleaningRobot(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
 /* ===== SHIP UI START (Dec 10: approved speech bubble, approved SKIP, rules card, pause; same in all seven ship files) =====
    Ported from github.com/catolandingham/space-snack-quest:
    - Speech bubble: src/game/60-frame-draw.js (the bubble: white, dark outline 4 (3 when small), corners 18, width
@@ -447,74 +456,78 @@ function c3Place(x, y, w, h, avoid, view, head) {
 }
 /* ===== CH3 ART END ===== */
 
-/* ---------- the depot's own pictures. Drawn in code from the shared Chapter 3 robot (drawRover). PROPOSED ART: the layout is new. ---------- */
-const TW = { w: 400, h: 680, floor: 175 };
+/* ---------- the depot's places, in world units (1 unit = 1 px at 390x844) ---------- */
+const TW = { w: 390, h: 844, top: 10, topWide: 28, feet: 773, floor: 203 };
 const D_SPOT = {
-  start: { x: 44, y: 652 },
-  mopsStart: { x: 210, y: 654 },
-  mopsRoute: [{ x: 336, y: 690 }, { x: 336, y: 340 }, { x: 292, y: 218 }],
-  door: { x: 296, y: 60, w: 84, h: 118, stand: { x: 342, y: 218 } },
-  barrels: [{ x: 112, y: 644 }, { x: 350, y: 632 }],
-  floorMin: { x: 26, y: 207 }, floorMax: { x: 374, y: 668 },
-  banner: { x: 12, y: 8, w: 180, h: 30 },
-  rack: { x: 10, y: 44, w: 184, h: 130 },
-  test: { x: 200, y: 34, w: 92, h: 66 },
-  crate: { x: 10, y: 184, w: 132, h: 58 },
+  crates: [
+    // x, y: the crate's feet. from: where he stands to climb in. listen: where the robot of `robot` rolls to when he sings in it.
+    { x: 58, y: 770, robot: "", from: { x: 141, y: 770 } },
+    { x: 332, y: 665, robot: "A", from: { x: 249, y: 665 }, listen: { x: 332, y: 561 }, noTop: true },
+    { x: 58, y: 665, robot: "A", from: { x: 141, y: 665 }, listen: { x: 58, y: 561 }, noTop: true },
+  ],
+  crateSize: { w: 92, h: 82 },
+  mopsStart: { x: 200, y: 770 },
+  mopsRoute: [{ x: 200, y: 340 }, { x: 216, y: 208 }],
+  door: { x: 284, y: 104, w: 100, h: 99, stand: { x: 338, y: 218 } },
+  banner: { x: 8, y: 10, w: 160, h: 30 },
+  rack: { x: 8, y: 154, w: 160, h: 56 },          // the big labelled crate against the wall; the parked robots stand on it
+  parked: [{ x: 46, y: 155 }, { x: 130, y: 155 }],
+  test: { x: 174, y: 50, w: 104, h: 64 },
   robots: [
-    { id: "A", kind: "lane", x: 290, y: 585, f: 1, lane: { x0: 150, x1: 290 }, listen: { x: 80, y: 556 }, barrel: 0 },
-    { id: "B", kind: "lane", x: 220, y: 384, f: 1, lane: { x0: 100, x1: 220 }, listen: { x: 175, y: 430 }, barrel: 1 },
-    { id: "D", kind: "dock", x: 52, y: 392, f: 1, lane: { x0: 70, x1: 230 } },
-    { id: "R1", kind: "row", x: 70, y: 312, f: 1 },
-    { id: "R2", kind: "row", x: 160, y: 312, f: -1 },
-    { id: "R3", kind: "row", x: 250, y: 312, f: 1 },
-    { id: "R4", kind: "row", x: 340, y: 312, f: -1 },
+    { id: "A", kind: "lane", x: 348, y: 561, lane: { x0: 42, x1: 348 }, wakeWhen: 435 },
+    { id: "L", kind: "row", x: 42, y: 440, half: { x0: 42, x1: 145 }, wakeWhen: 315 },
+    { id: "R", kind: "row", x: 348, y: 440, half: { x0: 245, x1: 348 }, wakeWhen: 315 },
   ],
 };
-const T_SIZE = { squatch: 76, mops: 70, rover: 1 };
-const SCAN = ["patrol", "return", "row"]; // the states a robot's cone is up and tested
-function tpNote(ctx, x, y, k) { // the game's music note: a pink circle with a pink note
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ell(ctx, 0, 0, 16, 16); fillStroke(ctx, "#ffe3f1", 2.5);
-  ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = "#ff5fa8"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("♪", 0, 1);
-  ctx.restore();
+/* How big everybody is: `size` and `k` go to the game's drawers; the box is what they draw at that size (measured), feet at 0. */
+const T_SIZE = { squatch: 97, mops: 89, robot: 1.5 }; // the robot's body, without its antenna, is about as tall as Squatch, as in Chapter 1's loading bay. Never shrink anybody to make room: take something off the floor.
+const BODY = {
+  sq: { x0: -33, x1: 33, h: 86 },
+  mops: { x0: -46, x1: 70, h: 92 },                // with the pretzel crate he carries in front
+  robot: { x0: -40, x1: 40, h: 103 },              // (its body is 54 wide and 84 high; its thin arm hangs out on one side)
+};
+function bodyBox(kind, x, y) { const b = BODY[kind]; return { x0: x + b.x0, x1: x + b.x1, y0: y - b.h, y1: y }; }
+function crateBox(c) { const z = D_SPOT.crateSize; return { x0: c.x - z.w / 2, x1: c.x + z.w / 2, y0: c.y - z.h, y1: c.y }; }
+/* The air between two figures: no step is taken that would leave less. Up and down or side to side, a quarter of a robot's drawn width
+   or more; side by side with Squatch or Mops, a quarter of Squatch's. The rows below are spaced for it. A crate is only not touched. */
+const AIR = { y: 16.8, robots: 16.8, people: 17, crate: 3 };
+const ROW_Y = D_SPOT.robots.find((r) => r.kind === "row").y;
+const meets = (a, b, m) => a.x0 < b.x1 + m && b.x0 < a.x1 + m && a.y0 < b.y1 + m && b.y0 < a.y1 + m;
+/* His outline, feet at 0 (the game's own, party-watch.js HALF_OUTLINE, at this size): "seen" is a cone on any part of this. */
+const SQ_OUTLINE = [[0, -80], [12, -76], [21, -70], [26, -62], [32, -52], [30, -46], [25, -40], [23, -36], [27, -30], [32, -22], [35, -14], [34, -8], [26, -4], [18, 0]].map(([x, y]) => [x * 0.95, y * 1.07]);
+function sqPoints(x, y) { // points all over him: his outline's edge, and rows of points inside it
+  const out = [];
+  SQ_OUTLINE.forEach(([hx, hy], i) => {
+    const [nx, ny] = SQ_OUTLINE[Math.min(i + 1, SQ_OUTLINE.length - 1)];
+    for (let s = 0; s < 3; s++) { const px = hx + ((nx - hx) * s) / 3, py = hy + ((ny - hy) * s) / 3; for (const f of [-1, -0.5, 0, 0.5, 1]) out.push([x + px * f, y + py]); }
+  });
+  return out;
 }
-function tpEyes(ctx, x, y, k, t) { // the game's hiding eyes: two white eyes that blink now and then
-  const shut = Math.sin(t * 2.3) > 0.94 ? 0.25 : 1;
-  for (const s of [-9, 9]) { ell(ctx, x + s * k, y, 6 * k, 6 * k * shut); fillStroke(ctx, "#ffffff", 2); ell(ctx, x + (s + 1) * k, y + k, 2.4 * k, 2.4 * k * shut); ctx.fillStyle = INK; ctx.fill(); }
-}
-function tpCone(ctx, c, alert) { // the Chapter 1 cone look (calm): dashed and pale; red when it sees
-  ctx.save(); ctx.beginPath(); ctx.moveTo(c.ox, c.oy); ctx.arc(c.ox, c.oy, c.len, c.a - c.half, c.a + c.half); ctx.closePath();
-  if (alert) { ctx.fillStyle = "rgba(229,83,61,.32)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(160,40,30,.9)"; ctx.stroke(); }
-  else { ctx.setLineDash([10, 7]); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(60,64,90,.85)"; ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
-  ctx.restore();
-}
-function tuftShape(ctx, x, y, k, rot) { // a tuft of Squatch's fur: five brown strands in a clump
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale(k, k);
-  for (const [dx, dy, a, l] of [[-5, 2, -0.9, 11], [-2, 0, -0.4, 13], [1, -1, 0, 14], [4, 0, 0.45, 12], [6, 2, 0.9, 10]]) {
-    ctx.save(); ctx.translate(dx, dy); ctx.rotate(a); ell(ctx, 0, -l / 2, 3.4, l / 2); fillStroke(ctx, "#b5562a", 1.6); ctx.restore();
-  }
-  ell(ctx, 0, 3, 6, 3.5); fillStroke(ctx, "#8e3f1b", 1.6);
-  ctx.restore();
+/* One robot's look: where its eye is and which way it looks. The page draws exactly this cone, and "seen" tests exactly this cone. */
+function lookOf(r, T) {
+  const eye = { ox: r.x + (r.f || 0) * 11, oy: r.y - 70 };
+  return r.kind === "row" && r.f === 0 ? { ...eye, a: Math.PI / 2, half: T.rowConeHalf, len: T.rowConeLength } : { ...eye, a: r.f > 0 ? 0 : r.f < 0 ? Math.PI : Math.PI / 2, half: T.coneHalf, len: T.coneLength };
 }
 
 /* =====================================================================
-   THE RULES (no drawing): a step machine. Steps: intro, sneak (part one), turn (the scripted choke), shake (part two), done.
+   THE RULES (no drawing): a step machine. Steps: intro, sneak (part one), turn (the grab and the choke), shake (part two), done.
    A line up (S.lines) stops every clock: nothing moves while a bubble waits for NEXT.
    ===================================================================== */
 function dpMakeCore(T) {
   const sp = D_SPOT;
   const S = {
     t: 0, step: "intro", lines: [], lineAt: 0, said: [], progressAt: 0, chipUntil: 0, ending: "", endT: 0,
-    sq: { x: sp.start.x, y: sp.start.y, f: 1, walk: false, path: [], hidden: false, inBarrel: -1, hideTarget: -1, hold: 0, shakeT: 0, lastHide: -1 },
-    mo: { x: sp.mopsStart.x, y: sp.mopsStart.y, f: -1, walk: false, path: [], arrived: false, bow: true },
-    rob: sp.robots.map((d) => ({ id: d.id, kind: d.kind, x: d.x, y: d.y, f: d.f, hf: d.f, home: { x: d.x, y: d.y }, lane: d.lane || null, listen: d.listen || null, barrel: d.barrel == null ? -1 : d.barrel,
-      state: d.kind === "dock" ? "dock" : d.kind === "row" ? "row" : "patrol", dir: -d.f, alert: 0, stallT: 0, chokeT: 0, wakeT: 0, tuft: false, tuftAt: 0, stalls: 0 })),
-    song: 0, songBarrel: -1, sung: [false, false], goalBarrel: 0,
-    turn: null, turned: false, caughtBy: -1, catches: 0, chokes: 0, stalls: 0, shakes: 0, shakeCd: 0, shakeAt: 0, stalledIds: [], fx: [], tap: null,
+    sq: { x: sp.crates[0].x, y: sp.crates[0].y, f: 1, walk: false, dest: null, path: [], planT: 0, hidden: true, inCrate: 0, hideTarget: -1, hold: 0, shakeT: 0, lastHide: 0, outT: 9, still: 0, jam: 0, want: null },
+    mo: { x: sp.mopsStart.x, y: sp.mopsStart.y, f: 1, walk: false, legs: [], path: [], planT: 0, arrived: false, bow: true },
+    rob: sp.robots.map((d) => ({ id: d.id, kind: d.kind, x: d.x, y: d.y, f: 0, home: { x: d.x, y: d.y }, lane: d.lane || null, half: d.half || null, wakeWhen: d.wakeWhen,
+      state: "off", dir: d.x < 195 ? 1 : -1, alert: 0, arm: 0, back: 0, hear: -1, stallT: 0, chokeT: 0, wakeT: 0, tuft: false, tuftAt: 0, stalls: 0, path: [], planT: 0 })),
+    song: 0, songCrate: -1, bump: [9, 9, 9],
+    turn: null, turned: false, seenEarly: false, chokes: 0, stalls: 0, shakes: 0, shakeCd: 0, shakeAt: 0, stalledIds: [], fx: [], tap: null,
   };
   const C = { S, T };
-  const line = (who, text, style, after) => ({ who, text, style: style || "say", after });
-  const say = (items) => { const was = S.lines.length; S.lines.push(...items); if (!was) { S.lineAt = S.t; S.said.push(S.lines[0]); } };
+  const clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const say = (who, text, style, after) => { const l = { who, text, style: style || "say", after }; S.lines.push(l); if (S.lines.length === 1) { S.lineAt = S.t; S.said.push(l); } };
   C.lineUp = () => S.lines[0] || null;
   C.progress = () => { S.progressAt = S.t; };
   C.next = () => {
@@ -524,184 +537,348 @@ function dpMakeCore(T) {
     if (S.lines[0]) { S.lineAt = S.t; S.said.push(S.lines[0]); }
     return true;
   };
-  const clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   C.start = () => {
-    say(WORDS.intro.map((l, i) => line(l[0], l[1], l[2], i === WORDS.intro.length - 1 ? () => {
-      S.step = "sneak"; S.mo.bow = false; S.mo.path = sp.mopsRoute.map((p) => ({ x: p.x, y: p.y })); S.mo.walk = true; S.chipUntil = S.t + T.chipFirstSeconds; C.progress();
-    } : null)));
+    WORDS.intro.forEach((l, i) => say(l[0], l[1], l[2], i < WORDS.intro.length - 1 ? null : () => {
+      S.step = "sneak"; S.mo.bow = false; S.mo.legs = sp.mopsRoute.map((p) => ({ ...p })); S.mo.walk = true; S.chipUntil = S.t + T.chipFirstSeconds; C.progress();
+    }));
   };
   C.canAct = () => !S.lines.length && !S.ending && (S.step === "sneak" || S.step === "shake");
-  C.body = () => c3Body("sq", S.sq.x, S.sq.y);
-  C.cone = (r) => c3ConeOf(r, T.coneHalf, r.kind === "row" ? T.rowConeLength : T.coneLength);
-  C.scanning = (r) => !r.gone && SCAN.indexOf(r.state) >= 0;
-  /** Does this robot see Squatch right now: its cone holds any part of his body, or its body is touching his. Hidden, he is not seen. */
-  C.sees = (r) => {
-    if (!C.scanning(r) || S.sq.hidden) return false;
-    const b = C.body();
-    return c3ConeHitsBox(C.cone(r), b) || c3Overlap(b, c3Body("rover", r.x, r.y));
+
+  /* ---------- who is where, and moving without ever going into anything ---------- */
+  const kindOf = (o) => (o === S.sq ? "sq" : o === S.mo ? "mops" : "robot");
+  const STILL = [...sp.crates.map(crateBox), { x0: sp.rack.x, x1: sp.rack.x + sp.rack.w, y0: 48, y1: sp.rack.y + sp.rack.h }];
+  C.things = (o) => { // the boxes `o` may not enter: crates, the labelled crate with its robots, and everybody else
+    const out = STILL.slice();
+    const me = kindOf(o), air = (k, x, y) => { const b = bodyBox(k, x, y), ax = me === "robot" && k === "robot" ? AIR.robots : AIR.people; return { x0: b.x0 - ax, x1: b.x1 + ax, y0: b.y0 - AIR.y, y1: b.y1 + AIR.y }; };
+    if (me === "sq") out.forEach((b, i) => { out[i] = { x0: b.x0 - AIR.crate, x1: b.x1 + AIR.crate, y0: b.y0 - AIR.crate, y1: b.y1 + AIR.crate }; });
+    for (const r of S.rob) if (r !== o) out.push(air("robot", r.x, r.y));
+    if (S.mo !== o) out.push(air("mops", S.mo.x, S.mo.y));
+    if (S.sq !== o && !S.sq.hidden) out.push(air("sq", S.sq.x, S.sq.y));
+    return out;
   };
-  // walk anywhere on the floor (a tap)
-  C.walkTo = (x, y) => {
+  const inFloor = (kind, x, y) => { const b = BODY[kind]; return x + b.x0 >= 2 && x + b.x1 <= TW.w - 2 && y >= TW.floor + 5 && y <= TW.feet; };
+  C.free = (o, x, y, m, list) => { const k = kindOf(o); if (!inFloor(k, x, y) || (k === "robot" && y < (o.lane ? o.home.y : ROW_Y) - 0.01)) return false; // (no robot goes above the last row: the way along the wall to the door is never shut. And a lane robot never goes above its lane: up there it would jam the row)
+    const b = bodyBox(k, x, y); return !(list || C.things(o)).some((q) => meets(b, q, m || 0)); };
+  /* The last row, awake and at its place, covers a stretch of the floor from wall to wall between them; Squatch does not plan a way
+     through a stretch that is covered. `cover` is that stretch for one robot: its own half, or the whole row while the other is away from it. */
+  const onPost = (r) => r.kind === "row" && r.state === "row";
+  C.cover = (r) => {
+    const o = S.rob.find((q) => q.kind === "row" && q !== r);
+    if (onPost(o)) return { ...r.half };
+    const beside = (o.state === "stall" || o.state === "wake") && Math.abs(o.y - r.y) < BODY.robot.h + AIR.y;
+    if (!beside || !S.shakes) return { x0: 42, x1: 348 }; // no way through before his first SHAKE, or while the other is away from the row
+    return { ...r.half }; // the other is clogged and has rolled to its wall: the gap it leaves is his way through
+  };
+  const coverBoxes = () => S.rob.filter(onPost).map((r) => { const c = C.cover(r); return { x0: c.x0 + BODY.robot.x0 - AIR.people, x1: c.x1 + BODY.robot.x1 + AIR.people, y0: r.y - BODY.robot.h - AIR.y, y1: r.y + AIR.y }; });
+  const STEP = 9, STEP_Y = 6; // (finer up and down: the way along the wall, between Mops and the last row, is 6 high)
+  /* A way for `o` to (tx, ty) round everything, as points; to the nearest place it can get to when there is no way. */
+  C.route = (o, tx, ty) => {
+    const list = C.things(o), kind = kindOf(o);
+    if (o === S.sq && (S.step === "shake" || S.step === "sneak")) { const me = bodyBox("sq", o.x, o.y), cb = coverBoxes(); if (!cb.some((b) => me.y0 < b.y1 && me.y1 > b.y0)) list.push(...cb); }
+    const ok = (x, y) => C.free(o, x, y, 0.4, list);
+    const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 5); for (let i = 1; i <= n; i++) if (!ok(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n)) return false; return true; };
+    const goal = { x: tx, y: ty };
+    if (ok(tx, ty) && clear(o, goal)) return [goal];
+    // a flood from where it stands, over a grid, cheapest first
+    const key = (i, j) => i * 1000 + j, seen = new Map(), heap = [{ i: 500, j: 500, c: 0, from: null }];
+    const snap = (v, to, s) => (Math.abs(v - to) < s / 2 ? to : v); // (the grid always has a line through the goal: a robot's row is one pixel high)
+    const at = (n) => ({ x: snap(o.x + (n.i - 500) * STEP, tx, STEP), y: snap(o.y + (n.j - 500) * STEP_Y, ty, STEP_Y) });
+    let best = null, bd = dist(o, goal) - 1;
+    while (heap.length) {
+      let m = 0; for (let q = 1; q < heap.length; q++) if (heap[q].c < heap[m].c) m = q;
+      const n = heap[m]; heap[m] = heap[heap.length - 1]; heap.pop();
+      if (seen.has(key(n.i, n.j))) continue;
+      seen.set(key(n.i, n.j), n);
+      const p = at(n), d = dist(p, goal);
+      if (d < bd) { bd = d; best = n; if (d < STEP) break; }
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        if (!a && !b) continue;
+        const q = { i: n.i + a, j: n.j + b, c: n.c + Math.hypot(a * STEP, b * STEP_Y) / STEP, from: n };
+        if (seen.has(key(q.i, q.j))) continue;
+        const w = at(q); if (!ok(w.x, w.y) || (a && b && (!ok(w.x, p.y) || !ok(p.x, w.y)))) continue; // (no cutting a corner)
+        heap.push(q);
+      }
+    }
+    if (!best) return [];
+    const pts = []; for (let n = best; n && n.from; n = n.from) pts.unshift(at(n));
+    if (ok(tx, ty) && bd < STEP) pts.push(goal);
+    // straighten it: from each corner go to the farthest point in plain sight
+    const out = []; let cur = { x: o.x, y: o.y }, i = 0;
+    while (i < pts.length) { let j = pts.length - 1; while (j > i && !clear(cur, pts[j])) j--; out.push(pts[j]); cur = pts[j]; i = j + 1; }
+    return out;
+  };
+  /* One step of `o` along its path at `spd`. Never into anything: a step that would touch is not taken. True when it has arrived. */
+  C.step = (o, spd, dt) => {
+    let left = spd * dt, moved = false;
+    while (left > 1e-6 && o.path.length) {
+      const p = o.path[0], dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy);
+      if (d < 0.01) { o.path.shift(); continue; }
+      const s = Math.min(d, left), go = [[o.x + (dx / d) * s, o.y + (dy / d) * s], [o.x + Math.sign(dx) * Math.min(Math.abs(dx), s), o.y], [o.x, o.y + Math.sign(dy) * Math.min(Math.abs(dy), s)]] // straight on, or along the edge of what it would clip
+        .find(([x, y]) => (x !== o.x || y !== o.y) && C.free(o, x, y, 0));
+      if (!go) { o.planT = 0; break; }
+      const [nx, ny] = go, straight = Math.abs(nx - o.x - (dx / d) * s) + Math.abs(ny - o.y - (dy / d) * s) < 1e-6;
+      o.x = nx; o.y = ny; left -= s; moved = true;
+      if (Math.abs(dx) > 1.5) o.f = dx > 0 ? 1 : -1;
+      if (!straight) { o.planT = Math.min(o.planT, 0.05); break; }
+      if (s >= d - 1e-6) o.path.shift();
+    }
+    o.moving = moved;
+    return !o.path.length;
+  };
+  function travel(o, to, spd, dt) { // walk to a place, planning again a few times a second because the others move
+    o.planT -= dt;
+    if (o.planT <= 0) { o.path = C.route(o, to.x, to.y); o.planT = 0.2; }
+    C.step(o, spd, dt);
+    return dist(o, to) < 2;
+  }
+  const touching = (r, m) => !S.sq.hidden && (() => { const a = bodyBox("robot", r.x, r.y), b = bodyBox("sq", S.sq.x, S.sq.y), x = AIR.people + m, y = AIR.y + Math.min(m, 0.5); return a.x0 < b.x1 + x && b.x0 < a.x1 + x && a.y0 < b.y1 + y && b.y0 < a.y1 + y; })(); // as near as they ever get, within m
+
+  /* ---------- seeing ---------- */
+  const LOOKING = ["patrol", "row", "chase"];
+  C.scanning = (r) => LOOKING.includes(r.state) || (S.turn && S.turn.r === r && (S.turn.stage === "spot" || S.turn.stage === "roll"));
+  const onHim = (r) => r.state === "chase" || (S.turn && S.turn.r === r && S.turn.stage === "roll"); // coming at him: it looks straight at him
+  C.cone = (r) => { const c = lookOf(r, T); return onHim(r) ? { ...c, half: T.coneHalf, len: T.coneLength, a: Math.atan2(S.sq.y - 45 - c.oy, S.sq.x - c.ox) } : c; };
+  /** Is this robot's cone on any part of him right now? In a crate he is out of sight. */
+  C.sees = (r) => { if (!C.scanning(r) || S.sq.hidden) return false; const c = C.cone(r); return sqPoints(S.sq.x, S.sq.y).some(([x, y]) => c3InCone(c, x, y)); };
+
+  /* ---------- what the player does ---------- */
+  function climbOut(to) { // out of the crate on a free side of it, the side nearest to where he is going
+    const q = S.sq;
+    if (!q.hidden) return true;
+    const c = sp.crates[q.inCrate], b = crateBox(c), g = BODY.sq;
+    q.hidden = false;
+    const side = [...(c.noTop ? [] : [{ x: c.x, y: b.y0 - 10 }]), { x: b.x1 - g.x0 + 4, y: c.y }, { x: b.x0 - g.x1 - 4, y: c.y }, { x: c.x, y: b.y1 + g.h + 4 }].map((p) => ({ x: clamp2(p.x, 2 - g.x0, TW.w - 2 - g.x1), y: p.y }))
+      .filter((p) => C.free(q, p.x, p.y, 0)).sort((m, n) => dist(m, to) - dist(n, to))[0];
+    if (!side) { q.hidden = true; return false; }
+    q.x = side.x; q.y = side.y; S.bump[q.inCrate] = 0; q.inCrate = -1; q.outT = 0; q.f = to.x < q.x ? -1 : 1;
+    return true;
+  }
+  function send(x, y, hide) {
     if (!C.canAct() || S.sq.hold > 0) return false;
-    const tx = clamp2(x, sp.floorMin.x, sp.floorMax.x), ty = clamp2(y, sp.floorMin.y, sp.floorMax.y);
-    S.sq.hidden = false; S.sq.inBarrel = -1; S.sq.hideTarget = -1; S.sq.path = [{ x: tx, y: ty }]; S.sq.walk = true; S.tap = { x: tx, y: ty, t: S.t };
+    const q = S.sq, to = { x, y };
+    if (!climbOut(to)) { q.want = { x, y, hide, t: S.t }; return true; } // somebody stands where he would climb out: he goes as soon as there is room
+    q.want = null; q.dest = to; q.hideTarget = hide == null ? -1 : hide; q.path = []; q.planT = 0; q.walk = true; q.jam = 0;
     return true;
+  }
+  C.walkTo = (x, y) => { // anywhere on the floor (a tap)
+    const g = BODY.sq, to = { x: clamp2(x, 2 - g.x0, TW.w - 2 - g.x1), y: clamp2(y, TW.floor + 15, TW.feet - 3) };
+    if (!send(to.x, to.y)) return false;
+    S.tap = { ...to, t: S.t }; return true;
   };
-  /** The one thing to tap next ("hide" or "sing" with the barrel it is on), or null. */
+  /** The one thing to tap next, or null: { id: "hide" | "sing", crate } or { id: "go" }. */
   C.goal = () => {
-    if (!C.canAct() || S.step !== "sneak" || S.sq.walk) return null;
-    const i = S.sq.inBarrel;
-    if (i >= 0) { if (!S.sung[i]) return { id: "sing", barrel: i }; return i + 1 < sp.barrels.length ? { id: "hide", barrel: i + 1 } : null; }
-    const last = S.sq.lastHide, nb = last < 0 ? 0 : S.sung[last] ? last + 1 : last;
-    return nb < sp.barrels.length ? { id: "hide", barrel: nb } : null;
+    if (!C.canAct()) return null;
+    if (S.step === "shake") return { id: "go" };
+    const q = S.sq, i = q.inCrate;
+    if (q.walk) return q.hideTarget >= 0 ? { id: "hide", crate: q.hideTarget, going: true } : null;
+    const singing = S.song > 0 && S.songCrate === (i >= 0 ? i : q.lastHide), nx = q.lastHide + 1;
+    if (i > 0 && !singing) return { id: "sing", crate: i };
+    if (nx < sp.crates.length) return { id: "hide", crate: nx };
+    return { id: "go" };
   };
-  C.hide = () => {
+  C.hide = () => { const g = C.goal(); if (!g || g.id !== "hide" || g.going) return false; const c = sp.crates[g.crate].from; return send(c.x, c.y, g.crate); };
+  C.go = () => { if ((C.goal() || {}).id !== "go") return false; const d = sp.door.stand; return send(d.x, d.y); };
+  C.sing = () => { // the robot that listens for this crate stops looking and rolls over to it while the song lasts
     const g = C.goal();
-    if (!g || g.id !== "hide" || S.sq.hold > 0) return false;
-    const b = sp.barrels[g.barrel];
-    S.sq.hidden = false; S.sq.inBarrel = -1; S.sq.hideTarget = g.barrel; S.sq.path = [{ x: b.x, y: b.y + 2 }]; S.sq.walk = true;
-    return true;
-  };
-  // SING · song: the robot that listens for this barrel rolls over to its listening spot while the song lasts
-  C.sing = () => {
-    const g = C.goal();
-    if (!g || g.id !== "sing" || S.song > 0) return false;
-    S.song = T.songSeconds; S.songBarrel = g.barrel; S.sung[g.barrel] = true;
-    for (const r of S.rob) if (r.barrel === g.barrel && (r.state === "patrol" || r.state === "return" || r.state === "listen")) { r.state = "listen"; r.alert = 0; }
+    if (!g || g.id !== "sing") return false;
+    S.sq.want = null; S.song = T.songSeconds; S.songCrate = g.crate;
+    for (const r of S.rob) {
+      if (r.id === sp.crates[g.crate].robot) { r.state = "listen"; r.hear = g.crate; r.planT = 0; }
+      else if (r.state === "listen") { r.state = "return"; r.planT = 0; } // (an earlier song's robot goes back to work)
+    }
     C.progress();
     return true;
   };
-  function puffs(r, n, t0) { for (let i = 0; i < n; i++) S.fx.push({ k: "puff", x: r.x + r.f * 8, y: r.y - 70, t0: S.t + (t0 || 0) + i * 0.4, dur: 1.1 }); }
-  function stallRobot(r, secs, how) {
-    r.state = "stall"; r.stallT = secs; r.chokeT = how === "choke" ? T.seenChokeSeconds : how === "turn" ? 0 : 0.6; r.tuft = true; r.tuftAt = S.t + (how === "shake" ? T.shakeAnimSeconds : 0); r.alert = 0; r.stalls++; S.stalls++;
+
+  /* ---------- fur ---------- */
+  function puffs(r, n, t0) { for (let i = 0; i < n; i++) S.fx.push({ k: "puff", x: r.x + (r.f || 0) * 8, y: r.y - 79, t0: S.t + (t0 || 0) + i * 0.4, dur: 1.1 }); }
+  function stallRobot(r, how) {
+    r.state = "stall"; r.stallT = T.stallSeconds; r.chokeT = how === "choke" ? T.seenChokeSeconds : how === "turn" ? 0 : 0.6; r.tuft = true; r.alert = 0; r.arm = 0; r.stalls++; S.stalls++;
+    r.back = how === "choke" && r.kind !== "row" ? T.backOff : 0;
+    r.wall = r.kind === "row" && Math.abs(r.y - r.home.y) < 20 ? (r.x < 195 ? 42 : 348) : 0; // a clogged robot of the last row rolls aside to its own wall, coughing, and that opens the row
+    if (how !== "turn") { r.tuftAt = S.t + (how === "shake" ? T.shakeAnimSeconds : 0); puffs(r, how === "shake" ? 2 : 3, how === "shake" ? T.shakeAnimSeconds : 0); }
     if (S.stalledIds.indexOf(r.id) < 0) S.stalledIds.push(r.id);
-    puffs(r, how === "shake" ? 2 : 3, how === "shake" ? T.shakeAnimSeconds : 0);
   }
-  // SHAKE · fur: a tuft drops; the nearest robot within reach that is not already out stalls
-  C.shakeReady = () => S.step === "shake" && !S.lines.length && !S.ending && S.shakeCd <= 0 && S.sq.hold <= 0;
+  /** The robot SHAKE would stall: the nearest one in reach that is not already out or leaving. */
+  const LEAVING = ["wake", "return"]; // clogged a moment ago and on its way back: not a threat, and stalling it again would only park it beside him
+  C.inReach = () => { let best = null, bd = T.shakeReach; for (const r of S.rob) { if (r.state === "stall" || r.state === "off" || LEAVING.includes(r.state)) continue; const d = dist(S.sq, r); if (d <= bd) { best = r; bd = d; } } return best; };
+  C.shakeReady = () => S.step === "shake" && !S.lines.length && !S.ending && S.shakeCd <= 0;
   C.shake = () => {
     if (!C.shakeReady()) return false;
-    S.shakeCd = T.shakeCooldown; S.shakes++; S.sq.shakeT = T.shakeAnimSeconds;
-    let best = null, bd = 1e9;
-    for (const r of S.rob) { if (r.gone || r.state === "stall" || r.state === "dock") continue; const d = dist(S.sq, r); if (d <= T.shakeReach && d < bd) { best = r; bd = d; } }
-    const from = { x: S.sq.x, y: S.sq.y - 46 };
-    if (best) { S.fx.push({ k: "tuft", x0: from.x, y0: from.y, x1: best.x + best.f * 10, y1: best.y - 64, t0: S.t, dur: T.shakeAnimSeconds }); stallRobot(best, T.stallSeconds, "shake"); C.progress(); S.shakeAt = S.t; }
-    else S.fx.push({ k: "drop", x0: from.x, y0: from.y, x1: S.sq.x + S.sq.f * 28, y1: S.sq.y - 2, t0: S.t, dur: 0.9 });
-    return best ? best.id : true;
+    S.shakeCd = T.shakeCooldown; S.shakes++; S.sq.shakeT = T.shakeAnimSeconds; S.sq.still = 0;
+    const r = C.inReach(), x0 = S.sq.x, y0 = S.sq.y - 46;
+    if (r) { S.fx.push({ k: "tuft", x0, y0, x1: r.x + (r.f || 0) * 8, y1: r.y - 79, t0: S.t, dur: T.shakeAnimSeconds }); stallRobot(r, "shake"); C.progress(); S.sq.planT = 0; }
+    else S.fx.push({ k: "drop", x0, y0, x1: S.sq.x + S.sq.f * 24, y1: S.sq.y - 4, t0: S.t, dur: 0.9 });
+    return r ? r.id : true;
   };
-  function choke(r) { S.chokes++; S.sq.hold = Math.max(S.sq.hold, T.seenFreezeSeconds); stallRobot(r, T.stallSeconds, "choke"); r.alert = 0; }
-  function caught(r) {
-    r.alert = 1.2; S.catches++; S.song = 0; S.caughtBy = S.rob.indexOf(r); S.sq.walk = false; S.sq.path = [];
-    say(WORDS.seen.map((l, i) => line(l[0], l[1], "say", i === WORDS.seen.length - 1 ? () => resetStep() : null)));
+  function reached(r) { // part two: a robot got to him, and his fur gets it
+    S.chokes++; S.sq.hold = T.seenFreezeSeconds; r.f = S.sq.x > r.x ? 1 : -1; stallRobot(r, "choke");
   }
-  function resetStep() { // the same step again: Squatch back in the barrel he last hid in (or at the door he came in by), robots home, the song forgotten
-    const last = S.sq.lastHide;
-    for (let i = Math.max(0, last); i < S.sung.length; i++) S.sung[i] = false;
-    if (last >= 0) { const b = sp.barrels[last]; Object.assign(S.sq, { x: b.x, y: b.y + 2, walk: false, path: [], hidden: true, inBarrel: last, hideTarget: -1, f: 1 }); }
-    else Object.assign(S.sq, { x: sp.start.x, y: sp.start.y, walk: false, path: [], hidden: false, inBarrel: -1, hideTarget: -1, f: 1 });
-    for (const r of S.rob) if (r.kind === "lane") { r.x = r.home.x; r.y = r.home.y; r.f = r.hf; r.dir = -r.hf; r.state = "patrol"; r.dir = -r.hf; r.alert = 0; }
-    S.song = 0; S.songBarrel = -1; S.caughtBy = -1; C.progress();
+  /* The turn, once: this robot has seen him. It says its line, rolls up to him, grabs, chokes on his fur and goes dark. It cannot fail. */
+  function startTurn(r, early) {
+    const q = S.sq;
+    S.step = "turn"; S.turned = true; S.seenEarly = early; q.walk = false; q.path = []; q.dest = null; q.hideTarget = -1; q.moving = false;
+    S.song = 0; for (const o of S.rob) if (o.state === "listen") { o.state = "return"; o.planT = 0; }
+    S.turn = { stage: "spot", t: 0, r }; r.state = "turn"; r.alert = 9; r.path = []; r.planT = 0; r.moving = false;
+    if (r.kind !== "row") r.f = q.x > r.x ? 1 : -1;
+    q.f = r.x < q.x ? -1 : 1;
   }
-  /* the turn: one robot (the one parked on the left) wakes, rolls up to Squatch, grabs, chokes on his fur and goes dark. Once, scripted, cannot fail. */
-  function startTurn() {
-    const D = S.rob.find((r) => r.kind === "dock");
-    S.step = "turn"; S.turned = true; S.sq.walk = false; S.sq.path = []; S.sq.hideTarget = -1; S.song = 0;
-    const side = S.sq.x - D.x >= 130 ? -1 : 1;
-    S.turn = { stage: "wake", t: 0, D, tx: clamp2(S.sq.x + side * 66, 40, 360), ty: S.sq.y };
-    D.state = "turn"; D.alert = 0.7; S.sq.f = D.x < S.sq.x ? -1 : 1;
+  function besideHim(r) { // the free place next to him that this robot can get to soonest
+    const q = S.sq, g = BODY.sq, b = BODY.robot, m = AIR.people + 1, v = AIR.y + 0.5, list = C.things(r);
+    const level = [q.y, Math.min(q.y, sp.crates[1].y - sp.crateSize.h - 4)]; // beside him, or beside him and a little farther up, clear of the crates
+    const spots = [...level.flatMap((y) => [{ x: q.x + g.x0 - b.x1 - m, y }, { x: q.x + g.x1 - b.x0 + m, y }]), { x: q.x, y: q.y - g.h - v }, { x: q.x, y: q.y + b.h + v }].filter((p) => C.free(r, p.x, p.y, 0, list));
+    return spots.sort((a, c) => dist(r, a) + (a.x === q.x ? 400 : 0) - dist(r, c) - (c.x === q.x ? 400 : 0))[0] || { x: q.x, y: q.y };
   }
   function turnTick(dt) {
-    const tn = S.turn, D = tn.D; tn.t += dt;
-    if (tn.stage === "wake") { if (tn.t >= T.turnWakeSeconds) { tn.stage = "roll"; tn.t = 0; D.alert = 0; } }
-    else if (tn.stage === "roll") {
-      const dx = tn.tx - D.x, dy = tn.ty - D.y, d = Math.hypot(dx, dy), s = Math.min(d, T.turnRollSpeed * dt);
-      if (d > 1e-6) { D.x += (dx / d) * s; D.y += (dy / d) * s; }
-      if (Math.abs(dx) > 0.5) D.f = dx > 0 ? 1 : -1;
-      if (d <= T.turnRollSpeed * dt + 0.01) { tn.stage = "grab"; tn.t = 0; D.f = S.sq.x > D.x ? 1 : -1; S.sq.f = -D.f; }
-    } else if (tn.stage === "grab") {
-      if (tn.t >= T.turnGrabSeconds) { tn.stage = "choke"; tn.t = 0; D.tuft = true; D.tuftAt = S.t; puffs(D, 4, 0.2); }
-    } else if (tn.stage === "choke") {
-      if (tn.t >= T.turnChokeSeconds) {
-        tn.stage = "done"; D.state = "stall"; D.stallT = T.stallSeconds; D.chokeT = 0; D.stalls++; S.stalls++; if (S.stalledIds.indexOf(D.id) < 0) S.stalledIds.push(D.id);
-        say(WORDS.turn.map((l) => line(l[0], l[1], "say", () => { S.step = "shake"; S.shakeAt = S.t; S.chipUntil = S.t + T.chipFirstSeconds; C.progress(); })));
+    const tn = S.turn, r = tn.r, q = S.sq; tn.t += dt;
+    if (tn.stage === "spot") {
+      let over = false; // a robot of the last row straight above the one that speaks rolls aside first: its bubble goes there
+      if (r.kind !== "row") for (const o of S.rob) if (o.kind === "row" && Math.abs(o.x - r.x) < 54) {
+        const to = [o.half.x0, o.half.x1].filter((x) => Math.abs(x - r.x) >= 50).sort((a, b) => Math.abs(a - o.x) - Math.abs(b - o.x))[0];
+        if (to != null && Math.abs(to - o.x) > 0.5 && slide(o, to, T.guardSpeed, dt)) over = true;
       }
+      if (tn.t >= T.turnSpotSeconds && (!over || tn.t > 1.5)) say("robot", WORDS.seen, "say", () => { tn.stage = "roll"; tn.t = 0; });
+    } else if (tn.stage === "roll") {
+      if (!tn.to || (tn.t % 0.5) < dt) tn.to = besideHim(r);
+      const there = travel(r, tn.to, T.turnRollSpeed, dt); r.f = q.x > r.x ? 1 : -1;
+      q.f = r.x < q.x ? -1 : 1;
+      if (there || (touching(r, 4) && tn.t > 3) || tn.t > 6) { tn.stage = "grab"; tn.t = 0; r.alert = 0; r.moving = false; r.f = q.x > r.x ? 1 : -1; q.f = -r.f; }
+    } else if (tn.stage === "grab") {
+      r.arm = Math.min(0.45, tn.t);
+      if (tn.t >= T.turnGrabSeconds) { tn.stage = "choke"; tn.t = 0; S.chokes++; r.tuft = true; r.tuftAt = S.t; puffs(r, 4, 0.2); }
+    } else if (tn.stage === "choke") {
+      if (tn.t > T.turnChokeSeconds * 0.55) { tn.free = true; r.arm = 0; tn.back = tn.back == null ? T.backOff : tn.back; if (tn.back > 0) { const s = Math.min(tn.back, T.backSpeed * dt); tn.back = slide(r, r.x + (r.x < q.x ? -s : s), T.backSpeed, dt) ? tn.back - s : 0; } } // it lets go and rolls back off him
+      if (tn.t < T.turnChokeSeconds) return;
+      tn.stage = "done"; stallRobot(r, "turn");
+      say("sq", WORDS.turn, "say", () => { S.step = "shake"; S.shakeAt = S.t; C.progress(); });
     }
   }
-  const toward = (o, tx, ty, spd, dt) => {
-    const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
-    if (d < 1e-3) return true;
-    const s = Math.min(d, spd * dt);
-    o.x += (dx / d) * s; o.y += (dy / d) * s;
-    if (Math.abs(dx) > 0.5) o.f = dx > 0 ? 1 : -1;
-    return d <= spd * dt;
+  const slide = (r, x, spd, dt) => { // along its lane or its row, sideways only; false when something stands in the way
+    const d = x - r.x, s = Math.min(Math.abs(d), spd * dt) * Math.sign(d);
+    if (!s) return true;
+    if (!C.free(r, r.x + s, r.y, 0.4)) return false;
+    r.x += s; r.moving = true; return true;
   };
   C.tick = (dt) => {
     S.t += dt;
-    for (const r of S.rob) if (r.alert > 0 && !S.lines.length) r.alert = Math.max(0, r.alert - dt);
+    for (let i = 0; i < S.bump.length; i++) S.bump[i] += dt;
     if (S.ending) { S.endT -= dt; return; }
     if (S.lines.length) return;
+    const q = S.sq, m = S.mo;
+    for (const r of S.rob) { if (S.step !== "turn" && r.alert > 0) r.alert = Math.max(0, r.alert - dt); r.moving = false; }
     if (S.shakeCd > 0) S.shakeCd = Math.max(0, S.shakeCd - dt);
-    if (S.sq.hold > 0) S.sq.hold = Math.max(0, S.sq.hold - dt);
-    if (S.sq.shakeT > 0) S.sq.shakeT = Math.max(0, S.sq.shakeT - dt);
+    if (q.hold > 0) q.hold = Math.max(0, q.hold - dt);
+    if (q.shakeT > 0) q.shakeT = Math.max(0, q.shakeT - dt);
+    q.outT += dt;
     // Mops walks the crate in by himself (nobody sees a goat with a crate); then he waits by the door
-    const m = S.mo;
-    if (m.walk && m.path.length) { const p = m.path[0]; if (toward(m, p.x, p.y, T.mopsWalkSpeed, dt)) { m.path.shift(); if (!m.path.length) { m.walk = false; m.arrived = true; m.f = 1; } } }
-    // Squatch walks (frozen while a choke holds him)
-    const q = S.sq;
-    if (q.walk && q.path.length && q.hold <= 0 && S.step !== "turn") {
-      const p = q.path[0];
-      if (toward(q, p.x, p.y, T.squatchWalkSpeed, dt)) {
-        q.path.shift();
-        if (!q.path.length) {
-          q.walk = false;
-          if (q.hideTarget >= 0) { q.inBarrel = q.hideTarget; q.lastHide = q.hideTarget; q.hidden = true; q.hideTarget = -1; C.progress(); }
-        }
-      }
+    if (m.walk) { if (travel(m, m.legs[0], T.mopsWalkSpeed, dt)) { m.legs.shift(); m.planT = 0; if (!m.legs.length) { m.walk = false; m.arrived = true; } } m.f = 1; }
+    // Squatch walks (not while a robot has him)
+    q.moving = false;
+    if (q.want && S.t - q.want.t < 4 && S.step !== "turn") { const w = q.want; if (send(w.x, w.y, w.hide) && q.want) q.want.t = w.t; } else q.want = null;
+    if (q.walk && q.hold <= 0 && S.step !== "turn") {
+      const there = travel(q, q.dest, T.squatchWalkSpeed, dt);
+      if (q.hideTarget >= 0 && meets(bodyBox("sq", q.x, q.y), crateBox(sp.crates[q.hideTarget]), 10)) { // at the crate: in he goes
+        const i = q.hideTarget, c = sp.crates[i];
+        Object.assign(q, { x: c.x, y: c.y, walk: false, path: [], dest: null, hidden: true, inCrate: i, lastHide: i, hideTarget: -1, moving: false }); S.bump[i] = 0; C.progress();
+      } else if (there) { q.walk = false; q.dest = null; }
+      else if (q.moving) q.jam = 0;
+      else if (S.step === "sneak" || q.dest.x !== sp.door.stand.x) { q.jam += dt; if (q.jam > (S.step === "sneak" ? 4 : 1.2)) { q.walk = false; q.dest = null; } } // nowhere further to go (on his way to the door he keeps trying)
     }
-    // the song's clock
-    if (S.song > 0) { S.song = Math.max(0, S.song - dt); if (S.song === 0) for (const r of S.rob) if (r.state === "listen") r.state = "return"; }
-    // the last row turns round together
-    const phase = Math.floor(S.t / T.rowFlipSeconds) % 2 ? -1 : 1;
+    q.still = q.moving || !C.inReach() ? 0 : S.step === "shake" ? q.still + dt : 0;
+    // the song
+    if (S.song > 0) { S.song = Math.max(0, S.song - dt); if (S.song === 0) for (const r of S.rob) if (r.state === "listen") { r.state = "return"; r.planT = 0; } }
     // the robots
+    const chaser = S.rob.find((r) => r.state === "chase");
+    const [ra, rb] = S.rob.filter((r) => r.kind === "row"); // the two of the last row trade posts when they have ended up on each other's side
+    if (S.step === "shake" && (ra.half.x0 < rb.half.x0 ? ra.x > rb.x + 5 : rb.x > ra.x + 5)) { const h = ra.half; ra.half = rb.half; rb.half = h; ra.planT = rb.planT = 0; }
     for (const r of S.rob) {
-      if (r.state === "patrol") {
-        const L = r.lane;
-        if (S.step === "turn") { r.x = Math.max(L.x0, r.x - T.patrolSpeed * dt); r.f = -1; r.dir = 1; continue; } // they back away from the fuss, facing off
-        r.x += r.dir * T.patrolSpeed * dt; r.f = r.dir;
-        if (r.x >= L.x1) { r.x = L.x1; r.dir = -1; } else if (r.x <= L.x0) { r.x = L.x0; r.dir = 1; }
+      const L = r.lane;
+      if (S.step === "turn" && r.state !== "off" && r.state !== "wake") continue; // the others stop where they are and watch (turnTick moves the one that has him)
+      if (r.state === "off") { if (m.y <= r.wakeWhen || S.step === "shake") { r.state = "wake"; r.wakeT = T.wakeSeconds; } }
+      else if (r.state === "wake") { r.wakeT -= dt; if (r.wakeT <= 0) { r.state = "return"; r.planT = 0; r.tuft = false; r.away = L && S.step === "shake" ? (q.x < 195 ? L.x1 : L.x0) : 0; } } // (one he has clogged keeps away from him: to the far end of its lane)
+      else if (r.state === "return") {
+        const to = { x: L ? r.away || clamp2(r.x, L.x0, L.x1) : clamp2(r.x, r.half.x0, r.half.x1), y: r.home.y };
+        if (travel(r, to, T.returnSpeed, dt)) { r.state = L ? "patrol" : "row"; if (r.away) r.dir = r.away > 195 ? -1 : 1; r.away = 0; r.f = L ? r.dir : 0; r.y = r.home.y; r.wait = 0; }
+        else if (r.moving) r.wait = 0;
+        else if (L && (r.wait = (r.wait || 0) + dt) > 0.8) { r.away = r.x < q.x ? L.x0 : L.x1; r.wait = 0; } // he is in its way: it goes to its own side of him instead
       } else if (r.state === "listen") {
-        const b = sp.barrels[r.barrel]; toward(r, r.listen.x, r.listen.y, T.roverRollSpeed, dt); r.f = b.x < r.x ? -1 : 1;
-      } else if (r.state === "return") {
-        const L = r.lane, ty = r.kind === "dock" ? r.y : r.home.y;
-        if (toward(r, clamp2(r.x, L.x0, L.x1), ty, T.returnSpeed, dt) && Math.abs(r.y - ty) < 1) { r.state = "patrol"; r.dir = r.f || 1; }
+        const c = sp.crates[r.hear]; if (travel(r, c.listen, T.listenRollSpeed, dt)) r.f = c.x < r.x ? -1 : 1;
+      } else if (r.state === "patrol") {
+        r.f = r.dir;
+        const end = r.dir > 0 ? L.x1 : L.x0;
+        if (!slide(r, end, T.patrolSpeed, dt) || Math.abs(r.x - end) < 0.5) r.dir = -r.dir;
       } else if (r.state === "row") {
-        r.f = r.hf * phase;
+        r.f = 0;
+        if (S.step === "shake") { // it slides across to stay between him and the door, one arm up
+          const c = C.cover(r), near = q.y - r.y < 230;
+          r.arm = near ? Math.min(1, r.arm + dt * 5) : Math.max(0, r.arm - dt * 5);
+          slide(r, clamp2(near ? q.x : (c.x0 + c.x1) / 2, c.x0, c.x1), near ? T.guardSpeed : T.paceSpeed, dt);
+        } else { const end = r.dir > 0 ? r.half.x1 : r.half.x0; if (!slide(r, end, T.paceSpeed, dt) || Math.abs(r.x - end) < 0.5) r.dir = -r.dir; }
+      } else if (r.state === "chase") {
+        travel(r, besideHim(r), T.chaseSpeed, dt); r.alert = 0.5; r.f = q.x > r.x ? 1 : -1;
       } else if (r.state === "stall") {
+        if (r.wall) slide(r, r.wall, T.backSpeed, dt);
+        if (r.back > 0) { const s = Math.min(r.back, T.backSpeed * dt); r.back = slide(r, r.x + (r.x < q.x ? -s : s), T.backSpeed, dt) ? r.back - s : 0; } // it rolls back off him, coughing
         r.stallT -= dt; if (r.chokeT > 0) r.chokeT = Math.max(0, r.chokeT - dt);
         if (r.stallT <= 0) { r.state = "wake"; r.wakeT = T.wakeSeconds; r.tuft = false; }
-      } else if (r.state === "wake") {
-        r.wakeT -= dt;
-        if (r.wakeT <= 0) { r.state = r.kind === "row" ? "row" : "return"; if (r.kind === "dock") r.kind = "lane"; }
       }
     }
     if (S.step === "turn") { turnTick(dt); return; }
-    // the turn: Squatch out of the barrels and past the line, once
-    if (S.step === "sneak" && !S.turned && q.inBarrel < 0 && q.y < T.turnY) { startTurn(); return; }
-    // seen
-    if (S.step === "sneak") { for (const r of S.rob) if (C.sees(r)) { caught(r); return; } }
-    else if (S.step === "shake") { for (const r of S.rob) if (C.sees(r)) choke(r); }
-    // the door
-    if (S.step === "shake" && q.y <= sp.door.stand.y + 16 && q.x >= sp.door.x - 4) {
-      S.step = "done"; S.ending = "won"; S.endT = T.endSeconds; q.walk = false; q.path = []; q.f = -1;
+    if (S.step === "sneak" && !q.hidden) {
+      const seer = S.rob.find((r) => C.sees(r) || (C.scanning(r) && touching(r, 2)));
+      if (seer) { startTurn(seer, seer.kind !== "row"); return; }
+      if (q.y < T.lastRowY && q.outT > T.lastRowGrace) { // the last row has him: the nearer of the two
+        const row = S.rob.filter((r) => r.kind === "row").sort((a, b) => dist(a, q) - dist(b, q)); startTurn(row[0], false); return;
+      }
+    }
+    if (S.step === "shake") {
+      for (const r of S.rob) {
+        if (r.state === "patrol" || r.state === "chase") { if (touching(r, 5)) { reached(r); continue; } }
+        else if (r.state === "row" && q.y - BODY.sq.h < r.y - 2 && touching(r, 5)) { reached(r); continue; } // he is level with it, in the row
+        if (r.state === "patrol" && !chaser && C.sees(r)) { r.state = "chase"; r.planT = 0; r.alert = 0.5; break; }
+      }
+      const d = sp.door.stand;
+      if (q.y <= d.y + 22 && q.x >= d.x - 34) { S.step = "done"; S.ending = "won"; S.endT = T.endSeconds; q.walk = false; q.moving = false; q.path = []; q.f = -1; }
     }
   };
-  C.chip = () => {
-    if (S.lines.length || S.ending || (S.step !== "sneak" && S.step !== "shake")) return "";
-    if (S.t < S.chipUntil || S.t - S.progressAt >= T.chipAfterSeconds) return WORDS.chip;
-    return "";
-  };
+  C.chip = () => (!S.lines.length && !S.ending && S.step === "sneak" && (S.t < S.chipUntil || S.t - S.progressAt >= T.chipAfterSeconds) ? WORDS.chip : "");
   return C;
+}
+
+/* ---------- the depot's own drawings: crates, tufts, notes. The robots are the game's (drawCleaningRobot). ---------- */
+const WOOD = { board: "#d9a35b", dark: "#b9813d", frame: "#c48a46", nail: "#6e5236", gap: "#2a1d12" }; // Chapter 1's crate (pickup-art.js drawPkCrate)
+const BOT_NAVY = "#2b3a67";
+function tpNote(ctx, x, y, k) { // the game's music note: a pink circle with a pink note
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ell(ctx, 0, 0, 16, 16); fillStroke(ctx, "#ffe3f1", 2.5);
+  ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = "#ff5fa8"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("♪", 0, 1);
+  ctx.restore();
+}
+/* Chapter 1's wooden crate: three boards, a darker frame, nails. (x, y) the middle of its foot. `gap`: the dark slot under its top
+   board, where he hides. Returns the slot. */
+const GAP = { w: 56, h: 19, at: 0.3 };
+function dpCrate(ctx, x, y, w, h, gap) {
+  const l = x - w / 2, t = y - h, fr = 9;
+  ell(ctx, x, y + 1, w * 0.54, 5); ctx.fillStyle = "rgba(30,36,48,.16)"; ctx.fill();
+  rrPath(ctx, l, t, w, h, 3); fillStroke(ctx, WOOD.board, 3);
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = "rgba(255,240,210,.35)"; ctx.fillRect(l + 2, t + (h * i) / 3 + 2, w - 4, 3);
+    if (i) { ctx.beginPath(); ctx.moveTo(l, t + (h * i) / 3); ctx.lineTo(l + w, t + (h * i) / 3); ctx.lineWidth = 2; ctx.strokeStyle = WOOD.dark; ctx.stroke(); }
+  }
+  for (const [fx, fy, fw, fh] of [[l, t, fr, h], [l + w - fr, t, fr, h], [l, t, w, fr], [l, y - fr, w, fr]]) { rrPath(ctx, fx, fy, fw, fh, 2); fillStroke(ctx, WOOD.frame, 2); }
+  for (const nx of [l + fr / 2, l + w - fr / 2]) for (const ny of [t + fr / 2, y - fr / 2]) { ell(ctx, nx, ny, 1.7, 1.7); ctx.fillStyle = WOOD.nail; ctx.fill(); }
+  if (!gap) return null;
+  const g = { x: x - GAP.w / 2, y: t + h * GAP.at - GAP.h / 2, w: GAP.w, h: GAP.h };
+  rrPath(ctx, g.x, g.y, g.w, g.h, 4); ctx.fillStyle = WOOD.gap; ctx.fill();
+  return g;
+}
+function tuftShape(ctx, x, y, k, rot) { // a tuft of his fur: five strands in a clump, in his own browns (squatch-art.js SQUATCH_LOOK)
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale(k, k);
+  for (const [dx, dy, a, l] of [[-5, 2, -0.9, 11], [-2, 0, -0.4, 13], [1, -1, 0, 14], [4, 0, 0.45, 12], [6, 2, 0.9, 10]]) {
+    ctx.save(); ctx.translate(dx, dy); ctx.rotate(a); ell(ctx, 0, -l / 2, 3.4, l / 2); fillStroke(ctx, "#6b4428", 1.6); ctx.restore();
+  }
+  ell(ctx, 0, 3, 6, 3.5); fillStroke(ctx, "#55351f", 1.6);
+  ctx.restore();
 }
 
 /* =====================================================================
@@ -713,7 +890,7 @@ function startPiece(canvas, opts) {
   const core = dpMakeCore(TUNING);
   const S = core.S, T = TUNING, sp = D_SPOT;
   const ctx = canvas.getContext("2d");
-  const U = { W: 0, H: 0, dpr: 1, k: 1, ox: 0, oy: 0, buttons: [], targets: {}, press: "", textMin: 99, frame: 0, bubbleRect: null };
+  const U = { W: 0, H: 0, dpr: 1, k: 1, ox: 0, oy: 0, wide: false, left: { s: 1, x: 0, y: 0 }, right: { s: 1, x: 0, y: 0 }, buttons: [], targets: {}, labels: {}, press: "", textMin: 99, frame: 0, bubbleRect: null, tail: null, eyes: null };
   let ended = false, last = performance.now(), raf = 0, tuneT = 0;
   const soundOn = () => { try { return typeof opts.sound === "function" ? opts.sound() !== false : opts.sound !== false; } catch (e) { return false; } };
   let ac = null;
@@ -727,17 +904,28 @@ function startPiece(canvas, opts) {
     } catch (e) {}
   }
   const TUNE = [392, 523, 659, 523, 392, 330];
+  const bh = 52, SIGN_PX = 20; // the signs' words, in world units
   function layout() {
     U.dpr = Math.min(window.devicePixelRatio || 1, 2);
     U.W = window.innerWidth; U.H = window.innerHeight;
     canvas.width = Math.max(1, Math.floor(U.W * U.dpr)); canvas.height = Math.max(1, Math.floor(U.H * U.dpr));
-    const top = 64, bottom = 84;
-    U.k = Math.min(U.W / TW.w, (U.H - top - bottom) / TW.h);
+    U.wide = U.W > U.H; // a phone on its side: the buttons go beside the floor, not under it
+    const top = U.wide ? 2 : 10, bottom = U.wide ? 8 : 71, wt = U.wide ? TW.topWide : TW.top; // (wt: the top of the wall that must show; upright, the banner hangs over the parked robots)
+    U.k = Math.min(U.W / TW.w, (U.H - top - bottom) / (TW.feet - wt));
     U.ox = (U.W - TW.w * U.k) / 2;
-    U.oy = top + Math.max(0, (U.H - top - bottom - TW.h * U.k) / 2);
+    U.oy = top - wt * U.k + Math.max(0, (U.H - top - bottom - (TW.feet - wt) * U.k) / 2);
+    // the signs on the wall. When the room is drawn small they keep a size a child can read, and move out along the wall.
+    const s = Math.max(U.k, 14.2 / SIGN_PX), base = (y) => U.oy + y * U.k;
+    U.left = { s, x: s > U.k ? U.ox + (sp.rack.x + sp.rack.w) * (U.k - s) - (U.wide ? 12 : 0) : U.ox, y: base(sp.rack.y + sp.rack.h) - (sp.rack.y + sp.rack.h) * s };
+    U.right = U.wide ? { s, x: U.ox + (sp.door.x + sp.door.w) * U.k + 26 - sp.test.x * s, y: base(TW.floor) - 34 - (sp.test.y + sp.test.h) * s } : { s, x: U.ox + sp.test.x * (U.k - s), y: U.oy + sp.test.y * (U.k - s) };
   }
+  const bannerAt = () => (U.wide ? { s: U.left.s, x: U.left.x - (sp.banner.w + 14) * U.left.s, y: Math.max(8, sy(TW.floor) / 2 - 20) - sp.banner.y * U.left.s } : U.left); // (on its side the wall is low: the banner hangs beside the robots, not over them)
+  const PARKED_K = () => U.k / U.left.s; // the parked robots are always the size of the ones on the floor, whatever the signs do
+  const ROBOT_H = BODY.robot.h;
   const sx = (x) => U.ox + x * U.k, sy = (y) => U.oy + y * U.k;
   const wx = (x) => (x - U.ox) / U.k, wy = (y) => (y - U.oy) / U.k;
+  const via = (g, r) => ({ x: g.x + r.x * g.s, y: g.y + r.y * g.s, w: r.w * g.s, h: r.h * g.s });
+  const scr = (b) => ({ x: sx(b.x0), y: sy(b.y0), w: (b.x1 - b.x0) * U.k, h: (b.y1 - b.y0) * U.k });
 
   function finish(res) {
     if (ended) return;
@@ -749,307 +937,290 @@ function startPiece(canvas, opts) {
     onEnd(res);
   }
   function result(skipped) {
-    return { won: !skipped, passed: true, points: skipped ? 0 : 100, played: !skipped, skipped: !!skipped, catches: S.catches, caught: S.catches > 0, stalls: S.stalls, stalledRobots: S.stalledIds.length, shakes: S.shakes, chokes: S.chokes };
+    return { won: !skipped, passed: true, points: skipped ? 0 : 100, played: !skipped, skipped: !!skipped, catches: 0, caught: false, stalls: S.stalls, stalledRobots: S.stalledIds.length, shakes: S.shakes, chokes: S.chokes, seenEarly: S.seenEarly };
   }
 
   /* ---------- drawing ---------- */
+  function glow(r) { // what a line talks about glows soft white while the line is up (the game's named-glow.js)
+    ctx.save(); ctx.shadowColor = "rgba(255,255,255,.95)"; ctx.shadowBlur = 22 * U.dpr; ctx.fillStyle = "rgba(255,255,255,.55)"; ssRR(ctx, r.x - 3, r.y - 3, r.w + 6, r.h + 6, 12); ctx.fill(); ctx.restore();
+  }
+  const saying = (text) => !!S.lines[0] && S.lines[0].text === text;
   function drawGarage(t) {
     const W = U.W, H = U.H, fy = sy(TW.floor);
     ctx.fillStyle = "#3f4961"; ctx.fillRect(0, 0, W, fy);
     ctx.fillStyle = "#8c95a8"; ctx.fillRect(0, fy, W, H - fy);
-    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
-    // wall panels
-    ctx.strokeStyle = "rgba(20,26,40,.35)"; ctx.lineWidth = 1.5;
-    const top = -Math.ceil(U.oy / U.k / 50) * 50;
-    for (let x = -100; x <= TW.w + 100; x += 50) { ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, TW.floor); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(-200, TW.floor); ctx.lineTo(TW.w + 200, TW.floor); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-    // floor tiles
-    ctx.strokeStyle = "rgba(30,36,48,.13)"; ctx.lineWidth = 1.5;
-    for (let y = TW.floor + 36; y < TW.h + 40; y += 44) { ctx.beginPath(); ctx.moveTo(-200, y); ctx.lineTo(TW.w + 200, y); ctx.stroke(); }
-    // the banner and the rack of new robots, switched off, in rows
-    const bn = sp.banner; rrPath(ctx, bn.x, bn.y, bn.w, bn.h, 8); fillStroke(ctx, "#2b3a67", 3);
-    ctx.font = "900 18px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.banner, bn.x + bn.w / 2, bn.y + bn.h / 2 + 1);
-    for (const sy2 of [106, 168]) {
-      rrPath(ctx, 12, sy2, 180, 7, 3); fillStroke(ctx, "#59657d", 2.5);
-      for (const x of [38, 82, 126, 170]) drawRover(ctx, x, sy2, 0.5, 1, 0, t);
-    }
-    // the test sign: it has been failing all along
+    // wall panels and square floor tiles
+    ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(20,26,40,.35)";
+    const g = 78 * U.k, x0 = ((U.ox % g) + g) % g;
+    for (let x = x0; x < W; x += g) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, fy); ctx.stroke(); }
+    ctx.strokeStyle = "rgba(30,36,48,.12)";
+    for (let x = x0; x < W; x += g) { ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = fy + g; y < H; y += g) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(W, fy); ctx.lineWidth = 4 * U.k; ctx.strokeStyle = INK; ctx.stroke();
+    // the banner over the new robots, and the fur test's sign: it has been failing all along
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const ba = bannerAt(); ctx.save(); ctx.translate(ba.x, ba.y); ctx.scale(ba.s, ba.s);
+    const bn = sp.banner; rrPath(ctx, bn.x, bn.y, bn.w, bn.h, 7); fillStroke(ctx, "#2b3a67", 3);
+    ctx.font = "900 " + (SIGN_PX - 0.5) + "px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText(WORDS.banner, bn.x + bn.w / 2, bn.y + bn.h / 2 + 1, bn.w - 10);
+    ctx.restore();
+    ctx.save(); ctx.translate(U.right.x, U.right.y); ctx.scale(U.right.s, U.right.s);
     const ts = sp.test; rrPath(ctx, ts.x, ts.y, ts.w, ts.h, 8); fillStroke(ctx, "#1b1f2e", 3);
-    ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = "#e5533d"; rrPath(ctx, ts.x + 4, ts.y + 4, ts.w - 8, ts.h - 8, 5); ctx.stroke(); ctx.restore();
-    ctx.font = "800 15px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText(WORDS.test[0], ts.x + ts.w / 2, ts.y + 24);
-    ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = Math.sin(t * 5) > -0.3 ? "#ff7a66" : "#a23d2f"; ctx.fillText(WORDS.test[1], ts.x + ts.w / 2, ts.y + 48);
-    // the shipping crate in the back corner
-    const cr = sp.crate; rrPath(ctx, cr.x, cr.y, cr.w, cr.h, 6); fillStroke(ctx, "#c98a4b", 3.5);
-    ctx.beginPath(); ctx.moveTo(cr.x, cr.y + 20); ctx.lineTo(cr.x + cr.w, cr.y + 20); ctx.lineWidth = 3; ctx.strokeStyle = "#7a4a2a"; ctx.stroke();
-    rrPath(ctx, cr.x + 10, cr.y + 7, cr.w - 20, 40, 5); fillStroke(ctx, "#fff3d6", 2.5);
-    ctx.font = "800 15px " + SS_FONT; ctx.fillStyle = "#7a4a2a"; ctx.fillText(WORDS.crate[0], cr.x + cr.w / 2, cr.y + 21); ctx.font = "900 17px " + SS_FONT; ctx.fillText(WORDS.crate[1], cr.x + cr.w / 2, cr.y + 39);
-    // the far door: an open doorway with a green lamp
-    const d = sp.door; rrPath(ctx, d.x, d.y, d.w, d.h, 10); fillStroke(ctx, "#232736", 4);
-    ctx.save(); const g = ctx.createLinearGradient(0, d.y, 0, d.y + d.h); g.addColorStop(0, "rgba(143,220,255,.25)"); g.addColorStop(1, "rgba(143,220,255,.05)"); ctx.fillStyle = g; rrPath(ctx, d.x + 6, d.y + 6, d.w - 12, d.h - 6, 6); ctx.fill(); ctx.restore();
-    ell(ctx, d.x + d.w / 2, d.y - 10, 7, 7); fillStroke(ctx, "#2bc48a", 2.5);
-    // the robot's parking pad on the left
-    rrPath(ctx, 10, 386, 84, 14, 6); fillStroke(ctx, "#59657d", 2.5);
-    // lane marks: where a patrolling robot walks
-    ctx.save(); ctx.setLineDash([12, 10]); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.45)";
-    for (const r of S.rob) if (r.kind === "lane" && r.lane) { ctx.beginPath(); ctx.moveTo(r.lane.x0 - 30, r.home.y + 6); ctx.lineTo(r.lane.x1 + 30, r.home.y + 6); ctx.stroke(); }
+    ctx.lineWidth = 3; ctx.strokeStyle = "#e5533d"; rrPath(ctx, ts.x + 4, ts.y + 4, ts.w - 8, ts.h - 8, 5); ctx.stroke();
+    ctx.font = "800 " + (SIGN_PX - 2) + "px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText(WORDS.test[0], ts.x + ts.w / 2, ts.y + 21, ts.w - 14);
+    ctx.font = "900 " + (SIGN_PX + 2) + "px " + SS_FONT; ctx.fillStyle = Math.sin(t * 5) > -0.3 ? "#ff7a66" : "#c9503f"; ctx.fillText(WORDS.test[1], ts.x + ts.w / 2, ts.y + 45, ts.w - 14);
     ctx.restore();
-    ctx.restore();
-    U.textMin = Math.min(U.textMin, 15 * U.k);
-  }
-  function drawBarrel(i, t) {
-    const b = sp.barrels[i];
-    ctx.save(); ctx.translate(sx(b.x), sy(b.y)); ctx.scale(U.k, U.k);
-    ell(ctx, 0, -2, 40, 10); fillStroke(ctx, "#7a4a2a", 3);
-    rrPath(ctx, -40, -92, 80, 90, 14); fillStroke(ctx, "#c98a4b", 3.5);
-    for (const y of [-70, -26]) { ctx.beginPath(); ctx.moveTo(-40, y); ctx.lineTo(40, y); ctx.lineWidth = 4; ctx.strokeStyle = "#7a4a2a"; ctx.stroke(); }
-    ell(ctx, 0, -92, 40, 10); fillStroke(ctx, "#e8b06a", 3);
-    ctx.restore();
-    if (S.sq.inBarrel === i) tpEyes(ctx, sx(b.x), sy(b.y - 92), U.k, t);
-  }
-  function drawArm(r, tx, ty, p) { // the grab: a grey arm from the robot's body to the target, with a claw
-    const x0 = sx(r.x + r.f * 24), y0 = sy(r.y - 26), x1 = x0 + (sx(tx) - x0) * p, y1 = y0 + (sy(ty) - y0) * p;
-    ctx.save(); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineWidth = 9 * U.k; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 5.5 * U.k; ctx.strokeStyle = "#b5bcc8"; ctx.stroke();
-    ell(ctx, x1, y1, 7 * U.k, 7 * U.k); fillStroke(ctx, "#59657d", 2); ctx.restore();
-  }
-  function drawBot(r, t) {
-    if (r.gone) return;
-    const stalled = r.state === "stall" || (r.state === "turn" && S.turn && S.turn.stage === "choke") || r.state === "dock";
-    const waking = r.state === "wake";
-    const k = U.k * T_SIZE.rover;
-    if (C_scan(r)) { const c = core.cone(r); tpCone(ctx, { ox: sx(c.ox), oy: sy(c.oy), a: c.a, half: c.half, len: c.len * U.k }, r.alert > 0); }
-    let jx = 0, jy = 0;
-    const shake = (r.state === "stall" && r.chokeT > 0) || (r.state === "turn" && S.turn && S.turn.stage === "choke");
-    if (shake) { jx = Math.sin(t * 70) * 3 * U.k; jy = Math.abs(Math.sin(t * 35)) * -2 * U.k; }
-    const awake = stalled ? 0 : waking ? (Math.sin(t * 40) > 0 ? 1 : 0) : 1;
-    const listening = r.state === "listen";
-    if (listening) { ctx.save(); ctx.translate(sx(r.x), sy(r.y)); ctx.rotate(-0.1 * r.f + Math.sin(t * 6 + r.x) * 0.04); ctx.translate(-sx(r.x), -sy(r.y) - Math.abs(Math.sin(t * 6 + r.x)) * 3 * U.k); drawRover(ctx, sx(r.x), sy(r.y), k, r.f, 1, t); ctx.restore(); }
-    else drawRover(ctx, sx(r.x) + jx, sy(r.y) + jy, k, r.f, awake, t);
-    if (stalled || waking) { // the light on top goes out, so it is plainly off
-      ctx.save(); ell(ctx, sx(r.x) + jx - r.f * 22 * k, sy(r.y) + jy - 82 * k, 4.6 * k, 4.6 * k); ctx.fillStyle = "#3b414a"; ctx.fill(); ctx.restore();
+    U.textMin = Math.min(U.textMin, (SIGN_PX - 2) * U.right.s * 1.12);
+    // the far door: a garage door rolled up, light behind it, a green lamp each side
+    const d = scr({ x0: sp.door.x, x1: sp.door.x + sp.door.w, y0: sp.door.y, y1: TW.floor }), k = U.k;
+    rrPath(ctx, d.x, d.y, d.w, d.h, 5 * k); fillStroke(ctx, "#59657d", 4 * k);
+    ctx.fillStyle = "#a9d8ee"; ctx.fillRect(d.x + 9 * k, d.y + 24 * k, d.w - 18 * k, d.h - 25 * k); ctx.lineWidth = 2.5 * k; ctx.strokeStyle = INK; ctx.strokeRect(d.x + 9 * k, d.y + 24 * k, d.w - 18 * k, d.h - 25 * k);
+    for (const q of [9, 15]) { ctx.beginPath(); ctx.moveTo(d.x + 9 * k, d.y + q * k); ctx.lineTo(d.x + d.w - 9 * k, d.y + q * k); ctx.lineWidth = 2 * k; ctx.strokeStyle = "#b5bcc8"; ctx.stroke(); }
+    // the sides of the room, where the picture is wider than the test floor: rows of crates, waiting to be shipped
+    if (U.ox > 4) for (let row = 0; row < 7; row++) for (const side of [-1, 1]) for (let c = 0; c < Math.ceil(U.ox / k / 98); c++) {
+      if (c > 1 && (row * 5 + c * 3 + (side > 0 ? 1 : 0)) % 4 === 0) continue; // (a few gaps, so it is a store room and not a wall)
+      const x = side < 0 ? -54 - c * 98 : TW.w + 54 + c * 98, y = 310 + row * 91;
+      ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(k, k); dpCrate(ctx, x, y, 92, 82, false); ctx.fillStyle = "rgba(63,73,97,.5)"; ctx.fillRect(x - 47, y - 83, 94, 84); ctx.restore(); // (in the shade: these are not for hiding in)
     }
-    if (r.tuft && S.t >= r.tuftAt) tuftShape(ctx, sx(r.x) + jx + r.f * 11 * k, sy(r.y) + jy - 62 * k, 1.15 * k, -r.f * 0.25); // the tuft stuck on its scanner
-    if (r.alert > 0 && (r.state !== "stall")) { ctx.save(); ctx.font = "900 " + Math.round(34 * U.k) + "px " + SS_FONT; ctx.fillStyle = "#e5533d"; ctx.textAlign = "center"; ctx.fillText("!", sx(r.x), sy(r.y - 96)); ctx.restore(); }
   }
-  const C_scan = (r) => core.scanning(r);
+  function drawRack(t) { // the big labelled crate against the wall, and the finished robots parked on it, switched off
+    const r = sp.rack, L = U.left;
+    ctx.save(); ctx.translate(L.x, L.y); ctx.scale(L.s, L.s);
+    dpCrate(ctx, r.x + r.w / 2, r.y + r.h, r.w, r.h, false);
+    if (saying(WORDS.intro[1][1])) { ctx.restore(); glow(via(L, { x: r.x + 14, y: r.y + 5, w: r.w - 28, h: r.h - 10 })); ctx.save(); ctx.translate(L.x, L.y); ctx.scale(L.s, L.s); }
+    rrPath(ctx, r.x + 16, r.y + 5, r.w - 32, r.h - 10, 4); fillStroke(ctx, "#fff3d6", 2.5);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#7a4a2a";
+    ctx.font = "800 " + SIGN_PX + "px " + SS_FONT; ctx.fillText(WORDS.crate[0], r.x + r.w / 2, r.y + 18); ctx.font = "900 " + SIGN_PX + "px " + SS_FONT; ctx.fillText(WORDS.crate[1], r.x + r.w / 2, r.y + 39, r.w - 40);
+    for (const p of sp.parked) botAt(p.x, p.y, 0, T_SIZE.robot * PARKED_K(), 0, 0, "off", t);
+    ctx.restore();
+  }
+  function drawHideCrate(i, t) {
+    const c = sp.crates[i], z = sp.crateSize, k = U.k, b = S.bump[i], sq = b < 0.35 ? 1 - Math.sin((b / 0.35) * Math.PI) * 0.09 : 1; // it gives a little when he climbs in or out
+    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(k, k); ctx.translate(c.x, c.y); ctx.scale(2 - sq, sq); ctx.translate(-c.x, -c.y);
+    const g = dpCrate(ctx, c.x, c.y, z.w, z.h, true);
+    if (S.sq.inCrate === i) { // his eyes, inside, in the dark under the top board (Chapter 1's crate)
+      const ey = g.y + g.h / 2, shut = Math.sin(t * 2.3) > 0.94 ? 0.2 : 1;
+      for (const d of [-12, 12]) { ell(ctx, c.x + d, ey, 7.4, 8 * shut); fillStroke(ctx, "#ffffff", 1.2); ell(ctx, c.x + d + 1, ey - 1, 3, 3 * shut); ctx.fillStyle = INK; ctx.fill(); }
+      U.eyes = { gap: { x: sx(g.x), y: sy(g.y), w: g.w * k, h: g.h * k }, y: sy(ey), at: [sx(c.x - 12), sx(c.x + 12)], open: shut === 1 };
+    }
+    ctx.restore();
+  }
+  /* A robot: the game's own drawing, and over it only what tells its state. look: "on"; "off" (switched off or clogged: the eye shut,
+     the light out); "song" (listening: the eye shut, the light on). In the units of the context. */
+  function botAt(x, y, f, k, bob, arm, look, t) {
+    drawCleaningRobot(ctx, x, y, f, k, bob, arm);
+    if (look === "on") return;
+    ctx.save(); ctx.translate(x, y - bob); ctx.scale(k, k);
+    const w = 34, h = 58, vx = f === 1 ? -w * 0.12 : f === -1 ? -w * 0.32 : -w * 0.3, vw = w * (f ? 0.44 : 0.6), cx = vx + vw / 2;
+    rrPath(ctx, vx, -h * 0.88, vw, h * 0.16, 4); fillStroke(ctx, look === "off" ? "#39415a" : BOT_NAVY, 1.6);
+    ctx.beginPath(); ctx.moveTo(cx - 4.6, -h * 0.815); ctx.quadraticCurveTo(cx, -h * 0.745, cx + 4.6, -h * 0.815); ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.strokeStyle = look === "off" ? "#aab4c8" : "#8fdcff"; ctx.stroke();
+    if (look === "off") { ell(ctx, 0, -h * 1.1, 3.4, 3.4); fillStroke(ctx, "#59657d", 1.6); }
+    ctx.restore();
+  }
+  const conePath = (c) => { ctx.beginPath(); ctx.moveTo(sx(c.ox), sy(c.oy)); ctx.arc(sx(c.ox), sy(c.oy), c.len * U.k, c.a - c.half, c.a + c.half); ctx.closePath(); };
+  function drawCone(r) { // the game's sight cone (party-watch.js paintSightCone): dashed and pale; solid yellow once it is on him
+    const seen = core.sees(r) || (S.turn && S.turn.r === r && S.turn.stage !== "done");
+    ctx.save(); conePath(core.cone(r));
+    if (seen) { ctx.fillStyle = "rgba(255,234,120,.55)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(160,100,10,.95)"; }
+    else { ctx.setLineDash([10, 7]); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(58,64,84,.8)"; ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fill(); }
+    ctx.stroke(); ctx.restore();
+  }
+  /** Its eye is open only while it looks for him, so an open eye always comes with a cone. */
+  const eyeOf = (r, t) => (r.state === "off" || r.state === "stall" || (S.turn && S.turn.r === r && S.turn.stage === "choke") ? "off" : r.state === "wake" ? (Math.sin(t * 40) > 0 ? "on" : "off") : r.state === "listen" || r.state === "return" ? "song" : "on");
+  function drawBot(r, t) {
+    const tn = S.turn && S.turn.r === r ? S.turn.stage : "", k = U.k * T_SIZE.robot;
+    const look = eyeOf(r, t);
+    const shake = (r.state === "stall" && r.chokeT > 0) || tn === "choke", jx = shake ? Math.sin(t * 70) * 3 * U.k : 0;
+    const bob = r.moving ? Math.abs(Math.sin(t * 14)) * 2 * U.k : 0, x = sx(r.x) + jx, y = sy(r.y);
+    ctx.save();
+    if (r.state === "listen") { ctx.translate(x, y); ctx.rotate(Math.sin(t * 5 + r.x) * 0.07); ctx.translate(-x, -y); }
+    botAt(x, y, r.f, k, bob, r.arm, look, t);
+    ctx.restore();
+    if (r.tuft && S.t >= r.tuftAt) tuftShape(ctx, x + (r.f || 0) * 8 * U.k, sy(r.y - 67), 1.5 * U.k, (r.f || 0) * -0.2); // the tuft stuck on its eye
+    if (tn === "spot" || (r.state === "chase" && r.alert > 0)) { ctx.save(); ctx.font = "900 " + Math.round(Math.max(20, 30 * U.k)) + "px " + SS_FONT; ctx.fillStyle = "#e5533d"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const ex = sx(r.x + 34), ey = sy(r.y - 94); ctx.strokeText("!", ex, ey); ctx.fillText("!", ex, ey); ctx.restore(); }
+  }
   function drawMopsAt(t) {
-    const m = S.mo, quiet = S.lines[0] && S.lines[0].who === "mops";
-    const mood = (m.bow || quiet && m.bow ? "left bow" : (m.f > 0 ? "right" : "left")) + (m.walk ? " walk" : "");
-    drawMops(ctx, sx(m.x), sy(m.y), T_SIZE.mops * U.k, mood);
-    // the pretzel crate he carries, in front of him
-    const cx = sx(m.x + m.f * 42), cy = sy(m.y - 16), k = U.k;
-    ctx.save(); ctx.translate(cx, cy + (m.walk ? Math.sin(t * 9) * 1.5 : 0)); ctx.scale(k, k);
-    rrPath(ctx, -22, -17, 44, 34, 5); fillStroke(ctx, "#c98a4b", 3);
-    ctx.beginPath(); ctx.moveTo(-22, -5); ctx.lineTo(22, -5); ctx.lineWidth = 2.5; ctx.strokeStyle = "#7a4a2a"; ctx.stroke();
-    ctx.restore(); drawPretzel(ctx, cx, cy + 5 * k, 0.45 * k, "#7a4a2a");
+    const m = S.mo, k = U.k;
+    drawMops(ctx, sx(m.x), sy(m.y), T_SIZE.mops * k, (m.bow ? "bow " : "") + "right" + (m.walk && m.moving ? " walk" : ""));
+    ctx.save(); ctx.translate(sx(m.x + 47), sy(m.y - 16) + (m.walk ? Math.sin(t * 9) * 1.5 : 0)); ctx.scale(k, k); // the pretzel crate he carries, in front of him
+    rrPath(ctx, -22, -16, 44, 33, 4); fillStroke(ctx, WOOD.board, 3);
+    for (const x of [-22, 15]) { rrPath(ctx, x, -16, 7, 33, 2); fillStroke(ctx, WOOD.frame, 1.8); }
+    drawPretzel(ctx, 0, 0, 0.48, "#7a4a2a"); ctx.restore();
   }
   function drawSquatchAt(t) {
-    const q = S.sq;
-    if (q.hidden) return;
-    const wide = S.step === "turn" || q.hold > 0 || (S.lines[0] && S.lines[0].text === "...I did that.");
-    let mood = (q.f > 0 ? "right" : "left") + (q.walk ? " walk" : "") + (wide ? " wide" : "");
-    if (q.shakeT > 0) {
-      ctx.save(); const j = Math.sin(t * 80) * 4 * U.k; ctx.translate(j, 0);
-      drawSquatch(ctx, sx(q.x), sy(q.y), T_SIZE.squatch * U.k, mood); ctx.restore();
-    } else drawSquatch(ctx, sx(q.x), sy(q.y), T_SIZE.squatch * U.k, mood);
+    const q = S.sq, wide = S.step === "turn" && S.turn.stage !== "done" || q.hold > 0;
+    const j = q.shakeT > 0 ? Math.sin(t * 80) * 4 * U.k : 0;
+    drawSquatch(ctx, sx(q.x) + j, sy(q.y), T_SIZE.squatch * U.k, (q.f > 0 ? "right" : "left") + (q.moving ? " walk" : "") + (wide ? " wide" : ""));
   }
-  function drawFx(t) {
+  function drawArm(r, p) { // the grab: its gripper arm, reaching out to his fur
+    const q = S.sq, x0 = sx(r.x + r.f * 27), y0 = sy(r.y - 39), x1 = lerp(x0, sx(q.x - r.f * 14), p), y1 = lerp(y0, sy(q.y - (Math.abs(r.y - q.y) > 40 ? (r.y < q.y ? 82 : 6) : 34)), p), k = U.k; // (from above or below: the top of his head or his foot, never across his face)
+    ctx.save(); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineWidth = 8 * k; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 4 * k; ctx.strokeStyle = "#9aa3b2"; ctx.stroke();
+    for (const a of [-0.6, 0.6]) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + r.f * 9 * k, y1 + a * 11 * k); ctx.lineWidth = 6 * k; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 2.5 * k; ctx.strokeStyle = "#9aa3b2"; ctx.stroke(); }
+    ctx.restore();
+  }
+  function drawFx() {
     for (const f of S.fx) {
       const a = (S.t - f.t0) / f.dur;
       if (a < 0 || a > 1) continue;
-      if (f.k === "puff") { ctx.save(); ctx.globalAlpha = (1 - a) * 0.85; ell(ctx, sx(f.x + Math.sin(a * 6 + f.t0) * 6), sy(f.y - a * 44), (5 + a * 12) * U.k, (5 + a * 12) * U.k); ctx.fillStyle = "#e6e9f0"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(30,36,48,.5)"; ctx.stroke(); ctx.restore(); }
-      else if (f.k === "tuft") { const x = f.x0 + (f.x1 - f.x0) * a, y = f.y0 + (f.y1 - f.y0) * a - Math.sin(a * Math.PI) * 26; tuftShape(ctx, sx(x), sy(y), 1.3 * U.k, a * 9); }
-      else if (f.k === "drop") { const x = f.x0 + (f.x1 - f.x0) * Math.min(1, a * 2), y = f.y0 + (f.y1 - f.y0) * Math.min(1, a * a * 2); ctx.save(); ctx.globalAlpha = a > 0.6 ? 1 - (a - 0.6) / 0.4 : 1; tuftShape(ctx, sx(x), sy(y), 1.3 * U.k, a * 4); ctx.restore(); }
+      if (f.k === "puff") { ctx.save(); ctx.globalAlpha = (1 - a) * 0.85; const r = (4 + a * 9) * U.k; ell(ctx, sx(f.x + Math.sin(a * 6 + f.t0) * 6), sy(f.y - 10 - a * 34), r, r); ctx.fillStyle = "#e6e9f0"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(30,36,48,.5)"; ctx.stroke(); ctx.restore(); }
+      else if (f.k === "tuft") tuftShape(ctx, sx(lerp(f.x0, f.x1, a)), sy(lerp(f.y0, f.y1, a) - Math.sin(a * Math.PI) * 26), 1.3 * U.k, a * 9);
+      else { ctx.save(); ctx.globalAlpha = a > 0.6 ? 1 - (a - 0.6) / 0.4 : 1; tuftShape(ctx, sx(lerp(f.x0, f.x1, Math.min(1, a * 2))), sy(lerp(f.y0, f.y1, Math.min(1, a * a * 2))), 1.3 * U.k, a * 4); ctx.restore(); }
     }
     S.fx = S.fx.filter((f) => S.t - f.t0 <= f.dur + 0.1);
   }
-  // the dashed gold band round the one thing to tap next, and its "VERB · thing" label (the temple's and the ramp's look)
-  function band(rect, t) {
-    ctx.save(); ctx.setLineDash([9, 6]); ctx.lineDashOffset = -t * 18; ctx.lineWidth = 4; ctx.strokeStyle = "#ffcf33";
-    ssRR(ctx, rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8, 12); ctx.stroke(); ctx.restore();
-  }
-  function label(text, cx, y) {
-    ctx.save(); ctx.font = "800 16px " + SS_FONT;
-    const w = Math.max(88, ctx.measureText(text).width + 30), h = 44;
-    const x = Math.max(8, Math.min(U.W - w - 8, cx - w / 2)), yy = Math.max(66, y - h);
-    ssRR(ctx, x, yy, w, h, 14); ctx.fillStyle = "#ffcf33"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
-    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, x + w / 2, yy + h / 2 + 1);
-    ctx.restore(); U.textMin = Math.min(U.textMin, 16);
-    return { x, y: yy, w, h };
-  }
-  function goalRect(g) { const b = sp.barrels[g.barrel], k = U.k; return { x: sx(b.x - 42), y: sy(b.y - 104), w: 84 * k, h: 106 * k }; }
-  function finger(r) { const w = Math.max(44, r.w), h = Math.max(44, r.h); return { x: r.x + r.w / 2 - w / 2, y: r.y + r.h / 2 - h / 2, w, h }; }
-  function headOf(who) {
-    if (who === "sq") {
-      if (S.sq.inBarrel >= 0) { const b = sp.barrels[S.sq.inBarrel]; return { x0: sx(b.x - 18), y0: sy(b.y - 102), x1: sx(b.x + 18), y1: sy(b.y - 84) }; }
-      const z = T_SIZE.squatch; return { x0: sx(S.sq.x - 0.3 * z), y0: sy(S.sq.y - 0.95 * z), x1: sx(S.sq.x + 0.3 * z), y1: sy(S.sq.y - 0.6 * z) };
-    }
-    if (who === "mops") { const z = T_SIZE.mops, hx = S.mo.x + (S.mo.f > 0 ? 1 : -1) * 0.5 * z; return { x0: sx(hx - 0.25 * z), y0: sy(S.mo.y - 1.2 * z), x1: sx(hx + 0.25 * z), y1: sy(S.mo.y - 0.75 * z) }; }
-    const r = S.rob[S.caughtBy >= 0 ? S.caughtBy : 0]; return { x0: sx(r.x - 22), y0: sy(r.y - 64), x1: sx(r.x + 22), y1: sy(r.y - 20) };
-  }
-  const wallBoxes = () => [["banner", sp.banner], ["rack", sp.rack], ["test", sp.test], ["crate", sp.crate], ["door", sp.door]];
-  /* What a bubble and its tail keep off: every robot, every cone that is up, the barrels, the wall's signs, the door, Squatch and Mops
-     (the other one), the yellow goal's outline and label. Screen boxes. */
-  function keepOut(who) {
-    const out = [], B = (name, x0, y0, x1, y1) => out.push({ name, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
-    sp.barrels.forEach((b, i) => B("barrel", sx(b.x - 42), sy(b.y - 100), sx(b.x + 42), sy(b.y + 8)));
-    const spk = who === "rover" ? S.rob[S.caughtBy >= 0 ? S.caughtBy : 0] : null; // the robot that speaks: only the part below its face is kept clear
-    for (const r of S.rob) {
-      if (r.gone) continue;
-      if (r === spk) { const hd = headOf("rover"); B("robot" + r.id, sx(r.x - 34), Math.max(hd.y1, sy(r.y - 84)), sx(r.x + 34), sy(r.y + 4)); }
-      else B("robot" + r.id, sx(r.x - 34), sy(r.y - 84), sx(r.x + 34), sy(r.y + 4));
-      if (core.scanning(r)) { const c = core.cone(r); out.push({ name: "cone" + r.id, cone: { ox: sx(c.ox), oy: sy(c.oy), a: c.a, half: c.half, len: c.len * U.k } }); }
-    }
-    for (const [n, w] of wallBoxes()) B(n, sx(w.x - 4), sy(w.y - 6), sx(w.x + w.w + 4), sy(w.y + w.h + 4));
-    for (const bd of bodies()) if (bd.who !== who && !(spk && bd.who === "rover" + spk.id)) B(bd.who, sx(bd.box.x0), sy(bd.box.y0), sx(bd.box.x1), sy(bd.box.y1));
-    { const hd = headOf(who); const me = bodies().find((bd) => bd.who === who); if (me) B(who + "-body", sx(me.box.x0), Math.max(hd.y1, sy(me.box.y0)), sx(me.box.x1), sy(me.box.y1)); } // (the speaker's own body, below the head: a bubble beside him does not cover it)
-    const g = core.goal(); if (g && U.targets[g.id]) for (const r of U.targets[g.id]) out.push({ name: "goal", x: r.x - 4, y: r.y - 4, w: r.w + 8, h: r.h + 8 });
+
+  /* ---------- what must stay uncovered, and where a label or a bubble goes ---------- */
+  const doorRect = () => scr({ x0: sp.door.x, x1: sp.door.x + sp.door.w, y0: sp.door.y, y1: TW.floor });
+  const eyesBox = () => { const c = sp.crates[Math.max(0, S.sq.inCrate)], y = c.y - sp.crateSize.h * (1 - GAP.at); return { x0: c.x - 22, x1: c.x + 22, y0: y - 12, y1: y + 12 }; };
+  /** Every body, face and sign on screen: { name, x, y, w, h }. */
+  function mustShow() {
+    const out = [], add = (name, r) => out.push({ name, ...r });
+    add("banner", via(bannerAt(), sp.banner)); add("parked robots", via(U.left, { x: 13, y: 154 - ROBOT_H * PARKED_K(), w: 158, h: ROBOT_H * PARKED_K() })); add("crate label", via(U.left, sp.rack)); add("test sign", via(U.right, sp.test));
+    for (const r of S.rob) add("robot " + r.id, scr(bodyBox("robot", r.x, r.y)));
+    add("Mops", scr(bodyBox("mops", S.mo.x, S.mo.y)));
+    add(S.sq.hidden ? "his eyes" : "Squatch", scr(S.sq.hidden ? eyesBox() : bodyBox("sq", S.sq.x, S.sq.y)));
     return out;
   }
-  // does rect r touch keep-out entry q? A cone is tested as the wedge it is (the rect's points in it, or the wedge's edge and arc points in the rect)
-  function keepHit(r, q) {
-    if (!q.cone) return r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y;
-    const c = q.cone, inC = (px, py) => { const dx = px - c.ox, dy = py - c.oy; if (Math.hypot(dx, dy) > c.len) return false; let da = Math.atan2(dy, dx) - c.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; return Math.abs(da) <= c.half; };
-    const inR2 = (px, py) => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
-    for (let i = 0; i <= 12; i++) for (let j = 0; j <= 6; j++) if (inC(r.x + (r.w * i) / 12, r.y + (r.h * j) / 6)) return true;
-    if (inR2(c.ox, c.oy)) return true;
-    for (let i = 0; i <= 24; i++) { const a = c.a - c.half + (2 * c.half * i) / 24; for (const f of [0.25, 0.5, 0.75, 1]) if (inR2(c.ox + Math.cos(a) * c.len * f, c.oy + Math.sin(a) * c.len * f)) return true; }
-    return false;
+  function headOf(who) {
+    const q = S.sq, m = S.mo; let b;
+    if (who === "mops") b = { x0: m.x + 14, x1: m.x + 58, y0: m.y - 92, y1: m.y - 48 };
+    else if (who === "robot") { const r = S.turn ? S.turn.r : S.rob[0]; b = { x0: r.x - 20, x1: r.x + 20, y0: r.y - 102, y1: r.y - 53 }; }
+    else b = q.hidden ? eyesBox() : { x0: q.x - 26, x1: q.x + 26, y0: q.y - 86, y1: q.y - 46 };
+    return { x0: sx(b.x0), x1: sx(b.x1), y0: sy(b.y0), y1: sy(b.y1) };
   }
-  function bodies() { const o = []; if (!S.sq.hidden) o.push({ who: "sq", box: c3Body("sq", S.sq.x, S.sq.y) }); o.push({ who: "mops", box: c3Body("mops", S.mo.x, S.mo.y) }); for (const r of S.rob) if (!r.gone) o.push({ who: "rover" + r.id, box: c3Body("rover", r.x, r.y) }); return o; }
-  function nearPlace(w, h, hd, who) {
-    const ko = keepOut(who), hit = keepHit, cx = (hd.x0 + hd.x1) / 2, cy = (hd.y0 + hd.y1) / 2, c = [];
-    for (let g = 8; g <= 260; g += 6) for (const dx of [0, -40, 40, -90, 90, -150, 150, -200, 200, -250, 250]) c.push({ x: cx - w / 2 + dx, y: hd.y0 - h - g, tail: "up" });
-    for (const side of [1, -1]) for (const dy of [-30, -50, -70, -90, -110, 0, 20, 40, 60, -130, -160]) c.push({ x: side > 0 ? hd.x1 + 14 : hd.x0 - 14 - w, y: cy - h / 2 + dy, tail: "side" });
-    for (const g of [20, 40, 60, 80, 110, 140, 180]) for (const dx of [0, -60, 60, -120, 120, -180, 180]) c.push({ x: cx - w / 2 + dx, y: hd.y1 + g + 24, tail: "down" });
-    for (const p of c) {
-      const x = Math.max(8, Math.min(U.W - 8 - w, p.x)), y = p.y;
-      if (y - 24 < 72 || y + h > U.H - 76) continue;
-      const body = { x, y, w, h }, tag = { x: x + 16, y: y - 24, w: 100, h: 30 };
-      // the tail is a straight strip from the bubble's edge to the head: it has to leave the bubble above or below the head (up, down)
-      // or beside it (side), so the bubble must lie over, under or beside the head, never far off to one side
-      let tail = null;
-      if (p.tail === "up" || p.tail === "down") {
-        if (x > cx - 28 || x + w < cx + 28) continue;
-        tail = p.tail === "up" ? { x: cx - 12, y: y + h, w: 24, h: Math.max(0, hd.y0 - (y + h)) } : { x: cx - 12, y: hd.y1, w: 24, h: Math.max(0, y - hd.y1) };
-      } else {
-        if (y > cy - 14 || y + h < cy + 14) continue;
-        tail = p.tail === "side" && x > cx ? { x: hd.x1, y: cy - 10, w: Math.max(0, x - hd.x1), h: 20 } : { x: x + w, y: cy - 10, w: Math.max(0, hd.x0 - (x + w)), h: 20 };
-      }
-      if (hit(body, { x: hd.x0, y: hd.y0, w: hd.x1 - hd.x0, h: hd.y1 - hd.y0 })) continue;
-      if (ko.some((q) => hit(body, q) || hit(tag, q) || (tail && (tail.h > 0 && tail.w > 0) && hit(tail, q)))) continue;
-      return { x, y };
+  const over = (a, b, m) => a.x < b.x + b.w + (m || 0) && b.x < a.x + a.w + (m || 0) && a.y < b.y + b.h + (m || 0) && b.y < a.y + a.h + (m || 0);
+  /* A bubble's place: above the speaker's head, as near as it can be with nothing in mustShow() under it, its name tag or its tail. Only
+     when nowhere above is clear does it look beside and below him. */
+  function placeBubble(w, h, hd, nw) {
+    const keep = mustShow(), cx = (hd.x0 + hd.x1) / 2, lo = 6, hi = U.W - 6 - w, topY = nw ? 30 : 8, botY = U.H - (U.wide ? 8 : bh + 26) - h; let best = null;
+    const btn = nextRect();
+    for (let y = topY; y <= botY; y += 6) for (let i = 0; i <= 44; i++) {
+      const x = lo + ((hi - lo) * i) / 44, b = { x, y, w, h }, all = nw ? { x, y: y - 26, w, h: h + 26 } : b;
+      if (keep.some((q) => over(all, q, 3)) || over(all, btn, 4) || over(all, skipRect(), 4)) continue;
+      const above = y + h <= hd.y0 - 6, below = y - 26 >= hd.y1 + 6;
+      // the tail, as ssTail draws it: from the bubble's edge to the nearest part of the head
+      const bx = above || below ? ssClamp(cx, x + 24, x + w - 24) : cx < x ? x : x + w, by = above ? y + h : below ? y : ssClamp((hd.y0 + hd.y1) / 2, y + 16, y + h - 16);
+      const tx = ssClamp(bx, hd.x0 + 3, hd.x1 - 3), ty = ssClamp(by, hd.y0 + 3, hd.y1 - 3), L = Math.hypot(tx - bx, ty - by);
+      if (!above && !below && cx > x && cx < x + w) continue;
+      let clear = true;
+      for (let s = 0; s <= 1 && clear; s += 0.06) { const p = { x: lerp(bx, tx, s) - 7 * (1 - s), y: lerp(by, ty, s) - 2, w: 14 * (1 - s) + 1, h: 4 }; if (keep.some((q) => over(p, q) && !(tx >= q.x && tx <= q.x + q.w && ty >= q.y && ty <= q.y + q.h))) clear = false; }
+      if (!clear) continue;
+      const cost = L + Math.abs(tx - bx) * 0.8 + Math.max(0, 16 - L) * 4 + (above ? 0 : 400) + Math.abs(x + w / 2 - cx) * 0.15;
+      if (!best || cost < best.cost) best = { x, y, cost };
     }
-    return null;
+    return best || { x: ssClamp(cx - w / 2, lo, hi), y: ssClamp(hd.y0 - h - 20, topY, botY) };
   }
   function bubble(l) {
-    const px = U.W < 500 ? 18 : 20, hd = headOf(l.who), extra = NAMES_EXTRA[l.who];
-    const o = { text: l.text, head: hd, W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 230), minY: 72 };
-    if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
-    const place = (w, h) => {
-      const near = nearPlace(w, h, hd, l.who); if (near) return near;
-      const cx = (hd.x0 + hd.x1) / 2, x = ssClamp(cx - w / 2, 10, U.W - 10 - w);
-      return c3Place(x, Math.max(72, hd.y0 - h - 24), w, h, keepOut(l.who).map((q) => { if (!q.cone) return q; const c = q.cone; let x0 = c.ox, x1 = c.ox, y0 = c.oy, y1 = c.oy; for (let i = 0; i <= 12; i++) { const a = c.a - c.half + (2 * c.half * i) / 12, px = c.ox + Math.cos(a) * c.len, py = c.oy + Math.sin(a) * c.len; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); } return { name: q.name, x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }), { W: U.W, H: U.H - 76, minY: 72 }, hd);
-    };
-    if (l.style !== "whisper") { o.at = place; const b = ssBubble(ctx, o); U.textMin = Math.min(U.textMin, px); U.bubbleRect = b; return b; }
+    const px = 18, hd = headOf(l.who), maxW = Math.min(U.W - 16, 262);
+    U.head = hd;
+    if (l.style !== "whisper") {
+      const o = { text: l.text, head: hd, W: U.W, H: U.H, px, maxW, at: (w, h, nw) => placeBubble(w, h, hd, nw) };
+      if (l.who === "robot") o.name = ""; else o.who = l.who; // (the robot has no name tag: "Robot" would be a new word here, PROPOSED)
+      U.bubbleRect = ssBubble(ctx, o); U.bubbleTag = l.who !== "robot"; U.textMin = Math.min(U.textMin, 17); return;
+    }
     // whisper: the same box, dashed, pale fill, grey words (60-frame-draw.js: dash 4 6, fill #f6f7fb, words #4b5563 600)
     ctx.save(); ctx.font = "600 " + px + "px " + SS_FONT;
-    const lines = ssWrap(ctx, l.text, o.maxW - 44), tw = Math.max(...lines.map((s) => ctx.measureText(s).width));
-    const nm = SS_NAMES[l.who] || ["", "#59657d", "#fff"];
+    const lines = ssWrap(ctx, l.text, maxW - 44), tw = Math.max(...lines.map((s) => ctx.measureText(s).width)), nm = SS_NAMES[l.who];
     ctx.font = "800 17px " + SS_FONT; const nw = ctx.measureText(nm[0]).width + 26;
-    const w = Math.min(U.W - 12, Math.max(110, tw + 44, nw + 32)), h = lines.length * (px + 6) + 32;
-    const p = place(w, h), x = ssClamp(p.x, 6, U.W - 6 - w), y = Math.min(p.y, o.H - h - 6);
+    const w = Math.max(110, tw + 44, nw + 32), h = lines.length * (px + 6) + 32, { x, y } = placeBubble(w, h, hd, nw), bx = { x, y, w, h };
     ctx.setLineDash([4, 6]); ssRR(ctx, x, y, w, h, 18); ctx.fillStyle = "#f6f7fb"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); ctx.setLineDash([]);
-    const bx = { x, y, w, h };
-    if (!(hd.x1 > x && hd.x0 < x + w && hd.y1 > y && hd.y0 < y + h)) ssTail(ctx, bx, hd, "#f6f7fb", 3);
+    ssTail(ctx, bx, hd, "#f6f7fb", 3);
     ssRR(ctx, x + 16, y - 24, nw, 30, 12); ssPaint(ctx, nm[1], 3);
     ctx.font = "800 17px " + SS_FONT; ctx.fillStyle = nm[2]; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(nm[0], x + 16 + nw / 2, y - 9);
     ctx.font = "600 " + px + "px " + SS_FONT; ctx.fillStyle = "#4b5563";
     lines.forEach((s, i) => ctx.fillText(s, x + w / 2, y + 16 + (px + 6) / 2 + i * (px + 6)));
-    ctx.restore();
-    U.textMin = Math.min(U.textMin, px); U.bubbleRect = bx;
-    return bx;
+    ctx.restore(); U.textMin = Math.min(U.textMin, 17); U.bubbleRect = bx; U.bubbleTag = true;
   }
+  // the dashed gold band round the one thing to tap next, and its "VERB · thing" label (the temple's and the ramp's look)
+  function band(rect, t) {
+    ctx.save(); ctx.setLineDash([9, 6]); ctx.lineDashOffset = -t * 18; ctx.lineWidth = 4; ctx.strokeStyle = "#ffcf33";
+    ssRR(ctx, rect.x - 5, rect.y - 5, rect.w + 10, rect.h + 10, 10); ctx.stroke(); ctx.restore();
+  }
+  function label(text, r) { // beside the thing it names, on the side where it covers nobody and no sign
+    ctx.save(); ctx.font = "800 16px " + SS_FONT;
+    const w = Math.max(88, ctx.measureText(text).width + 26), h = 44, cx = r.x + r.w / 2, g = 9, keep = mustShow().concat(skipRect(), S.step === "shake" ? shakeRect() : [], core.chip() ? chipRect() : []);
+    const clear = (q) => q.x >= 4 && q.y >= 4 && q.x + w <= U.W - 4 && q.y + h <= U.H - 4 && !keep.some((k) => over(q, k, 1)) && !over(q, r);
+    const was = U.lab && U.lab.text === text && U.lab.rx === r.x && U.lab.ry === r.y ? U.lab.p : null; // it stays where it is while that place is clear
+    const at = [[cx - w / 2, r.y - h - g], [r.x + r.w - w + 4, r.y - h - g], [r.x, r.y - h - g], [r.x + r.w + g, r.y + r.h / 2 - h / 2], [r.x + r.w + g, r.y], [r.x - w - g, r.y + r.h / 2 - h / 2], [r.x - w - g, r.y], [cx - w / 2, r.y + r.h + g], [cx - w / 2, r.y + r.h - h + 4]]
+      .map(([x, y]) => ({ x: ssClamp(x, 4, U.W - w - 4), y: Math.max(4, y), w, h })).filter((q) => q.y + h < U.H - 4);
+    let p = was && clear(was) ? was : at.find(clear), bd = 1e9;
+    if (!p) for (let y = 4; y < U.H - h; y += 8) for (let x = 4; x < U.W - w; x += 8) { const q = { x, y, w, h }, d = Math.hypot(Math.max(r.x - x - w, x - r.x - r.w, 0), Math.max(r.y - y - h, y - r.y - r.h, 0)); if (d < bd && d < 60 && clear(q)) { bd = d; p = q; } }
+    if (!p) { ctx.restore(); return null; } // no clear place beside it just now: the dashed band says it alone
+    U.lab = { text, rx: r.x, ry: r.y, p };
+    ssRR(ctx, p.x, p.y, w, h, 14); ctx.fillStyle = "#ffcf33"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, p.x + w / 2, p.y + h / 2 + 1);
+    ctx.restore(); U.textMin = Math.min(U.textMin, 16);
+    return p;
+  }
+  function finger(r) { const w = Math.max(44, r.w), h = Math.max(44, r.h); return { x: r.x + r.w / 2 - w / 2, y: r.y + r.h / 2 - h / 2, w, h }; }
+  const goalRect = (g) => (g.id === "go" ? doorRect() : scr(crateBox(sp.crates[g.crate])));
+  const chipRect = () => { ctx.save(); ctx.font = "800 15px " + SS_FONT; const w = Math.min(U.W - 98, ctx.measureText(WORDS.chip).width + 20); ctx.restore(); return { x: U.W - w - 8, y: U.H - (U.wide ? 50 : 58), w, h: 40 }; };
   function drawChip(text) {
     if (!text) return;
-    ctx.save(); ctx.font = "800 15px " + SS_FONT;
-    const w = Math.min(U.W - 20, ctx.measureText(text).width + 32), x = (U.W - w) / 2, y = 12;
-    ssRR(ctx, x, y, w, 40, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
-    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, U.W / 2, y + 21);
+    const r = chipRect();
+    ctx.save(); ctx.font = "800 15px " + SS_FONT; ssRR(ctx, r.x, r.y, r.w, r.h, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, r.x + r.w / 2, r.y + r.h / 2 + 1);
     ctx.restore(); U.textMin = Math.min(U.textMin, 15);
   }
-  const bh = 52;
-  const shakeRect = () => ({ x: U.W / 2 - 84, y: U.H - bh - 18, w: 168, h: bh });
-  function drawShake(t) { // SHAKE · fur: the yellow "go here and act" label look (the HIDE and SING labels), bigger, at the bottom
+  const by = () => U.H - bh - (U.wide ? 10 : 12);
+  const midBtn = (w) => ({ x: U.wide ? U.W - w - 16 : U.W / 2 - w / 2, y: by(), w, h: bh });
+  const nextRect = () => midBtn(140), shakeRect = () => midBtn(168), skipRect = () => ({ x: 10, y: by() + 3, w: 72, h: 46 });
+  function drawShake() { // SHAKE · fur: the yellow label look of HIDE and SING, bigger, at the bottom; it fills up again after a shake
     const r = shakeRect(), ready = S.shakeCd <= 0;
-    ctx.save(); ssRR(ctx, r.x, r.y, r.w, r.h, 14); ctx.fillStyle = ready ? "#ffcf33" : "#e9e1c2"; ctx.fill();
-    if (!ready) { ctx.save(); ssRR(ctx, r.x, r.y, r.w, r.h, 14); ctx.clip(); ctx.fillStyle = "#ffcf33"; ctx.fillRect(r.x, r.y, r.w * (1 - S.shakeCd / T.shakeCooldown), r.h); ctx.restore(); ctx.globalAlpha = 0.55; }
-    ssRR(ctx, r.x, r.y, r.w, r.h, 14); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke(); ctx.globalAlpha = ready ? 1 : 0.75;
-    ctx.font = "800 18px " + SS_FONT; ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.verbs.shake, r.x + r.w / 2, r.y + r.h / 2 + 1);
-    ctx.restore(); U.textMin = Math.min(U.textMin, 18);
+    ctx.save(); ssRR(ctx, r.x, r.y, r.w, r.h, 14); ctx.fillStyle = ready ? "#ffcf33" : "#d9d4c0"; ctx.fill();
+    if (!ready) { ctx.save(); ctx.clip(); ctx.fillStyle = "#f3dc86"; ctx.fillRect(r.x, r.y, r.w * (1 - S.shakeCd / T.shakeCooldown), r.h); ctx.restore(); }
+    ssRR(ctx, r.x, r.y, r.w, r.h, 14); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.font = "800 18px " + SS_FONT; ctx.globalAlpha = ready ? 1 : 0.6; ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.verbs.shake, r.x + r.w / 2, r.y + r.h / 2 + 1);
+    ctx.restore();
     U.buttons.push(Object.assign({ id: "shake" }, r));
     return r;
   }
-  function nearestInReach() {
-    let best = null, bd = 1e9;
-    for (const r of S.rob) { if (r.gone || r.state === "stall" || r.state === "dock") continue; const d = Math.hypot(S.sq.x - r.x, S.sq.y - r.y); if (d <= T.shakeReach && d < bd) { best = r; bd = d; } }
-    return best;
-  }
 
   function draw() {
-    const t = S.t;
-    U.buttons = []; U.targets = {}; U.textMin = 99; U.bubbleRect = null;
+    const t = S.t, tn = S.turn, L = core.lineUp();
+    U.buttons = []; U.targets = {}; U.labels = {}; U.textMin = 99; U.bubbleRect = null; U.eyes = null; U.ring = false;
     ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
     drawGarage(t);
-    // the reach ring: where SHAKE can stall a robot (part two, when it is ready), and the one it would stall
-    if (S.step === "shake" && core.shakeReady()) {
-      ctx.save(); ctx.setLineDash([6, 7]); ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.ellipse(sx(S.sq.x), sy(S.sq.y - 6), T.shakeReach * U.k, T.shakeReach * U.k * 0.55, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-      const n = nearestInReach(); if (n) { ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(sx(n.x), sy(n.y + 2), 40 * U.k, 11 * U.k, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
-    }
+    if (saying(WORDS.intro[0][1])) { glow(via(U.left, { x: 14, y: 154 - ROBOT_H * PARKED_K(), w: 148, h: ROBOT_H * PARKED_K() })); for (const r of S.rob) glow(scr(bodyBox("robot", r.x, r.y))); }
+    if (saying(WORDS.turn)) glow(scr(bodyBox("robot", tn.r.x, tn.r.y)));
+    drawRack(t);
+    if ((core.goal() || {}).id === "go") band(doorRect(), t); // (under Mops, who stands in front of the door's edge)
+    for (const r of S.rob) if (core.scanning(r)) drawCone(r); // on the floor, under everybody
     const items = [];
-    sp.barrels.forEach((b, i) => items.push({ y: b.y, d: () => drawBarrel(i, t) }));
-    for (const r of S.rob) items.push({ y: r.y, d: () => { drawBot(r, t); if (S.turn && S.turn.D === r && S.turn.stage === "grab") drawArm(r, S.sq.x, S.sq.y - 34, Math.min(1, S.turn.t / (T.turnGrabSeconds * 0.5))); if (S.turn && S.turn.D === r && S.turn.stage === "choke") drawArm(r, S.sq.x, S.sq.y - 34, 1); } });
+    sp.crates.forEach((c, i) => items.push({ y: c.y, d: () => drawHideCrate(i, t) }));
+    for (const r of S.rob) items.push({ y: r.y, d: () => drawBot(r, t) });
     items.push({ y: S.mo.y, d: () => drawMopsAt(t) });
     if (!S.sq.hidden) items.push({ y: S.sq.y + 0.5, d: () => drawSquatchAt(t) });
     items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
-    drawFx(t);
+    if (tn && (tn.stage === "grab" || (tn.stage === "choke" && !tn.free))) drawArm(tn.r, tn.stage === "grab" ? Math.min(1, tn.t / 0.35) : 1);
+    drawFx();
     // where he was told to walk
-    if (S.tap && S.t - S.tap.t < 0.7 && S.sq.walk) { const a = (S.t - S.tap.t) / 0.7; ctx.save(); ctx.globalAlpha = 1 - a; ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(sx(S.tap.x), sy(S.tap.y), (10 + a * 16) * U.k, (5 + a * 8) * U.k, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
-    // the song: notes rise from the barrel and drift to the listening robot
-    if (S.song > 0 && S.songBarrel >= 0) {
-      const b = sp.barrels[S.songBarrel];
-      if (S.sq.inBarrel === S.songBarrel) for (let i = 0; i < 3; i++) tpNote(ctx, sx(b.x + (i % 2 ? 14 : -14)), sy(b.y - 118 - i * 24 - ((t * 20) % 8)), U.k * 0.8);
-      for (const r of S.rob) if (r.state === "listen" && r.barrel === S.songBarrel) for (let j = 0; j < 2; j++) {
-        const q = (t * 0.7 + j * 0.5) % 1, lift = Math.sin(q * Math.PI) * 30;
-        ctx.save(); ctx.globalAlpha = Math.min(1, Math.sin(q * Math.PI) * 1.6);
-        tpNote(ctx, sx(lerp(b.x + 20, r.x, q)), sy(lerp(b.y - 100, r.y - 70, q) - lift), U.k * 0.6); ctx.restore();
+    if (S.tap && S.t - S.tap.t < 0.6 && S.sq.walk) { const a = (S.t - S.tap.t) / 0.6; ctx.save(); ctx.globalAlpha = 1 - a; ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(sx(S.tap.x), sy(S.tap.y), (10 + a * 16) * U.k, (5 + a * 8) * U.k, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+    // the song: notes go from his crate to the robot that listens
+    if (S.song > 0 && S.songCrate >= 0) {
+      const c = sp.crates[S.songCrate];
+      for (const r of S.rob) if (r.state === "listen") for (let j = 0; j < 3; j++) {
+        const q = (t * 0.6 + j / 3) % 1, side = Math.abs(c.x - r.x) < 40 ? (c.x < 195 ? 60 : -60) : 0; // (straight above the crate: the notes go up beside it, not over its face)
+        ctx.save(); ctx.globalAlpha = Math.min(1, Math.sin(q * Math.PI) * 1.8);
+        tpNote(ctx, sx(lerp(c.x, r.x, q) + side), sy(lerp(c.y - 84, r.y - 111, q) - Math.sin(q * Math.PI) * 14), Math.max(0.55, U.k * 0.75)); ctx.restore();
       }
     }
-    // the goal: its band and its label, and its finger target
     const goal = core.goal();
     if (goal) {
-      const r = goalRect(goal); band(r, t);
-      const lab = label(WORDS.verbs[goal.id], r.x + r.w / 2, r.y - 8);
-      U.targets[goal.id] = [finger(r), lab];
+      const r = goalRect(goal); if (goal.id !== "go") band(r, t);
+      if (!goal.going) { const lab = label(WORDS.verbs[goal.id], r); U.labels[goal.id] = lab; U.targets[goal.id] = lab ? [lab, finger(r)] : [finger(r)]; }
     }
-    const l = core.lineUp();
-    if (l) bubble(l);
+    if (L) bubble(L);
     drawChip(core.chip());
-    const by = U.H - bh - 18;
-    if (l) {
-      const w = 140, r = { x: U.W / 2 - w / 2, y: by, w, h: bh };
+    if (L) {
+      const r = nextRect();
       ssDrawBtn(ctx, r, WORDS.next, { kind: "go", px: 20, pressed: U.press === "next" });
       const wait = S.t - S.lineAt; if (wait > 3) ssPulseRing(ctx, r, wait - 3);
       U.buttons.push(Object.assign({ id: "next" }, r));
-    } else if ((S.step === "shake" || S.step === "done") && !S.ending) {
-      const r = drawShake(t);
-      if (S.shakes === 0 && S.t - S.shakeAt > 3 && S.shakeCd <= 0) ssPulseRing(ctx, r, S.t - S.shakeAt - 3, 14);
+    } else if (S.step === "shake" && !S.ending) {
+      const r = drawShake();
+      if (S.shakeCd <= 0 && core.inReach() && (S.shakes === 0 || S.sq.still > T.stuckHintSeconds)) { U.ring = true; ssPulseRing(ctx, r, S.t - S.shakeAt, 14); } // pointed out until he has done it once, and only while it would stall somebody
     }
-    if (!S.ending) {
-      ctx.save(); ctx.font = "800 15px " + SS_FONT; const w = Math.max(72, ctx.measureText(WORDS.skip).width + 36); ctx.restore();
-      const r = { x: 10, y: by + (bh - 46) / 2, w, h: 46 };
-      ssDrawWhiteButton(ctx, r, WORDS.skip, 15);
-      U.buttons.push(Object.assign({ id: "skip" }, r));
-    }
+    if (!S.ending) { const r = skipRect(); ssDrawWhiteButton(ctx, r, WORDS.skip, 15); U.buttons.push(Object.assign({ id: "skip" }, r)); }
   }
 
   /* ---------- input ---------- */
@@ -1059,27 +1230,45 @@ function startPiece(canvas, opts) {
     if (id === "skip") { finish(result(true)); return true; }
     if (id === "next") return core.next();
     if (id === "hide") return core.hide();
+    if (id === "go") return core.go();
     if (id === "sing") { const ok = core.sing(); if (ok) { tuneT = 0; TUNE.forEach((f, i) => tone(f, i * 0.32, 0.3)); } return ok; }
-    if (id === "shake") return !!core.shake();
+    if (id === "shake") { const ok = !!core.shake(); if (ok) { tone(180, 0, 0.12); tone(140, 0.1, 0.12); } return ok; }
     return false;
   }
   function tapAt(x, y) {
     for (const b of U.buttons) if (inR(b, x, y)) { U.press = b.id; setTimeout(() => (U.press = ""), 120); return click(b.id); }
     if (core.lineUp()) return false; // while a line waits, only NEXT and SKIP answer
-    for (const id of ["hide", "sing"]) if (U.targets[id] && U.targets[id].some((r) => inR(r, x, y))) return click(id);
-    if (y < 64 || y > U.H - 84) return false;
-    return core.walkTo(wx(x), wy(y));
+    for (const id in U.targets) if (U.targets[id].some((r) => inR(r, x, y))) return click(id);
+    if (y < sy(TW.floor)) return false;
+    return core.walkTo(wx(x), wy(y) + 20); // (a tap is where a finger points at him, a little above his feet)
   }
   function down(e) { const p = canvas.getBoundingClientRect(); tapAt(e.clientX - p.left, e.clientY - p.top); }
   function key(e) { if (e.key === "Enter" || e.key === " ") { if (core.lineUp()) click("next"); else if (S.step === "shake") click("shake"); } }
+  function step(dt) { core.tick(dt); draw(); if (api.onTick) api.onTick(dt); }
   function frame(now) {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-    core.tick(dt);
+    if (!api.hold) step(dt);
     if (S.song > 0 && !S.lines.length) { tuneT += dt; if (tuneT > 1.9) { tuneT = 0; TUNE.forEach((f, i) => tone(f, i * 0.32, 0.3)); } }
     if (S.ending && S.endT <= 0 && !ended) { finish(result(false)); return; }
-    draw(); U.frame++;
+    U.frame++;
     raf = requestAnimationFrame(frame);
   }
+  // test hooks: click by id, the rules' state, everybody's box, and each target's screen box (for real touch taps). `hold` stops the
+  // page's own clock so a test can tick it; `onTick` is called after every tick, with what was just drawn still on the canvas.
+  const api = {
+    click, core, U, S, D_SPOT, TUNING, BODY, T_SIZE, WORDS, headOf, mustShow, shakeRect, goalRect, chipRect, lookOf, eyeOf, hold: false, onTick: null,
+    toScreen: (x, y) => ({ x: sx(x), y: sy(y) }),
+    boxes: () => {
+      const o = sp.crates.map((c, i) => ({ name: "crate" + i, ...crateBox(c) }));
+      o.push({ name: "rack", x0: sp.rack.x, x1: sp.rack.x + sp.rack.w, y0: 82, y1: sp.rack.y + sp.rack.h }, { name: "mops", ...bodyBox("mops", S.mo.x, S.mo.y) });
+      for (const r of S.rob) o.push({ name: "robot" + r.id, ...bodyBox("robot", r.x, r.y) });
+      if (!S.sq.hidden) o.push({ name: "squatch", ...bodyBox("sq", S.sq.x, S.sq.y) });
+      return o;
+    },
+    rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },
+    tick: step, draw,
+    stop: () => finish(result(true)),
+  };
   layout();
   canvas.addEventListener("pointerdown", down);
   window.addEventListener("keydown", key);
@@ -1087,14 +1276,6 @@ function startPiece(canvas, opts) {
   core.start();
   draw();
   raf = requestAnimationFrame(frame);
-  // test hooks: click by id, the rules' state, and each target's screen box (for real touch taps)
-  const api = {
-    click, core, U, S, D_SPOT, TUNING, keepOut, headOf, bodies, nearPlace, keepHit, nearestInReach, wallBoxes, shakeRect,
-    toScreen: (x, y) => ({ x: sx(x), y: sy(y) }),
-    rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },
-    tick: (dt) => { core.tick(dt); draw(); },
-    stop: () => finish(result(true)),
-  };
   window.__tp = api;
   return api;
 }

@@ -10,6 +10,7 @@ import { menuScreen } from "./menu-screen.js";
 import { shipSoundOn } from "./ship-trip.js";
 import { pieceMopsLook, pieceScale, pieceSquatchLook } from "./piece-cast.js";
 import { drawSquatchArt } from "./squatch-art.js";
+import { drawRobot as drawBayRobot } from "./loading-bay-art.js";
 import { POSES, SPOTS, SPOT_R } from "./party-dance.js";
 import { CREDITS_LINES } from "./credits-lines.js";
 import { drawPkCrate } from "./pickup-art.js";
@@ -102,6 +103,11 @@ export function installPieceCast(win, engine) {
   };
   // Chapter 1's crate ("_ARS CAKES" after pickup day), so a side game's crate is the same one.
   win.drawPkCrate = drawPkCrate;
+  // Chapter 1's cleaning robot, the same drawing the loading bay and the evening hall use (loading-bay-art.js drawRobot): the depot's.
+  win.drawCleaningRobot = function pieceCleaningRobot(ctx, x, y, f, k, bob, arm) {
+    log.push("robot");
+    return drawBayRobot(ctx, x, y, f, k, bob, arm);
+  };
   // An old full-screen picture, drawn by the game itself (the pink slip, the empty frame, the Guardian Box drawing).
   win.drawOldPicture = function pieceOldPicture(ctx, id) {
     return typeof engine.drawPanel === "function" ? engine.drawPanel(ctx, id) !== false : false;

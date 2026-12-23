@@ -3,28 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 177–187 | # Space Snack Quest |
-| 188–191 | ## Chapter 2 goals are an outline round the thing |
-| 192–195 | ## Chapter 2's walking rooms |
-| 196–208 | ## Hit Balloon (side game, not in Chapter 1) |
-| 209–218 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 219–485 | ## Chapter 1 redesign (on main) |
-| 486–500 | ## Music credits |
-| 501–532 | ## Source and build |
-| 533–544 | ## Debug link |
-| 545–554 | ## Automatic checks |
-| 555–558 | ## Screen fit |
-| 559–584 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 585–596 | ## Scene 1 morning |
-| 597–600 | ## SKIP on the sing-along |
-| 601–604 | ## The morning's new order and lines that move on by themselves |
-| 605–608 | ## Chapter 1 kid robot |
-| 609–626 | ## Phase 1: kitchen and diner clarity |
-| 627–639 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 640–653 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 654–663 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 664–681 | ## Progression tests |
-| 682–708 | ## Left as they were |
+| 178–188 | # Space Snack Quest |
+| 189–192 | ## Chapter 2 goals are an outline round the thing |
+| 193–196 | ## Chapter 2's walking rooms |
+| 197–209 | ## Hit Balloon (side game, not in Chapter 1) |
+| 210–219 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 220–486 | ## Chapter 1 redesign (on main) |
+| 487–501 | ## Music credits |
+| 502–533 | ## Source and build |
+| 534–545 | ## Debug link |
+| 546–555 | ## Automatic checks |
+| 556–559 | ## Screen fit |
+| 560–585 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 586–597 | ## Scene 1 morning |
+| 598–601 | ## SKIP on the sing-along |
+| 602–605 | ## The morning's new order and lines that move on by themselves |
+| 606–609 | ## Chapter 1 kid robot |
+| 610–627 | ## Phase 1: kitchen and diner clarity |
+| 628–640 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 641–654 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 655–664 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 665–682 | ## Progression tests |
+| 683–709 | ## Left as they were |
 <!-- /section-index -->
 2026-12-23 (Zip's Riddles, branch `feat/zips-riddles`, do not merge until Brian says yes; base `fix/rides-sidegames-pass`): the 81 riddles that used to stop Chapter 3 are a game on the ship's shelf, `ship/riddles.html`, on Legs 2 and 3 and on the games page. Zip asks, the player taps one of three answers. A wrong answer greys out and costs nothing; a right one gets Zip's own reply; a round is 5 riddles, and no riddle comes back until all 81 have been asked (kept for the visit). The words are in `ship/riddles-data.js`, copied word for word from `pieces/zipriddles.html`; until that page is gone there are two copies and the test compares them. Zip is `drawZip` from `pieces/ch3-art.js`, pasted in by `scripts/sync-ch3-art.mjs`. Test: `tests/ship-riddles.mjs`. Docs match main: yes. Not yet played by a person.
 
@@ -85,6 +85,7 @@
 2026-12-12 (`fix/mancala-real-board`, draft, do not merge until Brian says yes): Snack Cake Mancala is laid out like a real board. Brian, 2026-12-12, asked whether to change it: "Yeah, thanks, Mancala." From each seat the player's pits are the column on their right, their store is at the far end of that column (on their right), and sowing runs counter-clockwise; on screen pits 0 to 5 climb the right column, store 6 is top-right, pits 7 to 12 come down the left column, store 13 is bottom-left. Drawing and tap boxes only; rules, Mops and words unchanged. Test: `tests/ship-seats/mancala.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (`feat/backgammon-seats`, draft, do not merge until Brian says yes): backgammon faces each player in 2 PLAYER mode, as the other ship games do (see the seats entry in DECISIONS). Mops, his speech, his pieces and stack counts are turned 180 at the top edge; the dice and the roll / pass target sit at the edge of whoever's turn it is, with the hit box following; the end card shows the result at both edges. VS MOPS is unchanged and the rules are untouched. New: NORMAL / HARD buttons on the start screen (Mops's existing normal and hard levels). Test: `tests/ship-seats/backgammon.mjs` (run by `tests/ship-two-player-seats.mjs`). Docs match main: yes. Not yet played by a person.
 2026-12-12 (`feat/backgammon-seats`, draft, do not merge until Brian says yes): backgammon faces each player in 2 PLAYER mode, as the other ship games do (see the seats entry in DECISIONS). Mops, his speech, his pieces and stack counts are turned 180 at the top edge; each home tray is at its owner's edge (Mops's above the board, turned in 2 PLAYER mode); the dice and the roll / pass target sit in the tray row of whoever's turn it is, with the hit box following; Mops's speech has a clear band and never covers the board; the end card shows the result at both edges. VS MOPS is unchanged and the rules are untouched. New: NORMAL / HARD buttons on the start screen (Mops's existing normal and hard levels). Test: `tests/ship-seats/backgammon.mjs` (run by `tests/ship-two-player-seats.mjs`). Docs match main: yes. Not yet played by a person.
+2026-12-23 (Chapter 3 robot depot, branch `feat/ch3-depot-play`, on top of `fix/ch3-story`; no pull request yet, do not merge until Brian says yes): `pieces/ch3-depot.html` is a whole scene now. Squatch hides in shipping crates and sings robots away; the first robot to reach him chokes on his fur; then SHAKE · fur stalls robots and opens the last row, up to the door. Nothing restarts. The robots are Chapter 1's cleaning robot, handed to the piece by `src/modules/piece-host.js` (`drawCleaningRobot`). On a preview, `?piece=ch3-depot` opens it. Tests: `tests/ch3-depot.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (`fix/janitors-gone-after-ship`, draft, do not merge until Brian says yes): the three alien janitors, Dot, Bob and Lou, are gone for good once their ship leaves the loading bay (Day 2, afternoon, beats 30 to 32). Brian, 2026-12-12: "They all clearly leave. They physically walk off and load on the plane." His pick, "1 and 2, guard, bartender and a party guest": (1) card night (Day 2's night, `snacker.js`, `card-night-cutaway.js`) is played by the party guard (stays on the upper stool), the bartender (stands east of the counter, where Bob stood) and the party's octopus (sits on the lower stool and still eats with one arm, where Lou sat; his approved picture, `guests.js`, with his own arms posed by `party-octopus-art.js` `drawOctopusPosed`; Brian, same day: "Guest looks like guard. Could it be one of the actual party guests?" then "The octopus is fine if you're confident you can draw him. Let's go!"); the first-person cutaway is from the bartender's seat (it was Bob's), with the guest and the guard across the table; the secret's lines keep every word, and the third line is now said by the octopus (speaker "tourist", tagged "Tourist", the tag he already has at the party; it was Lou); a catch there names "The bartender", "A tourist" or "A guard" with the party's own LOCKUP words; (2) the hallway teaser six days later is the guard (same line, same cone, same clock); the card "A worker saw him." no longer fits, so the card is "The guard saw him." (Brian, 2026-12-12, Snack Quest Chat, picked it over "A guard saw him."; `escape-lines.js` `lockup-hall-guard`), and the guard adds a second approved line right after the first, "Thirty years, and they swapped Bob for you." (`janitor-swap`). The ALL IN hint picture was drawn again (`node tools/hint-pictures.mjs`). New check `tests/janitors-gone-after-ship.mjs`: none of the three is drawn on the floor of any evening, escape or pickup step, nor in the card cutaway. PR body lists every later appearance found.
 2026-12-12 (`fix/short-first-wring`, draft, do not merge until Brian says yes): the first WRING · beard at the party clean-up shows ONE picture, the morning's squeeze (picture 2 of the beard close-up, `cutaway.js` panel 1), for 2 s by itself, then the room is back; it was both pictures, 3.6 s then 5.6 s (9.2 s). Later wrings stay the 0.7 s quick squeeze. The morning's own beard close-up (3.6 s and 5.6 s) is unchanged. No new art, no new words. Brian, 2026-11-30 playtest: "it just takes a little too long to do so. Maybe we can shorten that."; approved 2026-12-08 as small win 1 ("Yes"); 2026-12-12: "did you ever shorten the second beard cleaning like I asked?" Code: `firstWringStep()` in `src/modules/cutaway.js`, used by `wring()` in `src/modules/party-cleanup.js`. Test: `tests/party-cleanup.mjs`.
 | 79–89 | # Space Snack Quest |
