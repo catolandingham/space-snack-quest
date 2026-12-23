@@ -106,10 +106,10 @@ const SIGNS = {
 };
 
 // every line of Chapter 2's main scenes, by speaker (a line the code builds from numbers is added by hand)
-// (2026-12-23) 25-capture.js also holds Chapter 3's pad since 30-ch3.js was removed; those lines are never said in these
-// rooms, so only the part before Chapter 3's marker is read. The marker must be there.
+// (2026-12-23) After Chapter 2's lines 25-capture.js holds only the bedtime pictures and Chapter 3's tally card (Chapter 3 itself is
+// src/modules/ch3-game.js); nothing there is said in these rooms, so only the part before that marker is read. The marker must be there.
 const wholeSrc = readFileSync(join(root, "src", "game", "25-capture.js"), "utf8");
-const ch3At = wholeSrc.indexOf("// Chapter 3, Phobos (scenes P0 to P4)");
+const ch3At = wholeSrc.indexOf("Chapter 3 itself is src/modules/ch3-game.js.");
 g.check("the Chapter 3 marker is in 25-capture.js, after Chapter 2's lines", ch3At > wholeSrc.indexOf("Rusty! Customers want gas!") && ch3At > 0);
 const src = wholeSrc.slice(0, ch3At);
 const LINES = {};
