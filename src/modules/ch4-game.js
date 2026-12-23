@@ -280,7 +280,7 @@ export function createCh4Game(deps) {
       ],
       done = (res) => {
         let h = Math.max(0, Math.min(seq.length, (res && res.heard) || 0));
-        ((H.gone = !1), (H.mom = H.dad = !0), (H.momX = 900), (H.dadX = 960), (n.mo.f = 1), J([...seq.slice(h, 9), N(() => (x.sing = !0)), ...seq.slice(Math.max(h, 9)), N(openEnd)]));
+        ((H.gone = !1), (H.mom = H.dad = !0), (H.momX = 780), (H.dadX = 880), (n.mo.f = 1), J([...seq.slice(h, 9), N(() => (x.sing = !0)), ...seq.slice(Math.max(h, 9)), N(openEnd)]));
       },
       b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-reunion");
     (b && b.open(done)) || done(null);

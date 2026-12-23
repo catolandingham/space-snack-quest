@@ -26,6 +26,7 @@ export const NOT_SUITES = new Set([
   "look-measure.mjs",
   "route-player.mjs",
   "chapter-states.mjs",
+  "ch4-walk.mjs",
   "party-sneak.mjs",
   "party-talk-helpers.mjs",
   "otis-bot.mjs",

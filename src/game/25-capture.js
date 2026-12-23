@@ -2265,23 +2265,7 @@
         let i = ["", "Chili bowl", "Soup bowl", "Big cake plate", "Chili bowl", "Space salad", "Pie dish"][o] || "Plate";
         return (g(i, 0, -70, 26, "#e5533d", "center", 900), g("WASH IT!", 0, 120, 30, "#3478f6", "center", 900), e.restore(), !0);
       }
-      if (l === "postcard") {
-        (e.save(),
-          e.translate(480, 320),
-          e.rotate(-0.04),
-          m(-260, -170, 520, 340, 10),
-          r("#fff3d6", 5),
-          g("Greetings from MARS!", 0, -120, 34, "#e5533d", "center", 900),
-          g("Big furry " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + "!", 0, -60, 26, y, "center", 800));
-        for (let o = 0; o < 3; o++) (X(-60 + o * 4, 50 - o * 16, 70, 18), r("#e8a548", 3));
-        return (
-          XV(-56, 4, 30, 12, 10, 4, 0),
-          wV("#8b4a1c", 2),
-          g("Wish you were here \u2014 B.", 120, 130, 20, "#59657d", "center", 700),
-          e.restore(),
-          !0
-        );
-      }
+      if (l === "postcard") return v2(l); // (src/modules/ch4-pictures.js)
       if (l === "recipe")
         return (
           e.save(),

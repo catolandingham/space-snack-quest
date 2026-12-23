@@ -3,23 +3,25 @@
 
 | Lines | Heading |
 | --- | --- |
-| 178–184 | # Master backlog |
-| 185–469 | ## Where main is (Chapter 1 redesign) |
-| 470–484 | ## Register |
-| 485–506 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 507–527 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 528–540 | ## Phase 2 (plan section 4, T13 to T18) |
-| 541–563 | ## Phase 1 (plan section 3, T5 to T12) |
-| 564–577 | ## SS40–SS44 |
-| 578–595 | ## Story rows |
-| 596–614 | ## Reset section |
-| 615–630 | ## Still open |
-| 631–634 | ## Chapter 1 replot, recorded and not built |
-| 635–889 | ## Changelog |
+| 180–186 | # Master backlog |
+| 187–471 | ## Where main is (Chapter 1 redesign) |
+| 472–486 | ## Register |
+| 487–508 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 509–529 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 530–542 | ## Phase 2 (plan section 4, T13 to T18) |
+| 543–565 | ## Phase 1 (plan section 3, T5 to T12) |
+| 566–579 | ## SS40–SS44 |
+| 580–597 | ## Story rows |
+| 598–616 | ## Reset section |
+| 617–632 | ## Still open |
+| 633–636 | ## Chapter 1 replot, recorded and not built |
+| 637–891 | ## Changelog |
 <!-- /section-index -->
 2026-12-23 (`feat/zips-riddles`, do not merge until Brian says yes; base `fix/rides-sidegames-pass`): Zip's Riddles is the thirteenth shelf game (`ship/riddles.html`, Legs 2 and 3, and the games page), with all 81 riddles from the old Chapter 3 quiz and no penalty. Brian approved the shelf game and its title on 2026-12-13; the rest is listed in DECISIONS for his veto. Open: when `pieces/zipriddles.html` goes, `ship/riddles-data.js` is the one copy. Test: `tests/ship-riddles.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-23 (`fix/rides-sidegames-pass`, do not merge until Brian says yes; base `pass/2026-12-23`): look and consistency fixes in Dodge Rusty, Dish Rush, the pump bell, the boarding scene, the three rides and the Tic-Tac-Toe menu, listed in DECISIONS for Brian's veto. One drawing of Zip's ship (`ship/zip-ship.js`), one tag beside the outlined thing on the rides (`ship/goal-tag.js`: TALK · Mops, LOOK · shelf). Docs match main: yes.
+
+2026-12-23 (Chapter 4 look and consistency pass, branch `fix/ch4-pass` on `pass/2026-12-23`, not merged; for Brian's veto): Squatch is half as big again at the dock and nearly twice the size at the stand; the crate there is Chapter 1's; every must-do step has its outline and its label (new: GO · gate, MOP · fur, EAT · cake, GO · Mops); bubbles sit just above the speaker and cover no face; each thing has one drawing (`src/modules/ch4-art.js`); every scene fits 390x844, 390x640 and 844x390. No line changed. Tests: `tests/ch4-look.mjs`. Open: whether Chapter 2's crates and the first ride's cargo crate should be the family's crate too. Not yet played by a person. Docs match main: yes.
 
 2026-12-13 (`fix/ch2-floor-and-signs`, draft, do not merge until Brian says yes): Chapter 2's diner floor is a warm tan tile, and every sign, door and frame word in the gas lot, diner and kitchen is drawn inside its own sign at 9 CSS px or more on a phone (Brian's yes of 2026-12-13 to review cards c2-floor and c2-signs; see DECISIONS). COINS ONLY is on the red GAS pump. Signs, doors and frames got wider so the words fit; no word changed. The kitchen floor is grey-blue, not white, and is unchanged. `tests/ch2-room-art.mjs` fails on main and passes here. `tests/ch2-goal-chip.mjs`, `tests/ch2-playthrough.mjs` and `tests/ch2-switch.mjs` already fail on main the same way. Docs match main: yes.
 

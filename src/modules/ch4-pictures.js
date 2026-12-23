@@ -2,9 +2,12 @@
  * Chapter 4's old full-screen pictures, moved out of src/game/40-ch4.js (`v2`) when that file was retired: the empty
  * frame (photo4), the slip (slip4) and Mops added to the Guardian Box drawing (gbox4x). The ship's hold and house pieces draw
  * them through the game (`drawPanel`, window.drawOldPicture); the old story's panels draw them too. Drawn as they were.
+ * The postcard (Chapter 2's diner and the ending) is here too, with the Mars Cake's one drawing on it.
  * `drawPicture(id)` draws one and returns true, or returns false for an id that is not one of these.
  */
 import { drawPinkSheet } from "./escape-art.js";
+import { drawMarsCake } from "./ch4-cake.js";
+import { FAMILY } from "./snack-name.js";
 
 export function createCh4Pictures(deps) {
   const { Fe, g, m, r } = deps;
@@ -28,6 +31,20 @@ export function createCh4Pictures(deps) {
       // Chapter 1 draws it with (escape-art.js drawPinkSheet), with the ORDER MORE ROBOTS box ticked by his paw print and
       // the code 169556 in pen. It is the same sheet the Chapter 1 evening pictures show, not a copy of it.
       return e.save(), e.translate(480, 320), e.rotate(0.03), drawPinkSheet(e, -170, -221, 340, { t: 0, paw: !0, text: !0 }), e.restore(), !0;
+    if (l === "postcard")
+      return (
+        e.save(),
+        e.translate(480, 320),
+        e.rotate(-0.04),
+        m(-260, -170, 520, 340, 10),
+        r("#fff3d6", 5),
+        g("Greetings from MARS!", 0, -125, 34, "#e5533d", "center", 900),
+        g(`Big furry ${FAMILY.name}!`, 0, -72, 26, "#1e2430", "center", 800),
+        drawMarsCake(e, 0, 6, 74, !1),
+        g("Wish you were here \u2014 B.", 244, 142, 20, "#59657d", "right", 700),
+        e.restore(),
+        !0
+      );
     if (l === "gbox4x")
       return (
         e.save(),

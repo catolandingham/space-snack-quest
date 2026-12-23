@@ -292,4 +292,4 @@ function c3DrawPosterBig(ctx, cx, cy, k, family) {
   ctx.font = "700 18px " + C3_FONT; ctx.fillText(P[5], 0, 200);
   ctx.restore();
 }
-export { c3DrawBarrel, c3DrawPad, c3DrawPosterBig, C3_PAD, C3_PAD_GEO, C3_PAD_SIZE, drawRover, drawZip };
+export { c3DrawBarrel, c3DrawPad, c3DrawPosterBig, c3DrawShip, C3_PAD, C3_PAD_GEO, C3_PAD_SIZE, drawRover, drawZip };

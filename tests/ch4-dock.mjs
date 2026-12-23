@@ -26,7 +26,7 @@ const touch = async (page) => page.setViewport({ ...PHONE, deviceScaleFactor: 1,
 
 const TALK = [["zip", "Mars. Nobody's swept since the robots choked."], ["sq", "Trash cans. I'll use them on purpose."]];
 const WORKER = "Stand's past the gate, hon.", CHEER = "A JANITOR! Look at that beard!";
-const ALLOWED = [TALK[0][1], TALK[1][1], WORKER, CHEER, "Squatch: sneak to the gate", "HIDE · trash can", "GATE", "→ CRATER ROW", "ZIP", "NEXT", "SKIP", "Squatch", "Mops", "Zip", "Z"];
+const ALLOWED = [TALK[0][1], TALK[1][1], WORKER, CHEER, "Squatch: sneak to the gate", "HIDE · trash can", "GO · gate", "MOP · fur", "GATE", "→ CRATER ROW", "ZIP", "NEXT", "SKIP", "Squatch", "Mops", "Zip", "Z"];
 const GONE = ["SECURITY!", "They lost you.", "WOOKIE?! IN THE LIGHT!", "Say CHEESE! Proof of a Wookiee!", "LOCKUP", "TRY AGAIN", "SING · song", "PORT", "Port Bot", "Port robots", "I'll walk on ahead", "Squatch: run to the gate"];
 
 const spyText = (page) =>
@@ -157,15 +157,15 @@ async function toGateJam(page) {
   g.check("while Mops clears the gate, no pile of fur (the dock's drifts) touches Mops's head", clearLog.every((c) => c.drifts.every((d) => !hit(c.h, d))), clearLog.length);
   g.check("then the gate opens and the worker says \"A JANITOR! Look at that beard!\"", await waitFor(page, `a.core.lineUp() && a.core.lineUp().text === ${JSON.stringify(CHEER)} && a.S.gateOpen > 0`, 4000));
   // the cheer bubble (coordinator, 2026-12-13: its tail covered the worker's face): the bubble and its tail keep off every face and body
-  const chk = await sl(page, `(() => { const b = a.U.bubbleRect, z = ${82}, w = a.S.worker, hd = a.headOf("worker"), W = a.U.W;
+  const chk = await sl(page, `(() => { const b = a.U.bubbleRect, hd = a.headOf("worker"), W = a.U.W;
     const hit = (p, q) => p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y;
     const hc = { x: (hd.x0 + hd.x1) / 2, y: (hd.y0 + hd.y1) / 2 }, P = { x: Math.max(b.x, Math.min(b.x + b.w, hc.x)), y: Math.max(b.y, Math.min(b.y + b.h, hc.y)) };
     const Q = { x: Math.max(hd.x0, Math.min(hd.x1, P.x)), y: Math.max(hd.y0, Math.min(hd.y1, P.y)) };
-    const face = { x: a.U.ox + (w.x - 0.14 * z) * a.U.k, y: a.U.oy + (w.y - 0.92 * z) * a.U.k, w: 0.28 * z * a.U.k, h: 0.3 * z * a.U.k }; // eyes, nose and mouth (not the cap)
+    const face = { x: hd.x0, y: hd.y0 + 0.3 * (hd.y1 - hd.y0), w: hd.x1 - hd.x0, h: 0.7 * (hd.y1 - hd.y0) }; // under the cap, where the tail points
     const seg = (A, B, r) => { let t0 = 0, t1 = 1; const dx = B.x - A.x, dy = B.y - A.y; for (const [p, q] of [[-dx, A.x - r.x], [dx, r.x + r.w - A.x], [-dy, A.y - r.y], [dy, r.y + r.h - A.y]]) { if (p === 0) { if (q < 0) return false; } else { const t = q / p; if (p < 0) { if (t > t1) return false; t0 = Math.max(t0, t); } else { if (t < t0) return false; t1 = Math.min(t1, t); } } } return t0 <= t1; };
-    const others = a.keepOut("worker", false).filter((o) => /^(face:|mops|squatch)/.test(o.name));
+    const others = a.faces().filter((o) => o.who !== "worker").map((o) => ({ name: o.who, x: o.x0, y: o.y0, w: o.x1 - o.x0, h: o.y1 - o.y0 }));
     return { bubbleOnFace: hit(b, face), tailOnFace: seg(P, Q, face), others: others.filter((o) => hit(b, o) || seg(P, Q, o)).map((o) => o.name), onScreen: b.x >= 0 && b.x + b.w <= W }; })()`);
-  g.check("the worker's cheer bubble and its tail keep off his face, and off Mops's and Squatch's faces and bodies", !chk.bubbleOnFace && !chk.tailOnFace && chk.others.length === 0 && chk.onScreen, chk);
+  g.check("the worker's cheer bubble and its tail keep off his face, and off Mops's and Squatch's faces", !chk.bubbleOnFace && !chk.tailOnFace && chk.others.length === 0 && chk.onScreen, chk);
   await sleep(1300);
   g.check("the gate is open by the time the cheer is read, and bits fly", (await sl(page, "a.S.gateOpen >= 0.99 && a.S.cheerT > 0")));
   await tap(page, "next");

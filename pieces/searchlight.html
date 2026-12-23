@@ -50,7 +50,7 @@ const WORDS = {
   worker: "Stand's past the gate, hon.",                                // outline, NEW
   cheer: "A JANITOR! Look at that beard!",                              // outline, NEW
   chips: { sneak: "Squatch: sneak to the gate" },                      // 40-ch4.js CH4_CHIPS m1
-  verbs: { can: "HIDE · trash can" },                                  // the old dock's spot
+  verbs: { can: "HIDE · trash can", gate: "GO · gate", fur: "MOP · fur" }, // the old dock's spot; the other two: Claude, 2026-12-23 (every must-do has a label)
   signs: { gate: "GATE", row: "→ CRATER ROW", ship: "ZIP" },          // the old dock's painted words
   next: "NEXT",
   skip: "SKIP",
@@ -294,12 +294,6 @@ function drawZip(ctx, x, y, k, f, mood, t) {
   ctx.restore();
   ctx.restore();
 }
-function tpNote(ctx, x, y, k) { // the game's music note (50-story-frame.js Pt): a pink circle with a pink note
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ell(ctx, 0, 0, 16, 16); fillStroke(ctx, "#ffe3f1", 2.5);
-  ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = "#ff5fa8"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("♪", 0, 1);
-  ctx.restore();
-}
 function tpEyes(ctx, x, y, k, t) { // the game's hiding eyes (10-ch1.js ga): two white eyes that blink now and then
   const shut = Math.sin(t * 2.3) > 0.94 ? 0.25 : 1;
   for (const s of [-9, 9]) { ell(ctx, x + s * k, y, 6 * k, 6 * k * shut); fillStroke(ctx, "#ffffff", 2); ell(ctx, x + (s + 1) * k, y + k, 2.4 * k, 2.4 * k * shut); ctx.fillStyle = INK; ctx.fill(); }
@@ -310,18 +304,19 @@ function tpEyes(ctx, x, y, k, t) { // the game's hiding eyes (10-ch1.js ga): two
    from a tower with a beam down to its patch; the patches are cool white (orange while it is noticing him, red when it
    has seen him), never yellow; the gate's arrow is white; Zip's ship's hull and ramp at the bottom; Mops's crate on two
    small wheels. Yellow is only the dashed band round the one thing to tap next. ---------- */
+/* Chapter 4's shared drawings (src/modules/ch4-art.js: the crate, the stand, the cake, where a bubble goes), handed over by
+   piece-host.js with the cast. Opened on its own the page has none of them, so it draws nothing for them. */
+const CH4_ALONE = new Proxy({
+  head: (who, x, y, z) => ({ x0: x - 0.3 * z, y0: y - z, x1: x + 0.3 * z, y1: y - 0.5 * z }), body: (who, x, y, z) => ({ x: x - z / 2, y: y - z, w: z, h: z }),
+  bubble: (ctx, o) => ssBubble(ctx, o),
+}, { get: (o, k) => o[k] || (() => null) });
+const art = () => window.CH4_ART || CH4_ALONE;
+/* Places are in dock units (400 wide, 720 deep; y 104 is the foot of the wall). The page spreads them over the whole screen, and
+   draws everything standing on them at one size (D_VIEW.s), so a low or a wide phone gets the same dock, flatter, never a shrunk one. */
 const DW = { w: 400, h: 720, wall: 104 };
+const D_VIEW = { s: 0.975, kx: 0.975, wide: false }; // filled by dkLayout
 const D_SPOT = {
-  gate: { x: 150, y: 26, w: 100, h: 82, at: { x: 200, y: 118 } },
-  sqPark: { x: 34, y: 200 },   // Squatch waits here (beside the worker's spot) while Mops clears the gate, never near Mops
-  sign: { x: 262, y: 34, w: 130, h: 52 },
-  start: { x: 210, y: 664 },
-  zip: { x: 118, y: 664 },
-  moStart: { x: 286, y: 664 },
-  crate: { x: 356, y: 632 },
-  moGate: { x: 356, y: 172 },
-  crateGate: { x: 356, y: 140 },
-  workerGate: { x: 92, y: 168 },
+  crateTurn: { y: 196 },     // Mops pushes the crate straight up between the cans to here, then over to the left of the gate
   cans: [{ x: 300, y: 536 }, { x: 100, y: 396 }, { x: 300, y: 256 }],
   // each light: its lane (the patch's middle line), where it sweeps from and to, how fast, and its tower's side
   // (Brian, 2026-12-12: the wait is real. Slow, wide lights: the same speed, so the three keep one beat, and a hop is safe
@@ -337,42 +332,33 @@ const D_SPOT = {
   ],
   lightRx: 80, lightRy: 38,
 };
+/** The places round the gate, for the screen: they keep their distances in drawn sizes, so on a wide screen they stay together. */
+function dkLayout(W, H) {
+  const wide = W > H * 1.1, kx = W / DW.w, s = Math.min(kx, 0.975 - Math.max(0, 844 - H) * 0.0005), q = s / kx, X = (x) => 200 + (x - 200) * q;
+  Object.assign(D_VIEW, { s, kx, wide, q, signY: wide ? -96 : -70 }); // (the sign: beside the gate, clear of the jam)
+  Object.assign(D_SPOT, {
+    gate: { x: X(140), y: -20, w: 120 * q, h: 124, at: { x: 200, y: 118 } }, // (y and h: up the wall, in drawn units from its foot)
+    sqPark: wide ? { x: 56, y: 250 } : { x: 36, y: 250 },   // Squatch waits here, beside the crate, while Mops clears the gate
+    sign: { x: X(266), y: 34, w: 128 * q, h: 52 },
+    crateGate: { x: X(66), y: 132 }, moGate: { x: X(wide ? 150 : 128), y: 215 },
+    workerGate: wide ? { x: 245, y: 480 } : { x: 236, y: 338 + Math.max(0, 844 - H) * 0.2 },
+    // where they stand when they land: Zip, Squatch, his crate, Mops
+    zip: { x: wide ? 158 : 62, y: 664 }, start: { x: wide ? 194 : 128, y: 664 }, crate: { x: wide ? 238 : 214, y: 652 }, moStart: { x: wide ? 282 : 330, y: 664 },
+  });
+  D_FUR.forEach((f, i) => (f.x = X(164 + 36 * i)));
+  JAM_STAND.dx = -46 * q;
+}
 // the fur drifted across the gate (Mops clears these three with his beard) and across the dock
-// ONE big jam across the gate's foot, made of three thirds (right, middle, left: Mops comes from the right); each stroke takes one third.
-const D_FUR = [{ x: 240, y: 150 }, { x: 200, y: 150 }, { x: 160, y: 150 }];
-const JAM_K = 1.6, JAM_STAND = { dx: -38, y: 206 }; // the jam's drawing size; where Mops stands in front of a third (side-on, facing it)
-// (none within 90 px of the gate-clearing zone: Mops's stand in front of the jam, and Squatch's park)
-const D_DRIFTS = [[52, 292, 1.1], [352, 276, 0.9], [236, 330, 1.2], [36, 520, 1.0], [350, 640, 0.9], [150, 470, 0.8], [246, 410, 0.7], [70, 620, 0.8], [360, 330, 0.8], [30, 330, 0.7]];
-const D_SIZE = { squatch: 64, mops: 60, zip: 0.9, worker: 82, can: 0.72 };
+// ONE big jam across the gate's foot, made of three thirds (left, middle, right: Mops comes from the left, so he is never in front of the next one); each stroke takes one third.
+const D_FUR = [{ x: 164, y: 150 }, { x: 200, y: 150 }, { x: 236, y: 150 }];
+const JAM_K = 2.1, JAM_STAND = { dx: -46, y: 208 }; // the jam's drawing size; where Mops stands in front of a third (side-on, facing it)
+// (none near the gate, in the crate's way, or under the talk)
+const D_DRIFTS = [[356, 352, 1.4], [40, 462, 1.5], [214, 470, 1.2], [360, 584, 1.4], [46, 590, 1.3], [214, 300, 1.1]];
+// Squatch 96 (drawn 92 tall: 10.6% of an upright phone); a can is 111 tall, so it hides him; everything else grew with him
+const D_SIZE = { squatch: 96, mops: 88, zip: 1.35, worker: 123, can: 1.08, crate: 0.8, tower: 1.25 };
 const FUR = "#6b4428", FUR_DARK = "#55351f";   // Squatch's fur colours (src/modules/squatch-art.js SQUATCH_LOOK)
 const SL_INK = INK;
 function slDot(ctx, x, y, r, col) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); }
-// the old dock's trash can (40-ch4.js L6): banded body, lid. lidUp 0..1 lifts the lid (hopping in, or peeking out).
-function drawCan(ctx, x, y, o) {
-  o = o || {}; const k = D_SIZE.can, lift = o.lidUp || 0, rock = o.rock || 0;
-  ctx.save(); ctx.translate(x + Math.sin(rock * 40) * rock * 2.2, y); ctx.scale(k, k);
-  ell(ctx, 0, 4, 38, 9); ctx.fillStyle = "rgba(20,14,24,.3)"; ctx.fill();
-  if (o.inside) { rrPath(ctx, -34, -96, 68, 14, 5); ctx.fillStyle = "#1a1420"; ctx.fill(); } // the dark inside, under a lifted lid
-  rrPath(ctx, -36, -84, 72, 84, 8); fillStroke(ctx, "#7d8a99", 3.5);
-  ctx.beginPath(); ctx.moveTo(-36, -56); ctx.lineTo(36, -56); ctx.moveTo(-36, -28); ctx.lineTo(36, -28); ctx.lineWidth = 3; ctx.strokeStyle = "#59657d"; ctx.stroke();
-  ctx.save(); ctx.translate(lift > 0 ? 18 * lift : 0, -96 - 22 * lift); ctx.rotate(-0.5 * lift);
-  rrPath(ctx, -42, -7, 84, 14, 6); fillStroke(ctx, "#9aa6b4", 3);
-  ctx.restore();
-  ctx.restore();
-}
-// a searchlight tower (the old dock's grey lamp post): post, lamp head, lens. heat 0..1 = noticing; alarm = seen
-function drawTower(ctx, x, y, o) {
-  o = o || {}; const hy = y - 120;
-  ell(ctx, x, y + 2, 20, 6); ctx.fillStyle = "rgba(20,14,24,.3)"; ctx.fill();
-  rrPath(ctx, x - 7, hy + 10, 14, y - hy - 10, 3); fillStroke(ctx, "#59657d", 3);
-  rrPath(ctx, x - 14, y - 12, 28, 12, 4); fillStroke(ctx, "#59657d", 3);
-  rrPath(ctx, x - 24, hy - 14, 48, 28, 8); fillStroke(ctx, "#dfe4ea", 3);
-  const ex = x + (o.ax || 0) * 9, ey = hy + (o.ay || 0) * 5, col = o.alarm ? "#e5533d" : o.heat > 0.02 ? "#ff8a3d" : "#ffffff";
-  ell(ctx, ex, ey, 14, 9); fillStroke(ctx, SL_INK, 2);
-  ell(ctx, ex, ey, 9, 6); ctx.fillStyle = col; ctx.fill();
-  slDot(ctx, ex + (o.ax || 0) * 2.5, ey + (o.ay || 0) * 1.5, 2.6, SL_INK);
-  return { x, y: hy };
-}
 // the lit patch on the ground: exactly the ellipse where his feet are seen
 function drawPool(ctx, cx, cy, rx, ry, heat, alarm) {
   ctx.save();
@@ -389,15 +375,6 @@ function drawBeam(ctx, hx, hy, cx, cy, rx, ry, heat, alarm) {
   ctx.beginPath(); ctx.moveTo(hx - 6, hy + 4); ctx.lineTo(hx + 6, hy + 4);
   ctx.lineTo(cx + px * rx * 0.6, cy + py * ry * 0.35); ctx.lineTo(cx - px * rx * 0.6, cy - py * ry * 0.35); ctx.closePath();
   ctx.fillStyle = "rgba(" + c + ",.16)"; ctx.fill();
-  ctx.restore();
-}
-// the old crate (10-ch1.js Ys look), on two small wheels (PROPOSED ART: the wheels)
-function drawCrate(ctx, x, y, k, t, rolling) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ell(ctx, 0, 2, 34, 7); ctx.fillStyle = "rgba(20,14,24,.3)"; ctx.fill();
-  rrPath(ctx, -32, -52, 64, 46, 4); fillStroke(ctx, "#cdbb98", 3);
-  ctx.lineWidth = 2; ctx.strokeStyle = "#a8916b"; ctx.beginPath(); ctx.moveTo(-32, -36); ctx.lineTo(32, -36); ctx.moveTo(-32, -20); ctx.lineTo(32, -20); ctx.stroke();
-  for (const wx of [-20, 20]) { ell(ctx, wx, -3, 6, 6); fillStroke(ctx, "#59657d", 2.5); if (rolling) { const a = t * 9; ctx.beginPath(); ctx.moveTo(wx, -3); ctx.lineTo(wx + Math.cos(a) * 5, -3 + Math.sin(a) * 5); ctx.lineWidth = 2; ctx.strokeStyle = SL_INK; ctx.stroke(); } }
   ctx.restore();
 }
 // a heart (Mops's love: rulebook V2)
@@ -508,8 +485,11 @@ function dkMakeCore(T, family) {
     if (S.seen) return;
     const sq = S.sq;
     S.seen = true; S.step = "worker"; sq.walk = false; sq.hidden = false; sq.from = sq.to = -1; S.heat = S.heat.map(() => 0);
-    const side = sq.x < 250 ? 1 : -1;
-    S.worker = { on: true, x: side > 0 ? DW.w + 40 : -40, y: Math.max(D_SPOT.gate.at.y + 70, sq.y), f: -side, walk: true, to: { x: sq.x + side * 64, y: Math.max(D_SPOT.gate.at.y + 70, sq.y) }, arrived: false };
+    const side = sq.x < 200 ? 1 : -1, wy = Math.max(330, sq.y); // (low enough that the bubble over their head leaves the gate clear)
+    // beside a can he steps clear of it first, so all of him is seen
+    const by = D_SPOT.cans.find((c) => Math.abs(sq.x - c.x) < 80 * D_VIEW.q && sq.y < c.y + 1 && sq.y > c.y - 150);
+    sq.clear = by ? { x: by.x + (by.x > 200 ? -84 : 84) * D_VIEW.q, y: sq.y } : { x: sq.x, y: sq.y };
+    S.worker = { on: true, x: side > 0 ? DW.w + 40 : -40, y: wy, f: -side, walk: true, to: { x: sq.clear.x + side * 84 * D_VIEW.q, y: wy }, arrived: false };
     S.flash = 1; C.onSeen && C.onSeen();
   }
   C.tapGate = () => {
@@ -541,20 +521,30 @@ function dkMakeCore(T, family) {
     S.lt += dt; // the lights sweep while the talk is up too
     if (S.cheerT > 0) S.cheerT += dt;
     if (S.gateOpen > 0) S.gateOpen = Math.min(1, S.gateOpen + dt * 1.2);
+    // the gate open, Mops steps back beside it, so the worker's words are never over his beard
+    if (S.cheerT > 0 && toward(S.mo, D_SPOT.moGate.x, D_SPOT.moGate.y, T.mopsWalkSpeed, dt)) { S.mo.walk = false; S.mo.f = 1; } else if (S.cheerT > 0) S.mo.walk = true;
     if (S.lines.length || S.ending) return;
     if (S.step === "mops") {
       const m = S.mo;
       if (S.zip.leave && S.zip.on && toward(S.zip, D_SPOT.zip.x, DW.h + 60, 110, dt)) S.zip.on = false;
-      if (m.leg === 0) { if (toward(m, D_SPOT.crate.x, D_SPOT.crate.y + 32, T.mopsWalkSpeed, dt)) { m.leg = 1; S.crate.rolling = true; } }
+      // round behind the crate, straight up between the cans, then over to the left of the gate (the crate first, Mops behind it)
+      const c = S.crate, up = { x: 0, y: 46 };
+      if (m.leg === 0) { if (toward(m, c.x + up.x, c.y + up.y, T.mopsWalkSpeed, dt)) { m.leg = 1; c.rolling = true; } }
       else if (m.leg === 1) {
-        const there = toward(m, D_SPOT.moGate.x, D_SPOT.moGate.y, T.mopsWalkSpeed, dt);
-        m.f = 1; S.crate.x = m.x; S.crate.y = m.y - 32;
-        if (there) { m.leg = 2; m.walk = false; m.f = -1; S.crate.rolling = false; S.zip.on = false; S.step = "play"; C.progress(); }
+        const there = toward(c, c.x, D_SPOT.crateTurn.y, T.mopsWalkSpeed, dt);
+        m.x = c.x + up.x; m.y = c.y + up.y; m.f = 1;
+        if (there) { m.leg = 2; m.fromX = c.x; }
+      } else if (m.leg === 2) {
+        const g = D_SPOT.crateGate, there = toward(c, g.x, g.y, T.mopsWalkSpeed, dt), u = 1 - Math.abs(c.x - g.x) / Math.max(1, Math.abs(m.fromX - g.x));
+        m.x = c.x + (D_SPOT.moGate.x - g.x) * u; m.y = c.y + up.y + (D_SPOT.moGate.y - g.y - up.y) * u; m.f = -1;
+        if (there) { m.leg = 3; m.walk = false; m.f = 1; m.x = D_SPOT.moGate.x; m.y = D_SPOT.moGate.y; c.rolling = false; S.zip.on = false; S.step = "play"; C.progress(); }
       }
       return;
     }
     if (S.step === "worker") {
-      const w = S.worker;
+      const w = S.worker, q = S.sq;
+      q.walk = !toward(q, q.clear.x, q.clear.y, T.squatchWalkSpeed, dt);
+      if (!q.walk) q.f = w.x > q.x ? 1 : -1;
       if (w.walk && toward(w, w.to.x, w.to.y, T.workerSpeed, dt)) { w.walk = false; w.arrived = true; w.f = S.sq.x > w.x ? 1 : -1; say([line("worker", WORDS.worker, () => { S.step = "open"; S.worker.toGate = true; C.progress(); })]); }
       return;
     }
@@ -571,7 +561,7 @@ function dkMakeCore(T, family) {
         m.mopT += dt; S.fur[m.mopping] = Math.max(0.0001, 1 - m.mopT / T.mopSeconds);
         if (m.mopT >= T.mopSeconds) {
           S.fur[m.mopping] = 0; m.mopping = -1; S.cleaned++; C.progress();
-          if (S.cleaned >= T.furNeeded) { S.step = "cheer"; S.gateOpen = 0.0001; S.cheerT = 0.0001; w.f = 1; say([line("worker", WORDS.cheer, () => { S.step = "arrive"; S.hearts = 0; })]); C.onCheer && C.onCheer(); }
+          if (S.cleaned >= T.furNeeded) { S.step = "cheer"; S.gateOpen = 0.0001; S.cheerT = 0.0001; w.f = -1; say([line("worker", WORDS.cheer, () => { S.step = "arrive"; S.hearts = 0; })]); C.onCheer && C.onCheer(); }
         }
       }
       return;
@@ -635,13 +625,14 @@ function dkMakeCore(T, family) {
    ===================================================================== */
 function startPiece(canvas, opts) {
   opts = opts || {};
+  dkLayout(window.innerWidth || 390, window.innerHeight || 844);
   const onEnd = typeof opts.onEnd === "function" ? opts.onEnd : () => {};
   let family = "";
   try { family = window.parent && window.parent !== window && window.parent.SSQ && window.parent.SSQ.snack ? window.parent.SSQ.snack("family") : ""; } catch (e) {}
   const core = dkMakeCore(TUNING, family);
   const S = core.S;
   const ctx = canvas.getContext("2d");
-  const U = { W: 0, H: 0, dpr: 1, k: 1, ox: 0, oy: 0, buttons: [], targets: {}, press: "", textMin: 99, frame: 0 };
+  const U = { W: 0, H: 0, dpr: 1, k: 1, foot: 0, ky: 1, buttons: [], targets: {}, press: "", textMin: 99, frame: 0 };
   let ended = false, last = performance.now(), raf = 0;
   const soundOn = () => { try { return typeof opts.sound === "function" ? opts.sound() !== false : opts.sound !== false; } catch (e) { return false; } };
   let ac = null;
@@ -663,12 +654,13 @@ function startPiece(canvas, opts) {
     U.dpr = Math.min(window.devicePixelRatio || 1, 2);
     U.W = window.innerWidth; U.H = window.innerHeight;
     canvas.width = Math.max(1, Math.floor(U.W * U.dpr)); canvas.height = Math.max(1, Math.floor(U.H * U.dpr));
-    const top = 60, bottom = 80;
-    U.k = Math.min(U.W / DW.w, (U.H - top - bottom) / DW.h);
-    U.ox = (U.W - DW.w * U.k) / 2;
-    U.oy = top + Math.max(0, (U.H - top - bottom - DW.h * U.k) / 2);
+    dkLayout(U.W, U.H);
+    U.k = D_VIEW.s; U.foot = (DW.wall + 61) * U.k;                      // the size of everything, and the foot of the wall on the screen
+    U.ky = (U.H - (D_VIEW.wide ? 60 : 83) - U.foot) / (DW.h - DW.wall); // the floor reaches down to the buttons
   }
-  const sx = (x) => U.ox + x * U.k, sy = (y) => U.oy + y * U.k;
+  const sx = (x) => x * D_VIEW.kx, sy = (y) => (y < DW.wall ? U.foot + (y - DW.wall) * U.k : U.foot + (y - DW.wall) * U.ky);
+  /** Draws fn with (x, y) as its (0, 0), at everything's one size. */
+  const put = (x, y, fn) => { ctx.save(); ctx.translate(sx(x), sy(y)); ctx.scale(U.k, U.k); fn(); ctx.restore(); };
 
   function finish(res) {
     if (ended) return;
@@ -685,167 +677,86 @@ function startPiece(canvas, opts) {
   }
 
   /* ---------- drawing ---------- */
-  function towerAt(i) { const L = D_SPOT.lights[i]; return { x: L.side < 0 ? 22 : DW.w - 22, y: L.y + 44 }; }
+  const lampY = (tw) => sy(tw.y) - 120 * D_SIZE.tower * U.k; // the lamp, on the screen
+  function towerAt(i) { const L = D_SPOT.lights[i]; const x = 34 * D_VIEW.q; return { x: L.side < 0 ? x : DW.w - x, y: L.y + 44 }; }
   function drawDock(t) {
     const W = U.W, H = U.H;
     // the wall at the top and the floor fill the whole screen, so the picture has no empty edges
-    ctx.fillStyle = "#3a2a3a"; ctx.fillRect(0, 0, W, sy(DW.wall));
-    ctx.fillStyle = "#8f4632"; ctx.fillRect(0, sy(DW.wall), W, H - sy(DW.wall));
-    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
-    // craters
-    for (const [cx, cy] of [[60, 150], [340, 120], [180, 280], [370, 380], [40, 430], [250, 520], [90, 560], [360, 470], [200, 420], [150, 610]]) { ell(ctx, cx, cy, 22, 6); ctx.fillStyle = "#7d3c2b"; ctx.fill(); }
+    ctx.fillStyle = "#2a1f2c"; ctx.fillRect(0, 0, W, U.foot);
+    ctx.fillStyle = "#8f4632"; ctx.fillRect(0, U.foot, W, H - U.foot);
+    for (let a = 0; a < W / 26; a++) slDot(ctx, (a * 113) % W, 5 + ((a * 37) % 26), 1.4, "#ffffff");
+    for (let i = 0; i < 14; i++) { ell(ctx, (i * 173 + 50) % W, U.foot + 20 + ((i * 131) % Math.max(60, H - U.foot - 120)), 21, 6); ctx.fillStyle = "#7d3c2b"; ctx.fill(); }
     // the fur drifted over the whole dock (nobody has swept since the robots choked)
-    for (const [fx, fy, fs] of D_DRIFTS) drawFurPile(ctx, fx, fy, 1.0, fs);
+    for (const [fx, fy, fs] of D_DRIFTS) put(fx, fy, () => drawFurPile(ctx, 0, 0, 1, fs));
     // each light's track: a faint dashed line across its lane, with a tick at each end (where it turns)
     for (const L of D_SPOT.lights) {
       ctx.save(); ctx.setLineDash([8, 10]); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.28)";
-      ctx.beginPath(); ctx.moveTo(L.x0, L.y); ctx.lineTo(L.x1, L.y); ctx.stroke(); ctx.setLineDash([]);
-      for (const ex of [L.x0, L.x1]) { ctx.beginPath(); ctx.moveTo(ex, L.y - 8); ctx.lineTo(ex, L.y + 8); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(sx(L.x0), sy(L.y)); ctx.lineTo(sx(L.x1), sy(L.y)); ctx.stroke(); ctx.setLineDash([]);
+      for (const ex of [L.x0, L.x1]) { ctx.beginPath(); ctx.moveTo(sx(ex), sy(L.y) - 8); ctx.lineTo(sx(ex), sy(L.y) + 8); ctx.stroke(); }
       ctx.restore();
     }
-    // the stars over the wall, and the wall
-    ctx.save(); const top = -Math.ceil(U.oy / U.k); ctx.fillStyle = "#2a1f2c"; ctx.fillRect(-60, top, DW.w + 120, DW.wall - top); ctx.restore();
-    for (let a = 0; a < 14; a++) slDot(ctx, (a * 113) % DW.w, 4 + ((a * 37) % 26), 1.4, "#ffffff");
-    rrPath(ctx, -10, 30, DW.w + 20, DW.wall - 26, 8); fillStroke(ctx, "#59657d", 4);
-    const g = D_SPOT.gate;
-    rrPath(ctx, g.x, g.y, g.w, g.h, 6); fillStroke(ctx, "#14101a", 4);          // the opening
-    const half = (g.w / 2 - 2) * (1 - 0.92 * S.gateOpen);
-    rrPath(ctx, g.x + 2, g.y + 2, half, g.h - 4, 4); fillStroke(ctx, "#3b414a", 3.5);
-    rrPath(ctx, g.x + g.w - 2 - half, g.y + 2, half, g.h - 4, 4); fillStroke(ctx, "#3b414a", 3.5);
-    const sg = D_SPOT.sign;
-    rrPath(ctx, sg.x, sg.y, sg.w, sg.h, 6); fillStroke(ctx, "#1e2430", 3);
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff";
-    ctx.font = "900 17px " + SS_FONT; ctx.fillText(WORDS.signs.gate, sg.x + sg.w / 2, sg.y + 15);
-    ctx.font = "900 15px " + SS_FONT; ctx.fillText(WORDS.signs.row, sg.x + sg.w / 2, sg.y + 36);
-    ctx.beginPath(); ctx.moveTo(-60, DW.wall + 2); ctx.lineTo(DW.w + 60, DW.wall + 2); ctx.lineWidth = 4; ctx.strokeStyle = SL_INK; ctx.stroke();
-    // Zip's ship at the bottom: the orange hull, the ramp, ZIP and a pretzel (PROPOSED ART)
-    const hullY = 690, bottom = DW.h + Math.ceil((U.H - sy(DW.h)) / U.k) + 4;
-    ctx.beginPath(); ctx.moveTo(-60, hullY); ctx.quadraticCurveTo(DW.w / 2, hullY - 16, DW.w + 60, hullY); ctx.lineTo(DW.w + 60, bottom); ctx.lineTo(-60, bottom); ctx.closePath(); fillStroke(ctx, "#e8823a", 4);
-    for (const px of [40, 330, 372]) { ell(ctx, px, hullY + 22, 9, 9); fillStroke(ctx, "#8fdcff", 3); }
-    ctx.font = "900 22px " + SS_FONT; ctx.fillStyle = "#7a4a2a"; ctx.fillText(WORDS.signs.ship, 290, hullY + 24);
-    drawPretzel(ctx, 72, hullY + 22, 0.55, "#7a4a2a");
-    ctx.beginPath(); ctx.moveTo(150, DW.h + 10); ctx.lineTo(270, DW.h + 10); ctx.lineTo(252, hullY - 12); ctx.lineTo(168, hullY - 12); ctx.closePath(); fillStroke(ctx, "#59657d", 3);
-    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.35)"; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(162, hullY - 12 + k * 7); ctx.lineTo(258, hullY - 12 + k * 7); ctx.stroke(); }
+    // the wall, the gate in it, and the gate's sign
+    const top = sy(-34);
+    rrPath(ctx, -10, top, W + 20, U.foot - top, 8); fillStroke(ctx, "#59657d", 4);
+    art().gate(ctx, sx(200), sy(DW.wall), U.k, { open: S.gateOpen, sx: 66, sy: D_VIEW.signY });
+    ctx.beginPath(); ctx.moveTo(-10, U.foot + 2); ctx.lineTo(W + 10, U.foot + 2); ctx.lineWidth = 4; ctx.strokeStyle = SL_INK; ctx.stroke();
+    // Zip's ship at the bottom, the same ship that flew them here (ch4-art.js)
+    { const k = (D_VIEW.wide ? 1.7 : 2.1) * U.k; art().ship(ctx, D_VIEW.wide ? W * 0.74 : W / 2, (D_VIEW.wide ? U.H - 58 : sy(674)) + 50 * k, k, { ramp: 0 }); }
     // the lit patches and their beams
-    const busy = false;
     for (let i = 0; i < D_SPOT.lights.length; i++) {
-      const p = dkLightAt(i, S.lt), tw = towerAt(i), alarm = false;
-      drawPool(ctx, p.x, p.y, p.rx, p.ry, 0, false);
-      drawBeam(ctx, tw.x, tw.y - 120, p.x, p.y, p.rx, p.ry, 0, false);
+      const p = dkLightAt(i, S.lt), tw = towerAt(i), x = sx(p.x), y = sy(p.y), rx = p.rx * D_VIEW.kx, ry = p.ry * U.ky;
+      drawPool(ctx, x, y, rx, ry, 0, false);
+      drawBeam(ctx, sx(tw.x), lampY(tw), x, y, rx, ry, 0, false);
       // where it goes next: a little white arrow just past its edge, on its track
-      if (!busy) {
-        const ax = p.x + p.dir * (p.rx + 14);
-        ctx.save(); ctx.beginPath(); ctx.moveTo(ax + p.dir * 10, p.y); ctx.lineTo(ax - p.dir * 4, p.y - 9); ctx.lineTo(ax - p.dir * 4, p.y + 9); ctx.closePath();
-        ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SL_INK; ctx.stroke(); ctx.restore();
-      }
+      const ax = x + p.dir * (rx + 14);
+      ctx.save(); ctx.beginPath(); ctx.moveTo(ax + p.dir * 10, y); ctx.lineTo(ax - p.dir * 4, y - 9); ctx.lineTo(ax - p.dir * 4, y + 9); ctx.closePath();
+      ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SL_INK; ctx.stroke(); ctx.restore();
     }
-    ctx.restore();
   }
+  // boxes on the screen, from a place on the dock and a size in drawn units (measured from the place)
+  const boxAt = (x, y, dx, dy, w, h) => ({ x: sx(x) + dx * U.k, y: sy(y) + dy * U.k, w: w * U.k, h: h * U.k });
+  const cast = () => [["mops", S.mo], ...(S.sq.hidden ? [] : [["sq", S.sq]]), ...(S.zip.on ? [["zip", S.zip]] : []), ...(S.worker.on ? [["worker", S.worker]] : [])];
   function headOf(who) {
-    if (who === "sq") {
-      if (S.sq.hidden && S.sq.at >= 0 && S.sq.at <= 2) { const c = D_SPOT.cans[S.sq.at]; return { x0: sx(c.x - 18), y0: sy(c.y - 76), x1: sx(c.x + 18), y1: sy(c.y - 56) }; }
-      const z = D_SIZE.squatch; return { x0: sx(S.sq.x - 0.3 * z), y0: sy(S.sq.y - 0.95 * z), x1: sx(S.sq.x + 0.3 * z), y1: sy(S.sq.y - 0.6 * z) };
-    }
-    if (who === "mops") { const z = D_SIZE.mops * 1.15, hx = S.mo.x + S.mo.f * 0.4 * z; return { x0: sx(hx - 0.25 * z), y0: sy(S.mo.y - 1.1 * z), x1: sx(hx + 0.25 * z), y1: sy(S.mo.y - 0.7 * z) }; }
-    if (who === "zip") return { x0: sx(S.zip.x - 14 * D_SIZE.zip), y0: sy(S.zip.y - 70 * D_SIZE.zip), x1: sx(S.zip.x + 14 * D_SIZE.zip), y1: sy(S.zip.y - 40 * D_SIZE.zip) };
-    if (who === "worker") { const w = S.worker, z = D_SIZE.worker; return { x0: sx(w.x - 0.14 * z), y0: sy(w.y - 1.0 * z), x1: sx(w.x + 0.14 * z), y1: sy(w.y - 0.5 * z) }; } // his cap, face and chin: a tail ends below the chin
-    return { x0: U.W / 2 - 10, y0: U.H / 2, x1: U.W / 2 + 10, y1: U.H / 2 + 10 };
+    const Z = D_SIZE.zip, w = D_SIZE.worker, H = (x, y, a) => { const b = boxAt(x, y, ...a); return { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h }; };
+    if (who === "sq" && S.sq.hidden && S.sq.at >= 0 && S.sq.at <= 2) { const c = D_SPOT.cans[S.sq.at]; return H(c.x, c.y, [-30, -120, 60, 50]); } // the can's lid, where his eyes are
+    if (who === "zip") return H(S.zip.x, S.zip.y, [-16 * Z, -75 * Z, 32 * Z, 37 * Z]);
+    if (who === "worker") return H(S.worker.x, S.worker.y, [-0.14 * w, -0.99 * w, 0.28 * w, 0.28 * w]); // cap, face and chin
+    const o = who === "mops" ? S.mo : S.sq;
+    return art().head(who, sx(o.x), sy(o.y), D_SIZE[who === "mops" ? "mops" : "squatch"] * U.k, o.f);
   }
-  /* What a bubble and its tail keep off (Brian, 2026-12-12, the Chapter 4 recording: at the start Zip's bubble covered a trash can, a searchlight lamp
-     and a light's patch; Chapter 1's rule: over the speaker, tail to him, never over another face, a sign or the things the scene is about): the three
-     trash cans, each searchlight tower with its lamp, the lit patches (where they are now), the GATE and its sign, the dock worker, the crate, and every
-     face on the dock. `strict` false drops the lit patches (they move; the cans, the lamps, the faces and the signs never give way). Screen boxes. */
-  function keepOut(who, strict) {
-    const k = U.k, out = [], B = (name, x, y, w, h) => out.push({ name, x: sx(x), y: sy(y), w: w * k, h: h * k });
-    D_SPOT.cans.forEach((c, i) => B("can" + i, c.x - 32, c.y - 78, 64, 84));
-    D_SPOT.lights.forEach((L, i) => { const t = towerAt(i); B("lamp" + i, t.x - 26, t.y - 136, 52, 30); B("tower" + i, t.x - 18, t.y - 108, 36, 112); });
-    if (strict) D_SPOT.lights.forEach((L, i) => { const p = dkLightAt(i, S.lt); B("patch" + i, p.x - p.rx, p.y - p.ry, 2 * p.rx, 2 * p.ry); });
-    const g = D_SPOT.gate, sg = D_SPOT.sign; B("gate", g.x, g.y, g.w, g.h + 14); B("sign", sg.x, sg.y, sg.w, sg.h);
-    // the bodies of the others (the speaker's own body is not kept off: the tail ends on it), and the crate
-    if (who !== "mops") B("mops", S.mo.x - 34, S.mo.y - 74, 68, 78);
-    B("crate", S.crate.x - 34, S.crate.y - 54, 68, 60);
-    if (S.worker.on && who !== "worker") B("worker", S.worker.x - 22, S.worker.y - 1.02 * D_SIZE.worker, 44, 1.06 * D_SIZE.worker);
-    if (!S.sq.hidden && who !== "sq") B("squatch", S.sq.x - 26, S.sq.y - 66, 52, 70);
-    if (S.zip.on && who !== "zip") B("zip", S.zip.x - 20, S.zip.y - 70 * D_SIZE.zip - 6, 40, 78 * D_SIZE.zip + 10);
-    for (const w of ["sq", "mops", "zip", "worker"]) {
-      if (w === who || (w === "zip" && !S.zip.on) || (w === "worker" && !S.worker.on) || (w === "sq" && S.sq.hidden)) continue;
-      const h = headOf(w); out.push({ name: "face:" + w, x: h.x0, y: h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 });
-    }
-    const goal = core.goal(); if (goal && U.targets[goal]) for (const q of U.targets[goal]) out.push({ name: "goal", x: q.x - 4, y: q.y - 4, w: q.w + 8, h: q.h + 8 });
+  function bodyOf(who) {
+    const Z = D_SIZE.zip, w = D_SIZE.worker;
+    if (who === "zip") return boxAt(S.zip.x, S.zip.y, -40 * Z, -75 * Z, 60 * Z, 82 * Z);
+    if (who === "worker") return boxAt(S.worker.x, S.worker.y, -0.22 * w, -w, 0.44 * w, 1.05 * w);
+    const o = who === "mops" ? S.mo : S.sq;
+    return art().body(who, sx(o.x), sy(o.y), D_SIZE[who === "mops" ? "mops" : "squatch"] * U.k, o.f);
+  }
+  const crateBox = () => boxAt(S.crate.x, S.crate.y, -64, -101, 128, 103);
+  const faces = () => cast().map(([w]) => ({ who: w, ...headOf(w) }));
+  /* What a bubble keeps off (Brian, 2026-12-12: Zip's bubble covered a trash can and a searchlight's lamp): the three cans, the lamps, the
+     GATE and its sign, everyone's faces, and (when there is room) their bodies and the crate. Screen boxes. */
+  function keepOut() {
+    const out = D_SPOT.cans.map((c, i) => ({ name: "can" + i, ...canRect(i) }));
+    D_SPOT.lights.forEach((L, i) => { const t = towerAt(i); out.push({ name: "lamp" + i, x: sx(t.x) - 30 * U.k, y: lampY(t) - 18 * U.k, w: 60 * U.k, h: 36 * U.k }); });
+    out.push({ name: "gate", ...gateRect() }, { name: "sign", ...boxAt(200, DW.wall, 66, D_VIEW.signY, 128, 52) });
     return out;
   }
-  const segHitsRect = (a, b, r) => { // does the segment a-b cross the rectangle r?
-    let t0 = 0, t1 = 1; const dx = b.x - a.x, dy = b.y - a.y;
-    for (const [p, q] of [[-dx, a.x - r.x], [dx, r.x + r.w - a.x], [-dy, a.y - r.y], [dy, r.y + r.h - a.y]]) {
-      if (p === 0) { if (q < 0) return false; } else { const t = q / p; if (p < 0) { if (t > t1) return false; t0 = Math.max(t0, t); } else { if (t < t0) return false; t1 = Math.min(t1, t); } }
-    }
-    return t0 <= t1;
-  };
-  // the size ssBubble will make for this text at this maximum width (the same sums as ssBubble)
-  function bubbleSize(text, px, maxW0, name) {
-    ctx.save(); ctx.font = "800 " + px + "px " + SS_FONT;
-    const maxW = Math.max(150, Math.min(maxW0, U.W - 20)), lines = ssWrap(ctx, text, maxW - 44), tw = Math.max(...lines.map((q) => ctx.measureText(q).width));
-    let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
-    ctx.restore();
-    return { w: Math.max(Math.min(maxW, Math.max(110, tw + 44, name ? nw + 32 : 0)), Math.min(U.W - 12, tw + 44)), h: lines.length * (px + 6) + (name ? 32 : 18), nw };
-  }
-  /* The free place nearest the speaker's head (above it, beside it, or, when nothing else is clear, below it): the bubble, its name tag and its tail
-     (the line from the bubble's nearest point to his head) touch none of ko. Tried at each width; the nearest place wins. */
-  function nearPlace(sz, hd, ko, best, below) {
-    const hit = (r, q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y;
-    const hc = { x: (hd.x0 + hd.x1) / 2, y: (hd.y0 + hd.y1) / 2 }, { w, h } = sz;
-    for (let x = 8; x + w <= U.W - 8; x += 6) for (let y = 88; y + h <= U.H - 90; y += 4) {
-      if (!below && y + h > hd.y1 + 4) continue;
-      const body = { x, y, w, h }, tag = { x: x + 16, y: y - 24, w: sz.nw || 70, h: 30 };
-      if (hit(body, { x: hd.x0 - 4, y: hd.y0 - 4, w: hd.x1 - hd.x0 + 8, h: hd.y1 - hd.y0 + 8 })) continue; // never on the speaker's own face
-      const P = { x: Math.max(x, Math.min(x + w, hc.x)), y: Math.max(y, Math.min(y + h, hc.y)) };
-      const cost = Math.hypot(P.x - hc.x, P.y - hc.y) + (y + h > hd.y0 ? 14 : 0) + (y > hd.y1 ? 30 : 0); // (above his head is better than beside it, beside better than below)
-      if (best && cost >= best.cost) continue;
-      const Q = { x: Math.max(hd.x0, Math.min(hd.x1, P.x)), y: Math.max(hd.y0, Math.min(hd.y1, P.y)) };
-      if (ko.some((o) => hit(body, o) || hit(tag, o) || (cost > 6 && segHitsRect(P, Q, o)))) continue;
-      best = { x, y, cost };
-    }
-    return best;
-  }
-  let bubbleKey = "", bubbleAt = null;
-  function bubble(l, small) {
-    const px = U.W < 500 ? 18 : 20;
-    const extra = NAMES_EXTRA[l.who], hd = headOf(l.who);
-    const o = { text: l.text, head: hd, W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 420), minY: 72, small };
-    if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
-    // the place is worked out when the line comes up or the people move, not every frame (the lights move; the bubble stays where it is read)
-    const key = [l.text, l.who, U.W, U.H, S.mo.x | 0, S.mo.y | 0, S.sq.x | 0, S.sq.y | 0, S.sq.hidden, S.zip.on, S.zip.x | 0, S.worker.x | 0, S.worker.on, S.crate.x | 0, S.crate.y | 0, small ? 1 : 0].join("|");
-    if (key !== bubbleKey) {
-      bubbleKey = key; bubbleAt = null;
-      const name = extra ? extra[0] : (SS_NAMES[l.who] || [""])[0];
-      outer: for (const [strict, below] of [[true, false], [false, false], [true, true], [false, true]]) {
-        const ko = keepOut(l.who, strict);
-        let best = null;
-        for (const mw of [Math.min(U.W - 20, 420), 340, 300, 260, 230, 200]) { const sz = bubbleSize(l.text, px, mw, name), r = nearPlace(sz, hd, ko, best, below); if (r && (!best || r.cost < best.cost)) best = { mw, x: r.x, y: r.y, cost: r.cost }; }
-        if (best) { bubbleAt = best; bubbleAt.strict = strict; bubbleAt.below = below; break outer; }
-      }
-      if (!bubbleAt) { // last resort: keep off every face and body, but let it sit over the gate, its sign, a can or a tower (the faces always matter more)
-        outer2: for (const below of [false, true]) {
-          const ko = keepOut(l.who, false).filter((o) => /^(face:|mops|squatch|worker|zip|goal)/.test(o.name));
-          let best = null;
-          for (const mw of [Math.min(U.W - 20, 420), 340, 300, 260, 230, 200]) { const sz = bubbleSize(l.text, px, mw, name), r = nearPlace(sz, hd, ko, best, below); if (r && (!best || r.cost < best.cost)) best = { mw, x: r.x, y: r.y, cost: r.cost }; }
-          if (best) { bubbleAt = best; bubbleAt.strict = false; bubbleAt.below = below; break outer2; }
-        }
-      }
-    }
-    if (bubbleAt) { o.maxW = bubbleAt.mw; o.at = () => ({ x: bubbleAt.x, y: bubbleAt.y }); }
-    const b = ssBubble(ctx, o); U.textMin = Math.min(U.textMin, px); U.bubbleRect = b; U.bubblePlace = bubbleAt && { strict: bubbleAt.strict, below: bubbleAt.below }; return b;
+  function bubble(l) {
+    const o = { text: l.text, who: l.who, tag: (SS_NAMES[l.who] || [""])[0], head: headOf(l.who), W: U.W, H: U.H - 76, px: U.W < 500 ? 18 : 20, maxW: Math.min(U.W - 20, 420), minY: 72 };
+    U.textMin = Math.min(U.textMin, o.px);
+    U.bubbleRect = art().bubble(ctx, o, { faces: faces(), signs: keepOut(), soft: cast().map(([w]) => bodyOf(w)).concat([crateBox()]), minY: 4, maxY: U.H - 80 });
+    return U.bubbleRect;
   }
   // soft white: what the line up names (rule 4, named-glow.js): the gate, the port robots, the cans
   function glow(rect) {
     ctx.save(); ctx.shadowColor = "rgba(255,255,255,.95)"; ctx.shadowBlur = 16; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.85)";
     ssRR(ctx, rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8, 12); ctx.stroke(); ctx.restore();
   }
-  function canRect(i) { const c = D_SPOT.cans[i], k = U.k; return { x: sx(c.x - 32), y: sy(c.y - 78), w: 64 * k, h: 84 * k }; }
-  function gateRect() { const g = D_SPOT.gate; return { x: sx(g.x), y: sy(g.y), w: g.w * U.k, h: (g.h + 14) * U.k }; }
+  function canRect(i) { const c = D_SPOT.cans[i]; return boxAt(c.x, c.y, -46, -113, 92, 118); }
+  function gateRect() { return boxAt(200, DW.wall, -62, -126, 124, 128); }
   function goalRect(id) {
     if (id === "gate") return gateRect();
-    if (/^fur\d$/.test(id)) { const f = D_FUR[+id[3]], k = U.k; return { x: sx(f.x - 22), y: sy(f.y - 50), w: 44 * k, h: 60 * k }; }
+    if (/^fur\d$/.test(id)) { const f = D_FUR[+id[3]]; return boxAt(f.x, f.y, -36, -66, 72, 76); }
     if (/^can\d$/.test(id)) return canRect(+id[3]);
     return null;
   }
@@ -854,15 +765,7 @@ function startPiece(canvas, opts) {
     ssRR(ctx, rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8, 12); ctx.stroke(); ctx.restore();
   }
   // What a label must never cover: Mops, the crate, the gate, the worker, and Squatch when he is out (screen boxes).
-  function keepClear() {
-    const k = U.k, box = (x, y, w, h) => ({ x: sx(x), y: sy(y), w: w * k, h: h * k }), out = [];
-    out.push(box(S.mo.x - 34, S.mo.y - 74, 68, 78));
-    out.push(box(S.crate.x - 34, S.crate.y - 54, 68, 60));
-    const g = D_SPOT.gate; out.push(box(g.x, g.y, g.w, g.h + 14));
-    if (S.worker.on) out.push(box(S.worker.x - 22, S.worker.y - 1.02 * D_SIZE.worker, 44, 1.06 * D_SIZE.worker));
-    if (!S.sq.hidden) out.push(box(S.sq.x - 26, S.sq.y - 66, 52, 70));
-    return out;
-  }
+  function keepClear() { return [...cast().map(([w]) => bodyOf(w)), crateBox(), gateRect(), boxAt(200, DW.wall, 66, D_VIEW.signY, 128, 52)]; }
   const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   // The label goes on the free side of its band: first the side away from Squatch, then the other, then left or right.
   function label(text, r, preferBelow) {
@@ -871,14 +774,15 @@ function startPiece(canvas, opts) {
     const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x)), cx = r.x + r.w / 2, cy = r.y + r.h / 2 - h / 2;
     const above = { x: clampX(cx - w / 2), y: r.y - gap - h }, under = { x: clampX(cx - w / 2), y: r.y + r.h + gap };
     const cands = (preferBelow ? [under, above] : [above, under]).concat([{ x: r.x - gap - w, y: cy }, { x: r.x + r.w + gap, y: cy }]);
-    const clear = keepClear(), lo = 62, hi = U.H - 90;
+    // beside the thing if all four sides are taken: the nearest free place
+    for (let d = 0; d <= 160; d += 16) for (const yy of [r.y - gap - h, cy, r.y + r.h + gap]) for (const sd of [1, -1]) cands.push({ x: sd > 0 ? r.x + r.w + gap + d : r.x - gap - w - d, y: yy });
+    const clear = keepClear(), lo = 6, hi = U.H - 78;
     let best = null, bestCost = 1e18;
     for (const c of cands) {
       const q = { x: c.x, y: c.y, w, h };
       if (q.x < 4 || q.x + w > U.W - 4 || q.y < lo || q.y + h > hi) continue;
-      const cost = clear.reduce((a, b) => a + overlap(q, b), 0);
+      const over = clear.reduce((a, b) => a + overlap(q, b), 0), cost = over * 1000 + Math.hypot(q.x + w / 2 - cx, (q.y - cy) * 1.4) + (cands.indexOf(c) ? 4 : 0);
       if (cost < bestCost) { best = q; bestCost = cost; }
-      if (cost === 0) break;
     }
     best = best || { x: clampX(cx - w / 2), y: Math.max(lo, r.y - gap - h), w, h };
     const x = best.x, yy = best.y;
@@ -907,27 +811,30 @@ function startPiece(canvas, opts) {
     const named = S.step === "talk" && l ? S.talkAt : -1;
     // what stands on the dock, back to front
     const items = [];
-    for (let i = 0; i < D_SPOT.lights.length; i++) { const tw = towerAt(i), p = dkLightAt(i, S.lt); items.push({ y: tw.y - 200, d: () => { const hx = (p.x - tw.x) / 200; drawTowerAt(tw, hx, 0, false); } }); }
+    for (let i = 0; i < D_SPOT.lights.length; i++) { const tw = towerAt(i), p = dkLightAt(i, S.lt); items.push({ y: tw.y - 200, d: () => { const hx = (p.x - tw.x) / 200; drawTowerAt(tw, hx); } }); }
     D_SPOT.cans.forEach((c, i) => items.push({ y: c.y, d: () => {
       const inside = S.sq.hidden && S.sq.at === i;
       const hop = inside && S.sq.hopT > 0 ? S.sq.hopT / TUNING.hopSeconds : 0;
       const rock = inside ? D_SPOT.lights.some((L, j) => { const p = dkLightAt(j, S.lt); return Math.abs(p.y - c.y) < 40 && Math.abs(p.x - c.x) < p.rx; }) ? 0.4 : 0 : 0;
-      ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); drawCan(ctx, c.x, c.y, { lidUp: inside ? 0.3 + 0.7 * hop : 0, inside, rock: rock * (Math.sin(t * 20) > 0 ? 1 : 0.5) }); ctx.restore();
-      if (inside) tpEyes(ctx, sx(c.x - 2), sy(c.y - 0.72 * 92), k * 0.8, t); // only his eyes, under the lid
+      art().can(ctx, sx(c.x), sy(c.y), D_SIZE.can * k, { lidUp: inside ? 0.3 + 0.7 * hop : 0, inside, rock: rock * (Math.sin(t * 20) > 0 ? 1 : 0.5) });
+      if (inside) tpEyes(ctx, sx(c.x) - 2 * k, sy(c.y) - 97 * k, k * 0.95, t); // only his eyes, under the lid
     } }));
-    D_FUR.forEach((f, i) => items.push({ y: f.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); drawFurPile(ctx, f.x, f.y, JAM_K, S.fur[i]); ctx.restore(); } }));
-    items.push({ y: S.crate.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); drawCrate(ctx, S.crate.x, S.crate.y, 0.8, t, S.crate.rolling && S.mo.walk); ctx.restore(); } });
+    D_FUR.forEach((f, i) => items.push({ y: f.y, d: () => put(f.x, f.y, () => drawFurPile(ctx, 0, 0, JAM_K, S.fur[i])) }));
+    items.push({ y: S.crate.y, d: () => put(S.crate.x, S.crate.y, () => art().crate(ctx, 0, 0, D_SIZE.crate, { spin: S.crate.rolling ? t : -1 })) });
     items.push({ y: S.mo.y, d: () => drawMops(ctx, sx(S.mo.x), sy(S.mo.y), D_SIZE.mops * k, (S.mo.f > 0 ? "right" : "left") + (S.mo.walk ? " walk" : "") + (S.mo.mopping >= 0 ? " mop" : "") + " longbeard") });
     if (!S.sq.hidden || S.step === "arrive" || S.ending) items.push({ y: S.sq.y, d: () => drawSquatch(ctx, sx(S.sq.x), sy(S.sq.y), D_SIZE.squatch * k, (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "")) });
     if (S.zip.on) items.push({ y: S.zip.y, d: () => drawZip(ctx, sx(S.zip.x), sy(S.zip.y), D_SIZE.zip * k, S.zip.leave ? -1 : 1, l && l.who === "zip" ? "talk" : "idle", t) });
-    if (S.worker.on) items.push({ y: S.worker.y, d: () => { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); drawWorker(ctx, S.worker.x, S.worker.y, D_SIZE.worker, S.worker.f, t); ctx.restore(); } });
+    if (S.worker.on) items.push({ y: S.worker.y, d: () => put(S.worker.x, S.worker.y, () => drawWorker(ctx, 0, 0, D_SIZE.worker, S.worker.f, t)) });
     items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
-    // the small cheer when the gate opens: a few bright bits from the worker's spot over the gate (no yellow)
-    if (S.cheerT > 0) for (let i = 0; i < 16; i++) {
-      const q = Math.min(1, S.cheerT * 0.8 - (i % 5) * 0.05), cols = ["#ff5f7a", "#8fdcff", "#ffffff", "#2bc48a", "#b27cff"];
-      if (q <= 0) continue;
-      const gx = D_SPOT.gate.x + D_SPOT.gate.w / 2 + (i - 7.5) * 9, gy = D_SPOT.gate.y + D_SPOT.gate.h + 24 - q * 90 + (i % 3) * 10;
-      ctx.save(); ctx.globalAlpha = 1 - q * 0.5; ell(ctx, sx(gx), sy(gy + q * q * 40 + 8), 8 * k, 5.5 * k); ctx.fillStyle = cols[i % 5]; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); ctx.restore();
+    // the small cheer when the gate opens: paper confetti, let go over the gate, that flutters to the ground and is gone (no yellow)
+    U.confetti = 0;
+    if (S.cheerT > 0) for (let i = 0; i < 26; i++) {
+      const q = S.cheerT / 1.7 - (i % 7) * 0.05, cols = ["#ff5f7a", "#8fdcff", "#ffffff", "#2bc48a", "#b27cff"];
+      if (q <= 0 || q >= 1) continue;
+      U.confetti++;
+      const x = sx(200) + ((i - 12.5) * 10 + Math.sin(q * 9 + i) * 9) * k, y = 6 + (U.foot + 50 * k) * q;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(q * 7 + i); ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(q * 11 + i * 2)));
+      rrPath(ctx, -5 * k, -8 * k, 10 * k, 16 * k, 1); fillStroke(ctx, cols[i % 5], 1.5); ctx.restore();
     }
     // what the line up names glows soft white
     if (named === 1) for (let i = 0; i < 3; i++) glow(canRect(i));
@@ -936,17 +843,17 @@ function startPiece(canvas, opts) {
     if (goal) {
       const r = goalRect(goal);
       band(r, t);
-      const text = /^can\d$/.test(goal) ? WORDS.verbs.can : "";
+      const text = WORDS.verbs[goal.replace(/\d$/, "")];
       U.targets[goal] = [finger(r)];
       // (the label goes on the side of the can away from Squatch, so it never covers him or the light he is in)
       const canY = /^can\d$/.test(goal) ? D_SPOT.cans[+goal[3]].y : 0;
-      const below = S.sq.y < canY - 4;
+      const below = /^fur/.test(goal) || S.sq.y < canY - 4;
       if (text) U.targets[goal].push(label(text, r, below));
     }
     for (const id of core.taps()) if (!U.targets[id]) U.targets[id] = [finger(goalRect(id))];
     // a bark (no NEXT: a shout during play), the line up, the toast, the goal words
     if (l) bubble(l);
-    drawChip(core.chip());
+    else drawChip(core.chip()); // (no goal words while a bubble is up)
     // a light lands on him: one soft white flash (nothing bad happens)
     if (S.flash > 0) { ctx.fillStyle = "rgba(255,255,255," + Math.min(0.35, S.flash * 0.35).toFixed(2) + ")"; ctx.fillRect(0, 0, U.W, U.H); }
     // buttons: NEXT under a line, SKIP bottom left
@@ -964,7 +871,7 @@ function startPiece(canvas, opts) {
       U.buttons.push(Object.assign({ id: "skip" }, r));
     }
   }
-  function drawTowerAt(tw, ax, heat, alarm) { ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(U.k, U.k); const h = drawTower(ctx, tw.x, tw.y, { ax: Math.max(-1, Math.min(1, ax)), ay: 1, heat, alarm }); ctx.restore(); return h; }
+  const drawTowerAt = (tw, ax) => art().tower(ctx, sx(tw.x), sy(tw.y), D_SIZE.tower * U.k, { ax: Math.max(-1, Math.min(1, ax)) });
 
   /* ---------- input ---------- */
   const inR = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
@@ -1006,12 +913,12 @@ function startPiece(canvas, opts) {
   const api = {
     click, core, U, S,
     rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },
-    keepClear: () => keepClear(), keepOut, headOf,
+    keepClear: () => keepClear(), keepOut, headOf, faces, crate: crateBox, view: D_VIEW, core0: dkMakeCore,
     labels: () => { const out = {}; for (const id in U.targets) if (U.targets[id][1]) out[id] = U.targets[id][1]; return out; },
     light: (i) => dkLightAt(i, S.lt),
-    lightAt: dkLightAt, D: D_SPOT, T: TUNING, drifts: () => D_DRIFTS.map(([x, y, k]) => ({ x: sx(x - 36 * k), y: sy(y - 30 * k), w: 72 * k * U.k, h: 40 * k * U.k })),
-    jamBoxes: () => D_FUR.map((f, i) => ({ x: sx(f.x - 36 * JAM_K * S.fur[i]), y: sy(f.y - 30 * JAM_K * S.fur[i]), w: 72 * JAM_K * S.fur[i] * U.k, h: 40 * JAM_K * S.fur[i] * U.k })),
-    mopsBox: () => { const b = keepClear()[0]; return b; }, sqBox: () => { const k = U.k; return { x: sx(S.sq.x - 26), y: sy(S.sq.y - 66), w: 52 * k, h: 70 * k }; },
+    lightAt: dkLightAt, D: D_SPOT, T: TUNING, drifts: () => D_DRIFTS.map(([x, y, k]) => boxAt(x, y, -36 * k, -30 * k, 72 * k, 40 * k)),
+    jamBoxes: () => D_FUR.map((f, i) => { const k = JAM_K * S.fur[i]; return boxAt(f.x, f.y, -36 * k, -30 * k, 72 * k, 40 * k); }),
+    mopsBox: () => bodyOf("mops"), sqBox: () => bodyOf("sq"),
     inLight: (i, x, y) => dkInLight(dkLightAt(i, S.lt), x, y),
     toScreen: (x, y) => ({ x: sx(x), y: sy(y) }),
     tick: (dt) => { core.tick(dt); draw(); },

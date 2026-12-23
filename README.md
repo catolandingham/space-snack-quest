@@ -3,32 +3,34 @@
 
 | Lines | Heading |
 | --- | --- |
-| 179–189 | # Space Snack Quest |
-| 190–193 | ## Chapter 2 goals are an outline round the thing |
-| 194–197 | ## Chapter 2's walking rooms |
-| 198–210 | ## Hit Balloon (side game, not in Chapter 1) |
-| 211–220 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 221–487 | ## Chapter 1 redesign (on main) |
-| 488–502 | ## Music credits |
-| 503–534 | ## Source and build |
-| 535–546 | ## Debug link |
-| 547–556 | ## Automatic checks |
-| 557–560 | ## Screen fit |
-| 561–586 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 587–598 | ## Scene 1 morning |
-| 599–602 | ## SKIP on the sing-along |
-| 603–606 | ## The morning's new order and lines that move on by themselves |
-| 607–610 | ## Chapter 1 kid robot |
-| 611–628 | ## Phase 1: kitchen and diner clarity |
-| 629–641 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 642–655 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 656–665 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 666–683 | ## Progression tests |
-| 684–710 | ## Left as they were |
+| 181–191 | # Space Snack Quest |
+| 192–195 | ## Chapter 2 goals are an outline round the thing |
+| 196–199 | ## Chapter 2's walking rooms |
+| 200–212 | ## Hit Balloon (side game, not in Chapter 1) |
+| 213–222 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 223–489 | ## Chapter 1 redesign (on main) |
+| 490–504 | ## Music credits |
+| 505–536 | ## Source and build |
+| 537–548 | ## Debug link |
+| 549–558 | ## Automatic checks |
+| 559–562 | ## Screen fit |
+| 563–588 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 589–600 | ## Scene 1 morning |
+| 601–604 | ## SKIP on the sing-along |
+| 605–608 | ## The morning's new order and lines that move on by themselves |
+| 609–612 | ## Chapter 1 kid robot |
+| 613–630 | ## Phase 1: kitchen and diner clarity |
+| 631–643 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 644–657 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 658–667 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 668–685 | ## Progression tests |
+| 686–712 | ## Left as they were |
 <!-- /section-index -->
 2026-12-23 (Zip's Riddles, branch `feat/zips-riddles`, do not merge until Brian says yes; base `fix/rides-sidegames-pass`): the 81 riddles that used to stop Chapter 3 are a game on the ship's shelf, `ship/riddles.html`, on Legs 2 and 3 and on the games page. Zip asks, the player taps one of three answers. A wrong answer greys out and costs nothing; a right one gets Zip's own reply; a round is 5 riddles, and no riddle comes back until all 81 have been asked (kept for the visit). The words are in `ship/riddles-data.js`, copied word for word from `pieces/zipriddles.html`; until that page is gone there are two copies and the test compares them. Zip is `drawZip` from `pieces/ch3-art.js`, pasted in by `scripts/sync-ch3-art.mjs`. Test: `tests/ship-riddles.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-23 (`fix/rides-sidegames-pass`, do not merge until Brian says yes): look and consistency fixes in Chapter 2's side games, the boarding scene, the three ship rides and the Tic-Tac-Toe menu, for Brian's veto (see DECISIONS). Zip's ship is one drawing, `ship/zip-ship.js`; the rides' outlined thing has one tag beside it, `ship/goal-tag.js`. Checks: `tests/ch2-sidegames-look.mjs`, `tests/ship-rides-look.mjs`.
+
+2026-12-23 (Chapter 4 look and consistency pass, branch `fix/ch4-pass`, not merged; for Brian's veto): the dock and the stand are laid out again so everyone is big enough to see, the crate there is Chapter 1's, every must-do step has an outline and a label, and bubbles sit just above the speaker. What several Chapter 4 scenes show is drawn once, in `src/modules/ch4-art.js`, and handed to the pages by `src/modules/piece-host.js` as `CH4_ART`. Test: `tests/ch4-look.mjs`. Docs match main: yes.
 
 2026-12-12 (`fix/short-screen-fit`, draft, do not merge until Brian says yes): every button is reachable on a short phone screen. Brian, 2026-12-12, from a phone screenshot of Hide the Snacks in Brave on an iPhone, at the HIDE YOUR CRATES step: "I can't access the bottom option here, fix this and audit elsewhere". The visible page there was about 390 x 640, and the layout needed about 800 tall, so READY sat below the edge. New `ship/fit.js` (loaded by the ship pages, the side pages and the pieces that scale) sizes the canvas to the visible area (visual viewport, less `env(safe-area-inset-bottom)`) and, on a screen shorter than a page's layout needs, draws that layout smaller instead of letting buttons fall off. A normal 390 x 844 phone is not changed. Test: `tests/short-screen-fit.mjs` (every control on the visible screen with 8 px to spare at the bottom, none overlapping, 390 wide at 844, 740, 664, 640, 600 tall, 844x390, 740x360, and a toolbar drawn over the page). Docs match main: yes. Not yet played by a person, not tried on a real iPhone.
 2026-12-12 (`feat/ship-sounds`, draft, do not merge until Brian says yes): sound effects for the ship board and card games (Brian: "we should be able to have sound effects for all the games. Think about what sound effects would look like. Probably no music necessary."). One shared file, `ship/sounds.js`, makes every effect with Web Audio; it follows the main game's speaker button and starts at the first tap. Wired: tictactoe, connect4, dots, checkers, codebreaker, crazyeights, hidesnacks, morris, reversi, yacht. Mancala and backgammon come in a follow-up. No music. No new words. Test: `tests/ship-sounds.mjs`. Docs match main: yes. Not yet played by a person.
