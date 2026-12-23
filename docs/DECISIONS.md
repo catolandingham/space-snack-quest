@@ -188,7 +188,7 @@
 - **Chapter 3's tally says only true things.** It is two rows, "Chapter score" and "Total". "Sneaky!", "Times caught" and "Never caught! +250" are off, with their stars, played or skipped: nobody can be caught in the depot, and the first robot always reaches Squatch. The page counts every robot that reaches him (`chokes`) and those after the first (`chokesAfter`), so `NEVER_CAUGHT_EARNED` in `src/modules/ch3-game.js` can make the bonus a prize again in one line. PROPOSED, not on screen: "Got past the robots! +100" (row 22.13 in `docs/PHASE-3-LINES-FOR-BRIAN.md`).
 - **One rule for every end card.** The green button is the way on with the story and comes first; PLAY AGAIN is white. Changed: the thirteen shelf games, Rope Rescue, the soup note, Dish Rush, the pump bell, Dodge Rusty, the Mop-Off's end board (GO ON was white, PLAY AGAIN blue) and Hit Balloon (Back to the party was white; PLAY AGAIN and FOREVER were green). Not changed: the spacesuit run's card, whose buttons RUN AGAIN, FOREVER, BACK TO PARTY are all green in an order set on Dec 7.
 - **The riddles live in one place**, `ship/riddles-data.js`. The old quiz page `pieces/zipriddles.html` is gone; nothing in the game opened it.
-- Checks: `tests/short-screen-fit.mjs` (reads the colours and order of every end card), `tests/ch3-play.mjs`, `tests/ch3-playthrough.mjs`, `tests/ch3-lines.mjs`, `tests/ch3-depot.mjs`, `tests/ship-riddles.mjs`, `tests/mopoff-v2.mjs`, `tests/hit-balloon-stage.mjs`.
+- Checks: `tests/short-screen-fit-shelf.mjs` and `-story.mjs` (reads the colours and order of every end card), `tests/ch3-play.mjs`, `tests/ch3-playthrough.mjs`, `tests/ch3-lines.mjs`, `tests/ch3-depot.mjs`, `tests/ship-riddles.mjs`, `tests/mopoff-v2.mjs`, `tests/hit-balloon-stage.mjs`.
 
 ## Chapter 2's walking rooms: look and consistency fixes, made by Claude (2026-12-23, `fix/ch2-rooms-pass`; listed for Brian's veto; no new words)
 
@@ -231,7 +231,7 @@ Tests: `tests/ch2-rooms-look.mjs`, `tests/ch2-side-games.mjs`, `tests/ch2-goal-o
 - The pump bell's crate is Chapter 1's own (`drawPkCrate`, handed over by `src/modules/piece-host.js`). Squatch is at least a tenth of the field in Dodge Rusty and the pump bell, and the things round him are drawn larger with him; the hiding rules, footprints and speeds are unchanged.
 - End cards in the three side games: BACK TO THE STORY is green, PLAY AGAIN is white.
 - The Tic-Tac-Toe menu has the other shelf games' layout and lettering (blue VS MOPS, green 2 PLAYERS, NORMAL and HARD at the bottom), with one more row for CLASSIC and BIG.
-- Checks: `tests/ch2-sidegames-look.mjs` and `tests/ship-rides-look.mjs` read the drawings' own pixels at 390x844, 390x640 and 844x390; `tests/short-screen-fit.mjs` reads the tags.
+- Checks: `tests/ch2-sidegames-look.mjs` and `tests/ship-rides-look.mjs` read the drawings' own pixels at 390x844, 390x640 and 844x390; `tests/short-screen-fit-shelf.mjs` and `-story.mjs` reads the tags.
 
 ## Chapter 4 look and consistency pass (Claude, 2026-12-23, `fix/ch4-pass`, for Brian's veto; four labels are the only new words)
 These are look and consistency fixes made by Claude after Brian said "I think you can take another pass without requiring me". None of them is Brian's own pick, so each one is listed here for his veto. No spoken line or sign changed and the order of the scenes is the same.

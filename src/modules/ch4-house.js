@@ -1,6 +1,6 @@
 /**
  * Chapter 4's house (story pass 162 and 167), played as one piece: pieces/ch4-house.html.
- * Inside the family's house Mom says "Eat up, Harry!" and he eats the Mars Cake on the table (one tap; it fizzes, no words;
+ * Inside the family's house Mom says "Eat up, Harry!" and he eats the family's cake on the table (one tap; it fizzes, no words;
  * Brian, 2026-12-13). Then a delivery ship's headlights pass the window (a scare only: it never notices him), Squatch rolls
  * into a ball out of habit, Dad says Sasquatches never hide, Rule #1, "...Then who were the Guardians?". Then out to the
  * ship's hold: Mops is gone, the Guardian Box is on the seat, the slip and the Guardian Box drawing (the old slip4 and gbox4

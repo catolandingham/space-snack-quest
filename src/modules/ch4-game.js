@@ -11,6 +11,7 @@
  * The older program hands over what it needs once (`deps`) and keeps its old short names for the results
  * (src/game/90-input-shell.js).
  */
+import { FAMILY } from "./snack-name.js";
 
 /** Where the old rooms put things (the stand's and port's old drawing, ch4-rooms.js; the port's old cans are solids too). */
 export const XF = [
@@ -136,7 +137,7 @@ export function createCh4Game(deps) {
     let snack = (k, d) => (window.SSQ && window.SSQ.snack ? window.SSQ.snack(k) : d),
       lines = [
         v("mops", "Stay behind the crate, kiddo. Let me look first.", "whisper"),
-        v("mops", "...Lost in a Mars Cakes crate."),
+        v("mops", "...Lost in a " + FAMILY.name + " crate."),
         v("mops", "Your crib was their crate.", "whisper"),
         v("sq", "...That's ME?", "whisper"),
         v("mops", "I saw this on Phobos. I should have said."),

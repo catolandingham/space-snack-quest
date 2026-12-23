@@ -100,7 +100,7 @@ export function installPieceCast(win, engine) {
       sweep: look.headDown ? Math.sin(performance.now() / 1000 * 3.4) * 1.6 : 0,
     });
   };
-  // Chapter 1's crate ("_ARS CAKES" after pickup day), so a side game's crate is the same one.
+  // Chapter 1's crate (its first letter scraped off after pickup day), so a side game's crate is the same one.
   win.drawPkCrate = drawPkCrate;
   // Chapter 1's cleaning robot, the same drawing the loading bay and the evening hall use (loading-bay-art.js drawRobot): the depot's.
   win.drawCleaningRobot = function pieceCleaningRobot(ctx, x, y, f, k, bob, arm) {

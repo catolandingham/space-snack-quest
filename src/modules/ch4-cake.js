@@ -1,5 +1,5 @@
 /**
- * The Mars Cake as Chapter 4's old stand draws it (ch4-rooms.js): the same drawing Chapter 1 shows on the stand's brochure
+ * The family's cake as Chapter 4's old stand draws it (ch4-rooms.js): the same drawing Chapter 1 shows on the stand's brochure
  * (evening-pictures.js drawBrochureExtras, the cut-open cake; Brian's yes 2026-11-27), copied here so the old program's
  * `Mo` (an old picture) is not used for it. (cx, cy) is the middle of the cake's top, r its radius, in the canvas's own
  * units; `small` leaves out the icing squiggle. Pieces carry their own copy of the same code (pieces/ch4-*.html, reunion.html).

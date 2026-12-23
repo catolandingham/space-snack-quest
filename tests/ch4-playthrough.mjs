@@ -63,7 +63,7 @@ const ALL = ["searchlight", "ch4-stand", "ch4-slip", "ch4-house", "ch4-reunion",
   const r = await play(false, "played");
   g.check("played by tapping: every Chapter 4 piece opens, in order", JSON.stringify(r.seen) === JSON.stringify(ALL), r.seen);
   g.check("played by tapping: the chapter ends at the title screen", r.title);
-  g.check("played by tapping: the Mars Cake is eaten in the house (one tap) and never at the stand (Brian, 2026-12-13)", r.tapped.includes("ch4-house:cake") && !r.tapped.includes("ch4-stand:cake"), r.tapped);
+  g.check("played by tapping: the family's cake is eaten in the house (one tap) and never at the stand (Brian, 2026-12-13)", r.tapped.includes("ch4-house:cake") && !r.tapped.includes("ch4-stand:cake"), r.tapped);
   g.check("no page errors (played)", r.errors.length === 0, r.errors);
 }
 {

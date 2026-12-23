@@ -41,6 +41,11 @@ for (const [k, r] of Object.entries(chipRows)) {
   const [ch, key] = k.split(":", 2);
   const rest = k.slice(ch.length + 1);
   if (ch === "3") { g.check(`line ${r.row} (chapter 3, ${rest}) is gone from the chapter, or is an approved chip of its pages`, CHIPS.includes(r.words) || !ch3Src.includes(r.words), r); continue; }
+  // (2026-12-13) the approved outline took these two goals out of Chapter 4: the port robot he ran from, and the Reunion Dance (docs/DECISIONS.md).
+  if (ch === "4" && ["m1:run", "m5d"].includes(rest)) {
+    g.check(`line ${r.row} (chapter 4, ${rest}) is gone with its goal (outline of 2026-12-13)`, ![dockSrc, standSrc, vanHouseSrc, reunionSrc].some((s) => s.includes(r.words)), r);
+    continue;
+  }
   if (ch === "4" && /^m1(:|$)/.test(rest)) {
     g.check(`line ${r.row} (chapter 4, ${rest}) is a chip in the dock piece, word for word`, dockSrc.includes(JSON.stringify(r.words)), r);
     continue;

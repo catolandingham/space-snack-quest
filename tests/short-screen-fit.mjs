@@ -10,6 +10,9 @@
  * It also holds the one rule for every end card (2026-12-23): the way on with the story (BACK TO SHIP, BACK TO THE STORY) is
  * the green button and comes first; PLAY AGAIN is white. Any step that shows both buttons is checked, colours read off the screen.
  *
+ * All the pages together take about 26 minutes, over the 20 minute cap, so the check runs them as two suites, short-screen-fit-shelf.mjs and
+ * short-screen-fit-story.mjs. This file is the runner of both, and still does every page when you run it yourself.
+ *
  *   SSQ_PORT_OFFSET=80 SSQ_SHOTS=$(mktemp -d) node tests/short-screen-fit.mjs [page ...]
  *   SSQ_FIT_SIZES=390x700,390x640   only these sizes (WxH, the visible area)
  *   SSQ_FIT_OFF=1                   open each page with ?fit=off, the layout as it was before ship/fit.js (to show what main did)

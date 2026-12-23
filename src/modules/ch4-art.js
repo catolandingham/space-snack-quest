@@ -8,7 +8,7 @@
  *   ship    Zip's ship (Chapter 3's, ch3-art-shared.js) with its name on it
  *   tower   the dock's searchlight tower (its lamp follows the light), and `gate`, the gate in the wall with its sign
  *   gbox    the Guardian Box (Chapter 1's, home-morning-art.js)
- *   cake    the Mars Cake (ch4-cake.js)
+ *   cake    the family's cake (ch4-cake.js)
  *   head, body   where someone's head and body are, for a piece's `size` number
  *   bubble  puts a speech bubble straight above its speaker's head, off every face, with a short tail
  */

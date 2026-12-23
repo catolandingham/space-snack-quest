@@ -217,8 +217,8 @@ async function openAt(scene, beforeGoto) {
   const hgot = [];
   g.check("Squatch walks in, Mom speaks (the old line)", await waitFor(page, "a.S.step === 'talk' && !!a.core.lineUp()", 6000));
   hgot.push(await readOne(page, 600, "house-eat-up"));
-  // THE CAKE (Brian, 2026-12-13: "Mars cake should be eaten inside and should fizz - not outside like now"): right after Mom's "Eat up, Harry!"
-  g.check("after Mom's line the Mars Cake on the table is the goal, with its yellow band and its label EAT · cake; the headlights wait", (await waitFor(page, "a.S.step === 'cake' && a.S.cake === 'plate' && a.core.goal() === 'cake' && !!a.labels().cake && !!a.U.targets.cake && a.S.beam < 0", 4000)) && (await yellowCount(page)) > 30);
+  // THE CAKE (Brian, 2026-12-13: the cake should be eaten inside and should fizz, not outside): right after Mom's "Eat up, Harry!"
+  g.check("after Mom's line the family's cake on the table is the goal, with its yellow band and its label EAT · cake; the headlights wait", (await waitFor(page, "a.S.step === 'cake' && a.S.cake === 'plate' && a.core.goal() === 'cake' && !!a.labels().cake && !!a.U.targets.cake && a.S.beam < 0", 4000)) && (await yellowCount(page)) > 30);
   g.check("(it does not eat itself: still on the plate 1.5 s later)", (await sleep(1500), await pc(page, "a.S.cake === 'plate' && a.S.step === 'cake' && !a.S.ate")));
   g.check("the cake's tap target is at least 44 px and sits on the table", await pc(page, "(() => { const r = a.rects().cake, t = a.D.table, k = a.U.k; return !!r && r.w >= 44 && r.h >= 44 && r.x >= a.U.ox + t.x * k - 4 && r.x + r.w <= a.U.ox + (t.x + t.w) * k + 4 && r.y + r.h <= a.U.oy + (t.y + t.h + 10) * k; })()"));
   g.check("the cake's label covers nobody", await labelHits(page).then((h) => h.labels === 1 && h.n === 0));

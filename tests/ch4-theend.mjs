@@ -17,6 +17,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, root, sleep } from "./game-page.mjs";
+import { FAMILY } from "../src/modules/snack-name.js";
 import { CREDITS_LINES } from "../src/modules/credits-lines.js";
 
 const g = await startGame({ port: 9205, name: "ch4-theend" });
@@ -103,7 +104,7 @@ async function openAtEnding(viewport, beforeGoto) {
   g.check("the credits are src/modules/credits-lines.js, every line", creds.every((c) => drawn.includes(c) || c.split(" ").every((w) => drawn.some((d) => (" " + d + " ").includes(" " + w + " ")))), creds.filter((c) => !drawn.includes(c)));
   const oldOk = (s) => [s, s.replace("\u00B7", "\\xB7"), s.replace("\u2605", "\\u2605")].some((q) => old4.includes(q) || oldFrame.includes(q)) || (s === "Thanks for playing!" && oldFrame.includes('"Thanks for playing, Nick!".replace(", Nick", "")'));
   g.check("the piece's own words are the old code's (in git before this change)", !!old4 && OLD.every(oldOk), OLD.filter((s) => !oldOk(s)));
-  const allowed = OLD.concat(SIGNS, ["MARS CAKES", "MENU"] /* the stand's own signs, on its one drawing */, creds, rows, ["NEXT", "SKIP", "★ " + (await pc(page, "a.data.stars")), "Best on this device: ★ " + (await pc(page, "a.data.best"))]);
+  const allowed = OLD.concat(SIGNS, [FAMILY.NAME, "MENU"] /* the stand's own signs, on its one drawing */, creds, rows, ["NEXT", "SKIP", "★ " + (await pc(page, "a.data.stars")), "Best on this device: ★ " + (await pc(page, "a.data.best"))]);
   // the game's own pictures (the Guardian Box drawing, the postcard) draw
   // their old words themselves, so those may be any words already in the old program
   const oldGame = execFileSync("git", ["ls-tree", "--name-only", "90339c53", "src/game/"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean).map(gitShow).join("\n");

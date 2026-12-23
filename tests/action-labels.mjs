@@ -250,6 +250,8 @@ for (const vp of [
       const piece = readFileSync(join(root, "pieces", "searchlight.html"), "utf8");
       const [v, c] = r.words.split(" \u00b7 ");
       if (r.words === "LIFT \u00b7 sock") { g.check(`line ${row} "${r.words}": the dock piece has no sock (open question)`, !piece.includes('"sock"')); continue; }
+      // (2026-12-13) the approved outline took the port robots off the dock, so there is nobody to sing to there (docs/DECISIONS.md).
+      if (r.words === "SING \u00b7 song") { g.check(`line ${row} "${r.words}": the dock has no port robot, so no SING (outline of 2026-12-13)`, !piece.includes('"SING'), r); continue; }
       g.check(`line ${row} "${r.words}" is drawn by the dock piece, word for word`, piece.includes(JSON.stringify(r.words)) || piece.includes(`"${v} \u00b7 ${c}"`), r);
       continue;
     }
@@ -274,6 +276,8 @@ for (const vp of [
     // open question for Brian in the draft PR, with the port bot's exchange).
     if (ch === 4 && /M5/.test(r.where)) {
       const piece = readFileSync(join(root, "pieces", "reunion.html"), "utf8");
+      // (2026-12-13) the approved outline: the song starts with one tap on the game's own SING button (docs/DECISIONS.md).
+      if (r.words === "SING \u00b7 song") { g.check(`line ${row} "${r.words}" is drawn by the reunion piece, word for word`, piece.includes('"SING \u00b7 song"'), r); continue; }
       g.check(`line ${row} "${r.words}": the port piece draws no action label (open question)`, !piece.includes(r.words.replace(" \u00b7 ", " · ")), r);
       continue;
     }

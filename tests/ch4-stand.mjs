@@ -11,9 +11,9 @@
  *   - Mops wheels the old crate (Squatch inside, his eyes over the top board) up to the door, and Squatch climbs out of it on "Come on out, kiddo.",
  *   - nothing hunts him after the hugs (cones off for good, as before),
  *   - the board is a plain menu (Brian, 2026-12-12: no flip, no birthday stack, no "Every year. Just in case."),
- *   - no cake at the stand (Brian, 2026-12-13: the Mars Cake is eaten inside, in the house: tests/ch4-house.mjs); after Dad's welcome the goat rule comes straight up,
+ *   - no cake at the stand (Brian, 2026-12-13: the family's cake is eaten inside, in the house: tests/ch4-house.mjs); after Dad's welcome the goat rule comes straight up,
  *   - his eyes show INSIDE the crate, in the dark gap under its top board (Chapter 1's crate), not above its top edge,
- *   - the poster says "Lost in a Mars Cakes crate." and Mops says "Your crib was their crate.", and the story says "ship", not "van",
+ *   - the poster says the crate was the family's (FAMILY.name) and Mops says "Your crib was their crate.", and the story says "ship", not "van",
  *   - SKIP closes the piece; the story then says the lines not yet read, so nothing is lost,
  *   - every tap target is at least 44 px, no yellow shows while there is nothing to tap, and the yellow label never
  *     covers anyone,
@@ -24,6 +24,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { startGame, root, sleep } from "./game-page.mjs";
+import { FAMILY, SNACK } from "../src/modules/snack-name.js";
 
 const g = await startGame({ port: 9194, name: "ch4-stand" });
 const PHONE = { width: 390, height: 844 };
@@ -35,7 +36,7 @@ const old4 = (() => { try { return execFileSync("git", ["show", `${OLD_REF}:src/
 // {name} and {family} are the snack's name from the game (window.SSQ.snack), never spelled here.
 const LINES = [
   ["mops", "Stay behind the crate, kiddo. Let me look first."],
-  ["mops", "...Lost in a Mars Cakes crate."],        // Brian's approved words, 2026-12-12 (the old: "...Lost in a {name} shipment.")
+  ["mops", `...Lost in a ${FAMILY.name} crate.`],        // Brian's approved words, 2026-12-12 (the old: "...Lost in a {name} shipment.")
   ["mops", "Your crib was their crate."],            // approved (the old: "Your crib was a {name} crate.")
   ["sq", "...That's ME?"],
   ["mops", "I saw this on Phobos. I should have said."], // outline, NEW (Brian, 2026-12-13)
@@ -49,10 +50,10 @@ const LINES = [
   ["mops", "...Sure, kiddo."],
 ];
 const oldHasLine = (t) => t.split(/\{name\}|\{family\}/).every((part) => !part.trim() || old4.includes(part));
-const APPROVED = ["...Lost in a Mars Cakes crate.", "Your crib was their crate.", "Go wait on the ship, Mops. Just for a bit.", "I saw this on Phobos. I should have said.", "And a janitor! Broom's round the back, friend."]; // Brian's 2026-12-12 and 2026-12-13 answers
+const APPROVED = [`...Lost in a ${FAMILY.name} crate.`, "Your crib was their crate.", "Go wait on the ship, Mops. Just for a bit.", "I saw this on Phobos. I should have said.", "And a janitor! Broom's round the back, friend."]; // Brian's 2026-12-12 and 2026-12-13 answers
 g.check("the thirteen lines are the old stand's (read from git), except the five Brian approved (2026-12-12 and 2026-12-13)", !!old4 && LINES.every(([, t]) => APPROVED.includes(t) || oldHasLine(t)) && APPROVED.every((t) => LINES.some((l) => l[1] === t) && !oldHasLine(t)), LINES.filter(([, t]) => !APPROVED.includes(t) && !oldHasLine(t)));
 const SIGNS = ["MISSING", "HARRY", "MENU", "our baby HARRY", "Lost in a", "Please bring him home."];
-const NEW_SIGNS = ["Mars Cakes crate."]; // the poster's last line, approved 2026-12-12 (the old: "{NAME} shipment")
+const NEW_SIGNS = [`${FAMILY.name} crate.`]; // the poster's last line, approved 2026-12-12 (the old: "{NAME} shipment")
 const LABELS = ["READ · poster", "KNOCK · door", "HUG! · Mom and Dad"];
 const CHIPS = ["Mops: read the poster on the stand", "Mops: knock on the door", "Squatch: hug Mom and Dad"];
 const oldSign = (t) => old4.includes(t) || old4.includes(t.replace("·", "\\xB7")) || (t.includes(" · ") && t.split(" · ").every((p) => old4.includes(`"${p}"`)));
@@ -165,7 +166,7 @@ async function openStand(beforeGoto, caught = 0) {
   got.push(await readOne(page)); // Dad's welcome: "Come in, come in! ..."
   const sizes = await st(page, "({ sq: a.size.squatch, mom: a.size.mom, dad: a.size.dad })");
   g.check("Squatch is drawn at his normal size beside Mom and Dad (the shared squatch art at 64, Mom 1.15 and Dad 1.25 of it)", !!sizes && Math.abs(sizes.mom / sizes.sq - 1.15) < 0.001 && Math.abs(sizes.dad / sizes.sq - 1.25) < 0.001, sizes);
-  // THE CAKE MOVED INSIDE (Brian, 2026-12-13: "Mars cake should be eaten inside and should fizz - not outside like now"): after Dad's welcome the stand goes straight on to the goat rule
+  // THE CAKE MOVED INSIDE (Brian, 2026-12-13: the cake should be eaten inside and should fizz, not outside): after Dad's welcome the stand goes straight on to the goat rule
   g.check("no cake at the stand: after Dad's welcome the goat rule comes straight up (no cake step, no plate, no yellow goal, no dead pause)", (await waitFor(page, "a.S.step === 'after' && !!a.core.lineUp() && a.core.lineUp().idx === 10", 1500)) && (await st(page, "a.core.goal() === null && a.S.cake === undefined && a.U.targets.cake === undefined && !a.S.ate")), await st(page, "({ step: a.S.step, line: a.core.lineUp() && a.core.lineUp().idx })"));
   g.check("(no cake code is left in the stand piece)", !/drawCake|tapCake|onFizz|fizzSeconds|S_SPOT\.cake|sqCake/.test(readFileSync(join(root, "pieces", "ch4-stand.html"), "utf8")));
   for (let i = 0; i < 3; i++) got.push(await readOne(page));
@@ -231,12 +232,12 @@ async function openStand(beforeGoto, caught = 0) {
   const rooms = readFileSync(join(root, "src", "modules", "ch4-rooms.js"), "utf8");
   const both = stand + game + rooms;
   g.check("no BDAY, HARRY'S board, birthday stack, 'every year' or flip is left at the stand (the piece, the story's fallback, the old rooms)", !/BDAY|HARRY'S|BIRTHDAY|every year|Every year|menuFlip|stackFlip|tapMenu/.test(both));
-  g.check("no 'van' and no STARS CAKES / 'shipment' left in the stand's words or the story's stand and van lines", !/\bvan\b|STARS CAKES|Stars Cakes|shipment/.test(both) && !/snack\("name"/.test(game));
+  g.check("no 'van', no station snack name and no 'shipment' left in the stand's words or the story's stand and van lines", !/\bvan\b|shipment/.test(both) && !both.includes(SNACK.NAME) && !both.includes(SNACK.name) && !/snack\("name"/.test(game));
 }
 
 // (The door is not on the list since 2026-12-23: the people are twice the size and stand in front of it, and a bubble sits just above its
 // speaker's head, so it may cross the doorway. It may never cross a face, the poster, the menu or the sign; tests/ch4-look.mjs checks the faces and the gap.)
-// ---------- 7. Every line's bubble, name tag and tail keep off the poster, the menu, the MARS CAKES sign, the crate and every face (Brian, 2026-12-12) ----------
+// ---------- 7. Every line's bubble, name tag and tail keep off the poster, the menu, the stand's sign, the crate and every face (Brian, 2026-12-12) ----------
 {
   const { ctx, page, up } = await openStand(null, 0);
   g.check("(the stand is up for the bubble sweep)", up);
@@ -266,7 +267,7 @@ async function openStand(beforeGoto, caught = 0) {
   }
   g.check("the sweep saw at least 20 lines", n >= 20, n);
   g.check("the door line \"I think I found something of yours.\" was in the sweep, and its bubble, tag and tail clear Mom's WHOLE body (not only her face)", !!doorLine && doorLine.who === "mops" && doorLine.hits.length === 0, doorLine);
-  g.check("no bubble, name tag or tail covers the MISSING poster, the MENU board, the MARS CAKES sign, the crate, or Mops, Squatch, Mom or Dad", bad.length === 0, bad);
+  g.check("no bubble, name tag or tail covers the MISSING poster, the MENU board, the stand's sign, the crate, or Mops, Squatch, Mom or Dad", bad.length === 0, bad);
   console.log("NOTE stand bubble sweep: " + n + " lines, " + bad.length + " with a hit");
   await ctx.close();
 }

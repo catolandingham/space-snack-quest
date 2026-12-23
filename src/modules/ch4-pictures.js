@@ -2,7 +2,7 @@
  * Chapter 4's old full-screen pictures, moved out of src/game/40-ch4.js (`v2`) when that file was retired: the empty
  * frame (photo4), the slip (slip4) and Mops added to the Guardian Box drawing (gbox4x). The ship's hold and house pieces draw
  * them through the game (`drawPanel`, window.drawOldPicture); the old story's panels draw them too. Drawn as they were.
- * The postcard (Chapter 2's diner and the ending) is here too, with the Mars Cake's one drawing on it.
+ * The postcard (Chapter 2's diner and the ending) is here too, with the family cake's one drawing on it.
  * `drawPicture(id)` draws one and returns true, or returns false for an id that is not one of these.
  */
 import { drawPinkSheet } from "./escape-art.js";
@@ -29,7 +29,7 @@ export function createCh4Pictures(deps) {
     if (l === "slip4")
       // Chapter 1's own pink order sheet (Brian, 2026-12-12: "show Chapter 1's own pink sheet"): drawn by the one function
       // Chapter 1 draws it with (escape-art.js drawPinkSheet), with the ORDER MORE ROBOTS box ticked by his paw print and
-      // the code 169556 in pen. It is the same sheet the Chapter 1 evening pictures show, not a copy of it.
+      // the office code (office-code.js) in pen. It is the same sheet the Chapter 1 evening pictures show, not a copy of it.
       return e.save(), e.translate(480, 320), e.rotate(0.03), drawPinkSheet(e, -170, -221, 340, { t: 0, paw: !0, text: !0 }), e.restore(), !0;
     if (l === "postcard")
       return (
