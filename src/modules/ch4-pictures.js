@@ -2,7 +2,7 @@
  * Chapter 4's old full-screen pictures, moved out of src/game/40-ch4.js (`v2`) when that file was retired: the empty
  * frame (photo4), the slip (slip4) and Mops added to the Guardian Box drawing (gbox4x). The ship's hold and house pieces draw
  * them through the game (`drawPanel`, window.drawOldPicture); the old story's panels draw them too. Drawn as they were.
- * The postcard (Chapter 2's diner and the ending) is here too, with the Mars Cake's one drawing on it.
+ * The postcard (Chapter 2's diner and the ending) is here too, with the family cake's one drawing on it.
  * `drawPicture(id)` draws one and returns true, or returns false for an id that is not one of these.
  */
 import { drawPinkSheet } from "./escape-art.js";

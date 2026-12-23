@@ -156,6 +156,7 @@ async function toGateJam(page) {
   g.check("while Mops clears the gate, his box and Squatch's box never touch (Squatch is parked to one side)", clearLog.length === 3 && clearLog.every((c) => !hit(c.mo, c.sq)), clearLog.map((c) => [c.mo, c.sq]));
   g.check("while Mops clears the gate, no pile of fur (the dock's drifts) touches Mops's head", clearLog.every((c) => c.drifts.every((d) => !hit(c.h, d))), clearLog.length);
   g.check("then the gate opens and the worker says \"A JANITOR! Look at that beard!\"", await waitFor(page, `a.core.lineUp() && a.core.lineUp().text === ${JSON.stringify(CHEER)} && a.S.gateOpen > 0`, 4000));
+  await sleep(400); // (a frame or two, so the bubble measured is this line's and not the last one's)
   // the cheer bubble (coordinator, 2026-12-13: its tail covered the worker's face): the bubble and its tail keep off every face and body
   const chk = await sl(page, `(() => { const b = a.U.bubbleRect, hd = a.headOf("worker"), W = a.U.W;
     const hit = (p, q) => p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y;
