@@ -14,7 +14,7 @@ import { startGame, sleep } from "./game-page.mjs";
 
 const g = await startGame({ port: 9193, name: "ch3-depot" });
 const PHONE = { width: 390, height: 844 }, SHORT = { width: 390, height: 640 }, SIDE = { width: 844, height: 390 };
-const AIR = 11.7; // the least air between two figures' drawn boxes, up and down or side to side: a quarter of a robot's drawn width (measured below)
+const AIR = 16.5; // the least air between two figures' drawn boxes, up and down or side to side: a quarter of a robot's drawn width (measured below)
 
 const ALLOWED = new Set([
   "...Those are for my job.", "...I did that.", "Fur clogs them.", "Loose rug! ROLL IT UP!",
@@ -177,7 +177,7 @@ for (const vp of [PHONE, SHORT, SIDE]) {
   const { page, errors } = await open(PHONE);
   await intro(page);
   await toCrate(page, 1);
-  await tapFloor(page, 150, 600); // out in front of the robot, no song
+  await tapFloor(page, 195, 580); // out in front of the robot, no song
   await run(page, 12, "a.S.turn");
   g.check("seen early: a lane robot has him, in part one", await tp(page, "!!a.S.turn && a.S.turn.r.kind === 'lane' && a.S.seenEarly"));
   const said = await turn(page);
@@ -206,7 +206,7 @@ for (const vp of [PHONE, SHORT, SIDE]) {
 {
   const { page, errors } = await open(PHONE);
   await intro(page);
-  const see = await tp(page, `(() => { const S = a.S, r = S.rob[0], q = S.sq, keep = { ...q }; r.state = "patrol"; r.f = 1; r.x = 100; r.y = 674; q.hidden = false;
+  const see = await tp(page, `(() => { const S = a.S, r = S.rob[0], q = S.sq, keep = { ...q }; r.state = "patrol"; r.f = 1; r.x = 100; r.y = 665; q.hidden = false;
     const c = a.core.cone(r), at = (x, y) => { q.x = x; q.y = y; return a.core.sees(r); }, mid = c.oy, far = c.ox + c.len;
     const o = { middle: at(200, mid + 43), head: at(200, mid + 128), feet: at(200, mid - 38), side: at(far + 25, mid + 25), clear: at(far + 45, mid + 25), above: at(200, mid - 60) };
     q.hidden = true; o.crate = at(200, mid + 43); Object.assign(q, keep); return o; })()`);
@@ -214,11 +214,13 @@ for (const vp of [PHONE, SHORT, SIDE]) {
   // the boxes above are what the game draws: measure the drawings themselves
   const drawn = await tp(page, `(() => { const w = f.contentWindow, out = {};
     const measure = (fn) => { const c = w.document.createElement("canvas"); c.width = 300; c.height = 240; const x = c.getContext("2d"); fn(x); const d = x.getImageData(0, 0, 300, 240).data, r = { x0: 999, x1: 0, y0: 999, y1: 0 }; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const px = (i / 4) % 300, py = Math.floor(i / 1200); r.x0 = Math.min(r.x0, px); r.x1 = Math.max(r.x1, px); r.y0 = Math.min(r.y0, py); r.y1 = Math.max(r.y1, py); } return { x0: r.x0 - 150, x1: r.x1 - 150, h: 200 - r.y0 }; };
-    out.sq = measure((x) => w.drawSquatch(x, 150, 200, 97, "right")); out.mops = measure((x) => w.drawMops(x, 150, 200, 89, "right")); out.robot = measure((x) => w.drawCleaningRobot(x, 150, 200, 0, 1.05, 0, 0)); out.box = a.BODY; return out; })()`);
+    out.sq = measure((x) => w.drawSquatch(x, 150, 200, 97, "right")); out.mops = measure((x) => w.drawMops(x, 150, 200, 89, "right")); out.robot = measure((x) => w.drawCleaningRobot(x, 150, 200, 0, a.T_SIZE.robot, 0, 0)); out.box = a.BODY; return out; })()`);
   g.check("Squatch's box is the size he is drawn", Math.abs(drawn.sq.h - drawn.box.sq.h) <= 5 && drawn.sq.x0 >= drawn.box.sq.x0 - 5 && drawn.sq.x1 <= drawn.box.sq.x1 + 5, drawn);
   g.check("Mops's box and the robot's cover what is drawn ", drawn.mops.h <= drawn.box.mops.h + 5 && drawn.mops.x0 >= drawn.box.mops.x0 - 5 && drawn.mops.x1 <= drawn.box.mops.x1 + 5 && drawn.robot.h <= drawn.box.robot.h + 5 && drawn.robot.x0 >= drawn.box.robot.x0 - 5 && drawn.robot.x1 <= drawn.box.robot.x1 + 2, drawn);
   g.check("the least air is a quarter of a robot's drawn width or more", AIR >= (drawn.robot.x1 - drawn.robot.x0) / 4 - 0.1, drawn.robot);
-  g.check("Squatch is a tenth of the picture's height or more, and no robot is taller", drawn.sq.h >= 84 && drawn.robot.h <= drawn.sq.h + 1, drawn);
+  const body = 58 * 0.95 * (await tp(page, "a.T_SIZE.robot")); // a robot without its antenna (loading-bay-art.js drawRobot: 0.95 of 58)
+  g.check("Squatch is a tenth of the picture's height or more", drawn.sq.h >= 84, drawn.sq);
+  g.check(`robots are never shrunk to make room: 85 px or more with the antenna, and the body (${body.toFixed(0)}) nearly Squatch's height (${drawn.sq.h}) but not over it`, drawn.robot.h >= 85 && body >= drawn.sq.h * 0.8 && body <= drawn.sq.h, drawn.robot);
 
   const core = await tp(page, `(() => { const w = f.contentWindow, T = a.TUNING, out = {};
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -229,8 +231,8 @@ for (const vp of [PHONE, SHORT, SIDE]) {
     out.plain = []; for (let i = 0; i < 12; i++) out.plain.push(play({ think: 0.6, wander: 0, shake: 1 }));
     out.none = []; for (let i = 0; i < 6; i++) out.none.push(play({ think: 0.6, wander: 0, shake: 0 }));
     // SHAKE: two robots in reach, the nearer one is out for stallSeconds
-    const C = w.dpMakeCore(T), S = C.S; C.start(); C.next(); C.next(); S.step = "shake"; Object.assign(S.sq, { hidden: false, inCrate: -1, x: 200, y: 583 });
-    const [A, B, L, R] = S.rob; Object.assign(A, { x: 290, y: 583, state: "patrol" }); Object.assign(B, { x: 330, y: 492, state: "patrol" }); L.x = 40; R.x = 350; L.state = R.state = "off";
+    const C = w.dpMakeCore(T), S = C.S; C.start(); C.next(); C.next(); S.step = "shake"; Object.assign(S.sq, { hidden: false, inCrate: -1, x: 200, y: 665 });
+    const [A, B, R] = S.rob; Object.assign(A, { x: 295, y: 665, state: "patrol" }); Object.assign(B, { x: 330, y: 540, state: "row" }); R.x = 42; R.state = "off";
     out.first = C.shake(); out.near = A.state; out.far = B.state; out.again = C.shake(); let t = 0; while (!C.shakeReady() && t < 9) { C.tick(1 / 60); t += 1 / 60; } out.cool = t; while (A.state === "stall" && t < 9) { C.tick(1 / 60); t += 1 / 60; } out.stall = t; return out; })()`);
   g.check("SHAKE stalls the nearest robot in reach and leaves the farther one", core.first === "A" && core.near === "stall" && core.far !== "stall", core);
   g.check("it is not ready again for 1.5 s, and the robot is out for 4 s", core.again === false && Math.abs(core.cool - 1.5) < 0.1 && Math.abs(core.stall - 4) < 0.1, { cool: core.cool, stall: core.stall });
@@ -254,7 +256,10 @@ for (const vp of [PHONE, SHORT, SIDE]) {
     for (const q of signs) for (const r of top.concat(m.filter((z) => z.name !== q.name))) if (q.x + 1 < r.x + r.w && r.x + 1 < q.x + q.w && q.y + 1 < r.y + r.h && r.y + 1 < q.y + q.h) bad.push(r.name + " over " + q.name);
     if (a.U.textMin < a.TUNING.minTextPx) bad.push("text " + a.U.textMin); return bad; })()`);
   const bad = [...(await look())]; await intro(page); bad.push(...(await look())); await tap(page, "hide"); await run(page, 0.5); bad.push(...(await look()));
-  await tp(page, "Object.assign(a.S.sq, { x: 200, y: 583, walk: false, dest: null, hidden: false, inCrate: -1 }) && (a.S.step = 'shake')"); await run(page, 0.05); bad.push(...(await look())); // part two: SHAKE and GO
+  await tp(page, "Object.assign(a.S.sq, { x: 200, y: 665, walk: false, dest: null, hidden: false, inCrate: -1 }) && (a.S.step = 'shake')"); await run(page, 0.05); bad.push(...(await look())); // part two: SHAKE and GO
+  // every robot, on the floor and parked on the crate, as it is really drawn: how high, in screen px
+  const high = await tp(page, `(() => { const w = f.contentWindow, keep = w.drawCleaningRobot, out = []; w.drawCleaningRobot = (c, x, y, d, k, ...rest) => { out.push((68 * k * c.getTransform().d) / a.U.dpr); return keep(c, x, y, d, k, ...rest); }; a.draw(); w.drawCleaningRobot = keep; return out; })()`);
+  g.check(`${at}: all ${high.length} robots are drawn at one size${vp === PHONE ? ", 85 px or more" : ""} (${high[0].toFixed(0)} px)`, high.length >= 5 && Math.max(...high) - Math.min(...high) < 0.5 && (vp !== PHONE || high[0] >= 85), high);
   g.check(`${at}: the picture fills the screen, signs are whole and uncovered, buttons are 44 px or more`, bad.length === 0, bad);
   g.check(`${at}: the game's own drawers draw everybody, robots too`, await tp(page, "!f.contentWindow.__pieceOwn && ['squatch', 'mops', 'robot'].every((k) => f.contentWindow.__pieceCastLog.includes(k))"));
   g.check(`${at}: no page errors at this size`, errors.length === 0, errors);
