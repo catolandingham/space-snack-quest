@@ -3,6 +3,7 @@
  * Other suites import the lists. Run on its own, it checks the files:
  *   - each page's lines, in order, are the approved ones, and the story's SKIP lists (ch3-game.js LINES) say the same,
  *   - no removed line, chip or label is left in any file the chapter uses,
+ *   - no Chapter 3 file draws or names a rover (the robots took its place), but for one approved line of Zip's,
  *   - the MISSING poster's words are Chapter 4's.
  *   node tests/ch3-lines.mjs
  */
@@ -50,7 +51,7 @@ export const SIGNS = [
 ];
 export const CHIPS = ["Mops: read the poster on the stand", "Squatch: sing the song", "Squatch: get on board", "Squatch: sneak past the new robots"];
 export const LABELS = ["READ \u00b7 poster", "SING \u00b7 song", "BOARD \u00b7 ship", "GRAB \u00b7 rope", "HIDE \u00b7 barrel", "HIDE \u00b7 crate", "GO \u00b7 door", "SHAKE \u00b7 fur"];
-export const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Zip", "Rover", "!", "?", "\u266a", "\u2665"];
+export const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Zip", "!", "?", "\u266a", "\u2665"];
 export const TALLY_WORDS = { never: "Never caught!" };
 
 /** Said or shown in Chapter 3 before outline version 2, and gone. */
@@ -107,6 +108,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   g.check("no removed line is left in the built game", left.length === 0, left);
   const gone = ["pieces/ch3-found.html", "pieces/temple.html", "pieces/ramp.html", "pieces/zipriddles.html", "src/modules/ch3-riddles.js", "src/modules/ch3-temple.js", "src/modules/ch3-ramp.js"].filter((f) => existsSync(join(root, f)));
   g.check("the old find, riddles, temple and ramp pages and their modules are gone", gone.length === 0, gone);
+  // the robots took the rover's place (the shared art's comments and Zip's approved "Rover garage" line are all that is left)
+  const roverIn = (f) => read(f).split("\n").filter((l) => /drawRover\(|["'`][^"'`]*\brover/i.test(l.replaceAll("One drop first. Rover garage. Two dozen.", "")));
+  for (const f of [...CHAPTER_FILES.filter((x) => !x.startsWith("src/game")), "pieces/ch3-art.js", "src/modules/ch3-art-shared.js"]) { const l = roverIn(f); g.check(`no rover is drawn or named in ${f}`, l.length === 0, l.map((x) => x.trim().slice(0, 120))); }
   // Chapter 4's poster, wherever its stand is on this branch: the words match
   const ch4 = read("pieces/ch4-stand.html");
   if (/our baby/.test(ch4)) g.check("Chapter 4's MISSING poster has the same words", ["our baby HARRY", "Lost in a", "Please bring him home."].every((t) => ch4.includes(t)));

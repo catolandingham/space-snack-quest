@@ -82,12 +82,17 @@ for (const [label, res, sneak, caught] of [["a clean run", { played: true, catch
       : q.continue()));
   });
   await page.evaluate(() => { window.__ss.op.q = []; window.__ss.op.cur = null; window.__ss.ch3Start(); window.__ss.op.q = []; window.__ss.op.cur = null; window.__ss.sceneP3(); });
+  await page.evaluate(() => { // the words the story's own room draws behind the lines
+    window.__room = []; const P = CanvasRenderingContext2D.prototype, fill = P.fillText;
+    P.fillText = function (s, ...r) { if (!window.__room.includes(String(s))) window.__room.push(String(s)); return fill.call(this, s, ...r); };
+  });
   await sleep(900);
   const said = [];
   for (let i = 0; i < 60; i++) { const s = await state(page); if (s.piece) break; s.text && !said.includes(s.text) && said.push(s.text); await tick(page, 4); await page.keyboard.press("Enter"); await sleep(30); }
   const rows = await page.evaluate(() => window.__ss.ch3Tally());
   g.check(`the depot (${label}): Sneaky! ${sneak}/1, Times caught ${caught}`, rows.includes(`Sneaky! ${sneak}/1`) && rows.includes(`Times caught ${caught}`), rows);
   g.check(`the depot (${label}): ${res.played ? "nothing is said twice" : "the story says its three lines"}`, said.length === (res.played ? 0 : 3), said);
+  if (!res.played) { const drew = await page.evaluate(() => window.__room), signs = ["JANITOR BOTS", "SHIP TO:", "STORMTOP", "FUR TEST:", "FAILED"]; g.check(`the depot (${label}): behind the lines is the depot page's own room, all its signs there`, signs.every((s) => drew.includes(s)), drew); }
   g.check(`the depot (${label}): the tally has no row for secrets or funny finds, and no page errors`, !rows.some((r) => /Secrets|Funny/.test(r)) && errors.length === 0, { rows, errors });
   await ctx.close();
 }

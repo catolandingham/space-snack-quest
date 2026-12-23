@@ -1,8 +1,8 @@
-/* Chapter 3 art, one drawing of each: Zip, the port rover, the pretzel, Mars, Zip's ship (with its door and ramp) and Zip's
+/* Chapter 3 art, one drawing of each: Zip, the pretzel, Mars, Zip's ship (with its door and ramp) and Zip's
    pretzel stand. This file is the master. `node scripts/sync-ch3-art.mjs` pastes it between the CH3 ART markers of every
-   Chapter 3 piece (found, riddles, temple, ramp, rope rescue), and tests/ch3-story-fixes.mjs fails if a copy differs.
+   Chapter 3 piece (and ship/riddles.html), and tests/ch3-pad.mjs fails if a copy differs.
    Squatch and Mops are never drawn here: the game draws them (src/modules/piece-cast.js).
-   Zip, the rover, the pretzel, the planet and the ship are the drawings that were already in the pieces, moved here word
+   Zip, the pretzel, the planet and the ship are the drawings that were already in the pieces, moved here word
    for word; the stand is the ramp page's. Units are the picture's own (a 400 wide picture); k scales them. */
 const C3_INK = "#1e2430";
 const C3_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
@@ -32,20 +32,6 @@ function drawPretzel(ctx, x, y, k, col) { // the repo's xo(): two loops and a V,
   ctx.beginPath(); ctx.arc(-8, 0, 10, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.arc(8, 0, 10, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-14, 12); ctx.lineTo(0, -6); ctx.lineTo(14, 12); ctx.stroke();
-  ctx.restore();
-}
-
-function drawRover(ctx, x, y, k, f, awake, t) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  c3ell(ctx, 0, 0, 34, 9); ctx.fillStyle = "rgba(30,36,48,.18)"; ctx.fill();
-  c3rr(ctx, -32, -40, 64, 32, 8); c3fs(ctx, "#b5bcc8", 3);
-  ctx.beginPath(); ctx.arc(0, -40, 24, Math.PI, 0); ctx.closePath(); c3fs(ctx, awake > 0.5 ? "#8fdcff" : "#6f93ad", 3);
-  // its light: an open eye when awake, a sleepy line when not (the repo's light is gold; white here)
-  if (awake > 0.5) { c3ell(ctx, f * 12, -50, 6, 6); c3fs(ctx, "#ffffff", 2); c3ell(ctx, f * 13.5, -50, 2.4, 2.4); ctx.fillStyle = C3_INK; ctx.fill(); }
-  else { ctx.beginPath(); ctx.moveTo(f * 12 - 6, -49); ctx.quadraticCurveTo(f * 12, -45, f * 12 + 6, -49); ctx.lineWidth = 2.5; ctx.strokeStyle = C3_INK; ctx.lineCap = "round"; ctx.stroke(); }
-  for (const d of [-20, 0, 20]) { c3ell(ctx, d, -4, 7, 7); c3fs(ctx, "#59657d", 2); }
-  ctx.beginPath(); ctx.moveTo(-f * 18, -60); ctx.lineTo(-f * 22, -80); ctx.lineWidth = 2.5; ctx.strokeStyle = C3_INK; ctx.stroke();
-  c3ell(ctx, -f * 22, -82, 4, 4); ctx.fillStyle = awake > 0.5 && Math.sin(t * 10) > 0 ? "#e5533d" : "#2bc48a"; ctx.fill();
   ctx.restore();
 }
 
@@ -157,7 +143,7 @@ function c3DrawStand(ctx, st, floorY) {
   ctx.beginPath(); ctx.moveTo(st.x - 6, st.y + st.h); ctx.lineTo(st.x + st.w + 6, st.y + st.h); ctx.lineTo(st.x + st.w - 6, st.y + st.h + 20); ctx.lineTo(st.x + 6, st.y + st.h + 20); ctx.closePath(); c3fs(ctx, "#e5533d", 3);
   return { x: st.x - 6, y: st.y, w: st.w + 12, h: st.h + 20 };
 }
-/* ---------- the rover's look. One function says where the cone is; the page draws that cone and tests that cone. ---------- */
+/* ---------- a robot's look. One function says where the cone is; the page draws that cone and tests that cone. ---------- */
 function c3ConeOf(r, half, len) { return { ox: r.x, oy: r.y - 40, a: r.f > 0 ? 0.15 : Math.PI - 0.15, half, len }; }
 function c3InCone(c, x, y) {
   const dx = x - c.ox, dy = y - c.oy, d = Math.hypot(dx, dy);
@@ -173,7 +159,7 @@ function c3ConeHitsBox(c, b) {
   return false;
 }
 /* ---------- body boxes (half width, height; feet at x, y), for "do two characters overlap?" ---------- */
-const C3_BODY = { sq: { hw: 24, h: 76 }, mops: { hw: 30, h: 80 }, zip: { hw: 18, h: 90 }, rover: { hw: 34, h: 66 } };
+const C3_BODY = { sq: { hw: 24, h: 76 }, mops: { hw: 30, h: 80 }, zip: { hw: 18, h: 90 }, robot: { hw: 34, h: 66 } };
 function c3Body(who, x, y) { const b = C3_BODY[who]; return { x0: x - b.hw, x1: x + b.hw, y0: y - b.h, y1: y }; }
 function c3Overlap(a, b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; }
 
@@ -289,5 +275,97 @@ function c3DrawPosterBig(ctx, cx, cy, k, family) {
   ctx.font = "900 30px " + C3_FONT; ctx.fillStyle = "#3478f6"; ctx.fillText(P[3], 0, 108);
   ctx.font = "700 22px " + C3_FONT; ctx.fillStyle = "#59657d"; ctx.fillText(P[4], 0, 160);
   ctx.font = "700 18px " + C3_FONT; ctx.fillText(P[5], 0, 200);
+  ctx.restore();
+}
+/* ===== DEPOT ONLY START (scripts/sync-ch3-art.mjs pastes from here down only into the depot's page) ===== */
+/* The robot depot's room: the wall with its signs and its door, the big labelled crate with the finished robots on it. The page
+   and the room the story uses after a SKIP (src/modules/ch3-rooms.js) both draw it with this. 390 wide, the floor from 203 down. */
+const C3_DEPOT = {
+  w: 390, floor: 203, signPx: 20, botK: 1.5,
+  door: { x: 284, y: 104, w: 100, h: 99 },
+  banner: { x: 8, y: 10, w: 160, h: 30 },
+  rack: { x: 8, y: 154, w: 160, h: 56 },          // the big labelled crate against the wall; the parked robots stand on it
+  parked: [{ x: 46, y: 155 }, { x: 130, y: 155 }],
+  test: { x: 174, y: 50, w: 104, h: 64 },
+  words: { banner: "JANITOR BOTS", crate: ["SHIP TO:", "STORMTOP"], test: ["FUR TEST:", "FAILED"] },
+};
+const C3_WOOD = { board: "#d9a35b", dark: "#b9813d", frame: "#c48a46", nail: "#6e5236", gap: "#2a1d12" }; // Chapter 1's crate (pickup-art.js drawPkCrate)
+/* Chapter 1's wooden crate: three boards, a darker frame, nails. (x, y) the middle of its foot. `gap`: the dark slot under its top
+   board, where he hides. Returns the slot. */
+function c3DepotCrate(ctx, x, y, w, h, gap) {
+  const l = x - w / 2, t = y - h, fr = 9;
+  c3ell(ctx, x, y + 1, w * 0.54, 5); ctx.fillStyle = "rgba(30,36,48,.16)"; ctx.fill();
+  c3rr(ctx, l, t, w, h, 3); c3fs(ctx, C3_WOOD.board, 3);
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = "rgba(255,240,210,.35)"; ctx.fillRect(l + 2, t + (h * i) / 3 + 2, w - 4, 3);
+    if (i) { ctx.beginPath(); ctx.moveTo(l, t + (h * i) / 3); ctx.lineTo(l + w, t + (h * i) / 3); ctx.lineWidth = 2; ctx.strokeStyle = C3_WOOD.dark; ctx.stroke(); }
+  }
+  for (const [fx, fy, fw, fh] of [[l, t, fr, h], [l + w - fr, t, fr, h], [l, t, w, fr], [l, y - fr, w, fr]]) { c3rr(ctx, fx, fy, fw, fh, 2); c3fs(ctx, C3_WOOD.frame, 2); }
+  for (const nx of [l + fr / 2, l + w - fr / 2]) for (const ny of [t + fr / 2, y - fr / 2]) { c3ell(ctx, nx, ny, 1.7, 1.7); ctx.fillStyle = C3_WOOD.nail; ctx.fill(); }
+  if (!gap) return null;
+  const g = { x: x - 28, y: t + h * 0.3 - 9.5, w: 56, h: 19 };
+  c3rr(ctx, g.x, g.y, g.w, g.h, 4); ctx.fillStyle = C3_WOOD.gap; ctx.fill();
+  return g;
+}
+/* A robot: the game's own drawing (`bot`: Chapter 1's cleaning robot, loading-bay-art.js drawRobot), and over it only what tells its
+   state. look: "on"; "off" (switched off or clogged: the eye shut, the light out); "song" (listening: the eye shut, the light on). */
+function c3DepotBot(ctx, bot, x, y, f, k, bob, arm, look) {
+  bot(ctx, x, y, f, k, bob, arm);
+  if (look === "on") return;
+  ctx.save(); ctx.translate(x, y - bob); ctx.scale(k, k);
+  const w = 34, h = 58, vx = f === 1 ? -w * 0.12 : f === -1 ? -w * 0.32 : -w * 0.3, vw = w * (f ? 0.44 : 0.6), cx = vx + vw / 2;
+  c3rr(ctx, vx, -h * 0.88, vw, h * 0.16, 4); c3fs(ctx, look === "off" ? "#39415a" : "#2b3a67", 1.6);
+  ctx.beginPath(); ctx.moveTo(cx - 4.6, -h * 0.815); ctx.quadraticCurveTo(cx, -h * 0.745, cx + 4.6, -h * 0.815); ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.strokeStyle = look === "off" ? "#aab4c8" : "#8fdcff"; ctx.stroke();
+  if (look === "off") { c3ell(ctx, 0, -h * 1.1, 3.4, 3.4); c3fs(ctx, "#59657d", 1.6); }
+  ctx.restore();
+}
+/* The room with nobody in it. V = { W, H, ox, oy, k, left, right, banner }: the screen, where the room's (0, 0) goes and its scale;
+   and the same three things ({ s, x, y }) for the signs on the left, the fur test's sign and the banner, which a small screen moves. */
+function c3DrawDepot(ctx, V, t) {
+  const W = V.W, H = V.H, k = V.k, D = C3_DEPOT, px = D.signPx, fy = V.oy + D.floor * k;
+  ctx.fillStyle = "#3f4961"; ctx.fillRect(0, 0, W, fy);
+  ctx.fillStyle = "#8c95a8"; ctx.fillRect(0, fy, W, H - fy);
+  // wall panels and square floor tiles
+  ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(20,26,40,.35)";
+  const g = 78 * k, x0 = ((V.ox % g) + g) % g;
+  for (let x = x0; x < W; x += g) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, fy); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(30,36,48,.12)";
+  for (let x = x0; x < W; x += g) { ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = fy + g; y < H; y += g) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(W, fy); ctx.lineWidth = 4 * k; ctx.strokeStyle = C3_INK; ctx.stroke();
+  // the banner over the new robots, and the fur test's sign: it has been failing all along
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const ba = V.banner, bn = D.banner, ts = D.test; ctx.save(); ctx.translate(ba.x, ba.y); ctx.scale(ba.s, ba.s);
+  c3rr(ctx, bn.x, bn.y, bn.w, bn.h, 7); c3fs(ctx, "#2b3a67", 3);
+  ctx.font = "900 " + (px - 0.5) + "px " + C3_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText(D.words.banner, bn.x + bn.w / 2, bn.y + bn.h / 2 + 1, bn.w - 10);
+  ctx.restore();
+  ctx.save(); ctx.translate(V.right.x, V.right.y); ctx.scale(V.right.s, V.right.s);
+  c3rr(ctx, ts.x, ts.y, ts.w, ts.h, 8); c3fs(ctx, "#1b1f2e", 3);
+  ctx.lineWidth = 3; ctx.strokeStyle = "#e5533d"; c3rr(ctx, ts.x + 4, ts.y + 4, ts.w - 8, ts.h - 8, 5); ctx.stroke();
+  ctx.font = "800 " + (px - 2) + "px " + C3_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText(D.words.test[0], ts.x + ts.w / 2, ts.y + 21, ts.w - 14);
+  ctx.font = "900 " + (px + 2) + "px " + C3_FONT; ctx.fillStyle = Math.sin(t * 5) > -0.3 ? "#ff7a66" : "#c9503f"; ctx.fillText(D.words.test[1], ts.x + ts.w / 2, ts.y + 45, ts.w - 14);
+  ctx.restore();
+  // the far door: a garage door rolled up, light behind it, a green lamp each side
+  const d = { x: V.ox + D.door.x * k, y: V.oy + D.door.y * k, w: D.door.w * k, h: (D.floor - D.door.y) * k };
+  c3rr(ctx, d.x, d.y, d.w, d.h, 5 * k); c3fs(ctx, "#59657d", 4 * k);
+  ctx.fillStyle = "#a9d8ee"; ctx.fillRect(d.x + 9 * k, d.y + 24 * k, d.w - 18 * k, d.h - 25 * k); ctx.lineWidth = 2.5 * k; ctx.strokeStyle = C3_INK; ctx.strokeRect(d.x + 9 * k, d.y + 24 * k, d.w - 18 * k, d.h - 25 * k);
+  for (const q of [9, 15]) { ctx.beginPath(); ctx.moveTo(d.x + 9 * k, d.y + q * k); ctx.lineTo(d.x + d.w - 9 * k, d.y + q * k); ctx.lineWidth = 2 * k; ctx.strokeStyle = "#b5bcc8"; ctx.stroke(); }
+  // the sides of the room, where the picture is wider than the test floor: rows of crates, waiting to be shipped
+  if (V.ox > 4) for (let row = 0; row < 7; row++) for (const side of [-1, 1]) for (let c = 0; c < Math.ceil(V.ox / k / 98); c++) {
+    if (c > 1 && (row * 5 + c * 3 + (side > 0 ? 1 : 0)) % 4 === 0) continue; // (a few gaps, so it is a store room and not a wall)
+    const x = side < 0 ? -54 - c * 98 : D.w + 54 + c * 98, y = 310 + row * 91;
+    ctx.save(); ctx.translate(V.ox, V.oy); ctx.scale(k, k); c3DepotCrate(ctx, x, y, 92, 82, false); ctx.fillStyle = "rgba(63,73,97,.5)"; ctx.fillRect(x - 47, y - 83, 94, 84); ctx.restore(); // (in the shade: these are not for hiding in)
+  }
+}
+/* The big labelled crate against the wall, and the finished robots parked on it, switched off. `glow` draws behind its label while a line is about it. */
+function c3DrawDepotRack(ctx, V, bot, glow) {
+  const r = C3_DEPOT.rack, L = V.left, px = C3_DEPOT.signPx, words = C3_DEPOT.words.crate;
+  ctx.save(); ctx.translate(L.x, L.y); ctx.scale(L.s, L.s);
+  c3DepotCrate(ctx, r.x + r.w / 2, r.y + r.h, r.w, r.h, false);
+  if (glow) { ctx.restore(); glow({ x: L.x + (r.x + 14) * L.s, y: L.y + (r.y + 5) * L.s, w: (r.w - 28) * L.s, h: (r.h - 10) * L.s }); ctx.save(); ctx.translate(L.x, L.y); ctx.scale(L.s, L.s); }
+  c3rr(ctx, r.x + 16, r.y + 5, r.w - 32, r.h - 10, 4); c3fs(ctx, "#fff3d6", 2.5);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#7a4a2a";
+  ctx.font = "800 " + px + "px " + C3_FONT; ctx.fillText(words[0], r.x + r.w / 2, r.y + 18); ctx.font = "900 " + px + "px " + C3_FONT; ctx.fillText(words[1], r.x + r.w / 2, r.y + 39, r.w - 40);
+  for (const p of C3_DEPOT.parked) c3DepotBot(ctx, bot, p.x, p.y, 0, C3_DEPOT.botK * (V.k / L.s), 0, 0, "off"); // (always the size of the ones on the floor, whatever the signs do)
   ctx.restore();
 }
