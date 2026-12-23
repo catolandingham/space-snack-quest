@@ -106,7 +106,12 @@ const SIGNS = {
 };
 
 // every line of Chapter 2's main scenes, by speaker (a line the code builds from numbers is added by hand)
-const src = readFileSync(join(root, "src", "game", "25-capture.js"), "utf8");
+// (2026-12-23) 25-capture.js also holds Chapter 3's pad since 30-ch3.js was removed; those lines are never said in these
+// rooms, so only the part before Chapter 3's marker is read. The marker must be there.
+const wholeSrc = readFileSync(join(root, "src", "game", "25-capture.js"), "utf8");
+const ch3At = wholeSrc.indexOf("// Chapter 3, Phobos (scenes P0 to P4)");
+g.check("the Chapter 3 marker is in 25-capture.js, after Chapter 2's lines", ch3At > wholeSrc.indexOf("Rusty! Customers want gas!") && ch3At > 0);
+const src = wholeSrc.slice(0, ch3At);
 const LINES = {};
 for (const m of src.matchAll(/\b(?:v|kV)\("(sq|mops|gloop|rust|cook|blorp|bot2?)", "((?:[^"\\]|\\.)*)"\s*[,)]/g)) (LINES[m[1]] ||= new Set()).add(m[2]);
 LINES.gloop.add("The jar has 30 coins. Soup is 30. The tank is 30.");
