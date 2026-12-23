@@ -10,6 +10,7 @@ import { menuScreen } from "./menu-screen.js";
 import { shipSoundOn } from "./ship-trip.js";
 import { pieceMopsLook, pieceScale, pieceSquatchLook } from "./piece-cast.js";
 import { drawSquatchArt } from "./squatch-art.js";
+import { drawRobot as drawBayRobot } from "./loading-bay-art.js";
 import { POSES, SPOTS, SPOT_R } from "./party-dance.js";
 import { CREDITS_LINES } from "./credits-lines.js";
 
@@ -98,6 +99,11 @@ export function installPieceCast(win, engine) {
       headDown: look.headDown,
       sweep: look.headDown ? Math.sin(performance.now() / 1000 * 3.4) * 1.6 : 0,
     });
+  };
+  // Chapter 1's cleaning robot, the same drawing the loading bay and the evening hall use (loading-bay-art.js drawRobot): the depot's.
+  win.drawCleaningRobot = function pieceCleaningRobot(ctx, x, y, f, k, bob, arm) {
+    log.push("robot");
+    return drawBayRobot(ctx, x, y, f, k, bob, arm);
   };
   // An old full-screen picture, drawn by the game itself (the van's slip, the empty frame, the Guardian Box drawing).
   win.drawOldPicture = function pieceOldPicture(ctx, id) {

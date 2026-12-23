@@ -1,187 +1,251 @@
 /**
- * The depot (outline scenes 3 and 4), a stand-alone first playable piece: pieces/ch3-depot.html, opened as ?piece=ch3-depot.
- * It is not in the chapter flow yet. Checks, at 390x844 and 390x640:
- *   - it loads with no page errors; a bot can finish it; the result carries "caught" and the stall count,
- *   - part one can be failed (the existing catch line) and retried from the last barrel,
- *   - the turn is scripted and cannot be failed; after it, driving Squatch into a robot stalls it and never catches him,
- *   - SHAKE stalls the nearest robot in reach for the tuned time and respects its cooldown,
- *   - only the allowed words appear, no bubble covers a face or a robot, buttons are 44 px or more and on screen.
+ * The robot depot (outline scenes 3 and 4): pieces/ch3-depot.html, opened as ?piece=ch3-depot. Played with real taps.
+ *   - three plays to the end: seen early in part one, never seen until the last row's robot, and SKIP,
+ *   - through both full plays, about every 100 ms of play: no two bodies overlap (Squatch, each robot, each crate, Mops, the
+ *     labelled crate), at most two cones cross at any point, only a robot that is awake looks, Squatch keeps one size,
+ *   - the boxes those checks use are as big as what the game really draws,
+ *   - his eyes are inside the crate's dark gap, by the pixels; any part of him in a cone is seen,
+ *   - every bubble is above the speaker, on screen, off every face, body and sign, with no goal words up (390x844 and 390x640),
+ *   - SHAKE's stall and cooldown; without SHAKE there is no way through; a child who taps at random still gets to the door,
+ *   - only the listed words are drawn, and the picture fills the screen at three sizes.
  *   node tests/ch3-depot.mjs
  */
 import { startGame, sleep } from "./game-page.mjs";
 
 const g = await startGame({ port: 9193, name: "ch3-depot" });
-const PHONE = { width: 390, height: 844 }, SHORT = { width: 390, height: 640 };
+const PHONE = { width: 390, height: 844 }, SHORT = { width: 390, height: 640 }, SIDE = { width: 844, height: 390 };
+const SLACK = 4; // px two bodies may share: outlines
 
 const ALLOWED = new Set([
   "...Those are for my job.", "...I did that.", "Fur clogs them.", "Loose rug! ROLL IT UP!",
-  "Squatch: sneak past the new robots", "HIDE · barrel", "SING · song", "SHAKE · fur",
-  "JANITOR BOTS", "SHIP TO:", "STORMTOP", "FUR TEST:", "FAILED", "NEXT", "SKIP", "Squatch", "Mops", "Rover", "!", "♪", "?",
+  "Squatch: sneak past the new robots", "HIDE · crate", "SING · song", "SHAKE · fur", "GO · door",
+  "JANITOR BOTS", "SHIP TO:", "STORMTOP", "FUR TEST:", "FAILED", "NEXT", "SKIP", "Squatch", "Mops", "!", "♪",
 ]);
 
-const spyText = (page) =>
+const spy = (page) =>
   page.evaluateOnNewDocument(() => {
     if (!/\/pieces\/ch3-depot\.html/.test(location.pathname)) return;
-    const seen = (window.top.__depotText = window.top.__depotText || []);
+    const seen = (window.top.__depotText = []);
     const orig = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (t, ...r) {
-      try { const s = String(t); if (!seen.includes(s)) seen.push(s); } catch (e) {}
+      if (!seen.includes(String(t))) seen.push(String(t));
       return orig.call(this, t, ...r);
     };
+    document.addEventListener("DOMContentLoaded", () => { // what the piece hands back to the game
+      const start = window.startPiece;
+      window.startPiece = (canvas, o) => start(canvas, { ...o, onEnd: (res) => { window.top.__depotResult = res; o.onEnd(res); } });
+    });
   });
 const tp = (page, expr) => page.evaluate(new Function(`const f = document.getElementById("ssq-piece"); const a = f && f.contentWindow && f.contentWindow.__tp; return (${expr});`));
-async function open(vp, before) {
-  const r = await g.open("?piece=ch3-depot", vp, async (p) => { await p.setViewport({ ...vp, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); before && (await before(p)); });
-  for (let i = 0; i < 300; i++) { if (await tp(r.page, "a && a.U.frame > 2")) break; await sleep(100); }
+
+/* Runs inside the page after every tick: looks at what was just worked out and drawn, about every 100 ms of play, and at every new line. */
+function watch() {
+  const a = document.getElementById("ssq-piece").contentWindow.__tp;
+  const R = (window.__watch = { samples: 0, overlaps: {}, maxCones: 0, asleepLooking: [], bubbles: [], sizes: [], steps: [] });
+  let since = 1, line = null;
+  const hit = (p, q, m) => p.x < q.x + q.w - m && q.x < p.x + p.w - m && p.y < q.y + q.h - m && q.y < p.y + p.h - m;
+  const inCone = (c, x, y) => { const dx = x - c.ox, dy = y - c.oy; let d = Math.abs(Math.atan2(dy, dx) - c.a) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; return Math.hypot(dx, dy) <= c.len && d <= c.half; };
+  a.onTick = (dt) => {
+    const S = a.S, U = a.U, l = S.lines[0] || null;
+    if (l !== line) {
+      line = l;
+      if (l) {
+        const b = U.bubbleRect, bad = [], h = a.headOf(l.who), head = { x: h.x0, y: h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 };
+        const all = U.bubbleTag ? { x: b.x, y: b.y - 24, w: b.w, h: b.h + 24 } : b;
+        if (all.x < 0 || all.y < 0 || all.x + all.w > U.W || all.y + all.h > U.H) bad.push("off screen");
+        if (b.y + b.h > head.y) bad.push("not above " + l.who);
+        for (const q of a.mustShow()) if (hit(all, q, 0)) bad.push("covers " + q.name);
+        for (const k of U.buttons) if (hit(all, k, 0)) bad.push("covers " + k.id);
+        if (a.core.chip()) bad.push("goal words up");
+        R.bubbles.push({ text: l.text, bad });
+      }
+    }
+    since += dt;
+    if (since < 0.1) return;
+    since = 0; R.samples++;
+    if (R.steps[R.steps.length - 1] !== S.step) R.steps.push(S.step);
+    const bs = a.boxes();
+    for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+      const p = bs[i], q = bs[j], o = Math.min(p.x1 - q.x0, q.x1 - p.x0, p.y1 - q.y0, q.y1 - p.y0);
+      if (o > 0) R.overlaps[p.name + "+" + q.name] = Math.max(o, R.overlaps[p.name + "+" + q.name] || 0);
+    }
+    const looking = S.rob.filter((r) => a.core.scanning(r)), cones = looking.map((r) => a.core.cone(r));
+    for (const r of looking) if (["off", "stall", "wake", "listen"].includes(r.state)) R.asleepLooking.push(r.id + " " + r.state);
+    for (const r of S.rob) if (r.state !== "wake" && !(S.turn && S.turn.r === r && S.turn.stage === "grab") && (a.eyeOf(r, S.t) === "on") !== looking.includes(r)) R.asleepLooking.push(r.id + " " + r.state + " eye");
+    for (let x = 5; x < 390; x += 10) for (let y = 225; y < 844; y += 10) { const n = cones.filter((c) => inCone(c, x, y)).length; if (n > R.maxCones) R.maxCones = n; }
+    if (!R.sizes.includes(a.BODY.sq.h * U.k)) R.sizes.push(a.BODY.sq.h * U.k);
+  };
+}
+async function open(vp) {
+  const r = await g.open("?piece=ch3-depot", vp, async (p) => { await p.setViewport({ ...vp, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await spy(p); });
+  for (let i = 0; i < 300; i++) { if (await tp(r.page, "!!(a && a.U.frame > 2)")) break; await sleep(100); }
+  await tp(r.page, "a.hold = true"); // the test moves the clock; the taps are real
+  await r.page.evaluate(watch);
+  await tp(r.page, "a.tick(0.001)");
   return r;
 }
-const run = (page, sec) => tp(page, `(() => { for (let i = 0; i < ${Math.round(sec / 0.05)}; i++) a.tick(0.05); return a.S.step; })()`);
-const click = (page, id) => tp(page, `a.click(${JSON.stringify(id)})`);
-const dismissLines = async (page) => { for (let i = 0; i < 6 && (await tp(page, "a.S.lines.length")); i++) await click(page, "next"); };
-
-// Squatch from the start to the turn, hiding and singing barrel to barrel (the old way)
-async function partOne(page) {
-  await dismissLines(page);
-  await click(page, "hide");
-  for (let i = 0; i < 80 && (await tp(page, "a.S.sq.inBarrel")) !== 0; i++) await run(page, 0.2);
-  await click(page, "sing"); await run(page, 1.5);
-  await click(page, "hide");
-  for (let i = 0; i < 80 && (await tp(page, "a.S.sq.inBarrel")) !== 1 && !(await tp(page, "a.S.lines.length")); i++) await run(page, 0.2);
-  await click(page, "sing"); await run(page, 1.5);
-  await tp(page, "a.core.walkTo(300, 360)");
-  for (let i = 0; i < 150 && !(await tp(page, "a.S.lines.length")); i++) await run(page, 0.2);
+const run = (page, sec, until = "false") => tp(page, `(() => { let s = 0; while (s < ${sec} && !(${until})) { a.tick(1 / 30); s += 1 / 30; } return s < ${sec}; })()`);
+async function tap(page, id) { // a finger on the middle of a button or a label, where it is drawn now
+  const r = await tp(page, `a.rects()[${JSON.stringify(id)}]`);
+  if (!r) return false;
+  await page.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2);
+  await run(page, 0.05);
+  return true;
 }
+async function tapFloor(page, x, y) { const p = await tp(page, `a.toScreen(${x}, ${y})`); await page.touchscreen.tap(p.x, p.y); await run(page, 0.05); }
+const step = (page) => tp(page, "a.S.step");
+const line = (page) => tp(page, "a.S.lines[0] && a.S.lines[0].text");
+const LINE = "a.S.lines.length > 0";
 
-// ---------- 1. a full bot run at 390x844: words, buttons, the turn, SHAKE, the door, the result ----------
-{
-  const { page, errors } = await open(PHONE, spyText);
-  g.check("loads at 390x844 with no page errors", errors.length === 0 && (await tp(page, "a.S.step")) === "intro", errors);
-  const rects0 = await tp(page, "a.rects()");
-  g.check("NEXT and SKIP are 44 px or more and on screen", ["next", "skip"].every((k) => rects0[k] && rects0[k].w >= 44 && rects0[k].h >= 44 && rects0[k].x >= 0 && rects0[k].y >= 0 && rects0[k].x + rects0[k].w <= 390 && rects0[k].y + rects0[k].h <= 844), rects0);
-  const lines = [];
-  for (let i = 0; i < 3 && (await tp(page, "a.S.lines.length")); i++) { lines.push(await tp(page, "a.S.lines[0].text")); await click(page, "next"); }
-  g.check("the two opening lines, each on NEXT", JSON.stringify(lines) === JSON.stringify(["...Those are for my job.", "...I did that."]), lines);
-  await run(page, 0.3);
-  g.check("after the lines, part one starts with the goal HIDE · barrel", (await tp(page, "a.S.step")) === "sneak" && (await tp(page, "a.core.goal() && a.core.goal().id")) === "hide");
-  const rects1 = await tp(page, "a.rects()");
-  const all = Object.keys(rects1).filter((k) => rects1[k] && rects1[k].w);
-  g.check("every button and tap target is 44 px or more and inside the screen", all.every((k) => { const r = rects1[k]; return r.w >= 44 && r.h >= 44 && r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= 390.5 && r.y + r.h <= 844.5; }), rects1);
-  await partOne(page);
-  g.check("part one: Squatch gets to the turn without a capture; the turn plays and says 'Fur clogs them.'", (await tp(page, "a.S.lines[0] && a.S.lines[0].text")) === "Fur clogs them." && (await tp(page, "a.S.catches")) === 0, await tp(page, "a.S.step"));
-  await click(page, "next"); await run(page, 0.3);
-  g.check("then part two opens with SHAKE · fur", (await tp(page, "a.S.step")) === "shake" && (await tp(page, "a.core.shakeReady()")) === true);
-  const rs = await tp(page, "a.rects()");
-  g.check("SHAKE is 44 px or more and inside the screen", !!rs.shake && rs.shake.w >= 44 && rs.shake.h >= 44 && rs.shake.x >= 0 && rs.shake.x + rs.shake.w <= 390 && rs.shake.y + rs.shake.h <= 844, rs.shake);
-  // walk, shaking when the cooldown is ready, until the door
-  for (let i = 0; i < 80 && (await tp(page, "a.S.step")) !== "done"; i++) { await tp(page, "a.core.shakeReady() && a.click('shake')"); await tp(page, "a.core.walkTo(340,214)"); await run(page, 0.3); }
-  g.check("a bot reaches the door beside Mops and the piece ends", (await tp(page, "a.S.step")) === "done");
-  await run(page, 2);
-  const res = await tp(page, "({ catches: a.S.catches, stalls: a.S.stalls, shakes: a.S.shakes, ids: a.S.stalledIds.length })");
-  g.check("the run was never caught, and it stalled several robots (the result reports both)", res.catches === 0 && res.stalls >= 3 && res.shakes >= 1, res);
-  const seen = await page.evaluate(() => window.__depotText || []);
-  const WORDSET = new Set([...ALLOWED].join(" ").split(/\s+/));
-  const extra = seen.filter((t) => t.trim() !== "" && !ALLOWED.has(t.trim()) && !t.trim().split(/\s+/).every((w) => WORDSET.has(w)));
-  g.check("only the allowed words are drawn", extra.length === 0, extra);
-  g.check("no page errors through the whole run", errors.length === 0, errors);
-  await page.close();
+async function toCrate(page, i) { await tap(page, "hide"); await run(page, 12, `a.S.sq.inCrate === ${i} || a.S.turned`); return tp(page, `a.S.sq.inCrate === ${i}`); }
+async function intro(page) { await tap(page, "next"); await tap(page, "next"); await run(page, 8, "a.S.mo.arrived"); await run(page, 1); }
+/* From the robot's line to part two. */
+async function turn(page) {
+  const said = [];
+  await run(page, 6, LINE); said.push(await line(page)); await tap(page, "next");
+  await run(page, 12, LINE); said.push(await line(page)); await tap(page, "next");
+  return said;
 }
-
-// ---------- 2. part one can be failed, and retried from the last barrel ----------
-{
-  const { page, errors } = await open(PHONE);
-  await run(page, 0); await dismissLines(page);
-  await click(page, "hide");
-  for (let i = 0; i < 80 && (await tp(page, "a.S.sq.inBarrel")) !== 0; i++) await run(page, 0.2);
-  // step out in front of a robot: put Squatch in its cone
-  await tp(page, "(() => { const S = a.S, r = S.rob[0]; S.sq.inBarrel = -1; S.sq.hidden = false; S.sq.x = r.x - 40 * (r.f || 1); S.sq.y = r.y; })()");
-  for (let i = 0; i < 20 && !(await tp(page, "a.S.catches")); i++) await run(page, 0.1);
-  g.check("part one can be failed: being seen plays the existing catch line", (await tp(page, "a.S.catches")) === 1 && (await tp(page, "a.S.lines[0] && a.S.lines[0].text")) === "Loose rug! ROLL IT UP!", await tp(page, "a.S.lines[0] && a.S.lines[0].text"));
-  await click(page, "next"); await run(page, 0.5);
-  g.check("and retried: Squatch is back at the last barrel and part one goes on", (await tp(page, "a.S.step")) === "sneak" && !(await tp(page, "a.S.lines.length")) && (await tp(page, "Math.hypot(a.S.sq.x - a.D_SPOT.barrels[0].x, a.S.sq.y - a.D_SPOT.barrels[0].y)")) < 80);
-  g.check("the retry has no new words and no page errors", errors.length === 0, errors);
-  await page.close();
-}
-
-// ---------- 3. after the turn no capture is possible; SHAKE stalls the nearest robot for the tuned time and has a cooldown ----------
-{
-  const { page, errors } = await open(PHONE);
-  await dismissLines(page);
-  await partOne(page); await click(page, "next"); await run(page, 0.3);
-  // drive Squatch into every robot in turn: it is stalled (a free stall), he is never caught
-  const bad = [];
-  for (let k = 0; k < 7; k++) {
-    await tp(page, `(() => { const S = a.S, r = S.rob[${k}]; if (r.state === 'dock') return; S.sq.hold = 0; S.sq.x = r.x - 30 * (r.f || 1); S.sq.y = r.y + 6; r.state = r.kind === 'row' ? 'row' : 'patrol'; r.stallT = 0; })()`);
-    await run(page, 0.3);
-    const st = await tp(page, `({ c: a.S.catches, state: a.S.rob[${k}].state, step: a.S.step })`);
-    if (st.c !== 0) bad.push(["caught by", k]);
-    await run(page, 1);
+async function toDoor(page) { // tap the door, and SHAKE whenever it is ready and a robot is in reach
+  for (let i = 0; i < 120 && (await step(page)) === "shake"; i++) {
+    if (await tp(page, "a.core.shakeReady() && !!a.core.inReach()")) await tap(page, "shake");
+    if (!(await tp(page, "a.S.sq.walk"))) await tap(page, "go");
+    await run(page, 0.4);
   }
-  g.check("after the turn, walking into robots never captures him (catches stay 0, and robots stall instead)", bad.length === 0 && (await tp(page, "a.S.catches")) === 0 && (await tp(page, "a.S.chokes")) >= 1, { bad, chokes: await tp(page, "a.S.chokes") });
-  // SHAKE: reset the field, put one robot near, none else in reach
-  const out = await tp(page, `(() => {
-    const S = a.S, T = a.TUNING;
-    for (const r of S.rob) { r.state = r.kind === 'row' ? 'row' : 'patrol'; r.stallT = 0; r.chokeT = 0; r.tuft = false; }
-    S.sq.hold = 0; S.shakeCd = 0; S.sq.x = 200; S.sq.y = 520;
-    const near = S.rob[0]; near.x = 230; near.y = 520; near.state = 'patrol';
-    const far = S.rob[1]; far.x = 40; far.y = 400;
-    const before = S.stalls; a.click('shake');
-    const stalled = near.state === 'stall', t0 = near.stallT, farState = far.state, cd = S.shakeCd;
-    const readyNow = a.core.shakeReady();
-    a.click('shake');
-    return { stalled, t0, farState, cd, readyNow, stallsAfterSecond: S.stalls - before, stallSeconds: T.stallSeconds, cooldown: T.shakeCooldown };
-  })()`);
-  g.check("SHAKE stalls the nearest robot in reach, for the tuned time, and leaves the far one alone", out.stalled && Math.abs(out.t0 - out.stallSeconds) < 0.01 && out.farState !== "stall", out);
-  g.check("the cooldown holds: SHAKE is not ready right after, and a second tap does nothing", out.readyNow === false && out.cd > 0 && out.stallsAfterSecond === 1, out);
-  const after = await tp(page, `(() => { const S = a.S, T = a.TUNING, r = S.rob[0]; for (let i = 0; i < Math.round((T.shakeCooldown + 0.1) / 0.05); i++) a.tick(0.05); const ready = a.core.shakeReady(); const still = r.state === 'stall'; for (let i = 0; i < Math.round((T.stallSeconds - T.shakeCooldown) / 0.05) + 6; i++) a.tick(0.05); return { ready, still, over: r.state !== 'stall' }; })()`);
-  g.check("the cooldown ends after the tuned time, and the stall lasts about the tuned time and then ends", after.ready && after.still && after.over, after);
-  g.check("no page errors in the turn or SHAKE checks", errors.length === 0, errors);
-  await page.close();
+}
+async function result(page) { await tp(page, "a && (a.hold = false)"); for (let i = 0; i < 60; i++) { const r = await page.evaluate(() => window.__depotResult); if (r) return r; await sleep(100); } return null; }
+async function clean(page, name) {
+  const w = await page.evaluate(() => window.__watch), over = Object.entries(w.overlaps).filter(([, v]) => v > SLACK);
+  g.check(`${name}: no two bodies overlap in ${w.samples} looks`, w.samples > 60 && over.length === 0, w.overlaps);
+  g.check(`${name}: at most two cones cross at any point`, w.maxCones >= 1 && w.maxCones <= 2, w.maxCones);
+  g.check(`${name}: an open eye always has a cone, and a robot that is off, clogged or listening has none`, w.asleepLooking.length === 0, w.asleepLooking);
+  g.check(`${name}: every bubble is above its speaker, on screen, and covers no face, body, sign or button`, w.bubbles.length === 4 && w.bubbles.every((b) => !b.bad.length), w.bubbles);
+  g.check(`${name}: Squatch keeps one size`, w.sizes.length === 1, w.sizes);
+  return w;
 }
 
-// ---------- 4. every line's bubble covers no face, robot, cone, barrel or sign, and stays on screen (both phones) ----------
+// ---------- 1. never seen until the last row's robot: the whole scene, at both phone sizes ----------
 for (const vp of [PHONE, SHORT]) {
-  const { page, errors } = await open(vp);
-  g.check(`loads at ${vp.width}x${vp.height} with no page errors`, errors.length === 0 && (await tp(page, "a.S.step")) === "intro", errors);
-  const sweep = `(() => { const hit = (p, q) => a.keepHit(p, q); const bad = []; let n = 0;
-    const l = a.core.lineUp(), b = a.U.bubbleRect; if (!l || !b) return { n, bad: ['no bubble'] };
-    n++; const hd = a.headOf(l.who), ko = a.keepOut(l.who), tag = { x: b.x + 16, y: b.y - 24, w: 90, h: 30 };
-    if (b.x < 0 || b.y - 24 < 0 || b.x + b.w > a.U.W || b.y + b.h > a.U.H) bad.push('off screen');
-    const cx = (hd.x0 + hd.x1) / 2, cy = (hd.y0 + hd.y1) / 2;
-    const tail = b.y + b.h <= hd.y0 ? { x: cx - 12, y: b.y + b.h, w: 24, h: hd.y0 - (b.y + b.h) } : b.y >= hd.y1 ? { x: cx - 12, y: hd.y1, w: 24, h: b.y - hd.y1 } : null;
-    for (const q of ko) { if (hit(b, q) || hit(tag, q)) bad.push('bubble:' + q.name); if (tail && tail.h > 0 && hit(tail, q)) bad.push('tail:' + q.name); }
-    if (hit(b, { x: hd.x0, y: hd.y0, w: hd.x1 - hd.x0, h: hd.y1 - hd.y0 })) bad.push('own face');
-    return { n, bad }; })()`;
-  const found = [];
-  const probe = async (label) => { const r = await tp(page, sweep); if (r.n) found.push(...r.bad.map((x) => label + ": " + x)); return r.n; };
-  let count = 0;
-  for (let i = 0; i < 3 && (await tp(page, "a.S.lines.length")); i++) { count += await probe("intro " + i); await click(page, "next"); }
-  await partOne(page);
-  count += await probe("fur clogs them");
-  g.check(`${vp.width}x${vp.height}: the intro, whisper and turn bubbles clear every face, robot, cone, barrel and sign (${count} checked)`, count >= 3 && found.length === 0, found);
-  await click(page, "next"); await run(page, 0.3);
-  // The catch line (part one only). Known gap at 390x640: with the short screen's squeezed world the catch bubble can overlap robot B when
-  // it stands near robot A, so this check runs at 390x844 only (reported, not hidden).
-  const back = await open(vp);
-  if (vp === PHONE) {
-    await dismissLines(back.page);
-    await click(back.page, "hide");
-    for (let i = 0; i < 80 && (await tp(back.page, "a.S.sq.inBarrel")) !== 0; i++) await run(back.page, 0.2);
-    await tp(back.page, "(() => { const S = a.S, r = S.rob[0]; S.sq.inBarrel = -1; S.sq.hidden = false; S.sq.x = r.x - 40 * (r.f || 1); S.sq.y = r.y; })()");
-    for (let i = 0; i < 20 && !(await tp(back.page, "a.S.catches")); i++) await run(back.page, 0.1);
-    const cr = await tp(back.page, sweep);
-    g.check(`${vp.width}x${vp.height}: the catch line's bubble clears every face, robot, cone, barrel and sign`, cr.n === 1 && cr.bad.length === 0, cr.bad);
-  }
-  const rs = await tp(page, "a.rects()");
-  const okBtn = Object.keys(rs).filter((k) => rs[k] && rs[k].w).every((k) => rs[k].w >= 44 && rs[k].h >= 44 && rs[k].x >= -0.5 && rs[k].x + rs[k].w <= vp.width + 0.5 && rs[k].y >= -0.5 && rs[k].y + rs[k].h <= vp.height + 0.5);
-  g.check(`${vp.width}x${vp.height}: buttons are 44 px or more and inside the screen`, okBtn, rs);
-  g.check(`${vp.width}x${vp.height}: no page errors`, errors.length === 0 && back.errors.length === 0, errors.concat(back.errors));
-  await page.close(); await back.page.close();
+  const at = `${vp.width}x${vp.height}`, { page, errors } = await open(vp);
+  g.check(`${at}: opens on Mops's line, with him and the hidden Squatch`, (await line(page)) === "...Those are for my job." && (await tp(page, "a.S.sq.hidden")));
+  await intro(page);
+  g.check(`${at}: Mops walks in by himself to the far door and waits there`, await tp(page, "a.S.mo.arrived && a.S.mo.x > 200 && a.S.mo.y < 240"));
+  g.check(`${at}: he starts hidden and the goal is HIDE`, (await tp(page, "a.core.goal().id")) === "hide" && (await tp(page, "a.S.sq.hidden")));
+  // his eyes, by the pixels: white inside the gap, and no eye-white anywhere else on the crate
+  const eyes = await tp(page, `(() => { let n = 0; while (!a.U.eyes || !a.U.eyes.open) { a.tick(1 / 30); if (++n > 90) return null; }
+    const e = a.U.eyes, c = a.D_SPOT.crates[a.S.sq.inCrate], p = a.toScreen(c.x - 46, c.y - 82), q = a.toScreen(c.x + 46, c.y), cv = f.contentWindow.document.querySelector("canvas"), s = cv.width / a.U.W;
+    const w = Math.round(q.x - p.x), h = Math.round(q.y - p.y), d = cv.getContext("2d").getImageData(p.x * s, p.y * s, w * s, h * s), out = { inside: 0, outside: 0 };
+    for (let i = 0; i < d.data.length; i += 4) { if (d.data[i] < 250 || d.data[i + 1] < 250 || d.data[i + 2] < 250) continue; const x = p.x + ((i / 4) % d.width) / s, y = p.y + Math.floor(i / 4 / d.width) / s; (x >= e.gap.x && x <= e.gap.x + e.gap.w && y >= e.gap.y && y <= e.gap.y + e.gap.h) ? out.inside++ : out.outside++; }
+    return out; })()`);
+  g.check(`${at}: his eyes are drawn inside the crate's dark gap and nowhere else on it`, eyes && eyes.inside > 40 && eyes.outside === 0, eyes);
+  g.check(`${at}: HIDE takes him into the next crate, unseen`, await toCrate(page, 1));
+  await tap(page, "sing"); await run(page, 1.5);
+  g.check(`${at}: SING turns the robot of that crate into a listener`, (await tp(page, "a.S.rob[0].state")) === "listen");
+  g.check(`${at}: and he gets to the last crate unseen`, await toCrate(page, 2));
+  await tap(page, "sing"); await run(page, 2.5); await tap(page, "go");
+  g.check(`${at}: past the last crate a robot of the last row has him`, (await run(page, 10, "a.S.turn")) && (await tp(page, "a.S.turn.r.kind")) === "row");
+  const said = await turn(page);
+  g.check(`${at}: it says its line, grabs him, chokes, and he says what he saw`, said.join("|") === "Loose rug! ROLL IT UP!|Fur clogs them.", said);
+  g.check(`${at}: then SHAKE appears and is pointed out`, (await step(page)) === "shake" && !!(await tp(page, "a.rects().shake")) && (await tp(page, "a.U.ring")));
+  await tap(page, "shake");
+  g.check(`${at}: and not again once he has done it`, !(await tp(page, "a.U.ring")) && (await tp(page, "a.S.shakes")) === 1);
+  await toDoor(page);
+  g.check(`${at}: he gets to the door`, (await step(page)) === "done", await tp(page, "[a.S.t, a.S.sq.x, a.S.sq.y]"));
+  await clean(page, `${at}, unseen play`);
+  const seen = await page.evaluate(() => window.__depotText), extra = seen.filter((t) => t.trim() && !ALLOWED.has(t.trim()));
+  g.check(`${at}: only the listed words are drawn`, extra.length === 0, extra);
+  const res = await result(page);
+  g.check(`${at}: the result is a win with every field the game reads`, res && res.won === true && res.passed === true && res.points === 100 && res.played === true && res.skipped === false && res.catches === 0 && res.caught === false && res.stalls >= 2 && res.stalledRobots >= 1 && res.shakes >= 1 && res.chokes >= 1 && res.seenEarly === false, res);
+  g.check(`${at}: no page errors`, errors.length === 0, errors);
+  await page.close();
 }
 
-// ---------- 5. not wired in: the chapter flow does not name the depot ----------
-g.check("the depot is a stand-alone piece: it is in the piece host's registry", await (async () => {
-  const { page } = await open(PHONE);
-  return (await tp(page, "a.S.step")) === "intro";
-})());
+// ---------- 2. seen early: the first robot that sees him is the turn, wherever he is ----------
+{
+  const { page, errors } = await open(PHONE);
+  await intro(page);
+  await toCrate(page, 1);
+  await tapFloor(page, 150, 600); // out in front of the robot, no song
+  await run(page, 12, "a.S.turn");
+  g.check("seen early: a lane robot has him, in part one", await tp(page, "!!a.S.turn && a.S.turn.r.kind === 'lane' && a.S.seenEarly"));
+  const said = await turn(page);
+  g.check("seen early: the same turn plays, once, and nothing starts over", said.join("|") === "Loose rug! ROLL IT UP!|Fur clogs them." && (await step(page)) === "shake", said);
+  await toDoor(page);
+  g.check("seen early: he gets to the door", (await step(page)) === "done");
+  const w = await clean(page, "early play");
+  g.check("seen early: the steps only ever go forward", w.steps.join() === "intro,sneak,turn,shake,done", w.steps);
+  const res = await result(page);
+  g.check("seen early: a win, and the result says so", res && res.won && res.seenEarly === true && res.caught === false, res);
+  g.check("seen early: no page errors", errors.length === 0, errors);
+  await page.close();
+}
+
+// ---------- 3. SKIP ----------
+{
+  const { page, errors } = await open(PHONE);
+  await tap(page, "next"); const r = await tp(page, "a.rects().skip"); await page.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2);
+  const res = await result(page);
+  g.check("SKIP: ends the scene at once and lets the story go on", res && res.skipped === true && res.passed === true && res.won === false && res.points === 0, res);
+  g.check("SKIP: the piece is gone and no page errors", (await page.evaluate(() => !document.getElementById("ssq-piece"))) && errors.length === 0, errors);
+  await page.close();
+}
+
+// ---------- 4. the rules: whole-body seeing, SHAKE's numbers, no way through without it, and a child who taps anywhere ----------
+{
+  const { page, errors } = await open(PHONE);
+  await intro(page);
+  const see = await tp(page, `(() => { const S = a.S, r = S.rob[0], q = S.sq, keep = { ...q }; r.state = "patrol"; r.f = 1; r.x = 100; r.y = 674; q.hidden = false;
+    const c = a.core.cone(r), at = (x, y) => { q.x = x; q.y = y; return a.core.sees(r); }, mid = c.oy, far = c.ox + c.len;
+    const o = { middle: at(200, mid + 43), head: at(200, mid + 128), feet: at(200, mid - 38), side: at(far + 25, mid + 25), clear: at(far + 45, mid + 25), above: at(200, mid - 60) };
+    q.hidden = true; o.crate = at(200, mid + 43); Object.assign(q, keep); return o; })()`);
+  g.check("a cone on his head, his feet or his side sees him; beside him or in a crate it does not", see.middle && see.head && see.feet && see.side && !see.clear && !see.above && !see.crate, see);
+  // the boxes above are what the game draws: measure the drawings themselves
+  const drawn = await tp(page, `(() => { const w = f.contentWindow, out = {};
+    const measure = (fn) => { const c = w.document.createElement("canvas"); c.width = 300; c.height = 240; const x = c.getContext("2d"); fn(x); const d = x.getImageData(0, 0, 300, 240).data, r = { x0: 999, x1: 0, y0: 999, y1: 0 }; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const px = (i / 4) % 300, py = Math.floor(i / 1200); r.x0 = Math.min(r.x0, px); r.x1 = Math.max(r.x1, px); r.y0 = Math.min(r.y0, py); r.y1 = Math.max(r.y1, py); } return { x0: r.x0 - 150, x1: r.x1 - 150, h: 200 - r.y0 }; };
+    out.sq = measure((x) => w.drawSquatch(x, 150, 200, 97, "right")); out.mops = measure((x) => w.drawMops(x, 150, 200, 89, "right")); out.robot = measure((x) => w.drawCleaningRobot(x, 150, 200, 0, 1.25, 0, 0)); out.box = a.BODY; return out; })()`);
+  g.check("Squatch's box is the size he is drawn", Math.abs(drawn.sq.h - drawn.box.sq.h) <= 5 && drawn.sq.x0 >= drawn.box.sq.x0 - 5 && drawn.sq.x1 <= drawn.box.sq.x1 + 5, drawn);
+  g.check("Mops's box and the robot's cover what is drawn (but the robot's thin arm)", drawn.mops.h <= drawn.box.mops.h + 5 && drawn.mops.x0 >= drawn.box.mops.x0 - 5 && drawn.mops.x1 <= drawn.box.mops.x1 + 5 && drawn.robot.h <= drawn.box.robot.h + 5 && drawn.robot.x0 >= drawn.box.robot.x0 - 5 && drawn.robot.x1 <= drawn.box.robot.x1 + 12, drawn);
+  g.check("Squatch is a tenth of the picture's height or more, and no robot is taller", drawn.sq.h >= 84 && drawn.robot.h <= drawn.sq.h + 1, drawn);
+
+  const core = await tp(page, `(() => { const w = f.contentWindow, T = a.TUNING, out = {};
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const play = (p) => { const C = w.dpMakeCore(T), S = C.S; C.start(); let t = 0, think = 0, t2 = 0; while (!S.ending && t < 90) { if (S.lines.length) C.next(); C.tick(1 / 30); t += 1 / 30; if (S.step === "shake" && !t2) t2 = t; think -= 1 / 30; if (think > 0 || !C.canAct()) continue; think = p.think * (0.5 + rnd());
+      if (rnd() < p.wander && !(t2 && t > t2 + 20)) { C.walkTo(rnd() * 390, 240 + rnd() * 530); continue; }
+      const G = C.goal(); if (S.step === "sneak") { if (G && !G.going) C[G.id](); } else { if (p.shake && rnd() < p.shake) C.shake(); if (!S.sq.walk) C.go(); } } return { won: !!S.ending, part2: t - t2, t }; };
+    out.taps = []; for (let i = 0; i < 30; i++) out.taps.push(play({ think: 0.7, wander: 0.25, shake: 0.5 }));
+    out.plain = []; for (let i = 0; i < 12; i++) out.plain.push(play({ think: 0.6, wander: 0, shake: 1 }));
+    out.none = []; for (let i = 0; i < 6; i++) out.none.push(play({ think: 0.6, wander: 0, shake: 0 }));
+    // SHAKE: two robots in reach, the nearer one is out for stallSeconds
+    const C = w.dpMakeCore(T), S = C.S; C.start(); C.next(); C.next(); S.step = "shake"; Object.assign(S.sq, { hidden: false, inCrate: -1, x: 200, y: 583 });
+    const [A, B, L, R] = S.rob; Object.assign(A, { x: 290, y: 583, state: "patrol" }); Object.assign(B, { x: 330, y: 492, state: "patrol" }); L.x = 40; R.x = 350; L.state = R.state = "off";
+    out.first = C.shake(); out.near = A.state; out.far = B.state; out.again = C.shake(); let t = 0; while (!C.shakeReady() && t < 9) { C.tick(1 / 60); t += 1 / 60; } out.cool = t; while (A.state === "stall" && t < 9) { C.tick(1 / 60); t += 1 / 60; } out.stall = t; return out; })()`);
+  g.check("SHAKE stalls the nearest robot in reach and leaves the farther one", core.first === "A" && core.near === "stall" && core.far !== "stall", core);
+  g.check("it is not ready again for 1.5 s, and the robot is out for 4 s", core.again === false && Math.abs(core.cool - 1.5) < 0.1 && Math.abs(core.stall - 4) < 0.1, { cool: core.cool, stall: core.stall });
+  g.check("without SHAKE there is no way past the last row", core.none.every((r) => !r.won), core.none);
+  g.check("twelve plain plays: part two takes under 25 s each", core.plain.every((r) => r.won && r.part2 < 25), core.plain);
+  g.check("thirty plays that tap the floor at random for the first 20 s of part two all get to the door", core.taps.every((r) => r.won), core.taps);
+  g.check("the rules checks made no page errors", errors.length === 0, errors);
+  await page.close();
+}
+
+// ---------- 5. the picture and the buttons, at three sizes ----------
+for (const vp of [PHONE, SHORT, SIDE]) {
+  const at = `${vp.width}x${vp.height}`, { page, errors } = await open(vp);
+  const look = () => tp(page, `(() => { const c = f.contentWindow.document.querySelector("canvas"), x = c.getContext("2d"), s = c.width / a.U.W, bad = [];
+    for (const [px, py] of [[1, 1], [a.U.W - 2, 1], [1, a.U.H - 2], [a.U.W - 2, a.U.H - 2], [a.U.W / 2, a.U.H - 2], [1, a.U.H / 2], [a.U.W - 2, a.U.H / 2]]) if (x.getImageData(px * s, py * s, 1, 1).data[3] !== 255) bad.push("blank at " + px + "," + py);
+    const all = { ...a.rects() }; for (const k in all) { const r = all[k]; if (r.w < 44 || r.h < 44 || r.x < 0 || r.y < 0 || r.x + r.w > a.U.W || r.y + r.h > a.U.H) bad.push(k); }
+    const m = a.mustShow(); for (const q of m) if (q.x < -1 || q.y < -1 || q.x + q.w > a.U.W + 1 || q.y + q.h > a.U.H + 1) bad.push(q.name + " cut off");
+    const signs = m.filter((q) => ["banner", "crate label", "test sign"].includes(q.name)), top = Object.entries(all).filter(([k]) => k !== "skip").map(([k, r]) => ({ name: k, ...r }));
+    const lab = a.U.labels.go || a.U.labels.hide, thing = a.core.goal() && !a.core.goal().going && a.goalRect(a.core.goal()); // a label is beside its thing, not on it
+    if (lab && thing && lab.x < thing.x + thing.w && thing.x < lab.x + lab.w && lab.y < thing.y + thing.h && thing.y < lab.y + lab.h) bad.push("label on its own thing");
+    for (const q of signs) for (const r of top.concat(m.filter((z) => z.name !== q.name))) if (q.x + 1 < r.x + r.w && r.x + 1 < q.x + q.w && q.y + 1 < r.y + r.h && r.y + 1 < q.y + q.h) bad.push(r.name + " over " + q.name);
+    if (a.U.textMin < a.TUNING.minTextPx) bad.push("text " + a.U.textMin); return bad; })()`);
+  const bad = [...(await look())]; await intro(page); bad.push(...(await look())); await tap(page, "hide"); await run(page, 0.5); bad.push(...(await look()));
+  await tp(page, "Object.assign(a.S.sq, { x: 200, y: 583, walk: false, dest: null, hidden: false, inCrate: -1 }) && (a.S.step = 'shake')"); await run(page, 0.05); bad.push(...(await look())); // part two: SHAKE and GO
+  g.check(`${at}: the picture fills the screen, signs are whole and uncovered, buttons are 44 px or more`, bad.length === 0, bad);
+  g.check(`${at}: the game's own drawers draw everybody, robots too`, await tp(page, "!f.contentWindow.__pieceOwn && ['squatch', 'mops', 'robot'].every((k) => f.contentWindow.__pieceCastLog.includes(k))"));
+  g.check(`${at}: no page errors at this size`, errors.length === 0, errors);
+  await page.close();
+}
 
 await g.finish("ch3-depot");
