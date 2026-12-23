@@ -74,7 +74,7 @@ for (const id of Object.keys(CH4_PIECES)) for (const [width, height] of SIZES) {
       for (const [n, r] of [["mom", 1.15], ["dad", 1.25]]) if (who[n]) (who[n].box.h > who.sq.box.h || small.push([m.n, n])), Math.abs(who[n].size / who.sq.size - r) > 0.02 && ratio.push([m.n, n, who[n].size / who.sq.size]);
     }
     const [lo, hi, other] = TALL[id], least = Math.min(...share), most = Math.max(...share), up = height === 844;
-    g.check(`${at}: ${id === "ch4-slip" ? "Mops" : "Squatch"} is ${up ? `${lo * 100} to ${hi * 100}%` : `at least ${other * 100}%`} of the picture's height`, share.length > 0 && least >= (up ? lo : other) && (!up || most <= hi), [least, most]);
+    g.check(`${at}: ${id === "ch4-slip" ? "Mops" : "Squatch"} is ${up ? `${Math.round(lo * 100)} to ${Math.round(hi * 100)}%` : `at least ${Math.round(other * 100)}%`} of the picture's height`, share.length > 0 && least >= (up ? lo : other) && (!up || most <= hi), [least, most]);
     console.log(`NOTE ${at}: ${id === "ch4-slip" ? "Mops" : "Squatch"} ${(least * 100).toFixed(1)} to ${(most * 100).toFixed(1)}%`);
     if (["ch4-stand", "ch4-house", "ch4-reunion"].includes(id)) g.check(`${at}: Mom and Dad are taller than Squatch, 1.15 and 1.25 times`, small.length === 0 && ratio.length === 0 && moments.some((m) => m.faces.some((f) => f.who === "dad")), { small, ratio });
   }
