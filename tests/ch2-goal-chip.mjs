@@ -11,7 +11,7 @@ import { startGame, sleep, readLines } from "./game-page.mjs";
 const LINES = readLines();
 const ROW = {
   g1: "5.1", g1door: "5.2", back: "5.3", g2: "5.4", wash1: "5.5", g3: "5.6", g3hide: "5.6", g3h: "5.7",
-  g4: "5.8", "g4:coins": "5.9", "g4:soup": "5.10", g4k: "5.11", g4l: "5.11", "diner:kitchen": "5.12",
+  g4: "5.8", "g4:coins": "5.9", "g4:soup": "5.10", g4k: "5.11", lot: "5.22", "diner:kitchen": "5.12",
   wash5: "5.13", "wash5:mop": "5.14", g6d: "5.15", "g6d:coins": "5.16", "g6:mops": "5.17", g6: "5.18",
   "g6:sing": "5.19", "g6:run": "5.20", "kitchen:mops": "5.21",
 };

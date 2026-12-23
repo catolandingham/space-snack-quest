@@ -103,7 +103,6 @@ const rooms = [
   { room: "kitchen", phase: "wash1", flags: { greasy: true }, signs: [
     { text: "DINER", plate: [22, 124, 88, 150], fill: [201, 68, 50] },
     { text: "ORDERS", plate: [514, 58, 272, 180], fill: [255, 215, 160] },
-    { text: "MOP", tag: true, fill: [143, 220, 255] },
   ] },
 ];
 
@@ -133,7 +132,7 @@ for (const spec of rooms) {
     signsChecked++;
     const px = Number((lines[0].font.match(/(\d+(?:\.\d+)?)px/) || [])[1]);
     g.check(`${label} is at least ${MIN_PX} px on the phone screen`, px * shown >= MIN_PX, { units: px, cssPx: +(px * shown).toFixed(2) });
-    const plate = s.tag ? [lines[0].x - 30, lines[0].y - 12, 60, 24] : s.plate;
+    const plate = s.plate;
     const [x, y, w, h] = plate;
     // the text's box in the frame it is drawn in (textAlign center, baseline middle)
     const bad = lines.filter((l) => !(l.x - l.w / 2 >= x && l.x + l.w / 2 <= x + w && l.y - l.asc >= y && l.y + l.desc <= y + h));

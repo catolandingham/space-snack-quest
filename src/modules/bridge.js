@@ -41,7 +41,7 @@ import { BOARD } from "./party-board-sounds.js";
 import { lastCutaway } from "./cutaway.js";
 import { SPEAKER } from "./morning.js";
 import { placeLabel, THING_WORDS } from "./cap-place.js";
-import { setCh2Engine } from "./ch2-goal-outline.js";
+import { setCh2Engine, ch2PeopleNow } from "./ch2-goal-outline.js";
 import { quietLine } from "./party-lines.js";
 import { registerHitBalloon } from "./party-game-starts.js";
 import { quietBedtimeLine } from "./bedtime-story-lines.js";
@@ -54,6 +54,8 @@ import { drawSquatchJacket } from "./squatch-jacket.js";
 import { drawDisguisedSquatch } from "./disguise-art.js";
 import { buttonFont } from "./button-text.js";
 import { drawSignText } from "./ch2-sign-text.js";
+import { drawCh2Crate } from "./ch2-crate.js";
+import { hudSide, hudGoalSide } from "./hud-side.js";
 import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js";
 import { handshakeChapterReset } from "./handshake-goodbye.js";
 import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
@@ -192,7 +194,7 @@ export function createBridge() {
       });
       setRoomEngine(engine);
       // (an outline is covered only by the real pixels of someone in front of its thing: drawn-bounds.js, fix 67)
-      setPeopleDrawers(peopleDrawersNow);
+      setPeopleDrawers(() => ch2PeopleNow() || peopleDrawersNow());
       setCh2Engine(engine);
     },
     /** True while Squatch is ducked behind the snack counter: the walk leaves him where he is (duck-hold.js). */
@@ -337,6 +339,11 @@ export function createBridge() {
     buttonFont,
     /** Chapter 2's sign, door and frame words, drawn at a size that fits (ch2-sign-text.js). */
     drawSignText,
+    /** Chapter 2's one crate, Chapter 1's own (ch2-crate.js). */
+    drawCh2Crate,
+    /** The goal beside the picture on a phone held on its side. See hud-side.js. */
+    hudSide,
+    hudGoalSide,
     /** The older program's hooks (ball-taught.js): a debug jump to a beat, and the chapter reset, set or clear "rolling taught". */
     ballTaughtJump,
     ballTaughtReset,
@@ -801,12 +808,14 @@ export function createBridge() {
       // their box is also the thing's foot line (where it meets the floor), for who stands in front of it. A flat rect's foot is its bottom.
       let drawn = null;
       let M = null;
+      let dx = 0; // (a thing that walks, Rusty: traced where it was drawn once, the line moved to where it is now)
       if (target.rect) drawn = target.rect;
       else if (target.source) {
         // a thing the game draws: its own set pixels give the box, so its foot line is its lowest real pixel, not the search box's bottom
         const src = target.source();
         M = src ? thingPixels(room + ":" + spotId + ":px:drawn" + (target.sig ? ":" + target.sig() : ""), src, target.trace) : null;
         drawn = M && M.box;
+        if (drawn && target.shift) (dx = target.shift()), (drawn = { ...drawn, x0: drawn.x0 + dx, x1: drawn.x1 + dx });
       } else if (picture && picture.complete && picture.naturalWidth) drawn = pictureThingBox(room + ":" + spotId + ":foot:" + picture.src, picture, target.trace);
       if (!drawn) return target.rect || target.trace; // (nothing readable yet: no line, never a typed box round a drawn thing)
       strokeBehindPeople(ctx, { x0: drawn.x0, y0: drawn.y0, x1: drawn.x1, y1: drawn.y1, foot: drawn.y1 }, (c) => {
@@ -815,6 +824,7 @@ export function createBridge() {
         c.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
         c.lineWidth = OUTLINE.width;
         c.strokeStyle = OUTLINE.color;
+        dx && c.translate(dx, 0);
         if (target.rect) c.strokeRect(drawn.x0, drawn.y0, drawn.x1 - drawn.x0, drawn.y1 - drawn.y0);
         else {
           M = M || thingPixels(room + ":" + spotId + ":px:" + picture.src, picture, target.trace);
@@ -822,7 +832,7 @@ export function createBridge() {
         }
         c.restore();
       });
-      return target.rect || target.trace;
+      return target.shift ? drawn : target.rect || target.trace;
     },
     /**
      * Chapter 2's goal, outlined round its thing (ch2-goal-outline.js) by the same code as Chapter 1's (drawGoalOutline).
@@ -844,12 +854,13 @@ export function createBridge() {
     thingWords: THING_WORDS,
     /**
      * True where no "VERB · thing" words are drawn beside things: Chapter 1 (its scenes S, O and Q, and the party night,
-     * whose scenes are P like Chapter 3's, so it asks the party beat) while THING_WORDS is false.
+     * whose scenes are P like Chapter 3's, so it asks the party beat) and, since 2026-12-23, Chapter 2 (its scenes G),
+     * while THING_WORDS is false.
      */
     noThingWords(scene) {
       if (THING_WORDS) return false;
       const party = beats.get("ch1-party");
-      return /^[SOQ]/.test(scene || "") || !!(party && party.active && party.active());
+      return /^[GSOQ]/.test(scene || "") || !!(party && party.active && party.active());
     },
     /** Tap to walk around furniture: the corners to walk through. See tap-path.js. */
     findPath,

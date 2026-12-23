@@ -934,12 +934,10 @@ const leave = await page.evaluate(() => {
   const act = n.act;
   return { verb: act && act.verb, x: act && Math.round(act.x), y: act && Math.round(act.y), mo: [Math.round(n.mo.x), Math.round(n.mo.y)], phase: window.__ss.ch2.phase, ctrl: n.ctrl };
 });
-const leavePx = await px(136, 304);
-const bowlClear = await px(150, 250);
 check(
-  "LEAVE SOUP sits on the crate, not off to the side",
-  leave.verb === "LEAVE SOUP" && leave.x === 180 && leavePx[0] > 245 && leavePx[1] > 240 && leavePx[2] > 220 && !(bowlClear[0] > 245 && bowlClear[1] > 240 && bowlClear[2] > 220),
-  { leave, leavePx },
+  "LEAVE SOUP is offered at the crate (its words are on the button; no box is drawn: ch2-rooms-look)",
+  leave.verb === "LEAVE SOUP" && leave.x === 180,
+  { leave },
 );
 
 await page.evaluate(() => {
@@ -1138,7 +1136,7 @@ check(
     sameSpot(sectionRows.g6d, sectionRows.g6) &&
     keptPay(sectionRows.hide) && sectionRows.hide.phase === "g3hide" && sectionRows.hide.scene === "G3" && sectionRows.hide.x === 300 && sectionRows.hide.y === 520 && sectionRows.hide.timer === 5.5 &&
     keptPay(sectionRows.wash1) && sectionRows.wash1.scene === "G2k" && sectionRows.wash1.room === "kitchen" && sectionRows.wash1.x === 480 && sectionRows.wash1.y === 430 && sectionRows.wash1.peekT === 7 && !sectionRows.wash1.sec &&
-    keptPay(sectionRows.wash5) && sectionRows.wash5.scene === "G5k" && sectionRows.wash5.x === 230 && sectionRows.wash5.y === 520 && sectionRows.wash5.peekT === 4.5 &&
+    keptPay(sectionRows.wash5) && sectionRows.wash5.scene === "G5k" && sectionRows.wash5.x === 280 && sectionRows.wash5.y === 520 && sectionRows.wash5.peekT === 4.5 &&
     keptPay(sectionRows.g4) && sectionRows.g4.scene === "G4" && sectionRows.g4.room === "diner" && sectionRows.g4.x === 170 && sectionRows.g4.pose === "hidden" && sectionRows.g4.mo === 600 &&
     keptPay(sectionRows.g1) && sectionRows.g1.scene === "G1" && sectionRows.g1.x === 760 && sectionRows.g1.y === 540 &&
     sectionRows.g4k.scene === "G4" && sectionRows.g4k.room === "kitchen" && sectionRows.g4k.phase === "g4k" && sectionRows.g4k.jar === 12,
