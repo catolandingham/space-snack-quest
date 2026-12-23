@@ -30,7 +30,7 @@ const spyText = (page) =>
     };
   });
 // Words the rope rescue already had on screen (its own game, not story lines).
-const ROPE_WORDS = ["GO", "LET GO \u00b7 rope", "Touch where you want to go", "SPACE", "GOT HIM!", "LEAP CATCH!", "PLAY AGAIN", "BACK TO THE STORY", "TRY AGAIN", "Weeee-eenn-nnttt!"];
+const ROPE_WORDS = ["GO", "LET GO \u00b7 rope", "Touch where you want to go", "SPACE", "GOT HIM!", "LEAP CATCH!", "PLAY AGAIN", "BACK TO THE STORY", "TRY AGAIN", "MOPS FLOATED OFF!", "Weeee-eenn-nnttt!", "Weeee-eenn-nnttt...", "Weeee-eenn-nnttt...?"];
 const ALL_OK = [...LINES_OK, ...SIGNS, ...CHIPS, ...LABELS, ...CHROME];
 const wordOk = (file, t) => ALL_OK.some((a) => a === t || ` ${a} `.includes(` ${t} `)) || (file === "roperescue.html" && (ROPE_WORDS.some((a) => a === t || a.includes(t)) || /^(Points: |\+)?\d+$/.test(t)));
 
