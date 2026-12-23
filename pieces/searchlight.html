@@ -334,7 +334,8 @@ const D_SPOT = {
 };
 /** The places round the gate, for the screen: they keep their distances in drawn sizes, so on a wide screen they stay together. */
 function dkLayout(W, H) {
-  const wide = W > H * 1.1, kx = W / DW.w, s = Math.min(kx, 0.975 - Math.max(0, 844 - H) * 0.0005), q = s / kx, X = (x) => 200 + (x - 200) * q;
+  const wide = W > H * 1.1, kx = W / DW.w, was = Math.min(kx, (H - 140) / DW.h) * 0.682, // (on a tablet: never smaller than everyone was before 2026-12-23)
+    s = Math.min(kx, Math.max(was, 0.975 - Math.max(0, 844 - H) * 0.0005)), q = s / kx, X = (x) => 200 + (x - 200) * q;
   Object.assign(D_VIEW, { s, kx, wide, q, signY: wide ? -96 : -70 }); // (the sign: beside the gate, clear of the jam)
   Object.assign(D_SPOT, {
     gate: { x: X(140), y: -20, w: 120 * q, h: 124, at: { x: 200, y: 118 } }, // (y and h: up the wall, in drawn units from its foot)

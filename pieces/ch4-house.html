@@ -405,7 +405,7 @@ const mcCake = (...a) => art().cake(...a); // Chapter 1's Mars Cake (src/modules
 function houseView(W, H) {
   const ground = H_SPOT.ground;
   if (W > H * 1.2) { const gy = H * 0.28; return { W, H, s: H / 640, kx: (W - 60) / VW.w, gy, ky: (H - 92 - gy) / 450, ground }; }
-  const t = Math.max(0, Math.min(1, (H - 640) / 204)), s = Math.min(W / VW.w, (H - 140) / (588 + 132 * t)), gy = H * (0.236 + 0.102 * t);
+  const t = Math.max(0, Math.min(1, (H - 640) / 204)), s = Math.min(W / VW.w, (H - 140) / Math.min(600, 588 + 132 * t)), gy = H * (0.236 + 0.102 * t); // (never smaller than the family was before 2026-12-23: 600)
   return { W, H, s, kx: W / VW.w, gy, ky: Math.min(s, (H - 106 - gy) / 450), ground };
 }
 // The Guardians' foot doodle, copied from pieces/soupnote.html drawFootDoodle (four toes and a pad, brown): Mops's stamp on a note.

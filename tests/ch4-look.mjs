@@ -1,8 +1,9 @@
 /**
  * How every Chapter 4 scene looks on a phone (2026-12-23), measured on what is really drawn at each moment that waits for the
- * player (tests/ch4-walk.mjs), at 390x844, 390x640 and 844x390:
+ * player (tests/ch4-walk.mjs), at 390x844, 390x740, 390x640 and 844x390:
  *   - Squatch is big enough: at least 10% of the picture at the dock, 12 to 14% at the stand, 13% or more in the house and the
  *     reunion (the hold has only Mops in it: 13% or more upright, 10% sideways); Mom is 1.15 and Dad 1.25 times his height, and the stand's door is taller than Dad,
+ *   - nobody in the dock or the house is smaller than before that pass, on any screen from a small phone to a big one (CLAUDE.md: never shrink a character),
  *   - everyone is fully inside the picture,
  *   - every must-do step has its yellow outline and its "VERB · thing" label, both on screen, and nothing else is yellow,
  *   - every bubble is just above its speaker's head, covers no face, stays on screen, one at a time, with no goal chip,
@@ -19,7 +20,7 @@ import { FAMILY } from "../src/modules/snack-name.js";
 import { CH4_STAND } from "../src/modules/ch4-art.js";
 
 const g = await startGame({ port: 9212, name: "ch4-look" });
-const SIZES = [[390, 844], [390, 640], [844, 390]];
+const SIZES = [[390, 844], [390, 740], [390, 640], [844, 390]]; // (390x740: a phone with the browser's bars up)
 // Squatch's height as a share of the picture: [least, most] upright at 390x844, and the least on the other two screens
 const TALL = { searchlight: [0.1, 0.14, 0.1], "ch4-stand": [0.12, 0.14, 0.12], "ch4-slip": [0.13, 0.22, 0.1], "ch4-house": [0.13, 0.22, 0.13], "ch4-reunion": [0.13, 0.24, 0.13] };
 const STEPS = {
@@ -103,6 +104,21 @@ for (const id of Object.keys(CH4_PIECES)) for (const [width, height] of SIZES) {
     }
   }
   if (id !== "ch4-end") g.check(`${at}: every bubble is just above its speaker's head, covers no face, and is alone`, wrong.length === 0 && moments.some((m) => m.bubbles.length), wrong);
+}
+
+// ---------- nobody smaller than before the pass of 2026-12-23 (the old pages' own size rule, in git at 010187ac) ----------
+for (const [id, viewH, share] of [["ch4-house", 600, 1], ["searchlight", 720, 0.6818]]) { // (share: the dock's people are drawn 1.47 to 1.5 times as big now, so its scale may be that much less)
+  const { ctx, page, hook } = await openPiece(g, id, { width: 390, height: 844 });
+  const less = [];
+  for (const [W, H] of [[320, 568], [360, 700], [390, 664], [390, 700], [390, 740], [390, 790], [390, 844], [430, 932], [740, 360], [844, 390], [820, 1180], [1024, 1366], [1366, 1024], [2560, 1440]]) {
+    await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    await page.waitForFunction((W, H) => { const w = document.getElementById("ssq-piece").contentWindow; return w.innerWidth === W && w.innerHeight === H; }, { timeout: 4000 }, W, H);
+    const k = await page.evaluate(async (hook) => { const w = document.getElementById("ssq-piece").contentWindow; await new Promise((ok) => w.requestAnimationFrame(() => w.requestAnimationFrame(ok))); return w[hook].U.k; }, hook);
+    const was = Math.min(W / 400, (H - 140) / viewH) * share;
+    if (!(k >= was - 0.001)) less.push([`${W}x${H}`, k, was]);
+  }
+  g.check(`${id}: nobody is smaller than before on any of 14 screen sizes`, less.length === 0, less);
+  await ctx.close();
 }
 
 // ---------- the stand's door, and the crate's words ----------
