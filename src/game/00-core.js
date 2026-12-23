@@ -1268,7 +1268,7 @@
       return (i > 1 && ((l /= i), (o /= i)), { x: l, y: o });
     }
     function sn() {
-      return n.room === "pad" || n.room === "temple" || n.room === "port" || n.room === "stand" || n.room === "van" || n.room === "inside"
+      return n.room === "pad" || n.room === "temple" || n.room === "port" || n.room === "stand"
         ? { x0: 50, x1: 910, y0: 420, y1: 600 }
         : n.room === "gas" || n.room === "diner" || n.room === "kitchen"
           ? { x0: 60, x1: 900, y0: n.room === "gas" ? 400 : 420, y1: 590 }
@@ -1350,14 +1350,13 @@
       if (
         (n.room === "gas" && (l.push(nt(we.x, we.y, 30, 14, 10)), l.push(nt(ht.x, ht.y, 40, 14, 10))),
         n.room === "kitchen" && l.push(nt(xe.x, xe.y, 40, 14, 10)),
-        n.room === "pad" && (l.push(nt(OV.x, OV.y, 30, 14, 10)), l.push(nt(Ne.x, Ne.y, 50, 14, 10))),
-        n.room === "stand" && l.push(nt(Ea.x, Ea.y, 40, 14, 10)),
+        n.room === "pad" && l.push(nt(OV.x, OV.y, 30, 14, 10)),
         n.room === "port")
       )
         for (let i of xf) l.push(nt(i.x, i.y, 26, 14, 10));
       if ((n.scene || "")[0] === "Q" && CH1_FURNITURE[n.room] && (n.room !== "office" || n.ch1Office)) for (let i of CH1_FURNITURE[n.room]) (window.SSQ ? window.SSQ.roomFurniture(i, n.ch1Ship) : !i.ship || n.ch1Ship) && l.push(i);
       window.SSQ && window.SSQ.extraSolids && l.push(...window.SSQ.extraSolids(n.room)); // a rebuilt beat's people and things (evening.js)
-      return (n.room === "van" && l.push({ x0: Tt.x - 100, x1: Tt.x + 100, y0: 380, y1: 470 }), l);
+      return l;
     }
     // What blocks a walker's feet: the room's solids, plus a standing Mops when the walker is Squatch.
     // R0 pushes feet out of these, and a tap walk goes around them (src/modules/tap-path.js).
@@ -1394,8 +1393,7 @@
     let sh = 0;
     function xp() {
       let l = Math.min(0.1, Math.max(0, n.T - sh));
-      ((sh = n.T),
-        H.flash > 0 && ((e.fillStyle = "rgba(255,255,255," + Math.min(0.9, H.flash) + ")"), e.fillRect(0, 0, c, b), (H.flash -= l * 1.4)));
+      sh = n.T;
       for (let o of lf) {
         let i = 1 - o.t / 0.8,
           s = 14 + i * 46;

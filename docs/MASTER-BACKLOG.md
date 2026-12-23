@@ -3,23 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 156–162 | # Master backlog |
-| 163–447 | ## Where main is (Chapter 1 redesign) |
-| 448–462 | ## Register |
-| 463–484 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 485–505 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 506–518 | ## Phase 2 (plan section 4, T13 to T18) |
-| 519–541 | ## Phase 1 (plan section 3, T5 to T12) |
-| 542–555 | ## SS40–SS44 |
-| 556–573 | ## Story rows |
-| 574–592 | ## Reset section |
-| 593–608 | ## Still open |
-| 609–612 | ## Chapter 1 replot, recorded and not built |
-| 613–865 | ## Changelog |
+| 170–176 | # Master backlog |
+| 177–461 | ## Where main is (Chapter 1 redesign) |
+| 462–476 | ## Register |
+| 477–498 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 499–519 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 520–532 | ## Phase 2 (plan section 4, T13 to T18) |
+| 533–555 | ## Phase 1 (plan section 3, T5 to T12) |
+| 556–569 | ## SS40–SS44 |
+| 570–587 | ## Story rows |
+| 588–606 | ## Reset section |
+| 607–622 | ## Still open |
+| 623–626 | ## Chapter 1 replot, recorded and not built |
+| 627–879 | ## Changelog |
 <!-- /section-index -->
 2026-12-13 (`fix/ch2-floor-and-signs`, draft, do not merge until Brian says yes): Chapter 2's diner floor is a warm tan tile, and every sign, door and frame word in the gas lot, diner and kitchen is drawn inside its own sign at 9 CSS px or more on a phone (Brian's yes of 2026-12-13 to review cards c2-floor and c2-signs; see DECISIONS). COINS ONLY is on the red GAS pump. Signs, doors and frames got wider so the words fit; no word changed. The kitchen floor is grey-blue, not white, and is unchanged. `tests/ch2-room-art.mjs` fails on main and passes here. `tests/ch2-goal-chip.mjs`, `tests/ch2-playthrough.mjs` and `tests/ch2-switch.mjs` already fail on main the same way. Docs match main: yes.
 
 2026-12-12 (`fix/ch2-bubble-placement`, draft, do not merge until Brian says yes): Chapter 2 speech bubbles keep off faces, signs and the goal outline (Brian's audit of 2026-12-12; see DECISIONS and README). Open and not done here: the audit's non-bubble Chapter 2 items (a plain white diner floor and two glowing floor rings, pump bots with no cone at the crate, an empty yellow ring at the lower right, "PUMP" labels clipped at the left edge, up to 7 text items on screen at once, Mops and Squatch drawn at different sizes between scenes, and the "baa" chip in `soupnote`, which is Brian's call). `tests/ch2-goal-chip.mjs` already fails on main (a Chapter 2 chip, "Squatch: cross the lot to the crate", has no row in the lines file); this PR does not touch it. Docs match main: yes.
+
+2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on #251 on #249): tally3 is page rows (`src/modules/chapter-tally.js`, no new words), `25-capture.js.orig` deleted, the pad's p1 hide and rover1 out of `src/game`, `tests/ch3-playthrough.mjs` added. Still open for Chapter 3: the pad (mug, log, ASK · Zip) is old engine code, the star table (rule S6), Leg 3's barrel line, `30-ch3.js` itself (40-ch4.js uses `go()`); see `docs/later/CH3-END-NOTE.md`.
+2026-12-11 (Chapter 3 ramp, branch `feat/ch3-ramp`, draft, do not merge until Brian says yes; stacked on `feat/ch3-temple`, PR #249): `src/modules/ch3-ramp.js` opens `pieces/ramp.html`, then Rope Rescue once, then the ramp's board part; the old ramp, float, cart and rope are out of `src/game` (178 lines net). capture-rule's four pad rover checks now run in the pad's first phase (the same change as PR #247). Open: Brian's yes on the catch timing, on catches restarting the sneak instead of LOCKUP, and on the pad and ramp drawing. Tests: `tests/ch3-ramp.mjs`.
+
+2026-12-11 (Chapter 3 temple, branch `feat/ch3-temple`, draft, do not merge until Brian says yes; stacked on `fix/ch3-doubles`): `src/modules/ch3-temple.js` opens `pieces/temple.html`; the old temple room is out of `src/game` (305 lines net). Next: the ramp, float and rescue (survey Step 3). Test: `tests/ch3-temple.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 | 133–139 | # Master backlog |
@@ -57,6 +62,15 @@
 | 565–568 | ## Chapter 1 replot, recorded and not built |
 | 569–817 | ## Changelog |
 <!-- /section-index -->
+2026-12-12 (Chapter 4 story fixes, branch `fix/ch4-story` on `integ/ch3-ch4`, draft, do not merge until Brian says yes): twelve fixes from Brian's card answers. The dock robots are Port robots (the guard and the peeking one reuse `drawGateBot`) and Mops says "Port robots. Same kind as Stormtop. Fur sets them off."; the dock lights are timed so each hop is safe only in a dark gap (rushing is caught, waiting works, the drawn light is the tested light). At the stand, Squatch's eyes show inside the crate (like Chapter 1's), the poster reads "Lost in a Mars Cakes crate." and Mops says "Your crib was their crate."; the birthday stack is cut and a wordless fizz cake (one tap, bubbles and sparkles) replaces it. Mops waits on Zip's ship, in the hold from `ship/leg3.html` ("Go wait on the ship, Mops. Just for a bit."), and the slip is Chapter 1's pink sheet (`drawPinkSheet`). The house light is a ship's headlights. The apology is "So I got you replaced. So you'd come with me.", the dance is one round of five moves (about 12 seconds) straight into the song, sung by day at the stand with Chapter 1's lines and music, every "Baaa" is "Weeee-eenn-nnttt!", and Mom and Dad join on the last line. The ending has no mop and no singing picture; Mops sweeps with his full beard (full beard from the dock on). Three goal chips that said van or searchlight are off screen until Brian approves new words (PROPOSED). Docs match main: yes. Not yet played by a person.
+2026-12-12 (Chapter 4 ending, branch `feat/ch4-theend` on top of `feat/ch4-reunion`, draft, do not merge until Brian says yes): the ending is a piece, `pieces/theend.html` (`src/modules/ch4-end.js`): five wordless pictures for the old "Ever since" card, the Chapter 4 tally, THE END, the credits (from `credits-lines.js`), the old postcard and the final score, each on NEXT, then the title. The best score is saved before it opens. The pictures' scenery and story pass 173's signature are PROPOSED. The old ending card step and the tally and final panels are gone from `src/game`.
+
+2026-12-12 (Chapter 4 port, branch `feat/ch4-reunion` on top of `feat/ch4-house`, draft, do not merge until Brian says yes): the port is a piece, `pieces/reunion.html` (`src/modules/ch4-reunion.js`): "No more hiding.", a tap on Mops and Squatch walks over, the apology in the old words, Mom and Dad, then the Reunion Dance (four dances played like Chapter 1's party dance: tap the glowing spot; a miss is the same spot again, so it is never lost) and the old song. Story pass 168's new apology line and the night port art are PROPOSED. The old port walk, bot exchange, apology steps and four-press DANCE are gone from `src/game` (net about 100 lines fewer).
+
+2026-12-12 (Chapter 4 van and house, branch `feat/ch4-house` on top of `feat/ch4-stand`, draft, do not merge until Brian says yes): the van and the house are two pieces, `pieces/ch4-slip.html` (`src/modules/ch4-slip.js`: Mops mops the van floor, finds the slip in the Guardian Box, says his two lines, and walks out with no words) and `pieces/ch4-house.html` (`src/modules/ch4-house.js`: Mom and Dad, the searchlight Squatch rolls away from, the empty HARRY frame, back to the van, the Guardian Box drawing, "Mops."). Old lines and pictures word for word; story-pass 164 to 167 (the ship, the real pink slip, the walk back to Zip's ship) and the van and house art are PROPOSED. The old van and house rooms and code are gone from `src/game` (net about 250 lines fewer).
+
+2026-12-12 (Chapter 4 stand, branch `feat/ch4-stand` on top of `feat/ch4-dock`, draft, do not merge until Brian says yes): the reunion at the stand is one piece, `pieces/ch4-stand.html` (`src/modules/ch4-stand.js`): the MISSING poster, the knock, five hugs each a tap, Dad's welcome and "Go wait in the van, Mops." Old lines word for word; story-pass lines 159, 160, 163, 164 and family art are PROPOSED for Brian. Tests: `tests/ch4-stand.mjs`.
+2026-12-12 (Chapter 4 dock, branch `feat/ch4-dock`, draft, do not merge until Brian says yes): Chapter 4 opens with its card and the Mars dock as one piece, `pieces/searchlight.html` (`src/modules/ch4-dock.js`): the old four lines, Mops wheels the crate to the gate, then Searchlight Sneak: three searchlights, three trash cans, SING sends the Port Bot away from the gate. A catch is the one capture rule with the old lines and causes; TRY AGAIN starts again from his last can. The old dock code is gone from `src/game`. On a preview, `?ch=4` opens it. Test: `tests/ch4-dock.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (the secret handshake any time, branch `feat/handshake-anytime`, draft, do not merge until Brian says yes): once all 12 handshakes are found on a device the title screen shows a "Secret Handshake" button (PROPOSED words) that opens Grok's page stand-alone (its own menu with Forever) full screen, with a ✕ back to the title; fewer than all: nothing drawn. `side-games/handshake.html` unchanged. Code: `src/modules/handshake-anytime.js`; test: `tests/handshake-anytime.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (the secret handshake, PR #240 merged, then branch `feat/handshake-grok`, PR #241, draft, do not merge until Brian says yes): a double tap on Mops during Day 1's or pickup day's goodbye opens Grok's handshake game full screen on the morning's random not-yet-found move; when it is done the goodbye goes on. #240 had only played the moves back ("You didn't actually make it what grok built"). Also: ↺ during the Day 1 goodbye now replays its lines. Test: `tests/handshake-goodbye.mjs`. Docs match main: yes.
 2026-12-12 (Chapter 3 play, branch `cursor/ch3-play-40b0`, draft, do not merge until Brian says yes; stacked on the find): `pieces/zipriddles.html` and `pieces/roperescue.html`. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.

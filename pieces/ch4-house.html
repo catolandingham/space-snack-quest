@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The House - Space Snack Quest</title>
+<style>
+  html,body{margin:0;height:100%;background:#fff0dc;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #game{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+/* =====================================================================
+   THE HOUSE  (Space Snack Quest, Chapter 4, inside the family's house, then back to the ship's hold; story pass 162 and 167)
+   Squatch walks in; Mom: "Eat up, Harry!". Then the Mars Cake on the table: one tap, he bites it and it fizzes (no words;
+   Brian, 2026-12-13: "Mars cake should be eaten inside and should fizz"). A delivery ship's headlights pass the window (Brian, 2026-12-12). It is only a light: it never
+   notices him and nothing can catch him (162). His old habit is to hide, so he rolls into a ball (ROLL · ball), and Dad
+   says "Sasquatches never hide!". Rule #1, "You sent them, right?", Mom: "we didn't know where you were.", and
+   "...Then who were the Guardians?". Then out the door (EXIT · door) to the ship: Mops is gone. The Guardian Box is on the
+   seat with the slip; Squatch picks it up, and works out who the Guardians were (167): "Big, furry... and a goat."
+   Every word on screen is a line, label, chip or sign the old house and ship's hold already had (src/game/40-ch4.js A2, w6, N6,
+   R6, the roll, photo, iexit and grab spots, I6), word for word. The slip, the empty frame and the Guardian Box drawing
+   are the old slip4, photo4 and gbox4 pictures, drawn by the game itself (window.drawOldPicture), as they are.
+   Nothing moves the story on by itself: every line and picture waits for NEXT, every move is a tap. SKIP is bottom left.
+   The house is the old inside room (I6) and the hold is Zip's cargo hold, drawn the way Chapter 3's ship trip draws it
+   (ship/leg3.html drawRoom) (PROPOSED ART). Mom and Dad are drawn as the old stand drew them (Squatch's drawing, taller, Mom's bows).
+   startPiece(canvas, { onEnd, sound }) -> onEnd({ passed: true, played, skipped, heard, photo, box, ate })
+     heard = how many steps of WORDS.seq (lines and pictures, in order) were seen, so after a SKIP the story shows the rest.
+   ===================================================================== */
+const TUNING = {
+  squatchWalkSpeed: 110,  // world px per second
+  fizzSeconds: 4.0,       // the cake, from the tap's arrival at the table: lifted up beside his head (liftSeconds), held there (holdSeconds), a bite (biteSeconds), then the fizz for the rest
+  liftSeconds: 0.5, holdSeconds: 0.6, biteSeconds: 0.4,
+  turnSeconds: 0.9,       // he turns to the door a moment before "...Mops?"
+  tipSeconds: 0.9,        // the Guardian Box's notes slide out onto the table
+  halfSeconds: 0.8,       // the half-written note lands on top of them
+  calmSeconds: 1.2,       // after Mom's line, a quiet moment before the headlights come (the old uV(1.2))
+  sweepSeconds: 3.2,      // one pass of the ship's headlights across the room (the old beam's 3.2)
+  ballSeconds: 0.7,       // he is a ball a moment before Dad speaks
+  fadeSeconds: 0.35,      // out the door: the screen dims, then the hold
+  chipAfterSeconds: 20,   // the goal chip shows after this long with nothing done (the dock's rule)
+};
+// {family}: the snack's family name from the game (window.SSQ.snack), never spelled here.
+const WORDS = {
+  seq: [ // what the story shows, in order, word for word (40-ch4.js and the approved outline); heard counts these
+    { who: "mom", text: "Eat up, Harry! Three dozen pretzels, and {family} forever." },   // 0  A2
+    { who: "sq", text: "It FIZZED! Mops, it..." },                                       // 1  outline, NEW (Brian, 2026-12-13: "yes to all five")
+    { who: "sq", text: "...Mops?" },                                                     // 2  outline, NEW
+    { who: "dad", text: "Sweetie? Sasquatches never hide!" },                            // 3  w6
+    { who: "sq", text: "But Rule #1... The Guardians said stay hidden." },               // 4
+    { who: "sq", text: "You sent them, right?" },                                        // 5
+    { who: "mom", text: "Sweetie, we didn't know where you were." },                     // 6
+    { who: "sq", text: "...Then who were the Guardians?" },                              // 7
+    { who: "mom", text: "Brave Sasquatches stay hidden. \u2014 The Guardians" },         // 8  a Guardian note, word for word (home-morning-lines.js note-words)
+    { who: "mom", text: "Somebody loved you very much." },                               // 9  outline, NEW
+    { who: "sq", text: "Mops wrote them. All of them." },                                // 10 outline, NEW
+    { panel: "gbox4" },                                                                  // 11 the Guardian drawing with the goat added (moved here from the hold)
+    { who: "sq", text: "Big, furry... and a goat." },                                    // 12
+    { who: "sq", text: "Mops? ...Mops?" },                                               // 13 N6 (the hold)
+    { panel: "slip4" },                                                                  // 14 R6
+    { who: "sq", text: "He found it." },                                                 // 15
+    { who: "sq", text: "Mops." },                                                        // 16
+  ],
+  photoLine: { who: "sq", text: "They saved me a spot." },                               // the photo spot (a secret)
+  chips: { roll: "", door: "", box: "Squatch: look under the seat", gbox: "" },
+  verbs: { roll: "ROLL · ball", door: "EXIT · door", box: "GRAB · Guardian Box", gbox: "GRAB · Guardian Box" },
+  signs: { harry: "HARRY", pine: "PINE-ISH" },
+  next: "NEXT", skip: "SKIP",
+};
+const NAMES_EXTRA = { mom: ["Mom", "#ff5fa8", "#ffffff"], dad: ["Dad", "#8b4a1c", "#ffffff"] };
+// The piece's own stand-ins: never called in the game (piece-host swaps in the game's drawing). Magenta if ever seen.
+function drawSquatch(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
+function drawMops(ctx) { ctx.fillStyle = "#ff00ff"; ctx.fillRect(0, 0, 8, 8); window.__pieceOwn = (window.__pieceOwn || 0) + 1; }
+/* ===== SHIP UI START (Dec 10: approved speech bubble, approved SKIP, rules card, pause; same in all seven ship files) =====
+   Ported from github.com/catolandingham/space-snack-quest:
+   - Speech bubble: src/game/60-frame-draw.js (the bubble: white, dark outline 4 (3 when small), corners 18, width
+     max(110, text + 44), height lines x (size + 6) + 32 with a name tag (18 without), 24 above the speaker's head, never
+     above y 24; the name tag on its top edge at (x + 16, y - 24), 30 high, corners 12, outline 3, 17 px 800, colours from
+     the engine's Ds table (00-core.js): Squatch #b5562a, Mops #2bc48a (dark words), Isfred #e5533d, UPS #2b3a67) and
+     src/modules/bubble-tail.js (the tail: a thin wedge, half width 10, from the bubble's edge facing the speaker to his
+     head box, drawn AFTER the bubble, with a patch over the seam so the tail opens into it; no line across it).
+     No "more" dots (docs/MORNING-LINES-FOR-BRIAN.md line 18: removed; the button is the only cue). No pop/scale.
+   - SKIP: src/modules/skip.js (SKIP_BUTTON_CSS): 44 px high, at least 44 wide, padding 14, white #fff, words #1e2430,
+     2 px #1e2430 border, corners 14, 14 px weight 800, top right 6 px in, words "SKIP · thing", never yellow; on a
+     watch-only stretch it comes up 3 s in (DECISIONS.md "SKIP at 3 seconds"; CLAUDE.md "up 3 s in, white, top right"),
+     a tap jumps to where the stretch would have ended. No tap-anywhere skip.
+   - Rules card: the repo's card look (60-frame-draw.js switch card: #1e2430, white title 800, light-blue #8fdcff lines
+     700); it waits for its button, like every card. The "?" button uses the SKIP button's look. PROPOSED. */
+const SS_INK = "#1e2430";
+const SS_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+const SS_NAMES = { sq: ["Squatch", "#b5562a", "#ffffff"], mops: ["Mops", "#2bc48a", "#1e2430"], official: ["Isfred Bar Neshuman", "#e5533d", "#ffffff"], ups: ["UPS", "#2b3a67", "#ffffff"], pilot: ["Pilot", "#2b3a67", "#ffffff"] };
+const SS_TAIL = { half: 10, inset: 3, edgeKeep: 24, sideKeep: 16 };
+const SS_SKIP = { after: 3, target: 44 };
+function ssClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function ssRR(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function ssPaint(ctx, fill, lw) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); } }
+// bubble-tail.js tailPlan + drawBubbleTail (speech), as-is
+function ssTail(ctx, b, t, fill, lw) {
+  const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, below = t.y0 >= b.y + b.h - 4, above = t.y1 <= b.y + 4;
+  const side = below ? "bottom" : above ? "top" : cx > b.x + b.w ? "right" : cx < b.x ? "left" : "bottom";
+  const ek = Math.min(SS_TAIL.edgeKeep, b.w / 2), sk = Math.min(SS_TAIL.sideKeep, b.h / 2);
+  const base = side === "bottom" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y + b.h } : side === "top" ? { x: ssClamp(cx, b.x + ek, b.x + b.w - ek), y: b.y }
+    : side === "right" ? { x: b.x + b.w, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) } : { x: b.x, y: ssClamp(cy, b.y + sk, b.y + b.h - sk) };
+  const i = SS_TAIL.inset, tip = { x: ssClamp(base.x, Math.min(t.x0 + i, cx), Math.max(t.x1 - i, cx)), y: ssClamp(base.y, Math.min(t.y0 + i, cy), Math.max(t.y1 - i, cy)) };
+  const out = side === "bottom" ? { x: 0, y: 1 } : side === "top" ? { x: 0, y: -1 } : side === "right" ? { x: 1, y: 0 } : { x: -1, y: 0 }, along = { x: Math.abs(out.y), y: Math.abs(out.x) };
+  const h = SS_TAIL.half;
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(base.x - along.x * h, base.y - along.y * h); ctx.lineTo(tip.x, tip.y); ctx.lineTo(base.x + along.x * h, base.y + along.y * h); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = SS_INK; ctx.stroke();
+  const k = h - lw * 0.7, inn = lw + 1.5, o = Math.min(lw / 2 + 1.2, Math.max(1.5, Math.hypot(tip.x - base.x, tip.y - base.y) * 0.35));
+  ctx.beginPath();
+  ctx.moveTo(base.x - along.x * k - out.x * inn, base.y - along.y * k - out.y * inn); ctx.lineTo(base.x + along.x * k - out.x * inn, base.y + along.y * k - out.y * inn);
+  ctx.lineTo(base.x + along.x * k * 0.8 + out.x * o, base.y + along.y * k * 0.8 + out.y * o); ctx.lineTo(base.x - along.x * k * 0.8 + out.x * o, base.y - along.y * k * 0.8 + out.y * o);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  return { side, base, tip };
+}
+function ssWrap(ctx, text, maxW) { const words = String(text).split(" "), lines = []; let cur = ""; for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } cur && lines.push(cur); return lines; }
+/* ssBubble(ctx, o): o.text; o.who ("sq", "mops", "official", "ups", "pilot") or o.name/o.color/o.nameInk; o.head = the
+   speaker's head box { x0, y0, x1, y1 } (the tail ends in it); o.W, o.H the screen; o.px the words' size; o.maxW;
+   o.small (outline 3); o.alpha; o.minY (keep its top below this); o.ear (an overheard line: the repo's ear icon, 30 wider); o.at(w, h) -> { x, y } to place it yourself (beside someone, say); o.minX/o.maxX to keep
+   it in part of the screen. Returns { x, y, w, h }. */
+function ssBubble(ctx, o) {
+  const px = o.px || 20, lw = o.small ? 3 : 4, nm = o.who && SS_NAMES[o.who], name = o.name != null ? o.name : nm ? nm[0] : "";
+  const color = o.color || (nm ? nm[1] : "#59657d"), nameInk = o.nameInk || (nm ? nm[2] : "#ffffff");
+  ctx.save(); ctx.globalAlpha *= o.alpha == null ? 1 : Math.max(0, Math.min(1, o.alpha));
+  ctx.font = "800 " + px + "px " + SS_FONT;
+  const maxW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
+  const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
+  const EAR = o.ear ? 30 : 0, w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
+  // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
+  const hd = o.head, cx = (hd.x0 + hd.x1) / 2, lo = o.minX != null ? o.minX : 10, hi = (o.maxX != null ? o.maxX : (o.W || 960) - 10) - w;
+  let x = ssClamp(cx - w / 2, lo, Math.max(lo, hi)), y = Math.max(o.minY != null ? o.minY : name ? 34 : 10, hd.y0 - h - 24);
+  if (o.at) { const p = o.at(w, h, nw); x = p.x; y = p.y; }
+  if (o.W) x = ssClamp(x, 6, Math.max(6, o.W - 6 - w)); // (audit) never past the screen's edge
+  if (o.H) y = Math.min(y, o.H - h - 6);
+  ssRR(ctx, x, y, w, h, 18); ssPaint(ctx, "#ffffff", lw);
+  const bx = { x, y, w, h };
+  const overlaps = hd.x1 > x && hd.x0 < x + w && hd.y1 > y && hd.y0 < y + h;
+  // a tail out of the top must clear the name tag (Brian, Dec 10: "a line ... cuts through red talk box"): aim it at the part of
+  // the head box right of the tag
+  let th = hd; if (name && hd.y1 <= y + 4) { const k = x + 16 + nw + SS_TAIL.half + 8; if (k > (hd.x0 + hd.x1) / 2 - SS_TAIL.half && k <= hd.x1 - SS_TAIL.inset && k <= x + w - SS_TAIL.edgeKeep) th = { x0: k, y0: hd.y0, x1: Math.max(k, Math.min(hd.x1, 2 * k - hd.x0)), y1: hd.y1 }; }
+  if (!overlaps) ssTail(ctx, bx, th, "#ffffff", lw);
+  if (name) {
+    ssRR(ctx, x + 16, y - 24, nw, 30, 12); ssPaint(ctx, color, 3);
+    ctx.font = "800 17px " + SS_FONT; ctx.fillStyle = nameInk; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(name, x + 16 + nw / 2, y - 9);
+  }
+  ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (EAR) { ctx.beginPath(); ctx.arc(x + 22, y + h / 2 - 2, 9, Math.PI * 0.9, Math.PI * 2.3); ctx.strokeStyle = SS_INK; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke(); } // the repo's ear icon (60-frame-draw.js ~1279)
+  lines.forEach((l, i) => ctx.fillText(l, x + EAR + (w - EAR) / 2, y + (name ? 16 : 9) + (px + 6) / 2 + i * (px + 6)));
+  ctx.restore();
+  return bx;
+}
+// SKIP: skip.js's button, drawn in the canvas. label "SKIP · thing".
+function ssSkipRect(ctx, W, label) { ctx.save(); ctx.font = "800 14px " + SS_FONT; const w = Math.max(SS_SKIP.target, Math.ceil(ctx.measureText(label).width) + 32); ctx.restore(); return { x: W - w - 6, y: 6, w, h: SS_SKIP.target }; }
+function ssDrawSkip(ctx, r, label) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 14px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// the "?" (rules) button: the same look, left of SKIP
+function ssHelpRect(skipR) { return { x: skipR.x - SS_SKIP.target - 8, y: skipR.y, w: SS_SKIP.target, h: SS_SKIP.target }; }
+function ssDrawHelp(ctx, r) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "900 20px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// a menu button in the same white look (HOW TO PLAY on the start screens)
+function ssDrawWhiteButton(ctx, r, label, px) { ctx.save(); ssRR(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke(); ctx.font = "800 " + (px || 16) + "px " + SS_FONT; ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); ctx.restore(); }
+// ---- buttons, as the real game draws them (repo: 90-input-shell.js big button, scoreboard.js NEXT, continue.js, spacesuit-parkour.js) ----
+// "go": the green go-on button (OK, NEXT, PLAY AGAIN, GOT IT): flat #2bc48a, 3px dark border, white 800 words, a pill; pressed = darker (#1f9a6c), never smaller, no drop shadow.
+// "plain": every other button (a choice, BACK, a mode): flat white, 2px dark border, corner 14, dark 800 words (the SKIP look).
+// A button is never outlined in yellow. The one yellow thing on a button is the soft pulsing ring the real big button gets when
+// it has waited 3 s for a tap ("!NEXT": box-shadow 0 to 14px of rgba(255,207,51,.9) fading, 0.9 s, ease-in-out).
+function ssDrawBtn(ctx, r, label, o) {
+  o = o || {}; const go = o.kind === "go", px = o.px || 18, rad = go ? r.h / 2 : (o.rad || 14), bw = go ? 3 : (o.bw || 2);
+  ctx.save(); if (o.dim) ctx.globalAlpha = 0.4;
+  ssRR(ctx, r.x + bw / 2, r.y + bw / 2, r.w - bw, r.h - bw, rad);
+  ctx.fillStyle = go ? (o.pressed ? "#1f9a6c" : "#2bc48a") : (o.pressed ? "#dfe5ef" : (o.fill || "#ffffff")); ctx.fill();
+  ctx.lineWidth = bw; ctx.strokeStyle = go ? SS_INK : SS_INK; ctx.stroke();
+  if (label) { ctx.font = "800 " + px + "px " + SS_FONT; ctx.fillStyle = go ? "#ffffff" : SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 1); }
+  ctx.restore();
+}
+function ssPulseRing(ctx, r, tSec, rad) {
+  const p = (tSec % 0.9) / 0.9, h = p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5, k = h * h * (3 - 2 * h), sp = 14 * k;
+  if (sp < 0.5) return; rad = rad == null ? r.h / 2 : rad;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - sp, r.y - sp, r.w + 2 * sp, r.h + 2 * sp, rad + sp); ctx.roundRect(r.x, r.y, r.w, r.h, rad);
+  ctx.fillStyle = "rgba(255,207,51," + (0.9 * (1 - k)).toFixed(3) + ")"; ctx.fill("evenodd"); ctx.restore();
+}
+/* The rules card. R = { open, title, lines, button, diagram(ctx, x, y, w, h) }. Draws it over everything; returns the
+   close button's rect (also kept in R.closeRect). Nothing moves on while it is open (the game is paused: ssPauser). */
+function ssDrawRules(ctx, W, H, R) {
+  if (!R.open) return null;
+  ctx.save();
+  ctx.fillStyle = "rgba(10,14,30,0.72)"; ctx.fillRect(0, 0, W, H);
+  const cw = Math.min(W - 24, 560), pad = 22, tp = 26, lp = W < 500 ? 17 : 19, lh = lp * 1.35;
+  ctx.font = "700 " + lp + "px " + SS_FONT;
+  const rows = []; R.lines.forEach((l, i) => ssWrap(ctx, (i + 1) + ". " + l, cw - pad * 2).forEach((r, k) => rows.push({ r, first: k === 0 })));
+  const dh = R.diagram ? Math.min(130, H * 0.16) : 0, bh = 52;
+  const ch = Math.min(H - 24, pad + tp + 18 + rows.length * lh + (dh ? dh + 16 : 0) + 16 + bh + pad);
+  const cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2);
+  ssRR(ctx, cx, cy, cw, ch, 22); ssPaint(ctx, "#1e2430", 0); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "800 " + tp + "px " + SS_FONT;
+  ctx.fillText(R.title, W / 2, cy + pad + tp / 2);
+  let y = cy + pad + tp + 18;
+  if (dh) { R.diagram(ctx, cx + pad, y, cw - pad * 2, dh); y += dh + 16; }
+  ctx.font = "700 " + lp + "px " + SS_FONT; ctx.fillStyle = "#8fdcff"; ctx.textAlign = "left";
+  for (const row of rows) { ctx.fillText(row.r, cx + pad + (row.first ? 0 : 22), y + lh / 2); y += lh; }
+  const bw = Math.min(200, cw - pad * 2), br = { x: W / 2 - bw / 2, y: cy + ch - pad - bh, w: bw, h: bh };
+  ssDrawBtn(ctx, br, R.button || "GOT IT", { kind: "go", px: 20, pressed: R.pressed });
+  ctx.restore();
+  R.closeRect = br; R.cardRect = { x: cx, y: cy, w: cw, h: ch }; R.linePx = lp; return br;
+}
+// a tap while the card is open: only its button does anything. Returns true if the tap belonged to the card.
+function ssRulesTap(R, x, y, onClose) {
+  if (!R.open) return false;
+  const b = R.closeRect; if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { R.open = false; onClose && onClose(); }
+  return true;
+}
+/* A pausable clock for one game: inside startShipGame, `performance`, `setTimeout`, `clearTimeout` and
+   `requestAnimationFrame` are this pauser's, so nothing in the game moves on while the rules card is open. */
+function ssPauser() {
+  let paused = false, off = 0, at = 0, n = 0, frames = 0; const ids = new Map(), held = [];
+  const real = () => window.performance.now();
+  const P = {
+    now: () => (paused ? at : real()) - off,
+    get paused() { return paused; },
+    get frames() { return frames; },
+    pause() { if (!paused) { paused = true; at = real(); } },
+    resume() { if (!paused) return; off += real() - at; paused = false; held.splice(0).forEach(([id, fire]) => { if (ids.has(id)) ids.set(id, window.setTimeout(fire, 250)); }); },
+  };
+  P.perf = { now: P.now };
+  P.setTimeout = (fn, ms, ...a) => { const id = ++n; const fire = () => { if (!ids.has(id)) return; if (paused) { held.push([id, fire]); return; } ids.delete(id); fn(...a); }; ids.set(id, window.setTimeout(fire, ms)); return id; };
+  P.clearTimeout = (id) => { const r = ids.get(id); if (r !== undefined) window.clearTimeout(r); ids.delete(id); };
+  P.raf = (cb) => window.requestAnimationFrame(() => { frames++; cb(P.now()); });
+  return P;
+}
+/* ===== SHIP UI END ===== */
+/* ===== SHARED DRAWING HELPERS (from the ship-trip files) ===== */
+const INK = "#1e2430";
+
+/* ---------------------------------------------- small helpers ---------------------------------------------- */
+function rrPath(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+function fillStroke(ctx, fill, lw) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); }
+}
+function ell(ctx, x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, Math.PI * 2); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+/* ---------- from the dock piece (pieces/searchlight.html), unchanged: the hiding eyes ---------- */
+function tpEyes(ctx, x, y, k, t) { // the game's hiding eyes (10-ch1.js ga): two white eyes that blink now and then
+  const shut = Math.sin(t * 2.3) > 0.94 ? 0.25 : 1;
+  for (const s of [-9, 9]) { ell(ctx, x + s * k, y, 6 * k, 6 * k * shut); fillStroke(ctx, "#ffffff", 2); ell(ctx, x + (s + 1) * k, y + k, 2.4 * k, 2.4 * k * shut); ctx.fillStyle = INK; ctx.fill(); }
+}
+
+/* =====================================================================
+   THE HOLD (world units: 400 wide, 720 tall; the page scales it to the screen). Zip's cargo hold (ship/leg3.html), laid out
+   for a phone. PROPOSED ART (the old room was never approved art).
+   ===================================================================== */
+const VW = { w: 400, h: 720, ground: 330 };
+const V_SPOT = {
+  windows: [70, 200, 330],
+  crates: [{ x: 16, y: 274, w: 58, h: 56 }, { x: 76, y: 274, w: 58, h: 56 }, { x: 44, y: 220, w: 58, h: 54 }],
+  pine: { x: 150, top: 118, y0: 168, y1: 214, half: 20 },   // the string from the ceiling, the tree's tip and base
+  seatBack: { x: 156, y: 262, w: 156, h: 58 }, seatBase: { x: 156, y: 320, w: 156, h: 78 },
+  peek: { x: 206, y: 390, w: 56, h: 16 },                    // the Guardian Box, peeking out under the seat
+  box: { x: 206, y: 284, w: 56, h: 36 },                     // the Guardian Box, up on the seat
+  door: { x: 326, y: 182, w: 62, h: 148 },
+  dirt: [{ x: 96, y: 566 }, { x: 176, y: 636 }, { x: 250, y: 560 }],
+  inDoor: { x: 357, y: 338 },                                // where someone comes in or goes out (the door's foot)
+};
+function holdPlace(ctx, o) {
+  // Zip's cargo hold, the room Chapter 3's ship trip is set in (ship/leg3.html drawRoom: the warm tan back wall with its faint
+  // panel lines, the darker trim, the brown plank floor with its perspective lines, cargo straps, the bench with its seat
+  // belts). o: { t, dirt: [..] still dirty, peek, boxUp, glowBox, pine (flipped), door 0..1 open }
+  const W = VW.w, F = VW.ground;
+  ctx.fillStyle = "#e6c49a"; ctx.fillRect(0, 0, W, F);
+  ctx.strokeStyle = "rgba(30,36,48,0.18)"; ctx.lineWidth = 2;
+  for (let x = W * 0.125; x < W; x += W * 0.25) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, F); ctx.stroke(); }
+  ctx.fillStyle = "#c4a06a"; ctx.fillRect(0, F - 14, W, 14);
+  ctx.beginPath(); ctx.moveTo(0, F - 14); ctx.lineTo(W, F - 14); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  const g = ctx.createLinearGradient(0, F, 0, VW.h); g.addColorStop(0, "#a8743a"); g.addColorStop(1, "#6b4428"); ctx.fillStyle = g; ctx.fillRect(0, F, W, VW.h - F);
+  ctx.beginPath(); ctx.moveTo(-60, F); ctx.lineTo(W + 60, F); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.strokeStyle = "rgba(20,25,40,0.25)"; ctx.lineWidth = 2;
+  for (let i = 1; i < 4; i++) { const y = F + (VW.h - F) * (i / 4) ** 1.3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * W * 0.12, F); ctx.lineTo(W / 2 + i * W * 0.3, VW.h); ctx.stroke(); }
+  // cargo straps on the back wall
+  ctx.strokeStyle = "#8f7a58"; ctx.lineWidth = 5;
+  for (const x of [226, 300]) { ctx.beginPath(); ctx.moveTo(x, 16); ctx.lineTo(x, F - 30); ctx.stroke(); }
+  // plain crates (the old crates; their stencil words overlapped, so these carry none)
+  for (const c of V_SPOT.crates) {
+    rrPath(ctx, c.x, c.y, c.w, c.h, 4); fillStroke(ctx, "#d9a35b", 3);
+    ctx.strokeStyle = "#a8743a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c.x + 6, c.y + 6); ctx.lineTo(c.x + c.w - 6, c.y + c.h - 6); ctx.moveTo(c.x + c.w - 6, c.y + 6); ctx.lineTo(c.x + 6, c.y + c.h - 6); ctx.stroke();
+  }
+  // the pine air freshener on its string
+  const p = V_SPOT.pine;
+  ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, p.y0); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p.x, p.y0); ctx.lineTo(p.x - p.half, p.y1); ctx.lineTo(p.x + p.half, p.y1); ctx.closePath(); fillStroke(ctx, "#2bc48a", 3);
+  if (o.pine) { ctx.font = "900 13px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#1d6b48"; ctx.fillText(WORDS.signs.pine, p.x, p.y1 + 14); }
+  // the hatch: shut, or open (dark inside)
+  const d = V_SPOT.door;
+  rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#2b2f3a", 4);
+  if ((o.door || 0) < 1) { const dw = d.w * (1 - (o.door || 0) * 0.85); rrPath(ctx, d.x, d.y, dw, d.h, 6); fillStroke(ctx, "#59657d", 4); ctx.beginPath(); ctx.arc(d.x + dw - 12, d.y + 80, 5, 0, 7); ctx.fillStyle = "#dfe4ea"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
+  // the bench with its seat belts (ship/leg3.html: tan back, darker seat)
+  const b = V_SPOT.seatBack, s = V_SPOT.seatBase;
+  if (o.peek) { const k = V_SPOT.peek; rrPath(ctx, k.x, k.y, k.w, k.h, 3); fillStroke(ctx, "#3478f6", 2.5); }
+  rrPath(ctx, b.x, b.y, b.w, b.h, 12); fillStroke(ctx, "#a8743a", 4);
+  rrPath(ctx, s.x - 4, s.y, s.w + 8, s.h, 10); fillStroke(ctx, "#8a5a32", 4);
+  ctx.fillStyle = INK; ctx.fillRect(s.x + 12, s.y + s.h * 0.3, 8, s.h * 0.55); ctx.fillRect(s.x + s.w - 20, s.y + s.h * 0.3, 8, s.h * 0.55);
+  ctx.strokeStyle = "#2b3448"; ctx.lineWidth = 4;
+  for (const k of [0.3, 0.78]) { ctx.beginPath(); ctx.moveTo(b.x + b.w * k, b.y + 8); ctx.lineTo(b.x + b.w * k, b.y + b.h - 8); ctx.stroke(); }
+  if (o.boxUp) {
+    const x = V_SPOT.box;
+    rrPath(ctx, x.x + 14, x.y - 12, 28, 16, 2); fillStroke(ctx, "#ff9cc2", 2);           // the pink slip, sticking out
+    rrPath(ctx, x.x, x.y, x.w, x.h, 4); fillStroke(ctx, "#3478f6", 3);                    // the Guardian Box
+    if (o.glowBox) { ctx.save(); ctx.globalAlpha = 0.55 + 0.35 * Math.sin((o.t || 0) * 4); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; rrPath(ctx, x.x - 8, x.y - 20, x.w + 16, x.h + 28, 10); ctx.stroke(); ctx.restore(); } // soft white: what the line names
+  }
+  // the dirt on the floor (the three spots)
+  V_SPOT.dirt.forEach((q, i) => { const a = o.dirt ? o.dirt[i] : 0; if (a > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, a); ell(ctx, q.x, q.y, 26, 9); ctx.fillStyle = "#7a4a2a"; ctx.fill(); ctx.restore(); } });
+}
+
+/* The old full-screen pictures, drawn by the game itself (the piece host hands over window.drawOldPicture): the slip
+   (slip4), the empty frame (photo4), and the Guardian Box drawing with Mops added (gbox4: only its crayon picture,
+   which is what the line is about). Each is the old picture as it is, scaled to fit the phone. */
+const V_PICS = {
+  slip4: { cx: 480, cy: 320, w: 462, h: 480 },
+  photo4: { cx: 480, cy: 320, w: 350, h: 410 },
+  gbox4: { cx: 720, cy: 335, w: 392, h: 442, clip: true },
+};
+function vanPicture(ctx, W, H, id) {
+  ctx.fillStyle = "rgba(30,36,48,.82)"; ctx.fillRect(0, 0, W, H);
+  const P = V_PICS[id], k = Math.min((W - 20) / P.w, (H - 220) / P.h);
+  ctx.save(); ctx.translate(W / 2, (H - 80) / 2 + 20); ctx.scale(k, k); ctx.translate(-P.cx, -P.cy);
+  if (P.clip) { ctx.beginPath(); ctx.rect(P.cx - P.w / 2, P.cy - P.h / 2, P.w, P.h); ctx.clip(); }
+  let ok = false;
+  // (the game's picture code paints its own dark backdrop over its whole 960 x 640 screen first; this page has painted one
+  // already, so that one full-screen rectangle is left out)
+  const fr = ctx.fillRect;
+  ctx.fillRect = function (x, y, w, h) { if (x === 0 && y === 0 && w >= 900 && h >= 600) return; return fr.call(this, x, y, w, h); };
+  try { ok = typeof window.drawOldPicture === "function" && window.drawOldPicture(ctx, id) !== false; } catch (e) { ok = false; } finally { ctx.fillRect = fr; }
+  if (!ok) { rrPath(ctx, P.cx - P.w / 2 + 10, P.cy - P.h / 2 + 10, P.w - 20, P.h - 20, 6); fillStroke(ctx, "#fffaf0", 5); } // played alone (no game): a blank paper
+  ctx.restore();
+  return k;
+}
+
+/* =====================================================================
+   THE HOUSE (world units: 400 wide, 720 tall). The old inside room (40-ch4.js I6) in the same shapes and colours, laid
+   out for a phone: the window, four photo frames (the third one empty: saved for Harry), the table with two Mars Cakes,
+   the door on the left. PROPOSED ART.
+   ===================================================================== */
+const H_SPOT = {
+  viewH: 600, window: { x: 238, y: 6, w: 132, h: 100 }, ground: 170,
+  frames: [{ x: 16, y: 14 }, { x: 72, y: 14 }, { x: 128, y: 14 }, { x: 184, y: 14 }], frameW: 50, frameH: 58, empty: 2,
+  door: { x: 16, y: 24, w: 58, h: 146 }, inDoor: { x: 45, y: 178 },
+  table: { x: 20, y: 435, w: 290, h: 35, leg: 70 }, cakes: [46], plate: { x: 262, y: 435 }, sqTable: { x: 346, y: 530 }, sqBehind: { x: 346, y: 430 },
+  boxFloor: { x: 36, y: 550, w: 50, h: 34 }, sqBox: { x: 124, y: 590 }, notesAt: [[96, 0.1], [122, -0.18], [150, 0.22], [176, -0.08], [200, 0.16]], halfNote: { x: 146, y: 435, w: 52, h: 36 },
+  sqStop: { x: 190, y: 620 }, mom: { x: 76, y: 458 }, dad: { x: 176, y: 456 },
+  vanStop: { x: 300, y: 576 }, vanBox: { x: 270, y: 520 },
+};
+// Everyone is drawn HK times the first size (Dec 12: they stood about 7 to 9 percent of the screen tall, with a lot of empty room); their sizes to each other are unchanged.
+const HK = 2.2;
+// The Mars Cake's radii (world units): the two on the table, the one on the plate, and the one he holds. Held, it is about 37 percent of his head's width (Brian, 2026-12-13: it covered his face), at his mouth, under his eyes.
+const CAKE = { r: { side: 22, plate: 30, held: 26.7 }, headW: 0.68, eyeY: 0.62, upAhead: 0.62, upDown: 0.80, mouthAhead: 0.58, mouthDown: 0.50 };
+// Held up beside his head the cake is 70 percent of his head's width (r = 0.7 x 0.68 x 112 / 2); at the bite it sits at his cheek side, never in front of his eyes.
+const EYES = { ahead: 0.10, halfW: 0.20, down: 0.62, halfH: 0.08 }; // his two eyes as one box, in his own height z (for the tests)
+const H_SIZE = { squatch: 64 * HK, mom: 64 * HK * 1.15, dad: 64 * HK * 1.25 }; // Mom and Dad: the old stand's 1.15 and 1.25
+// The Mars Cake, drawn as Chapter 1 draws it (src/modules/evening-pictures.js drawBrochureExtras, the cut-open cake on the stand's
+// brochure; Brian's yes 2026-11-27): a round chocolate cake seen from the side with a slice cut out of the front, the two cut faces
+// showing chocolate, sponge, the red middle and sponge, and a white icing squiggle (left out when `small`). (cx, cy) is the middle of
+// its top, r its radius, all in canvas pixels; the outline is the brochure's weight for that size.
+function mcCake(ctx, cx, cy, r, small) {
+  const TAU = Math.PI * 2, ry = r * 0.42, H = r * 0.85, lw = Math.max(1.2, r * 0.055);
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = INK;
+  ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r, cy + H); ctx.ellipse(cx, cy + H, r, ry, 0, Math.PI, 0, true); ctx.lineTo(cx + r, cy); ctx.closePath();
+  ctx.fillStyle = "#5e3820"; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx, cy, r, ry, 0, 0, TAU);
+  ctx.fillStyle = "#8a5228"; ctx.fill(); ctx.stroke();
+  const face = (ax, ay, bx, by, shade) => {
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, by + H); ctx.lineTo(ax, ay + H); ctx.closePath();
+    ctx.save(); ctx.clip();
+    for (const [v0, v1, col] of [[0, 0.18, "#7a4422"], [0.18, 0.45, shade], [0.45, 0.68, "#e0303a"], [0.68, 1.01, shade]]) {
+      ctx.beginPath(); ctx.moveTo(ax, ay + H * v0); ctx.lineTo(bx, by + H * v0); ctx.lineTo(bx, by + H * v1); ctx.lineTo(ax, ay + H * v1); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill();
+    }
+    ctx.restore(); ctx.stroke(); ctx.restore();
+  };
+  face(cx, cy, cx - r * 0.42, cy + ry * 0.9, "#c98b4a");
+  face(cx, cy, cx + r * 0.5, cy + ry * 0.87, "#dba274");
+  if (!small) {
+    ctx.beginPath();
+    for (let i = 0; i <= 16; i++) { const u = i / 16; ctx.lineTo(cx - r * 0.85 + r * 0.6 * u, cy - ry * 0.1 + Math.sin(u * TAU * 1.5) * ry * 0.3); }
+    ctx.strokeStyle = "#fffaf0"; ctx.lineWidth = lw * 1.5; ctx.lineCap = "round"; ctx.stroke();
+  }
+  ctx.restore();
+}
+// The Guardians' foot doodle, copied from pieces/soupnote.html drawFootDoodle (four toes and a pad, brown): Mops's stamp on a note.
+function hsFootDoodle(ctx, x, y, k) {
+  ctx.save(); ctx.fillStyle = "#8b4a1c";
+  [[-20, -16], [-10, -24], [3, -24], [14, -16]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.ellipse(x + dx * k, y + dy * k, 5 * k, 6 * k, 0, 0, Math.PI * 2); ctx.fill(); });
+  ctx.beginPath(); ctx.ellipse(x - 3 * k, y, 14 * k, 11 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+// The old photo face (60-frame-draw.js XV + the face), as the stand piece's poster draws it, small.
+function hsFace(ctx, x, y, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.beginPath();
+  for (let T = 0; T <= 12; T++) { const R = (T / 12) * Math.PI * 2, px = Math.cos(R) * 40, py = Math.sin(R) * 34; if (T === 0) { ctx.moveTo(px, py); continue; } const M = ((T - 0.5) / 12) * Math.PI * 2; ctx.quadraticCurveTo(Math.cos(M) * 46, Math.sin(M) * 40, px, py); }
+  ctx.closePath(); fillStroke(ctx, "#8b4a1c", 3 / k * 0.4);
+  ell(ctx, 0, -4, 20, 16); fillStroke(ctx, "#f4c39a", 2 / k * 0.4);
+  ctx.restore();
+}
+
+/* =====================================================================
+   THE RULES (no drawing): a step machine.
+   inside: arrive (Squatch walks in) -> line 0 -> the cake (tap, fizz) -> lines 1 and 2 ("It FIZZED! Mops, it..." then he turns to
+   the door: "...Mops?") -> calm -> roll (the headlights pass; ROLL) -> balled -> lines 3-7 -> fetch (GRAB the Guardian Box from the
+   floor by the door, carry it to the table, tip the notes out) -> Mom reads a note aloud (8) -> "Somebody loved you very much." (9)
+   -> the half-written note with the foot stamp lands on top -> line 10 -> the Guardian drawing with the goat (picture 11) -> line 12
+   -> door (EXIT) -> exitWalk -> fade -> hold: vanIn -> line 13 -> box (GRAB) -> boxWalk -> slip picture (14) -> lines 15, 16 -> done
+   The headlights never notice him: nothing in it can catch him (Decision 162).
+   ===================================================================== */
+function hsMakeCore(T, snack) {
+  const fill = (s) => String(s).replace(/\{family\}/g, snack.family);
+  const S = {
+    t: 0, room: "house", step: "arrive", stepAt: 0, lineAt: 0, progressAt: 0, heard: 0, panel: "", panelIdx: -1, ending: "",
+    sq: { x: H_SPOT.inDoor.x, y: H_SPOT.inDoor.y, f: 1, walk: false, to: null, ball: false },
+    beam: -1, beamFade: 0, door: 1, fade: 0, photo: false, box: false, cake: "", cakeT: 0, ate: false,
+    gbox: "floor", notesT: 0, halfT: 0, // the Guardian Box in the house: "floor" by the door, "carried", then "table" (its notes tipped out)
+    cur: null, // the line up now: { who, text, idx } (idx is its place in WORDS.seq, -1 for the photo line)
+  };
+  const C = { S };
+  const go = (o, p) => { o.to = { x: p.x, y: p.y }; o.walk = true; };
+  const to = (step) => { S.step = step; S.stepAt = S.t; };
+  const show = (idx) => { const l = WORDS.seq[idx]; if (l.panel) { S.panel = l.panel; S.panelIdx = idx; S.cur = null; } else S.cur = { who: l.who, text: fill(l.text), idx }; S.lineAt = S.t; };
+  C.fill = fill;
+  C.start = () => { go(S.sq, H_SPOT.sqStop); };
+  C.lineUp = () => S.cur;
+  C.progress = () => { S.progressAt = S.t; };
+  C.canAct = () => !S.cur && !S.panel && !S.ending;
+  C.free = () => C.canAct() && !S.sq.walk && S.fade === 0;
+  /** NEXT: the line or picture up now is read. */
+  C.next = () => {
+    if (S.t - S.lineAt < 0.25) return false; // a double tap reads one line, not two
+    if (S.panel) {
+      const i = S.panelIdx; S.panel = ""; C.progress();
+      if (i < 0) { S.cur = { who: WORDS.photoLine.who, text: WORDS.photoLine.text, idx: -1 }; S.lineAt = S.t; return true; }
+      S.heard = Math.max(S.heard, i + 1); show(i + 1); return true;
+    }
+    if (!S.cur) return false;
+    const i = S.cur.idx; S.cur = null; C.progress();
+    if (i >= 0) S.heard = Math.max(S.heard, i + 1);
+    if (i === 0) { to("cake"); S.cake = "plate"; S.cakeT = 0; } // Mom's "Eat up, Harry!", then the cake on the table
+    else if (i === 1) { S.sq.f = -1; to("turn"); } // "It FIZZED! Mops, it...": he turns to the door, then "...Mops?"
+    else if (i === 2) { to("calm"); }              // and then the headlights
+    else if (i === 3) { S.sq.ball = false; show(4); }
+    else if (i >= 4 && i <= 6) show(i + 1);
+    else if (i === 7) to("fetch");                 // he does not leave yet: he fetches the Guardian Box
+    else if (i === 8) show(9);
+    else if (i === 9) { S.halfT = 0.0001; to("half"); } // the half-written note lands on top
+    else if (i === 10) show(11);
+    else if (i === 12) to("door");
+    else if (i === 13) to("box");
+    else if (i === 14) show(15);
+    else if (i === 15) show(16);
+    else if (i === 16) { to("done"); S.ending = "done"; }
+    return true;
+  };
+  C.tapCake = () => { // the cake on the plate: he walks to the table, takes it, bites it, and it fizzes (the fizzy cake he came for)
+    if (!C.free() || S.step !== "cake" || S.cake !== "plate") return false;
+    S.cake = "walk"; to("cakeWalk"); go(S.sq, H_SPOT.sqTable); C.progress(); return true;
+  };
+  C.tapGbox = () => { // the Guardian Box on the floor by the door: he goes round the table and fetches it
+    if (!C.free() || S.step !== "fetch" || S.gbox !== "floor") return false;
+    to("fetchWalk"); S.sq.f = -1; go(S.sq, H_SPOT.sqBox); C.progress(); return true;
+  };
+  C.tapRoll = () => {
+    if (!C.free() || S.step !== "roll") return false;
+    S.sq.ball = true; S.beamFade = 1; to("balled"); C.progress(); C.onRoll && C.onRoll(); return true;
+  };
+  C.tapDoor = () => { if (!C.free() || S.step !== "door") return false; to("exitWalk"); go(S.sq, H_SPOT.inDoor); C.progress(); return true; };
+  C.tapBox = () => { if (!C.free() || S.step !== "box") return false; to("boxWalk"); go(S.sq, H_SPOT.vanBox); C.progress(); return true; };
+  C.tapPhoto = () => { // a secret: the empty frame (any time he is free in the house after the headlights come)
+    if (!C.free() || S.photo || S.room !== "house" || !(S.step === "roll" || S.step === "door")) return false;
+    S.photo = true; S.panel = "photo4"; S.panelIdx = -1; S.lineAt = S.t; C.onFind && C.onFind("photo"); return true;
+  };
+  const toward = (o, sp, dt) => {
+    if (!o.to) return true;
+    const dx = o.to.x - o.x, dy = o.to.y - o.y, d = Math.hypot(dx, dy);
+    if (Math.abs(dx) > 0.5) o.f = dx > 0 ? 1 : -1;
+    if (d <= sp * dt) { o.x = o.to.x; o.y = o.to.y; o.to = null; o.walk = false; if (o.q && o.q.length) { o.to = { ...o.q.shift() }; o.walk = true; return false; } return true; }
+    o.x += (dx / d) * sp * dt; o.y += (dy / d) * sp * dt; return false;
+  };
+  // where the headlights' middle is now at height y (its patch on the floor by default), or null when it is off
+  C.beamTop = () => { const w = H_SPOT.window; return w.x + w.w - 16 - (S.beam / T.sweepSeconds) * (w.w - 32); };
+  C.beamX = (y) => { if (S.beam < 0) return null; const bx = 392 - (S.beam / T.sweepSeconds) * 384, top = H_SPOT.window.y + H_SPOT.window.h, k = y == null ? 1 : (y - top) / (700 - top); return C.beamTop() + (bx - C.beamTop()) * k; };
+  C.tick = (dt) => {
+    S.t += dt;
+    toward(S.sq, T.squatchWalkSpeed, dt);
+    if (S.step === "arrive") { if (Math.hypot(S.sq.x - H_SPOT.inDoor.x, S.sq.y - H_SPOT.inDoor.y) > 40) S.door = Math.max(0, S.door - dt * 3); if (!S.sq.walk) { S.sq.f = 1; to("talk"); show(0); } }
+    if (S.step === "cakeWalk" && !S.sq.walk) { S.sq.f = -1; S.cake = "fizz"; S.cakeT = 0; S.ate = true; to("eat"); C.onFizz && C.onFizz(); }
+    if (S.cake === "fizz") { S.cakeT += dt; if (S.cakeT >= T.fizzSeconds) { S.cake = "eaten"; to("fizzed"); show(1); } }
+    if (S.step === "turn" && S.t - S.stepAt >= T.turnSeconds) { to("talkMops"); show(2); }
+    if (S.step === "calm" && S.t - S.stepAt >= T.calmSeconds) { S.beam = 0; to("roll"); C.progress(); C.onLight && C.onLight(); }
+    if (S.step === "balled" && S.t - S.stepAt >= T.ballSeconds) { to("talk2"); show(3); }
+    // the Guardian Box: he goes behind the table to the floor by the door, takes it, carries it back and tips its notes onto the table
+    if (S.step === "fetchWalk" && !S.sq.walk) { S.gbox = "carried"; to("carry"); go(S.sq, H_SPOT.sqTable); }
+    if (S.step === "carry" && !S.sq.walk) { S.sq.f = -1; S.gbox = "table"; S.notesT = 0.0001; to("tip"); C.onFind && C.onFind("box"); }
+    if (S.notesT > 0 && S.notesT < 1) S.notesT = Math.min(1, S.notesT + dt / T.tipSeconds);
+    if (S.step === "tip" && S.notesT >= 1) { to("read"); show(8); }
+    if (S.halfT > 0 && S.halfT < 1) S.halfT = Math.min(1, S.halfT + dt / T.halfSeconds);
+    if (S.step === "half" && S.halfT >= 1) { to("talkHalf"); show(10); }
+    if (S.beam >= 0) { S.beam += dt; if (S.beam > T.sweepSeconds) S.beam = 0; }
+    if (S.beamFade > 0) { S.beamFade = Math.max(0, S.beamFade - dt * 2.5); if (S.beamFade === 0) S.beam = -1; }
+    if (S.step === "exitWalk") { if (Math.hypot(S.sq.x - H_SPOT.inDoor.x, S.sq.y - H_SPOT.inDoor.y) < 60) S.door = Math.min(1, S.door + dt * 3); if (!S.sq.walk) to("fade"); }
+    if (S.step === "fade") {
+      S.fade = Math.min(1, S.fade + dt / T.fadeSeconds);
+      if (S.fade >= 1) { S.room = "hold"; S.sq.x = V_SPOT.inDoor.x; S.sq.y = V_SPOT.inDoor.y; S.sq.f = -1; S.door = 1; to("vanIn"); go(S.sq, H_SPOT.vanStop); }
+    }
+    if (S.step === "vanIn") {
+      if (S.fade > 0) S.fade = Math.max(0, S.fade - dt / T.fadeSeconds);
+      if (Math.hypot(S.sq.x - V_SPOT.inDoor.x, S.sq.y - V_SPOT.inDoor.y) > 40) S.door = Math.max(0, S.door - dt * 3);
+      if (!S.sq.walk && S.fade === 0) { S.sq.f = -1; to("lookAround"); show(13); }
+    }
+    if (S.step === "boxWalk" && !S.sq.walk) { S.sq.f = -1; S.box = true; to("found"); show(14); C.onFind && C.onFind("box"); }
+  };
+  C.goal = () => {
+    if (!C.free()) return null;
+    if (S.step === "cake" && S.cake === "plate") return "cake";
+    if (S.step === "roll") return "roll";
+    if (S.step === "door") return "door";
+    if (S.step === "box") return "box";
+    if (S.step === "fetch" && S.gbox === "floor") return "gbox";
+    return null;
+  };
+  C.taps = () => (C.free() && !S.photo && S.room === "house" && (S.step === "roll" || S.step === "door") ? ["photo"] : []);
+  C.chip = () => {
+    if (!C.free() || S.t - S.progressAt < T.chipAfterSeconds) return "";
+    return WORDS.chips[C.goal()] || "";
+  };
+  C.waitingNext = () => !!S.cur || !!S.panel;
+  return C;
+}
+
+/* =====================================================================
+   THE PAGE
+   ===================================================================== */
+function startPiece(canvas, opts) {
+  opts = opts || {};
+  const onEnd = typeof opts.onEnd === "function" ? opts.onEnd : () => {};
+  const snack = { family: "Cakes" };
+  try { const P = window.parent && window.parent !== window && window.parent.SSQ; if (P && P.snack) snack.family = P.snack("family") || snack.family; } catch (e) {}
+  const core = hsMakeCore(TUNING, snack);
+  const S = core.S;
+  const ctx = canvas.getContext("2d");
+  const U = { W: 0, H: 0, dpr: 1, k: 1, ox: 0, oy: 0, buttons: [], targets: {}, labels: {}, press: "", frame: 0 };
+  let ended = false, last = performance.now(), raf = 0, ac = null;
+  const soundOn = () => { try { return typeof opts.sound === "function" ? opts.sound() !== false : opts.sound !== false; } catch (e) { return false; } };
+  function tone(freq, at, len, type) {
+    if (!soundOn()) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + at;
+      o.type = type || "sine"; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+      o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + len + 0.05);
+    } catch (e) {}
+  }
+  core.onLight = () => { tone(660, 0, 0.25, "square"); tone(520, 0.3, 0.25, "square"); };
+  // the fizz: a crackle of tiny high pops, thinning out, then a bright rising note (a fizzing drink, said in tones)
+  core.onFizz = () => { for (let i = 0; i < 16; i++) tone(1400 + ((i * 677) % 1900), i * 0.085 + (i % 3) * 0.02, 0.04, "sine"); tone(880, 0.2, 0.18, "triangle"); tone(1320, 1.2, 0.3, "triangle"); };
+  core.onRoll = () => { tone(300, 0, 0.15, "triangle"); tone(220, 0.12, 0.2, "triangle"); };
+  core.onFind = () => { tone(784, 0, 0.12); tone(988, 0.1, 0.18); };
+
+  function layout() {
+    U.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    U.W = window.innerWidth; U.H = window.innerHeight;
+    canvas.width = Math.max(1, Math.floor(U.W * U.dpr)); canvas.height = Math.max(1, Math.floor(U.H * U.dpr));
+    const top = 60, bottom = 80;
+    const vh = S.room === "house" ? H_SPOT.viewH : VW.h; // the house room is shorter than the hold, so the family fills more of the screen
+    U.k = Math.min(U.W / VW.w, (U.H - top - bottom) / vh);
+    U.ox = (U.W - VW.w * U.k) / 2;
+    U.oy = top + Math.max(0, (U.H - top - bottom - vh * U.k) / 2);
+  }
+  const sx = (x) => U.ox + x * U.k, sy = (y) => U.oy + y * U.k;
+  function finish(skipped) {
+    if (ended) return;
+    ended = true; cancelAnimationFrame(raf);
+    canvas.removeEventListener("pointerdown", down); window.removeEventListener("keydown", key); window.removeEventListener("resize", layout);
+    onEnd({ passed: true, played: !skipped && S.ending === "done", skipped: !!skipped, heard: S.heard, photo: S.photo, box: S.box, ate: S.ate });
+  }
+
+  /* ---------- drawing ---------- */
+  function drawHouse() {
+    ctx.fillStyle = "#fff0dc"; ctx.fillRect(0, 0, U.W, sy(H_SPOT.ground));
+    ctx.fillStyle = "#d9a874"; ctx.fillRect(0, sy(H_SPOT.ground), U.W, U.H - sy(H_SPOT.ground));
+    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
+    ctx.beginPath(); ctx.moveTo(-60, H_SPOT.ground); ctx.lineTo(VW.w + 60, H_SPOT.ground); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+    const w = H_SPOT.window, lit = S.beam >= 0;
+    rrPath(ctx, w.x, w.y, w.w, w.h, 8); fillStroke(ctx, "#151a2c", 4);
+    if (lit) { // a ship goes by outside (Brian, 2026-12-12): two soft round headlights slide across the window and are gone
+      const a = S.beamFade > 0 ? S.beamFade : 1, p = Math.min(1, S.beam / TUNING.sweepSeconds), cx = w.x + w.w + 34 - p * (w.w + 68), cy = w.y + w.h * 0.62, u = w.w / 110;
+      ctx.save(); rrPath(ctx, w.x, w.y, w.w, w.h, 8); ctx.clip(); ctx.globalAlpha = a;
+      for (const dx of [-22, 22]) {
+        const hx = cx + dx * u, gl = ctx.createRadialGradient(hx, cy, 0, hx, cy, 26 * u);
+        gl.addColorStop(0, "rgba(255,255,255,.95)"); gl.addColorStop(0.35, "rgba(255,255,255,.55)"); gl.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hx, cy, 26 * u, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(hx, cy, 6 * u, 0, 7); ctx.fillStyle = "#ffffff"; ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.moveTo(w.x + w.w / 2, w.y); ctx.lineTo(w.x + w.w / 2, w.y + w.h); ctx.moveTo(w.x, w.y + w.h / 2); ctx.lineTo(w.x + w.w, w.y + w.h / 2); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    if (!lit) for (const [x, y] of [[260, 64], [344, 76], [300, 130]]) { ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fillStyle = "#ffffff"; ctx.fill(); }
+    // four photos: the family's, and the third one empty (saved for Harry)
+    H_SPOT.frames.forEach((f, i) => {
+      rrPath(ctx, f.x, f.y, H_SPOT.frameW, H_SPOT.frameH, 3); fillStroke(ctx, i === H_SPOT.empty ? "#ffffff" : "#e8c38f", 3);
+      if (i === H_SPOT.empty) { if (S.photo) { ctx.font = "900 12px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#e5533d"; ctx.fillText(WORDS.signs.harry, f.x + H_SPOT.frameW / 2, f.y + H_SPOT.frameH / 2); } }
+      else hsFace(ctx, f.x + H_SPOT.frameW / 2, f.y + 34, 0.32);
+    });
+    // the door (left), the table with two Mars Cakes
+    const d = H_SPOT.door;
+    rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#3a2418", 4);
+    if (S.door < 1) { const dw = d.w * (1 - S.door * 0.85); rrPath(ctx, d.x, d.y, dw, d.h, 6); fillStroke(ctx, "#8b4a1c", 3); ctx.beginPath(); ctx.arc(d.x + dw - 11, d.y + 80, 4.5, 0, 7); ctx.fillStyle = "#e8c38f"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
+    ctx.restore();
+  }
+  // The family table (an item of its own, so Mom and Dad can stand behind it): legs, top, the side cake, and the Guardian notes once they are tipped out.
+  function drawTable() {
+    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
+    const t = H_SPOT.table;
+    rrPath(ctx, t.x + 16, t.y + t.h - 2, 14, t.leg, 2); fillStroke(ctx, "#8a5a2b", 3); rrPath(ctx, t.x + t.w - 30, t.y + t.h - 2, 14, t.leg, 2); fillStroke(ctx, "#8a5a2b", 3);
+    rrPath(ctx, t.x, t.y, t.w, t.h, 8); fillStroke(ctx, "#a8743a", 3.5);
+    for (const x of H_SPOT.cakes) mcCake(ctx, x, t.y + 2 - CAKE.r.side * 1.27, CAKE.r.side, false);
+    // the notes out of the Guardian Box: five small papers slide out onto the table top, each a little turned (no words on them, Mom reads one aloud)
+    if (S.notesT > 0) H_SPOT.notesAt.forEach(([nx, rot], i) => {
+      const q = Math.min(1, Math.max(0, S.notesT * 1.4 - i * 0.08)), e = q * q * (3 - 2 * q);
+      const px = lerp(H_SPOT.sqTable.x - 20, nx + 18, e), py = lerp(t.y - 70, t.y + 6, e) + Math.sin(q * Math.PI) * -18;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(rot * e + (1 - e) * 0.9);
+      rrPath(ctx, -17, -11, 34, 22, 2); fillStroke(ctx, "#fffaf0", 2.5);
+      ctx.beginPath(); ctx.moveTo(-11, -4); ctx.lineTo(10, -4); ctx.moveTo(-11, 1); ctx.lineTo(7, 1); ctx.moveTo(-11, 6); ctx.lineTo(9, 6); ctx.lineWidth = 1.6; ctx.strokeStyle = "#8f9bb0"; ctx.stroke();
+      ctx.restore();
+    });
+    // the half-written note on top: a few lines and then nothing, and the Guardians' foot stamp (soupnote.html drawFootDoodle)
+    if (S.halfT > 0) {
+      const h = H_SPOT.halfNote, e = Math.min(1, S.halfT), drop = (1 - e) * (1 - e) * 46;
+      ctx.save(); ctx.translate(h.x + h.w / 2, h.y + h.h / 2 - drop); ctx.rotate(-0.06);
+      rrPath(ctx, -h.w / 2, -h.h / 2, h.w, h.h, 3); fillStroke(ctx, "#fffaf0", 3);
+      ctx.beginPath(); ctx.moveTo(-h.w / 2 + 8, -h.h / 2 + 9); ctx.lineTo(h.w / 2 - 8, -h.h / 2 + 9); ctx.moveTo(-h.w / 2 + 8, -h.h / 2 + 16); ctx.lineTo(h.w / 2 - 22, -h.h / 2 + 16); ctx.lineWidth = 2; ctx.strokeStyle = "#8f9bb0"; ctx.stroke();
+      hsFootDoodle(ctx, h.w / 2 - 14, h.h / 2 - 5, 0.5);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  // The Guardian Box on the floor by the door (the same blue box the hold draws, with a pink slip's edge left out), and in his arms while he carries it.
+  function drawGBoxFloor() {
+    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
+    const b = H_SPOT.boxFloor; ell(ctx, b.x + b.w / 2, b.y + b.h, b.w * 0.6, 6); ctx.fillStyle = "rgba(30,36,48,.18)"; ctx.fill();
+    rrPath(ctx, b.x, b.y, b.w, b.h, 4); fillStroke(ctx, "#3478f6", 3);
+    ctx.restore();
+  }
+  function drawGBoxCarried() {
+    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
+    const z = H_SIZE.squatch, bx = S.sq.x + S.sq.f * 0.34 * z - 25, by = S.sq.y - 0.42 * z - 16;
+    rrPath(ctx, bx, by, 50, 34, 4); fillStroke(ctx, "#3478f6", 3);
+    ctx.restore();
+  }
+  // The ship's headlights are two soft round lights in the window (drawHouse); nothing is cast on the floor. Never yellow.
+  function drawBeam() { /* no beam on the floor: the ship's two headlights are only seen in the window (drawHouse) */ }
+  function drawHold() {
+    ctx.fillStyle = "#e6c49a"; ctx.fillRect(0, 0, U.W, sy(VW.ground));
+    ctx.fillStyle = "#a8743a"; ctx.fillRect(0, sy(VW.ground), U.W, U.H - sy(VW.ground));
+    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
+    holdPlace(ctx, { t: S.t, dirt: [0, 0, 0], boxUp: !S.box, glowBox: false, door: S.door }); // (once Squatch has it, it is off the seat)
+    ctx.restore();
+  }
+  function headOf(who) {
+    const box = (x, y, z) => ({ x0: sx(x - 0.3 * z), y0: sy(y - 0.95 * z), x1: sx(x + 0.3 * z), y1: sy(y - 0.6 * z) });
+    if (who === "sq") return S.sq.ball ? box(S.sq.x, S.sq.y + 24 * HK, H_SIZE.squatch * 0.6) : box(S.sq.x, S.sq.y, H_SIZE.squatch);
+    if (who === "mom") return box(H_SPOT.mom.x, H_SPOT.mom.y, H_SIZE.mom);
+    if (who === "dad") return box(H_SPOT.dad.x, H_SPOT.dad.y, H_SIZE.dad);
+    return { x0: U.W / 2 - 10, y0: U.H / 2, x1: U.W / 2 + 10, y1: U.H / 2 + 10 };
+  }
+  function bubble(l) {
+    const px = U.W < 500 ? 18 : 20, extra = NAMES_EXTRA[l.who];
+    const o = { text: l.text, head: headOf(l.who), W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 420), minY: 64 };
+    if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
+    // never over anyone else's face: if it would cover someone, it goes up above them (its tail reaches down)
+    const others = keepClear().filter((b, i) => i !== { sq: 0, mom: 1, dad: 2 }[l.who]);
+    o.at = (w, h) => {
+      const hd = o.head, cx = (hd.x0 + hd.x1) / 2;
+      const x = Math.max(10, Math.min(U.W - 10 - w, cx - w / 2));
+      let y = Math.max(o.minY, hd.y0 - h - 24);
+      for (let n = 0; n < 3; n++) for (const b of others) if (b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y) y = Math.max(o.minY, b.y - h - 10);
+      return { x, y };
+    };
+    return ssBubble(ctx, o);
+  }
+  // What a label must never cover: everyone on screen.
+  function keepClear() {
+    const k = U.k, out = [], box = (x, y, w, h) => ({ x: sx(x), y: sy(y), w: w * k, h: h * k });
+    out.push(box(S.sq.x - 28 * HK, S.sq.y - 70 * HK, 56 * HK, 74 * HK));
+    if (S.room === "house") { out.push(box(H_SPOT.mom.x - 32 * HK, H_SPOT.mom.y - 82 * HK, 64 * HK, 86 * HK)); out.push(box(H_SPOT.dad.x - 34 * HK, H_SPOT.dad.y - 88 * HK, 68 * HK, 92 * HK)); }
+    return out;
+  }
+  const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  function goalRect(id) {
+    const k = U.k, b = (o) => ({ x: sx(o.x), y: sy(o.y), w: o.w * k, h: o.h * k });
+    if (id === "roll") return b({ x: S.sq.x - 30 * HK, y: S.sq.y - 72 * HK, w: 60 * HK, h: 76 * HK });
+    if (id === "cake") { const c = H_SPOT.plate, r = CAKE.r.plate; return b({ x: c.x - 1.5 * r, y: c.y - 2.0 * r, w: 3 * r, h: 2.0 * r + 6 }); }
+    if (id === "door") return b(H_SPOT.door);
+    if (id === "photo") { const f = H_SPOT.frames[H_SPOT.empty]; return b({ x: f.x, y: f.y, w: H_SPOT.frameW, h: H_SPOT.frameH }); }
+    if (id === "gbox") { const x = H_SPOT.boxFloor; return b({ x: x.x - 4, y: x.y - 8, w: x.w + 8, h: x.h + 14 }); }
+    if (id === "box") { const x = V_SPOT.box; return b({ x: x.x - 4, y: x.y - 14, w: x.w + 8, h: x.h + 16 }); }
+    return null;
+  }
+  function label(text, r) {
+    ctx.save(); ctx.font = "800 16px " + SS_FONT;
+    const w = Math.max(88, ctx.measureText(text).width + 30), h = 44, gap = 8, cx = r.x + r.w / 2;
+    const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x));
+    const cands = [{ x: clampX(cx - w / 2), y: r.y + r.h + gap }, { x: clampX(cx - w / 2), y: r.y - gap - h }, { x: r.x - gap - w, y: r.y + r.h / 2 - h / 2 }, { x: r.x + r.w + gap, y: r.y + r.h / 2 - h / 2 }];
+    const clear = keepClear();
+    let best = null, cost = 1e18;
+    for (const c of cands) { const q = { x: c.x, y: c.y, w, h }; if (q.x < 4 || q.x + w > U.W - 4 || q.y < 62 || q.y + h > U.H - 90) continue; const k = clear.reduce((a, b) => a + overlap(q, b), 0); if (k < cost) { best = q; cost = k; } if (k === 0) break; }
+    best = best || { x: clampX(cx - w / 2), y: r.y + r.h + gap, w, h };
+    ssRR(ctx, best.x, best.y, w, h, 14); ctx.fillStyle = "#ffcf33"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, best.x + w / 2, best.y + h / 2 + 1);
+    ctx.restore(); return best;
+  }
+  function band(r) { ctx.save(); ctx.setLineDash([9, 6]); ctx.lineDashOffset = -S.t * 18; ctx.lineWidth = 4; ctx.strokeStyle = "#ffcf33"; ssRR(ctx, r.x - 4, r.y - 4, r.w + 8, r.h + 8, 12); ctx.stroke(); ctx.restore(); }
+  function finger(r) { const w = Math.max(44, r.w), h = Math.max(44, r.h); return { x: r.x + r.w / 2 - w / 2, y: r.y + r.h / 2 - h / 2, w, h }; }
+  function drawChip(text) {
+    if (!text) return;
+    ctx.save(); ctx.font = "800 15px " + SS_FONT;
+    const w = Math.min(U.W - 20, ctx.measureText(text).width + 32), x = (U.W - w) / 2;
+    ssRR(ctx, x, 10, w, 40, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, U.W / 2, 31); ctx.restore();
+  }
+  // The cake and its fizz (no words): the Mars Cake on a plate on the table. On the tap Squatch walks to the table, lifts it to his
+  // mouth (small: about 37 percent of his head's width, under his eyes), and it fizzes: pale bubbles rise off the cake, pink and
+  // white sparkles pop round it (no yellow). All sizes follow the held cake's.
+  function cakeSpot() { // where the cake is now, in world units: { x, y (the middle of its top), r, bite (0 to 1), phase }
+    const c = H_SPOT.plate, t = S.cakeT, fz = S.cake === "fizz", z = H_SIZE.squatch, f = S.sq.f, T = TUNING, R = { plate: CAKE.r.plate, held: CAKE.headW * z * 0.5 * 0.7 }; // held: 70 percent of his head's width
+    const onPlate = { x: c.x, y: c.y + 2 - R.plate * 0.3 - R.plate * 0.95 };
+    if (!fz) return { ...onPlate, r: R.plate, bite: 0, phase: "plate", ease: 0 };
+    const up = { x: S.sq.x + f * CAKE.upAhead * z, y: S.sq.y - CAKE.upDown * z }, mouth = { x: S.sq.x + f * CAKE.mouthAhead * z, y: S.sq.y - CAKE.mouthDown * z };
+    const E = (a) => { a = Math.max(0, Math.min(1, a)); return a * a * (3 - 2 * a); };
+    if (t < T.liftSeconds) { const e = E(t / T.liftSeconds); return { x: lerp(onPlate.x, up.x, e), y: lerp(onPlate.y, up.y, e), r: lerp(R.plate, R.held, e), bite: 0, phase: "lift", ease: e }; }
+    if (t < T.liftSeconds + T.holdSeconds) return { ...up, r: R.held, bite: 0, phase: "hold", ease: 1 };
+    const tb = t - T.liftSeconds - T.holdSeconds;
+    if (tb < T.biteSeconds) { const e = E(tb / T.biteSeconds); return { x: lerp(up.x, mouth.x, e), y: lerp(up.y, mouth.y, e), r: R.held, bite: e > 0.8 ? (e - 0.8) / 0.2 : 0, phase: "bite", ease: 1 }; }
+    return { ...mouth, r: R.held, bite: 1, phase: "fizz", ease: 1 };
+  }
+  // The fizz: a narrow column of bubbles (and a few pink sparkles) rising off the cake, drifting up and away from his face. At most 12 on screen,
+  // each starting above the cake and always out of his eyes' way. Returns their centres in world units.
+  function fizzItems() {
+    const g = cakeSpot(), t = S.cakeT, T = TUNING, out = [];
+    if (g.phase !== "fizz") return out;
+    const t0 = T.liftSeconds + T.holdSeconds + T.biteSeconds, f = S.sq.f, top = g.y - 0.42 * g.r;
+    const fade = Math.min(1, (t - t0) / 0.3) * (t > T.fizzSeconds - 0.5 ? Math.max(0, (T.fizzSeconds - t) / 0.5) : 1);
+    for (let i = 0; i < 12; i++) {
+      const ph = ((t * 0.5 + i / 12) % 1);
+      out.push({ x: g.x + f * (4 + ph * 10) + Math.sin(t * 3 + i * 1.7) * 3, y: top - 8 - ph * (70 + (i % 4) * 12), r: 3.6 + (i % 4) * 1.5, spark: i % 3 === 2, a: fade * (1 - ph * 0.4) });
+    }
+    return out;
+  }
+  function eyeBox() { const z = H_SIZE.squatch, cx = S.sq.x + S.sq.f * EYES.ahead * z; return { x: cx - EYES.halfW * z, y: S.sq.y - (EYES.down + EYES.halfH) * z, w: 2 * EYES.halfW * z, h: 2 * EYES.halfH * z }; }
+  function cakeBox(g) { return { x: g.x - g.r, y: g.y - 0.42 * g.r, w: 2 * g.r, h: 1.69 * g.r }; }
+  let biteLayer = null;
+  function drawBitten(g, k) { // the cake with a bite gone from the side nearest his face
+    const r = g.r * k, size = Math.ceil(r * 3.4);
+    if (!biteLayer) biteLayer = document.createElement("canvas");
+    biteLayer.width = biteLayer.height = size;
+    const b = biteLayer.getContext("2d"), cx = size / 2, cy = size / 2 - r * 0.4;
+    mcCake(b, cx, cy, r, false);
+    b.globalCompositeOperation = "destination-out";
+    const side = -S.sq.f; // the bite is on the side nearest his face
+    b.beginPath(); b.arc(cx + side * r * 0.95, cy + r * 0.1, r * 0.5 * g.bite, 0, 7); b.fill();
+    b.beginPath(); b.arc(cx + side * r * 0.78, cy - r * 0.3, r * 0.3 * g.bite, 0, 7); b.fill();
+    ctx.drawImage(biteLayer, sx(g.x) - cx, sy(g.y) - cy);
+  }
+  function drawCake() {
+    const k = U.k, c = H_SPOT.plate, g = cakeSpot();
+    ctx.save(); ctx.translate(sx(c.x), sy(c.y + 2 - CAKE.r.plate * 0.3)); ctx.scale(k, k); ell(ctx, 0, 0, CAKE.r.plate * 1.45, CAKE.r.plate * 0.3); fillStroke(ctx, "#ffffff", 1.6); ctx.restore(); // the plate stays on the table
+    if (g.bite > 0) drawBitten(g, k); else mcCake(ctx, sx(g.x), sy(g.y), g.r * k, false);
+    for (const b of fizzItems()) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, b.a);
+      const px = sx(b.x), py = sy(b.y), sz = b.r * k;
+      if (b.spark) { ctx.beginPath(); ctx.moveTo(px, py - sz * 1.6); ctx.lineTo(px + sz * .4, py - sz * .4); ctx.lineTo(px + sz * 1.6, py); ctx.lineTo(px + sz * .4, py + sz * .4); ctx.lineTo(px, py + sz * 1.6); ctx.lineTo(px - sz * .4, py + sz * .4); ctx.lineTo(px - sz * 1.6, py); ctx.lineTo(px - sz * .4, py - sz * .4); ctx.closePath(); ctx.fillStyle = "#ff9ec8"; ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(px, py, sz, 0, 7); ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = "#8fdcff"; ctx.stroke(); }
+      ctx.restore();
+    }
+  }
+  function draw() {
+    if (U.laidRoom !== S.room) { U.laidRoom = S.room; layout(); } // the house room and the hold are different heights
+    const k = U.k;
+    U.buttons = []; U.targets = {}; U.labels = {};
+    ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
+    if (S.room === "house") drawHouse(); else drawHold();
+    const items = [];
+    const bx = core.beamX(S.sq.y), lit = bx != null && S.beamFade === 0 && Math.abs(bx - S.sq.x) < 70;
+    const sqMood = (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "") + (S.sq.ball ? " ball" : "") + (lit || (S.cur && (S.cur.idx === 2 || S.cur.idx === 7 || S.cur.idx === 13)) || S.step === "turn" ? " wide" : "");
+    const hideSq = S.step === "fade" && S.fade > 0.6;
+    if (!hideSq) items.push({ y: S.sq.y + 0.1, d: () => drawSquatch(ctx, sx(S.sq.x), sy(S.sq.y), H_SIZE.squatch * k, sqMood) });
+    if (S.room === "house") {
+      items.push({ y: H_SPOT.table.y + H_SPOT.table.h, d: drawTable });
+      if (S.gbox === "floor") items.push({ y: H_SPOT.boxFloor.y + H_SPOT.boxFloor.h, d: drawGBoxFloor });
+      // Mom and Dad: Squatch's drawing, taller, Mom with two pink bows (the old stand's So; PROPOSED ART)
+      const parent = (p, size, bows) => {
+        drawSquatch(ctx, sx(p.x), sy(p.y), size * k, "right");
+        if (bows) { const h = 0.98 * size * k, f = -1; for (const dx of [-14, 6]) { ell(ctx, sx(p.x) + f * (dx / 150) * h, sy(p.y) - h, (12 / 150) * h, (7 / 150) * h); fillStroke(ctx, "#ff5fa8", 2); } }
+      };
+      items.push({ y: H_SPOT.mom.y, d: () => parent(H_SPOT.mom, H_SIZE.mom, true) });
+      items.push({ y: H_SPOT.dad.y + 0.2, d: () => parent(H_SPOT.dad, H_SIZE.dad, false) });
+    }
+    // the headlights go on the floor and wall under everyone, so Squatch stays clear to see (and tap) when it is on him
+    if (S.room === "house") drawBeam();
+    items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
+    if (S.room === "house" && S.gbox === "carried") drawGBoxCarried();
+    if (S.room === "house" && (S.cake === "plate" || S.cake === "walk" || S.cake === "fizz")) drawCake();
+    const goal = core.goal();
+    if (goal) {
+      const r = goalRect(goal); band(r);
+      U.targets[goal] = [finger(r)];
+      const text = WORDS.verbs[goal]; if (text) { const L = label(text, r); U.targets[goal].push(L); U.labels[goal] = L; }
+    }
+    for (const id of core.taps()) if (!U.targets[id]) U.targets[id] = [finger(goalRect(id))];
+    if (S.fade > 0) { ctx.fillStyle = "rgba(20,24,32," + (S.fade * 0.92).toFixed(3) + ")"; ctx.fillRect(0, 0, U.W, U.H); }
+    if (S.panel) vanPicture(ctx, U.W, U.H, S.panel);
+    const l = core.lineUp();
+    if (l) bubble(l);
+    drawChip(core.chip());
+    const bh = 52, by = U.H - bh - 18;
+    if (core.waitingNext()) {
+      const w = 140, r = { x: U.W / 2 - w / 2, y: by, w, h: bh };
+      ssDrawBtn(ctx, r, WORDS.next, { kind: "go", px: 20, pressed: U.press === "next" });
+      const wait = S.t - S.lineAt; if (l && wait > 3) ssPulseRing(ctx, r, wait - 3);
+      U.buttons.push(Object.assign({ id: "next" }, r));
+    }
+    if (!S.ending) {
+      ctx.save(); ctx.font = "800 15px " + SS_FONT; const w = Math.max(72, ctx.measureText(WORDS.skip).width + 36); ctx.restore();
+      const r = { x: 10, y: by + (bh - 46) / 2, w, h: 46 };
+      ssDrawWhiteButton(ctx, r, WORDS.skip, 15);
+      U.buttons.push(Object.assign({ id: "skip" }, r));
+    }
+  }
+
+  /* ---------- input ---------- */
+  const inR = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  function click(id) {
+    if (ended) return false;
+    if (id === "skip") { finish(true); return true; }
+    if (id === "next") return core.next();
+    if (id === "cake") return core.tapCake();
+    if (id === "roll") return core.tapRoll();
+    if (id === "door") return core.tapDoor();
+    if (id === "box") return core.tapBox();
+    if (id === "gbox") return core.tapGbox();
+    if (id === "photo") return core.tapPhoto();
+    return false;
+  }
+  function tapAt(x, y) {
+    for (const b of U.buttons) if (inR(b, x, y)) { U.press = b.id; setTimeout(() => (U.press = ""), 120); return click(b.id); }
+    if (core.waitingNext()) return false;
+    for (const id in U.targets) if (U.targets[id].some((r) => inR(r, x, y))) return click(id);
+    return false;
+  }
+  function down(e) { const p = canvas.getBoundingClientRect(); tapAt(e.clientX - p.left, e.clientY - p.top); }
+  function key(e) { if (e.repeat) return; if ((e.key === "Enter" || e.key === " ") && core.waitingNext()) click("next"); }
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    core.tick(dt);
+    if (S.ending && !ended) { draw(); finish(false); return; }
+    draw(); U.frame++;
+    raf = requestAnimationFrame(frame);
+  }
+  layout();
+  canvas.addEventListener("pointerdown", down); window.addEventListener("keydown", key); window.addEventListener("resize", layout);
+  core.start(); draw();
+  raf = requestAnimationFrame(frame);
+  const api = {
+    click, core, U, S, D: H_SPOT, T: TUNING,
+    rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },
+    labels: () => Object.assign({}, U.labels),
+    keepClear: () => keepClear(),
+    held: () => { const g = cakeSpot(), z = H_SIZE.squatch; return { w: 2 * g.r, box: cakeBox(g), eyes: eyeBox(), headW: CAKE.headW * z, phase: g.phase, bite: g.bite, ease: g.ease }; },
+    fizz: () => fizzItems().map((b) => ({ x: b.x, y: b.y })),
+    tick: (dt) => { core.tick(dt); draw(); },
+    stop: () => finish(true),
+  };
+  window.__hs = api;
+  return api;
+}
+if (!/(?:^|[?&])host=1(?:&|$)/.test(location.search)) startPiece(document.getElementById("game"), {});
+</script>
+</body>
+</html>

@@ -3,27 +3,27 @@
 
 | Lines | Heading |
 | --- | --- |
-| 136–146 | # Space Snack Quest |
-| 147–150 | ## Chapter 2 goals are an outline round the thing |
-| 151–163 | ## Hit Balloon (side game, not in Chapter 1) |
-| 164–173 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 174–440 | ## Chapter 1 redesign (on main) |
-| 441–455 | ## Music credits |
-| 456–486 | ## Source and build |
-| 487–498 | ## Debug link |
-| 499–508 | ## Automatic checks |
-| 509–512 | ## Screen fit |
-| 513–538 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 539–550 | ## Scene 1 morning |
-| 551–554 | ## SKIP on the sing-along |
-| 555–558 | ## The morning's new order and lines that move on by themselves |
-| 559–562 | ## Chapter 1 kid robot |
-| 563–580 | ## Phase 1: kitchen and diner clarity |
-| 581–593 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 594–607 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 608–617 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 618–635 | ## Progression tests |
-| 636–662 | ## Left as they were |
+| 171–181 | # Space Snack Quest |
+| 182–185 | ## Chapter 2 goals are an outline round the thing |
+| 186–198 | ## Hit Balloon (side game, not in Chapter 1) |
+| 199–208 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 209–475 | ## Chapter 1 redesign (on main) |
+| 476–490 | ## Music credits |
+| 491–522 | ## Source and build |
+| 523–534 | ## Debug link |
+| 535–544 | ## Automatic checks |
+| 545–548 | ## Screen fit |
+| 549–574 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 575–586 | ## Scene 1 morning |
+| 587–590 | ## SKIP on the sing-along |
+| 591–594 | ## The morning's new order and lines that move on by themselves |
+| 595–598 | ## Chapter 1 kid robot |
+| 599–616 | ## Phase 1: kitchen and diner clarity |
+| 617–629 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 630–643 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 644–653 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 654–671 | ## Progression tests |
+| 672–698 | ## Left as they were |
 <!-- /section-index -->
 2026-12-12 (`fix/short-screen-fit`, draft, do not merge until Brian says yes): every button is reachable on a short phone screen. Brian, 2026-12-12, from a phone screenshot of Hide the Snacks in Brave on an iPhone, at the HIDE YOUR CRATES step: "I can't access the bottom option here, fix this and audit elsewhere". The visible page there was about 390 x 640, and the layout needed about 800 tall, so READY sat below the edge. New `ship/fit.js` (loaded by the ship pages, the side pages and the pieces that scale) sizes the canvas to the visible area (visual viewport, less `env(safe-area-inset-bottom)`) and, on a screen shorter than a page's layout needs, draws that layout smaller instead of letting buttons fall off. A normal 390 x 844 phone is not changed. Test: `tests/short-screen-fit.mjs` (every control on the visible screen with 8 px to spare at the bottom, none overlapping, 390 wide at 844, 740, 664, 640, 600 tall, 844x390, 740x360, and a toolbar drawn over the page). Docs match main: yes. Not yet played by a person, not tried on a real iPhone.
 2026-12-12 (`feat/ship-sounds`, draft, do not merge until Brian says yes): sound effects for the ship board and card games (Brian: "we should be able to have sound effects for all the games. Think about what sound effects would look like. Probably no music necessary."). One shared file, `ship/sounds.js`, makes every effect with Web Audio; it follows the main game's speaker button and starts at the first tap. Wired: tictactoe, connect4, dots, checkers, codebreaker, crazyeights, hidesnacks, morris, reversi, yacht. Mancala and backgammon come in a follow-up. No music. No new words. Test: `tests/ship-sounds.mjs`. Docs match main: yes. Not yet played by a person.
@@ -82,6 +82,32 @@
 2026-12-12 (`feat/backgammon-seats`, draft, do not merge until Brian says yes): backgammon faces each player in 2 PLAYER mode, as the other ship games do (see the seats entry in DECISIONS). Mops, his speech, his pieces and stack counts are turned 180 at the top edge; each home tray is at its owner's edge (Mops's above the board, turned in 2 PLAYER mode); the dice and the roll / pass target sit in the tray row of whoever's turn it is, with the hit box following; Mops's speech has a clear band and never covers the board; the end card shows the result at both edges. VS MOPS is unchanged and the rules are untouched. New: NORMAL / HARD buttons on the start screen (Mops's existing normal and hard levels). Test: `tests/ship-seats/backgammon.mjs` (run by `tests/ship-two-player-seats.mjs`). Docs match main: yes. Not yet played by a person.
 2026-12-12 (`fix/janitors-gone-after-ship`, draft, do not merge until Brian says yes): the three alien janitors, Dot, Bob and Lou, are gone for good once their ship leaves the loading bay (Day 2, afternoon, beats 30 to 32). Brian, 2026-12-12: "They all clearly leave. They physically walk off and load on the plane." His pick, "1 and 2, guard, bartender and a party guest": (1) card night (Day 2's night, `snacker.js`, `card-night-cutaway.js`) is played by the party guard (stays on the upper stool), the bartender (stands east of the counter, where Bob stood) and the party's octopus (sits on the lower stool and still eats with one arm, where Lou sat; his approved picture, `guests.js`, with his own arms posed by `party-octopus-art.js` `drawOctopusPosed`; Brian, same day: "Guest looks like guard. Could it be one of the actual party guests?" then "The octopus is fine if you're confident you can draw him. Let's go!"); the first-person cutaway is from the bartender's seat (it was Bob's), with the guest and the guard across the table; the secret's lines keep every word, and the third line is now said by the octopus (speaker "tourist", tagged "Tourist", the tag he already has at the party; it was Lou); a catch there names "The bartender", "A tourist" or "A guard" with the party's own LOCKUP words; (2) the hallway teaser six days later is the guard (same line, same cone, same clock); the card "A worker saw him." no longer fits, so the card is "The guard saw him." (Brian, 2026-12-12, Snack Quest Chat, picked it over "A guard saw him."; `escape-lines.js` `lockup-hall-guard`), and the guard adds a second approved line right after the first, "Thirty years, and they swapped Bob for you." (`janitor-swap`). The ALL IN hint picture was drawn again (`node tools/hint-pictures.mjs`). New check `tests/janitors-gone-after-ship.mjs`: none of the three is drawn on the floor of any evening, escape or pickup step, nor in the card cutaway. PR body lists every later appearance found.
 2026-12-12 (`fix/short-first-wring`, draft, do not merge until Brian says yes): the first WRING · beard at the party clean-up shows ONE picture, the morning's squeeze (picture 2 of the beard close-up, `cutaway.js` panel 1), for 2 s by itself, then the room is back; it was both pictures, 3.6 s then 5.6 s (9.2 s). Later wrings stay the 0.7 s quick squeeze. The morning's own beard close-up (3.6 s and 5.6 s) is unchanged. No new art, no new words. Brian, 2026-11-30 playtest: "it just takes a little too long to do so. Maybe we can shorten that."; approved 2026-12-08 as small win 1 ("Yes"); 2026-12-12: "did you ever shorten the second beard cleaning like I asked?" Code: `firstWringStep()` in `src/modules/cutaway.js`, used by `wring()` in `src/modules/party-cleanup.js`. Test: `tests/party-cleanup.mjs`.
+| 79–89 | # Space Snack Quest |
+| 90–102 | ## Hit Balloon (side game, not in Chapter 1) |
+| 103–112 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 113–379 | ## Chapter 1 redesign (on main) |
+| 380–394 | ## Music credits |
+| 395–425 | ## Source and build |
+| 426–437 | ## Debug link |
+| 438–447 | ## Automatic checks |
+| 448–451 | ## Screen fit |
+| 452–477 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 478–489 | ## Scene 1 morning |
+| 490–493 | ## SKIP on the sing-along |
+| 494–497 | ## The morning's new order and lines that move on by themselves |
+| 498–501 | ## Chapter 1 kid robot |
+| 502–518 | ## Phase 1: kitchen and diner clarity |
+| 519–531 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 532–545 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 546–555 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 556–573 | ## Progression tests |
+| 574–600 | ## Left as they were |
+<!-- /section-index -->
+2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on `feat/ch3-ramp`, PR #251, which sits on #249): the Chapter 3 tally is page text rows (`src/modules/chapter-tally.js`) so nothing overlaps or cuts off on a phone; the leftover `25-capture.js.orig` is deleted; the pad's old first-phase hide (p1, rover1) is out of `src/game`; `tests/ch3-playthrough.mjs` plays the whole chapter with touches, played and skipped. No new words. Not yet played by a person.
+2026-12-11 (Chapter 3 ramp, branch `feat/ch3-ramp`, draft, do not merge until Brian says yes; stacked on `feat/ch3-temple`, PR #249): the ramp, the float and the boarding are pieces. `pieces/ramp.html` plays the barrel hide and the song past the ramp rover, then Mops's wordless sad walk and float; Rope Rescue plays once; `pieces/ramp.html` part "board" plays Zip's cargo line and BOARD · ship. Only the old ramp's lines and labels, word for word. The cart, the edge and ramp spots, the held rope and the pad rover code are out of `src/game` (178 lines net). Squatch no longer jumps into the pad barrel when the ramp starts. Tests: `tests/ch3-ramp.mjs`. Not yet played by a person.
+
+2026-12-11 (Chapter 3 temple, branch `feat/ch3-temple`, draft, do not merge until Brian says yes; stacked on `fix/ch3-doubles`): the temple is one piece, `pieces/temple.html`. Squatch hides in the echo spot and sings, the rovers roll over to listen, Mops turns the two mirrors, the sunlight opens the door, Zip shows his star map and the song talk plays, then they walk out. Only the old temple's lines are on screen. Test: `tests/ch3-temple.mjs`. Docs match main: yes. Not yet played by a person.
+
 2026-12-11 (group photo back, branch `feat/photo-talk`, worktree `ssq-photo-talk`, draft, do not merge until Brian says yes; Brian, 2026-12-11, Snack Quest Chat: "Yes, photo back - trigger idea is perfect"): the group photo plays again as a party game. Squatch walks up to the camera tourist, who stands by his tripod, and the big button reads TALK · camera tourist. Pressing it: the Croc Boys stop and pose, one calls "Group photo!", the tourist carries his tripod to its spot, guests and band gather in two rows, "Say cheese!" counts 3-2-1 while the gap glows and JOIN · photo shows, the click, the Polaroid if he joined, then everyone walks back and the band plays on. Once a party, a miss counts as done, the floor clock stops while it runs, and "every game done" now includes it (six games). No glow or goal chip at the start; it pays no stars (unchanged); no "seen for standing in the gap early" rule. The photo was out of the game from 2026-12-06 until this change; the earlier note that it "plays as before" was false and is corrected in DECISIONS. New words: only the button "TALK · camera tourist" (the old photo words are back as they were). Test: `tests/party-photo-talk.mjs`. Docs match main: yes. Not yet played by a person.
 | 52–62 | # Space Snack Quest |
 | 63–75 | ## Hit Balloon (side game, not in Chapter 1) |
@@ -104,6 +130,15 @@
 | 529–546 | ## Progression tests |
 | 547–573 | ## Left as they were |
 <!-- /section-index -->
+2026-12-12 (Chapter 4 story fixes, branch `fix/ch4-story` on `integ/ch3-ch4`, draft, do not merge until Brian says yes): twelve fixes from Brian's card answers. The dock robots are Port robots (the guard and the peeking one reuse `drawGateBot`) and Mops says "Port robots. Same kind as Stormtop. Fur sets them off."; the dock lights are timed so each hop is safe only in a dark gap (rushing is caught, waiting works, the drawn light is the tested light). At the stand, Squatch's eyes show inside the crate (like Chapter 1's), the poster reads "Lost in a Mars Cakes crate." and Mops says "Your crib was their crate."; the birthday stack is cut and a wordless fizz cake (one tap, bubbles and sparkles) replaces it. Mops waits on Zip's ship, in the hold from `ship/leg3.html` ("Go wait on the ship, Mops. Just for a bit."), and the slip is Chapter 1's pink sheet (`drawPinkSheet`). The house light is a ship's headlights. The apology is "So I got you replaced. So you'd come with me.", the dance is one round of five moves (about 12 seconds) straight into the song, sung by day at the stand with Chapter 1's lines and music, every "Baaa" is "Weeee-eenn-nnttt!", and Mom and Dad join on the last line. The ending has no mop and no singing picture; Mops sweeps with his full beard (full beard from the dock on). Three goal chips that said van or searchlight are off screen until Brian approves new words (PROPOSED). Docs match main: yes. Not yet played by a person.
+2026-12-12 (Chapter 4 ending, branch `feat/ch4-theend` on top of `feat/ch4-reunion`, draft, do not merge until Brian says yes): the ending is a piece, `pieces/theend.html` (`src/modules/ch4-end.js`): five wordless pictures for the old "Ever since" card, the Chapter 4 tally, THE END, the credits (from `credits-lines.js`), the old postcard and the final score, each on NEXT, then the title. The best score is saved before it opens. The pictures' scenery and story pass 173's signature are PROPOSED. The old ending card step and the tally and final panels are gone from `src/game`.
+
+2026-12-12 (Chapter 4 port, branch `feat/ch4-reunion` on top of `feat/ch4-house`, draft, do not merge until Brian says yes): the port is a piece, `pieces/reunion.html` (`src/modules/ch4-reunion.js`): "No more hiding.", a tap on Mops and Squatch walks over, the apology in the old words, Mom and Dad, then the Reunion Dance (four dances played like Chapter 1's party dance: tap the glowing spot; a miss is the same spot again, so it is never lost) and the old song. Story pass 168's new apology line and the night port art are PROPOSED. The old port walk, bot exchange, apology steps and four-press DANCE are gone from `src/game` (net about 100 lines fewer).
+
+2026-12-12 (Chapter 4 van and house, branch `feat/ch4-house` on top of `feat/ch4-stand`, draft, do not merge until Brian says yes): the van and the house are two pieces, `pieces/ch4-slip.html` (`src/modules/ch4-slip.js`: Mops mops the van floor, finds the slip in the Guardian Box, says his two lines, and walks out with no words) and `pieces/ch4-house.html` (`src/modules/ch4-house.js`: Mom and Dad, the searchlight Squatch rolls away from, the empty HARRY frame, back to the van, the Guardian Box drawing, "Mops."). Old lines and pictures word for word; story-pass 164 to 167 (the ship, the real pink slip, the walk back to Zip's ship) and the van and house art are PROPOSED. The old van and house rooms and code are gone from `src/game` (net about 250 lines fewer).
+
+2026-12-12 (Chapter 4 stand, branch `feat/ch4-stand` on top of `feat/ch4-dock`, draft, do not merge until Brian says yes): the reunion at the stand is one piece, `pieces/ch4-stand.html` (`src/modules/ch4-stand.js`): the MISSING poster, the knock, five hugs each a tap, Dad's welcome and "Go wait in the van, Mops." Old lines word for word; story-pass lines 159, 160, 163, 164 and family art are PROPOSED for Brian. Tests: `tests/ch4-stand.mjs`.
+2026-12-12 (Chapter 4 dock, branch `feat/ch4-dock`, draft, do not merge until Brian says yes): Chapter 4 opens with its card and the Mars dock as one piece, `pieces/searchlight.html` (`src/modules/ch4-dock.js`): the old four lines, Mops wheels the crate to the gate, then Searchlight Sneak: three searchlights, three trash cans, SING sends the Port Bot away from the gate. A catch is the one capture rule with the old lines and causes; TRY AGAIN starts again from his last can. The old dock code is gone from `src/game`. On a preview, `?ch=4` opens it. Test: `tests/ch4-dock.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-11 (`fix/ch3-doubles`, draft, do not merge until Brian says yes): Chapter 3's rope rescue plays once (the old GRAB and THROW after the piece are gone), Zip's "Whoa! A Squatch! ...Pretzel?" shows once (in the hold, not again in the riddles), and a lost riddle round asks again instead of moving the story on. Test: `tests/ch3-play.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-11 (`fix/snack-second-catch`, draft, do not merge until Brian says yes): the bartender's second catch always raises the alarm. Brian, 2026-12-11, Snack Quest Chat: "I noticed when we got caught the second time stealing food from the bartender, they said nice gloves twice. I thought that was only supposed to be one time, and then we got caught." Then: "if his whole costume's on and she sees him a second time, she should say, wait a second, fur. Second catch always raises the alarm." Her first catch at the snack bar is "...Nice gloves."; her second is "Wait a second... fur!" and she runs to the alarm, whole costume or not. The 2026-11-30 exception (a whole costume treated every catch as the first again) is gone from `src/modules/party-snacks.js` tickSnacks. The count of catches is kept in `p.snacks` when the close-up closes, so leaving and reopening the bar keeps it, and so does a restart inside the party; a new party starts it at zero. No new words, no new art: both lines already exist. The alarm, hiding and the LOCKUP card need no lost piece (checked in `tests/party-alarm-endings.mjs`). Tests: `tests/party-snacks.mjs`, `tests/party-free.mjs`, `tests/party-alarm-endings.mjs`. Docs match main: yes. Not yet played by a person.
@@ -459,7 +494,8 @@ The game's source is in `src/`. `index.html` is build output: never edit it by h
 
 - `src/game/` is the game, in pieces the build joins in name order. Each piece starts with one comment line saying what it holds:
   `00-core.js` (sound, title, drawing helpers, the story queue, spots), `10-ch1.js` and `11-ch1-hall.js` (Chapter 1, in two parts), `15-ch1-scene1.js` (Chapter 1's reset, the hand-overs to the morning and party modules, the calendar close-up, and the older free play's cones; the morning is `src/modules/morning.js`, the party night `src/modules/party.js`),
-  `20` is gone: Chapter 2's gas stop, diner and kitchen, and the cones and restarts every chapter uses, now live in `25-capture.js`. The lot, the dishes, the note, the bell and the ride are modules. `30-ch3.js`, `40-ch4.js` (one per chapter),
+  `20` is gone: Chapter 2's gas stop, diner and kitchen, and the cones and restarts every chapter uses, now live in `25-capture.js`. The lot, the dishes, the note, the bell and the ride are modules. `30` is gone too: what was left of Chapter 3 (the pad before the ride, the scene chain that opens the pieces, its chips and spots, the tally rows) is the last block of `25-capture.js`, starting at its "Chapter 3, Phobos" comment. The temple, ramp, float, rope and boarding are pieces. `40-ch4.js` (Chapter 4),
+  `20` is gone: Chapter 2's gas stop, diner and kitchen, and the cones and restarts every chapter uses, now live in `25-capture.js`. The lot, the dishes, the note, the bell and the ride are modules. `30-ch3.js` (Chapter 3), and `40` is gone: every Chapter 4 scene is a piece, and what the older program still asked of that file now lives in `src/modules/ch4-game.js` (state, the thin openers, the final score), `ch4-rooms.js` (the old stand and port the story shows after a SKIP), `ch4-pictures.js` (the old full-screen pictures) and, for Chapter 1's hall alarm, `hall-alarm.js`; `90-input-shell.js` hands them what they use,
   `50-story-frame.js` (the story update every chapter shares), `60-frame-draw.js` (the frame update and the main draw),
   `90-input-shell.js` (keys, taps, the debug link, `window.__ss`, the page and touch controls). The pieces are cut from one function,
   so no piece runs on its own; read them as one file in that order.

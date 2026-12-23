@@ -1,0 +1,48 @@
+/**
+ * Chapter 4's old full-screen pictures, moved out of src/game/40-ch4.js (`v2`) when that file was retired: the empty
+ * frame (photo4), the slip (slip4) and Mops added to the Guardian Box drawing (gbox4x). The ship's hold and house pieces draw
+ * them through the game (`drawPanel`, window.drawOldPicture); the old story's panels draw them too. Drawn as they were.
+ * `drawPicture(id)` draws one and returns true, or returns false for an id that is not one of these.
+ */
+import { drawPinkSheet } from "./escape-art.js";
+
+export function createCh4Pictures(deps) {
+  const { Fe, g, m, r } = deps;
+  function drawPicture(l) {
+    const e = deps.e;
+    if (l === "photo4")
+      return (
+        e.save(),
+        e.translate(480, 320),
+        m(-170, -200, 340, 400, 8),
+        r("#e8c38f", 5),
+        m(-130, -160, 260, 280, 4),
+        r("#ffffff", 3),
+        g("(saved for)", 0, -10, 22, "#8a93a3", "center", 700),
+        g("HARRY", 0, 160, 34, "#e5533d", "center", 900),
+        e.restore(),
+        !0
+      );
+    if (l === "slip4")
+      // Chapter 1's own pink order sheet (Brian, 2026-12-12: "show Chapter 1's own pink sheet"): drawn by the one function
+      // Chapter 1 draws it with (escape-art.js drawPinkSheet), with the ORDER MORE ROBOTS box ticked by his paw print and
+      // the code 169556 in pen. It is the same sheet the Chapter 1 evening pictures show, not a copy of it.
+      return e.save(), e.translate(480, 320), e.rotate(0.03), drawPinkSheet(e, -170, -221, 340, { t: 0, paw: !0, text: !0 }), e.restore(), !0;
+    if (l === "gbox4x")
+      return (
+        e.save(),
+        e.translate(530, 120),
+        e.rotate(0.03),
+        Fe(320, 196, 0.95, { f: -1 }),
+        e.save(),
+        e.translate(200, 112),
+        e.rotate(-0.08),
+        g("+ MOPS!", 0, 0, 26, "#2bc48a", "center", 900),
+        e.restore(),
+        e.restore(),
+        !0
+      );
+    return !1;
+  }
+  return { drawPicture };
+}

@@ -13,11 +13,16 @@ import { createCh1Continue } from "./continue.js";
 import { createHandshakeAnytime } from "./handshake-anytime.js";
 import { eggWobble } from "./egg-run.js";
 import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, hookEggFound } from "./egg-found.js";
+import { showChapterTally, syncChapterTally } from "./chapter-tally.js";
 import { syncScoreboard, hookScoreboard, boardLines, awardMopOff, awardSneak, chapterScoreStart, keepScore, putScore, clearScore, holdPlaythrough } from "./scoreboard.js";
 import { menuScreen } from "./menu-screen.js";
 import { watchShipTrip } from "./ship-trip.js";
 import { installPieceHost } from "./piece-host.js";
 import { installPlayLink } from "./play-link.js";
+import { createHallAlarm } from "./hall-alarm.js";
+import { createCh4Game } from "./ch4-game.js";
+import { createCh4Rooms } from "./ch4-rooms.js";
+import { createCh4Pictures } from "./ch4-pictures.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { bandPoints, bandOutline, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
@@ -263,7 +268,9 @@ export function createBridge() {
     keepEggs,
     putEggs,
     tapEggHint,
-    syncEggTally: syncScoreboard,
+    syncEggTally: (state) => (syncScoreboard(state), syncChapterTally()),
+    /** The end-of-chapter tally as page text (chapter-tally.js): the older program calls it every frame its tally panel is up. */
+    showChapterTally: (title, lines) => showChapterTally(title, lines, () => engine && engine.press && engine.press()),
     /** Menu and result screens hide the joystick and ACTION/NEXT (menu-screen.js). */
     menuScreen,
     /** Tests: the scoreboard's lines as text. */
@@ -693,6 +700,15 @@ export function createBridge() {
     skip,
     /** Tests: the crayon chart over his bed, as the home pictures' layer last drew it (cake-chart.js). */
     cakeChartDrawn,
+    /**
+     * What the older program still runs, handed what it uses once (src/game/90-input-shell.js): Chapter 1's hall alarm
+     * (hall-alarm.js), and what is left of Chapter 4 (ch4-game.js: state, openers, final score; ch4-rooms.js: the old stand
+     * and port; ch4-pictures.js: the old full-screen pictures). Each takes its dependencies and returns its functions.
+     */
+    hallAlarm: createHallAlarm,
+    ch4Game: createCh4Game,
+    ch4Rooms: createCh4Rooms,
+    ch4Pictures: createCh4Pictures,
     /** Register a rebuilt beat. Ids are unique; registering one twice is a mistake, so it throws. */
     registerBeat(id, beat) {
       if (typeof id !== "string" || !id) throw new Error("registerBeat needs an id");

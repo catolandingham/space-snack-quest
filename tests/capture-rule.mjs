@@ -19,6 +19,8 @@ const lines = readLines();
 // (a) Source checks.
 const dir = join(root, "src", "game");
 const src = readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => [f, readFileSync(join(dir, f), "utf8")]);
+// (2026-12-12) Chapter 1's hall alarm left src/game/40-ch4.js for src/modules/hall-alarm.js; it is still a catch site.
+src.push(["hall-alarm.js", readFileSync(join(root, "src", "modules", "hall-alarm.js"), "utf8")]);
 const all = src.map(([, s]) => s).join("\n");
 g.check("no old capture paths (Pn, df, L0, m2) are left", !/function (Pn|df|L0|m2)\(/.test(all));
 g.check("no code takes stars away", !/stars\s*-\s*100|n\.stars = Math\.max\(0, n\.stars -/.test(all));
@@ -27,7 +29,7 @@ const ROWS = {
   lobbyvent: "25.10", lobbykid: "25.11", lobbyexec: "25.12", lobbyclerk: "25.13",
   deck: "19.1", vent: "19.2", hallvent: "19.18", s6: "19.3", hallbot: "19.4", delivery: "28.1", lure9: "19.5", lure11: "19.6",
   pump: "8.1", diner: "8.2", blorp: "8.3", sink: "8.4", rust: "8.5", lure: "19.7", bots3: "19.8",
-  rover1: "19.9", "rover-s": "19.10", lure3: "19.11", rover4: "19.12", light4: "19.13", gate4: "19.14",
+  // (light4 and gate4, rows 19.13 and 19.14, are the dock piece's causes now: tests/ch4-dock.mjs checks them word for word)
 };
 // Each catch site, by the words it calls with.
 const SITES = [
@@ -37,20 +39,13 @@ const SITES = [
   ["11-ch1-hall.js", /capture\(s === "S9" \? "lure9" : "lure11"\)/, "Chapter 1 S9 and S11 lure"],
   ["11-ch1-hall.js", /shoo\(Fs, kh\(\)\)/, "Chapter 1 S9 shoo (Mops)"],
   ["11-ch1-hall.js", /shoo\(Js, kh\(\)\)/, "Chapter 1 S11 shoo (Mops)"],
-  ["40-ch4.js", /capture\(FV\.why === "vent" \? "hallvent" : "hallbot"\)/, "Chapter 1 hall alarm"],
+  ["hall-alarm.js", /capture\(FV\.why === "vent" \? "hallvent" : "hallbot"\)/, "Chapter 1 hall alarm"],
   ["12-ch1-redesign.js", /ch1CallSecurity\("delivery"\)/, "Chapter 1 night delivery robot (calls security, sSec)"],
   ["25-capture.js", /function ch1CallSecurity\(by\) \{\s*sSec\(by,/, "Chapter 1 security goes through sSec"],
   ["25-capture.js", /d < 48 && capture\(/, "Chapter 2 security (pump, diner, Blorp, sink, Rusty)"],
   ["25-capture.js", /capture\("lure"\)/, "Chapter 2 lure"],
   ["25-capture.js", /capture\("bots3"\)/, "Chapter 2 kitchen search"],
   ["25-capture.js", /shoo\(\s*\(\) => \{\s*\(\(n\.mo\.x = Ln\.x\)/, "Chapter 2 kitchen shoo (Mops)"],
-  ["30-ch3.js", /sSec\("rover1"\)/, "Chapter 3 pad rover"],
-  ["30-ch3.js", /sSec\("rover-s"\)/, "Chapter 3 temple rovers"],
-  ["30-ch3.js", /shoo\(CH3_CHECKPOINTS\.p3/, "Chapter 3 temple shoo (Mops)"],
-  ["30-ch3.js", /capture\("lure3"\)/, "Chapter 3 ramp lure"],
-  ["30-ch3.js", /sSec\("rover4"\)/, "Chapter 3 ramp rover"],
-  ["40-ch4.js", /sSec\("light4"\)/, "Chapter 4 searchlight"],
-  ["40-ch4.js", /sSec\("gate4"\)/, "Chapter 4 port bot"],
 ];
 for (const [file, re, label] of SITES) g.check(`catch site goes through the rule: ${label}`, re.test(src.find(([f]) => f === file)[1]));
 // The Day 2 lunch sneak (src/modules/lunch-sneak.js) uses the party's own capture rule (party-alarm.js: the witness runs
@@ -72,10 +67,9 @@ const SCENES = {
   1: { kind: "ch1", call: "sceneS1L", set: { op: { scene: "S1L", room: "deck", sqPose: "stand" } } },
   "1h": { kind: "ch1", call: "sceneS9", set: { op: { scene: "S9", room: "hall", sqPose: "stand", egg: null }, swap: false } },
   2: { kind: "ch2", steps: [["set", { jar: 12, has: "coins", reg: 4 }], ["reset", "g6"]] },
-  3: { kind: "ch3", room: "pad", phase: "p1", mops: false, extra: {} },
-  4: { kind: "ch4", room: "port", phase: "m1", mops: false, extra: {}, found: [] },
+  3: { kind: "ch3", room: "pad", phase: "p2", mops: false, extra: {} },
 };
-const CHAPTER = { lobbyvent: "1l", lobbykid: "1l", lobbyexec: "1l", lobbyclerk: "1l", deck: 1, vent: 1, s6: "1h", hallbot: "1h", hallvent: "1h", delivery: "1h", lure9: "1h", lure11: "1h", rover1: 3, "rover-s": 3, lure3: 3, rover4: 3, light4: 4, gate4: 4 };
+const CHAPTER = { lobbyvent: "1l", lobbykid: "1l", lobbyexec: "1l", lobbyclerk: "1l", deck: 1, vent: 1, s6: "1h", hallbot: "1h", hallvent: "1h", delivery: "1h", lure9: "1h", lure11: "1h" };
 async function runCapture(key) {
   await page.evaluate(setState, SCENES[CHAPTER[key] || 2]);
   return page.evaluate((key) => {
@@ -113,7 +107,7 @@ g.check("every LOCKUP plays the lockup jingle once (the board sound \"caught\")"
   const r = await page.evaluate(() => {
     const ss = window.__ss, n = ss.op;
     n.stars = 500;
-    ss.shoo(ss.CH3_CHECKPOINTS.p3, []);
+    ss.shoo(ss.CH3_CHECKPOINTS.p2, []); // (the temple's and the ramp's catches are inside their pieces since 2026-12-11; the pad's checkpoint, now p2, is the same kind of place)
     const card = !!(n.cur && n.cur.k === "card");
     ss.drain();
     return { card, stars: n.stars, ctrl: n.ctrl };
@@ -137,58 +131,7 @@ const cardNow = () => {
 };
 const logHas = (text) => window.__ss.op.log.some((e) => e.text === text);
 
-// Chapter 3 pad: the rover sees Squatch. Security comes and control stays on (no instant catch).
-// The story no longer goes through the pad's hide (P0 now plays Zip's piece and ends at p2), so the pad's phase p1 is set the way the
-// "pad p1" checkpoint in tests/chapter-states.mjs sets it.
-async function padSighting() {
-  await page.evaluate(() => {
-    const ss = window.__ss, n = ss.op;
-    ss.sceneP0(); ss.drain();
-    ss.ch3.phase = "p1"; ss.swapTo(false);
-    n.q = []; n.cur = null; n.live = []; n.ctrl = true; n.stars = 300;
-    const o = ss.ch3.rov[0];
-    Object.assign(o, { x: 600, f: -1, pause: 5, alert: 0 });
-    Object.assign(n.sq, { x: 470, y: 520 });
-  });
-  return frames(() => (window.__ss.ch2.sec ? { by: window.__ss.ch2.sec.by, ctrl: window.__ss.op.ctrl, card: !!window.__ss.op.cur } : null), 3000);
-}
-let seen = await padSighting();
-g.check("Chapter 3: the rover's sighting calls security, and the player still has control", !!seen && seen.by === "rover1" && seen.ctrl && !seen.card, seen);
-const caught3 = await frames(cardNow, 12000);
-g.check("Chapter 3: security reaches a standing Squatch and the LOCKUP card names the rover", caught3 === causes.rover1, caught3);
-await page.evaluate(() => window.__ss.drain());
-const back3 = await page.evaluate(() => ({ x: Math.round(window.__ss.op.sq.x), y: Math.round(window.__ss.op.sq.y), ctrl: window.__ss.op.ctrl, stars: window.__ss.op.stars, phase: window.__ss.ch3.phase }));
-g.check("Chapter 3: the pad restarts at its checkpoint (880, 560), stars kept", back3.x === 880 && back3.y === 560 && back3.ctrl && back3.stars === 300 && back3.phase === "p1", back3);
-
-seen = await padSighting();
-await page.evaluate(() => { window.__ss.op.sqPose = "hidden"; window.__ss.ch.spot = 70; });
-const lost3 = await frames(() => (!window.__ss.ch2.sec && window.__ss.op.log.some((e) => e.text === "They lost you.") ? true : null), 12000);
-g.check("Chapter 3: hiding after the sighting sends security away and shows \"They lost you.\"", !!seen && lost3 === true && lines["19.16"] === "They lost you.");
-
-// Chapter 4 dock: the port bot sees Squatch. Security comes.
-await page.evaluate(() => {
-  const ss = window.__ss, n = ss.op;
-  ss.sceneM0(); ss.drain();
-});
-await frames(() => (window.__ss.ch4.phase === "m1" && window.__ss.ch4.bot ? true : null), 3000);
-const m1 = await page.evaluate(() => {
-  const ss = window.__ss, n = ss.op, o = ss.ch4.bot;
-  if (!o) return null;
-  n.q = []; n.cur = null; n.live = []; n.ctrl = true;
-  o.look = 0; o.x = o.hx; o.f = -1;
-  const d = { ox: o.x, oy: o.y - 40, a: Math.PI - 0.15 };
-  // Find a floor point in the bot's cone and out of the searchlights.
-  for (let x = o.x - 60; x > o.x - 220; x -= 10) for (let y = 440; y < 600; y += 10)
-    if (ss.inWedge(x, y - 40, d.ox, d.oy, d.a, 0.55, 220) && !ss.inLight4(x, y)) { n.sq.x = x; n.sq.y = y; n.sqPose = "stand"; return { x, y }; }
-  return { none: true };
-});
-const sec4 = await frames(() => (window.__ss.ch2.sec ? { by: window.__ss.ch2.sec.by, ctrl: window.__ss.op.ctrl } : null), 3000);
-g.check("Chapter 4: the port bot's sighting calls security, and the player still has control", !!sec4 && (sec4.by === "gate4" || sec4.by === "light4") && sec4.ctrl, { m1, sec4 });
-const caught4 = await frames(cardNow, 12000);
-g.check("Chapter 4: security reaches Squatch and the LOCKUP card names who saw him", caught4 === causes.gate4 || caught4 === causes.light4, caught4);
-await page.evaluate(() => window.__ss.drain());
-const back4 = await page.evaluate(() => { const ss = window.__ss, n = ss.op, b = ss.ch4.bot; return { x: Math.round(n.sq.x), y: Math.round(n.sq.y), pose: n.sqPose, bot: b && { x: b.x, hx: b.hx, look: b.look }, ctrl: n.ctrl }; });
-g.check("Chapter 4: the dock restarts with Squatch at the van (80, 520) and the port bot home", back4.x === 80 && back4.y === 520 && back4.pose === "stand" && back4.ctrl && !!back4.bot && back4.bot.x === back4.bot.hx && back4.bot.look === 0, back4);
+// (Chapter 3's pad rover and its hide, phase p1, are gone since 2026-12-11: no story path reached them, tests/ch3-playthrough.mjs checks that p1 is never entered. The pad's catches are inside the temple and ramp pieces.)
 
 // Chapter 1 deck: a tourist sees Squatch, the guard comes, LOCKUP, the deck restarts, no stars lost.
 await page.evaluate(setState, SCENES[1]);
@@ -292,38 +235,10 @@ for (const [label, setup] of [
   g.check(`Chapter 1 ${label}: after a restart there is no catch for 2 seconds`, after.caught === before && !after.card && !after.alarm && after.scene === label, { before, after });
 }
 
-// Chapter 3 temple (p3): a rover sees Squatch, security comes, LOCKUP, the temple restarts at its start.
-await page.evaluate(() => { const ss = window.__ss; ss.sceneP3(); ss.drain(); const n = ss.op; n.q = []; n.cur = null; n.ctrl = true; ss.swapTo(false); n.sqPose = "stand"; ss.ch.spot = -1; ss.ch.sing = false; });
-const p3 = await page.evaluate(() => {
-  const ss = window.__ss, k = ss.ch3, n = ss.op, r = k.rov[0];
-  if (!r) return null;
-  for (const o of k.rov) Object.assign(o, { x: o.hx, f: o.hf, look: 0 });
-  const a = r.f > 0 ? 0.15 : Math.PI - 0.15;
-  for (let d = 120; d < 220; d += 10) {
-    const x = r.x + Math.cos(a) * d, y = r.y - 40 + Math.sin(a) * d;
-    if (ss.seeLine(r.x, r.y - 40, x, y)) { n.sq.x = x; n.sq.y = y + 40; return { x, y }; }
-  }
-  return { none: true };
-});
-const p3sec = await frames(() => (window.__ss.ch2.sec ? window.__ss.ch2.sec.by : null), 3000);
-const p3card = await frames(cardNow, 12000);
-await page.evaluate(() => window.__ss.drain());
-const p3back = await page.evaluate(() => { const ss = window.__ss, n = ss.op; return { x: Math.round(n.sq.x), y: Math.round(n.sq.y), mops: ss.ch.mops, rovHome: ss.ch3.rov.every((o) => o.x === o.hx && o.look === 0), phase: ss.ch3.phase }; });
-g.check("Chapter 3 temple: the rover's sighting calls security and the card names the temple", p3sec === "rover-s" && p3card === causes["rover-s"], { p3, p3sec, p3card });
-g.check("Chapter 3 temple: restart puts Squatch at the temple start (60, 480) with the rovers home", p3back.x === 60 && p3back.y === 480 && !p3back.mops && p3back.rovHome && p3back.phase === "p3", p3back);
-
-// Chapter 3 ramp (p4a): the rover reaches the singing barrel, LOCKUP at once, back in the barrel.
-await page.evaluate(setState, { kind: "ch3", room: "pad", phase: "p4a", mops: false, extra: {} });
-await page.evaluate(() => {
-  const ss = window.__ss, k = ss.ch3, n = ss.op;
-  k.rov = [{ x: 640, y: 500, hx: 640, hf: -1, f: -1, look: 0, pause: 0, alert: 0 }];
-  n.sqPose = "hidden"; ss.ch.spot = 70; ss.ch.sing = true; n.sq.x = 400; n.sq.y = 500;
-});
-const p4card = await frames(cardNow, 12000);
-await page.evaluate(() => window.__ss.drain());
-const p4back = await page.evaluate(() => { const ss = window.__ss, n = ss.op, r = ss.ch3.rov[0]; return { pose: n.sqPose, spot: ss.ch.spot, x: n.sq.x, y: n.sq.y, sing: ss.ch.sing, rov: r && { x: r.x, hx: r.hx, look: r.look } }; });
-g.check("Chapter 3 ramp: the rover reaching the singing barrel shows LOCKUP with its cause", p4card === causes.lure3, p4card);
-g.check("Chapter 3 ramp: restart puts Squatch back in the barrel, not singing, with the rover home", p4back.pose === "hidden" && p4back.spot === 70 && p4back.x === 400 && p4back.y === 500 && !p4back.sing && p4back.rov.x === p4back.rov.hx && p4back.rov.look === 0, p4back);
+// Chapter 3 temple: since 2026-12-11 it is a piece (pieces/temple.html). Squatch is hidden for all of it, and a rover that
+// sees Mops shoos him and the step starts again inside the piece (tests/ch3-temple.mjs).
+// Chapter 3 ramp: since 2026-12-11 it is a piece too (pieces/ramp.html). The rover reaching the singing barrel, or seeing
+// Squatch on his way to the ship, plays the old catch lines and the same step starts again inside it (tests/ch3-ramp.mjs).
 
 // Tallies no longer show stars taken away.
 g.check("no tally adds a star loss to Times caught", !/Times caught " \+ s \+ \(s \?/.test(all));

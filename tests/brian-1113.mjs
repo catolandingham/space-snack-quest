@@ -58,7 +58,7 @@ const hop = await late.page.evaluate(() => {
   const zipX = 400;
   if (ss.ch3) {
     ss.ch3.zip = true;
-    ss.ch3.phase = "p1";
+    ss.ch3.phase = "p2";
     ss.ch3.zipX = zipX;
   }
   n.sq.x = zipX + 90;
