@@ -3,20 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 180–186 | # Master backlog |
-| 187–471 | ## Where main is (Chapter 1 redesign) |
-| 472–486 | ## Register |
-| 487–508 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 509–529 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 530–542 | ## Phase 2 (plan section 4, T13 to T18) |
-| 543–565 | ## Phase 1 (plan section 3, T5 to T12) |
-| 566–579 | ## SS40–SS44 |
-| 580–597 | ## Story rows |
-| 598–616 | ## Reset section |
-| 617–632 | ## Still open |
-| 633–636 | ## Chapter 1 replot, recorded and not built |
-| 637–891 | ## Changelog |
+| 182–188 | # Master backlog |
+| 189–473 | ## Where main is (Chapter 1 redesign) |
+| 474–488 | ## Register |
+| 489–510 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 511–531 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 532–544 | ## Phase 2 (plan section 4, T13 to T18) |
+| 545–567 | ## Phase 1 (plan section 3, T5 to T12) |
+| 568–581 | ## SS40–SS44 |
+| 582–599 | ## Story rows |
+| 600–618 | ## Reset section |
+| 619–634 | ## Still open |
+| 635–638 | ## Chapter 1 replot, recorded and not built |
+| 639–893 | ## Changelog |
 <!-- /section-index -->
+2026-12-23 (`pass/2026-12-23-all`, do not merge until Brian says yes): five branches joined and five fixes, design calls awaiting Brian's veto (DECISIONS, "Five fixes made while joining the day's branches"). Open for Brian: whether Chapter 3's tally needs a row of its own (it shows only the score and the total; Rope Rescue's points do not reach the score); the words "Got past the robots! +100"; Zip's approved line "Rover garage" now that robots took the rover's place; the sleeping rover on ride 3; and whether the spacesuit run's card should follow the end card rule.
+
 2026-12-23 (`feat/zips-riddles`, do not merge until Brian says yes; base `fix/rides-sidegames-pass`): Zip's Riddles is the thirteenth shelf game (`ship/riddles.html`, Legs 2 and 3, and the games page), with all 81 riddles from the old Chapter 3 quiz and no penalty. Brian approved the shelf game and its title on 2026-12-13; the rest is listed in DECISIONS for his veto. Open: when `pieces/zipriddles.html` goes, `ship/riddles-data.js` is the one copy. Test: `tests/ship-riddles.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-23 (`fix/rides-sidegames-pass`, do not merge until Brian says yes; base `pass/2026-12-23`): look and consistency fixes in Dodge Rusty, Dish Rush, the pump bell, the boarding scene, the three rides and the Tic-Tac-Toe menu, listed in DECISIONS for Brian's veto. One drawing of Zip's ship (`ship/zip-ship.js`), one tag beside the outlined thing on the rides (`ship/goal-tag.js`: TALK · Mops, LOOK · shelf). Docs match main: yes.

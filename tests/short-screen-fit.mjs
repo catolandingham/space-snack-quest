@@ -7,6 +7,8 @@
  * control the page is drawing (buttons drawn on a canvas: the page's own hit-box list through its read-only hook `_controls`;
  * buttons in the page: getBoundingClientRect) and asserts each lies fully on the visible screen with 8 px to spare at the bottom,
  * and that no two overlap.
+ * It also holds the one rule for every end card (2026-12-23): the way on with the story (BACK TO SHIP, BACK TO THE STORY) is
+ * the green button and comes first; PLAY AGAIN is white. Any step that shows both buttons is checked, colours read off the screen.
  *
  *   SSQ_PORT_OFFSET=80 SSQ_SHOTS=$(mktemp -d) node tests/short-screen-fit.mjs [page ...]
  *   SSQ_FIT_SIZES=390x700,390x640   only these sizes (WxH, the visible area)
@@ -73,6 +75,32 @@ function judge(ctl, size) {
   return bad;
 }
 
+// the colour most of a button's edge band has, read off the screen (its words are in the middle, so the band under the top edge is clear)
+async function buttonColour(page, c) {
+  const clip = { x: Math.round(c.x + c.h / 2), y: Math.round(c.y + 6), width: Math.max(4, Math.round(c.w - c.h)), height: 3 };
+  const png = await page.screenshot({ type: "png", clip, encoding: "base64" });
+  return page.evaluate(async (b64) => {
+    const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode();
+    const cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height;
+    const x = cv.getContext("2d"); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, cv.width, cv.height).data, n = {};
+    for (let i = 0; i < d.length; i += 4) { const k = d[i] + "," + d[i + 1] + "," + d[i + 2]; n[k] = (n[k] || 0) + 1; }
+    return Object.entries(n).sort((a, b) => b[1] - a[1])[0][0];
+  }, png);
+}
+let endCards = 0;
+async function judgeEndCard(page, ctl) {
+  const again = ctl.controls.find((c) => /^(again|PLAY AGAIN)$/.test(c.id)), back = ctl.controls.find((c) => /^(back|BACK TO SHIP)$/.test(c.id));
+  if (!again || !back) return [];
+  endCards++;
+  const bad = [], cb = await buttonColour(page, back), ca = await buttonColour(page, again);
+  if (cb !== "43,196,138") bad.push(`the way on is not the green button (${cb})`);
+  if (ca !== "255,255,255") bad.push(`PLAY AGAIN is not white (${ca})`);
+  const rest = ctl.controls.filter((c) => c === again || c.id === "switch" || /^(2 PLAYERS|VS MOPS)$/.test(c.id));
+  if (!rest.every((c) => back.y < c.y - 1 || (Math.abs(back.y - c.y) <= 1 && back.x < c.x))) bad.push("the way on is not the first button");
+  return bad;
+}
+
 function helpers(name, mod, page, size) {
   const h = {
     page, size, sleep, name,
@@ -102,7 +130,7 @@ function helpers(name, mod, page, size) {
       checks++;
       if (!ctl) { fails.push({ page: name, step, size: size.name, what: "the page does not report its controls (no _controls hook)" }); return; }
       if (process.env.SSQ_FIT_DEBUG) console.log(`  [${name} @${size.name}] ${step}: ` + ctl.controls.map((c) => `${c.id}(${c.x.toFixed(0)},${c.y.toFixed(0)},${c.w.toFixed(0)}x${c.h.toFixed(0)})`).join(" "));
-      const bad = judge(ctl, size);
+      const bad = [...judge(ctl, size), ...(await judgeEndCard(page, ctl))];
       for (const w of bad) fails.push({ page: name, step, size: size.name, what: w });
       for (const id of opt.need || []) if (!ctl.controls.some((c) => c.id === id)) fails.push({ page: name, step, size: size.name, what: `the step was not reached: no "${id}" control` });
       if (!ctl.controls.length && !opt.allowEmpty) fails.push({ page: name, step, size: size.name, what: "no controls reported" });
@@ -146,7 +174,7 @@ for (const f of fails) {
   if (!by.has(k)) by.set(k, new Map());
   const m = by.get(k); if (!m.has(f.size)) m.set(f.size, []); m.get(f.size).push(f.what);
 }
-console.log(`\n${checks} checkpoints read (${names.length} pages x ${SIZES.length} sizes)`);
+console.log(`\n${checks} checkpoints read (${names.length} pages x ${SIZES.length} sizes); ${endCards} of them end cards`);
 for (const [k, m] of by) {
   console.log(`${process.env.SSQ_FIT_REPORT ? "AUDIT" : "FAIL"} ${k}: ${[...m.keys()].join(", ")}`);
   const [firstSize, what] = [...m.entries()][0];

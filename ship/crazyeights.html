@@ -1238,9 +1238,9 @@ function startShipGame(canvas, opts) {
     text(title, ccx, fy + 32, TUNING.titleFont, '#ffffff', 'center', 900);
     const ready = now() - S.endShownAt >= TUNING.endCardTapGuardMs;
     const bx = wideOK ? x + cw + 4 : x + 24, bw = wideOK ? w - cw - 28 : w - 48, by0 = wideOK ? y + (h - (3 * bh + 2 * gap)) / 2 : fy + 64; // (a phone on its side: the buttons in a column on the right)
-    button('again', bx, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
-    button('switch', bx, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
-    button('back', bx, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
+    button('back', bx, by0, bw, bh, WORDS.backToShip, '#2bc48a', { alpha: ready ? 1 : 0.6 }); // (green is the way on, and comes first; PLAY AGAIN is white)
+    button('again', bx, by0 + bh + gap, bw, bh, WORDS.playAgain, '#ffffff', { alpha: ready ? 1 : 0.6 });
+    button('switch', bx, by0 + 2 * (bh + gap), bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
   }
   function stepAnims() {
     for (const a of S.anims.slice()) if (now() - a.t0 >= a.dur) { S.anims.splice(S.anims.indexOf(a), 1); a.done && a.done(); }

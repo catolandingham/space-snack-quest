@@ -1154,9 +1154,9 @@ function startShipGame(canvas, opts) {
     let by = cy - ch / 2 + 92;
     const ready = clock() - st.cardT > 380;
     const add = (id, label, fill, fn, icon) => { if (ready) button(id, bx, by, bw, bh, label, fill, fn, icon); else drawButtonStatic(bx, by, bw, bh, label, fill, icon); by += bh + g; };
-    add('again', 'PLAY AGAIN', '#2bc48a', playAgain);
+    add('back', 'BACK TO SHIP', '#2bc48a', backToShip); // (green is the way on, and comes first; PLAY AGAIN is white)
+    add('again', 'PLAY AGAIN', '#ffffff', playAgain);
     add('switch', st.mode === 'mops' ? '2 PLAYERS' : 'VS MOPS', '#3478f6', switchMode);
-    add('back', 'BACK TO SHIP', '#ffffff', backToShip);
   }
   function drawButtonStatic(x, y, w, h, label, fill, iconFn) { flatBtn(x, y, w, h, label, fill, false, iconFn); }
 

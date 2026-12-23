@@ -1169,9 +1169,9 @@ function startShipGame(canvas, opts){
         }, 'result');
       });
       const bx = px + 24, bw = pw - 48; let by = py + SEC + 6;
-      button('PLAY AGAIN', bx, by, bw, bhh, '#2bc48a', () => startMode(G.mode)); by += bhh + 12;
-      button('VS MOPS', bx, by, bw, bhh, '#3478f6', () => startMode('vs')); by += bhh + 12;
-      button('BACK TO SHIP', bx, by, bw, bhh, '#ffffff', backToShip);
+      button('BACK TO SHIP', bx, by, bw, bhh, '#2bc48a', backToShip); by += bhh + 12; // (green is the way on, and comes first; PLAY AGAIN is white)
+      button('PLAY AGAIN', bx, by, bw, bhh, '#ffffff', () => startMode(G.mode)); by += bhh + 12;
+      button('VS MOPS', bx, by, bw, bhh, '#3478f6', () => startMode('vs'));
       return;
     }
     txt(title, W / 2, py + 36, 32, '#fff', 'center', true);
@@ -1181,9 +1181,9 @@ function startShipGame(canvas, opts){
     txt(String(r.mo), px + pw * 0.73, py + 98, 36, '#a9c7ff', 'center', true);
     txt('-', W / 2, py + 98, 32, '#fff', 'center', true);
     const bx = px + 24, bw = pw - 48; let by = py + 124;
-    button('PLAY AGAIN', bx, by, bw, bhh, '#2bc48a', () => startMode(G.mode)); by += bhh + 12;
-    button(G.mode === 'vs' ? '2 PLAYERS' : 'VS MOPS', bx, by, bw, bhh, '#3478f6', () => startMode(G.mode === 'vs' ? 'two' : 'vs')); by += bhh + 12;
-    button('BACK TO SHIP', bx, by, bw, bhh, '#ffffff', backToShip);
+    button('BACK TO SHIP', bx, by, bw, bhh, '#2bc48a', backToShip); by += bhh + 12; // (green is the way on, and comes first; PLAY AGAIN is white)
+    button('PLAY AGAIN', bx, by, bw, bhh, '#ffffff', () => startMode(G.mode)); by += bhh + 12;
+    button(G.mode === 'vs' ? '2 PLAYERS' : 'VS MOPS', bx, by, bw, bhh, '#3478f6', () => startMode(G.mode === 'vs' ? 'two' : 'vs'));
   }
   function drawSkip(){ // SKIP: the repo's button (skip.js), top right; HOW TO PLAY on the menu, "?" in the game; the rules card on top
     if (G.screen !== 'over') ssDrawSkip(ctx, L.skip, SHIP_RULES.skip); // (Dec 10, Brian's call: no SKIP on the end card; it has PLAY AGAIN, the mode switch and BACK TO SHIP)

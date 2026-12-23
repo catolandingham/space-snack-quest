@@ -1260,10 +1260,10 @@ function startPiece(canvas, opts) {
     } else { text(WORDS.points + ' 0', W / 2, y + 12, 18, '#8fdcff', 'center', 800); y += 40; }
     const ready = now() - E.shownAt >= TUNING.endCardTapGuardMs, bw = cw - 48;
     const hb = (bw - 12) / 2;
-    const ra = sideBtns ? { x: cx + 24, y: cy + ch - 24 - bh, w: hb, h: bh } : { x: cx + 24, y: cy + ch - 24 - 2 * bh - 12, w: bw, h: bh };
-    const rb = sideBtns ? { x: cx + 24 + hb + 12, y: cy + ch - 24 - bh, w: hb, h: bh } : { x: cx + 24, y: cy + ch - 24 - bh, w: bw, h: bh };
-    if (now() - E.shownAt > TUNING.pulseAfterMs) ssPulseRing(ctx, ra, tt / 1000);
-    button('again', ra, WORDS.playAgain, 'go', { dim: !ready, px: 20 }); button('back', rb, WORDS.back, 'plain', { dim: !ready, px: 18 });
+    const rb = sideBtns ? { x: cx + 24, y: cy + ch - 24 - bh, w: hb, h: bh } : { x: cx + 24, y: cy + ch - 24 - 2 * bh - 12, w: bw, h: bh };
+    const ra = sideBtns ? { x: cx + 24 + hb + 12, y: cy + ch - 24 - bh, w: hb, h: bh } : { x: cx + 24, y: cy + ch - 24 - bh, w: bw, h: bh };
+    if (now() - E.shownAt > TUNING.pulseAfterMs) ssPulseRing(ctx, rb, tt / 1000);
+    button('back', rb, WORDS.back, 'go', { dim: !ready, px: sideBtns ? 18 : 20 }); button('again', ra, WORDS.playAgain, 'plain', { dim: !ready, px: 18 }); // (green is the way on, and comes first; PLAY AGAIN is white)
   }
   function frame() {
     if (!alive) return; rafId = requestAnimationFrame(frame);

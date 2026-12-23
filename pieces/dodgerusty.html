@@ -1568,8 +1568,8 @@ function startPiece(canvas, opts) {
     let r1, r2;
     if (compact) { y += 0; const bw = (cw - 60) / 2; r1 = { x: cx + 24, y, w: bw, h: 52 }; r2 = { x: cx + 36 + bw, y, w: bw, h: 52 }; }
     else { y += 6; const bw = cw - 48; r1 = { x: cx + 24, y, w: bw, h: 52 }; r2 = { x: cx + 24, y: y + 62, w: bw, h: 52 }; }
-    btn("again", r1, WORDS.playAgain, "plain", compact ? 16 : 18, () => restartAll());
-    btn("back", r2, WORDS.backToStory, "go", compact ? 16 : 20, () => finish(S.result)); // (green is the way on)
+    btn("back", r1, WORDS.backToStory, "go", compact ? 16 : 20, () => finish(S.result)); // (green is the way on, and comes first; PLAY AGAIN is white)
+    btn("again", r2, WORDS.playAgain, "plain", compact ? 16 : 18, () => restartAll());
   }
   function pos(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function hitButton(p) { for (let k = S.buttons.length - 1; k >= 0; k--) { const b = S.buttons[k]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return b; } return null; }

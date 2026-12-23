@@ -741,8 +741,8 @@ function startShipGame(canvas, opts) {
     text(WORDS.firstTry, tx, ty + 46, wide ? 17 : 22, '#8fdcff', 900);
     const ready = now() - S.endShownAt >= TUNING.endCardTapGuardMs, alpha = ready ? 1 : 0.6;
     const bx = wide ? x + cw + 4 : x + 24, bw = wide ? w - cw - 28 : w - 48, by = wide ? y + (h - 2 * bh - gap) / 2 : y + h - 24 - 2 * bh - gap;
-    button('again', { x: bx, y: by, w: bw, h: bh }, WORDS.playAgain, GREEN, { alpha });
-    button('back', { x: bx, y: by + bh + gap, w: bw, h: bh }, WORDS.backToShip, '#ffffff', { alpha });
+    button('back', { x: bx, y: by, w: bw, h: bh }, WORDS.backToShip, GREEN, { alpha }); // (green is the way on, and comes first; PLAY AGAIN is white)
+    button('again', { x: bx, y: by + bh + gap, w: bw, h: bh }, WORDS.playAgain, '#ffffff', { alpha });
   }
   function frame() {
     if (!alive) return;

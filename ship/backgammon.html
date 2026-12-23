@@ -1389,9 +1389,9 @@ function startShipGame(canvas, opts) {
       }, 'result');
     });
     const ready = now() - S.endShownAt >= TUNING.endCardTapGuardMs, by0 = y + SEC + 12, bw = w - 48;
-    button('again', x + 24, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
-    button('switch', x + 24, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
-    button('back', x + 24, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
+    button('back', x + 24, by0, bw, bh, WORDS.backToShip, '#2bc48a', { alpha: ready ? 1 : 0.6 }); // (green is the way on, and comes first; PLAY AGAIN is white)
+    button('again', x + 24, by0 + bh + gap, bw, bh, WORDS.playAgain, '#ffffff', { alpha: ready ? 1 : 0.6 });
+    button('switch', x + 24, by0 + 2 * (bh + gap), bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
   }
   function drawEnd(t) {
     if (twoNow()) return drawEndTwo(t);
@@ -1412,9 +1412,9 @@ function startShipGame(canvas, opts) {
     text(title, W / 2, fy + 32, TUNING.titleFont, '#ffffff', 'center', 900);
     const ready = now() - S.endShownAt >= TUNING.endCardTapGuardMs;
     const by0 = fy + 64, bw = w - 48;
-    button('again', x + 24, by0, bw, bh, WORDS.playAgain, '#2bc48a', { alpha: ready ? 1 : 0.6 });
-    button('switch', x + 24, by0 + bh + gap, bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
-    button('back', x + 24, by0 + 2 * (bh + gap), bw, bh, WORDS.backToShip, '#ffffff', { alpha: ready ? 1 : 0.6 });
+    button('back', x + 24, by0, bw, bh, WORDS.backToShip, '#2bc48a', { alpha: ready ? 1 : 0.6 }); // (green is the way on, and comes first; PLAY AGAIN is white)
+    button('again', x + 24, by0 + bh + gap, bw, bh, WORDS.playAgain, '#ffffff', { alpha: ready ? 1 : 0.6 });
+    button('switch', x + 24, by0 + 2 * (bh + gap), bw, bh, S.mode === 'two' ? WORDS.playMops : WORDS.twoPlayers, '#3478f6', { alpha: ready ? 1 : 0.6 });
   }
   function stepAnims() {
     for (const a of S.anims.slice()) if (now() - a.t0 >= a.dur) { S.anims.splice(S.anims.indexOf(a), 1); a.done && a.done(); }

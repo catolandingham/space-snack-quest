@@ -1741,10 +1741,10 @@ function startPiece(canvas, opts) {
     U.textMin = Math.min(U.textMin, 18);
     font(18, 800); ctx.fillStyle = "#8fdcff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.pointsLabel + ": " + Math.max(0, Math.round(S.points)), W / 2, my + 24);
     const bw = Math.min(cw - 40, 300), bh = 52, bx = (W - bw) / 2;
-    const again = { x: bx, y: cy + ch - 2 * bh - 34, w: bw, h: bh }, back = { x: bx, y: cy + ch - bh - 20, w: bw, h: bh };
+    const back = { x: bx, y: cy + ch - 2 * bh - 34, w: bw, h: bh }, again = { x: bx, y: cy + ch - bh - 20, w: bw, h: bh };
     const p = pulseT(); if (p) ssPulseRing(ctx, back, p);
+    btn("back", back, WORDS.backToStory, { kind: "go", px: 20 }); // (green is the way on, and comes first; PLAY AGAIN is white)
     btn("again", again, WORDS.playAgain, { px: 18 });
-    btn("back", back, WORDS.backToStory, { kind: "go", px: 20 }); // (green is the way on; PLAY AGAIN is a plain white button)
     U.textMin = Math.min(U.textMin, 18);
     ctx.restore();
   }

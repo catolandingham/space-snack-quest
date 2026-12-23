@@ -773,9 +773,9 @@ function startShipGame(canvas, opts) {
       const SEC = L.two ? 72 : 0; // (2 PLAYERS: each player's result sits at their own end of the card, the buttons between)
       const bh = L.two ? clamp((ch - 2 * SEC - 14 - 20) / 3, 40, 54) : clamp((ch - 112 - 24) / 3, 48, 60), bw = Math.min(cw - 28, 300), x = cx + (cw - bw) / 2;
       let y = L.two ? cy + SEC + Math.max(7, (ch - 2 * SEC - 3 * bh - 20) / 2) : cy + 108 + Math.max(0, (ch - 108 - 3 * bh - 2 * 10 - 14) / 2);
-      B.push({ id: 'again', x, y, w: bw, h: bh, label: WORDS.playAgain, kind: 'main' });
-      B.push({ id: 'switch', x, y: y + bh + 10, w: bw, h: bh, label: mode === 'ai' ? WORDS.twoPlayers : WORDS.vsMops, kind: 'switch' }); // (audit: blue, like the mode switch in every other ship game)
-      B.push({ id: 'back', x, y: y + 2 * (bh + 10), w: bw, h: bh, label: WORDS.backToShip, kind: 'plain' });
+      B.push({ id: 'back', x, y, w: bw, h: bh, label: WORDS.backToShip, kind: 'main' }); // (green is the way on, and comes first; PLAY AGAIN is white)
+      B.push({ id: 'again', x, y: y + bh + 10, w: bw, h: bh, label: WORDS.playAgain, kind: 'plain' });
+      B.push({ id: 'switch', x, y: y + 2 * (bh + 10), w: bw, h: bh, label: mode === 'ai' ? WORDS.twoPlayers : WORDS.vsMops, kind: 'switch' }); // (audit: blue, like the mode switch in every other ship game)
       L.card = { x: cx, y: cy, w: cw, h: ch };
     }
     buttons = B;

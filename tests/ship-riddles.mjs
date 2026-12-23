@@ -126,7 +126,7 @@ await openAt(390, 844);
     if (rounds === 1) {
       const btn = Object.fromEntries(e.buttons.map((x) => [x.id, x]));
       await sleep(550);
-      g.check("the end card has PLAY AGAIN in green and BACK TO SHIP in white", w.includes("PLAY AGAIN") && w.includes("BACK TO SHIP") && (await pixel(btn.again.x + 30, btn.again.y + 30)) === GREEN && (await pixel(btn.back.x + 30, btn.back.y + 30)) === WHITE, w);
+      g.check("the end card has BACK TO SHIP in green, first, and PLAY AGAIN in white (the one rule for every end card)", w.includes("PLAY AGAIN") && w.includes("BACK TO SHIP") && (await pixel(btn.back.x + 30, btn.back.y + 30)) === GREEN && (await pixel(btn.again.x + 30, btn.again.y + 30)) === WHITE && btn.back.y < btn.again.y, w);
     }
     if (asked.length >= 81) break;
     await sleep(480);

@@ -540,7 +540,16 @@ try {
     }
     {
       const { page } = await open("&cut=0");
-      const r = await page.evaluate(() => { const hb = window.__HB, c = hb.END_CARD; const inside = (b) => b.x - c.x >= 30 && c.x + c.w - (b.x + b.w) >= 30 && b.y - c.y >= 10 && c.y + c.h - (b.y + b.h) >= 10; return { c, win: inside(hb.END_BUTTON), again: inside(hb.LOSS_AGAIN), give: inside(hb.LOSS_GIVEUP), lm: hb.LOSS_AGAIN.x - c.x, rm: c.x + c.w - hb.LOSS_GIVEUP.x - hb.LOSS_GIVEUP.w, gap: hb.LOSS_GIVEUP.x - hb.LOSS_AGAIN.x - hb.LOSS_AGAIN.w }; });
+      const r = await page.evaluate(() => { const hb = window.__HB, c = hb.END_CARD; const inside = (b) => b.x - c.x >= 30 && c.x + c.w - (b.x + b.w) >= 30 && b.y - c.y >= 10 && c.y + c.h - (b.y + b.h) >= 10; return { c, win: inside(hb.END_BUTTON), again: inside(hb.LOSS_AGAIN), give: inside(hb.LOSS_GIVEUP), lm: hb.LOSS_GIVEUP.x - c.x, rm: c.x + c.w - hb.LOSS_AGAIN.x - hb.LOSS_AGAIN.w, gap: hb.LOSS_AGAIN.x - hb.LOSS_GIVEUP.x - hb.LOSS_GIVEUP.w }; });
+      const col = await page.evaluate(async () => {
+        const hb = window.__HB, cv = document.querySelector("canvas"), out = {};
+        const at = (b) => { const p = hb.pagePoint(b.x + 24, b.y + 24), r = cv.getBoundingClientRect(), d = cv.getContext("2d").getImageData(Math.round((p.x - r.x) * cv.width / r.width), Math.round((p.y - r.y) * cv.height / r.height), 1, 1).data; return [d[0], d[1], d[2]].join(); };
+        const show = async (score) => { hb.startMatch(); hb.S.score = score; hb.S.screen = "end"; await new Promise((ok) => setTimeout(ok, 200)); };
+        await show([1, 5]); out.lossBack = at(hb.LOSS_GIVEUP); out.lossAgain = at(hb.LOSS_AGAIN);
+        await show([5, 1]); out.winBack = at(hb.END_BUTTON); out.first = hb.LOSS_GIVEUP.x < hb.LOSS_AGAIN.x;
+        return out;
+      });
+      check("the end cards keep the one rule: \"Back to the party\" is green and comes first, PLAY AGAIN is white", col.lossBack === "43,196,138" && col.winBack === "43,196,138" && col.lossAgain === "255,255,255" && col.first, col);
       check("every end-card button sits inside its card with even margins (at least 30 px) and the two loss buttons do not touch", r.win && r.again && r.give && r.lm === r.rm && r.gap >= 10, r);
       await page.close();
     }

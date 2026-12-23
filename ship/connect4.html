@@ -822,9 +822,9 @@ function startShipGame(canvas, opts) {
     else if (G.result === 'M') title = 'MOPS WINS!';
     SEATS.draw(ctx, 0, W / 2, py + 44, function () { text(title, W / 2, py + 44, 32, col, 'center', true); }, 'result');
     const bx = px + 22, bw = pw - 44; let y = py + 84;
-    button('again', 'PLAY AGAIN', bx, y, bw, bh, '#2bc48a', 21); y += bh + gap;
-    button('switch', G.mode === 'vs' ? '2 PLAYERS' : 'VS MOPS', bx, y, bw, bh, '#3478f6', 21); y += bh + gap;
-    button('back', 'BACK TO SHIP', bx, y, bw, bh, '#ffffff', 21);
+    button('back', 'BACK TO SHIP', bx, y, bw, bh, '#2bc48a', 21); y += bh + gap; // (green is the way on, and comes first; PLAY AGAIN is white)
+    button('again', 'PLAY AGAIN', bx, y, bw, bh, '#ffffff', 21); y += bh + gap;
+    button('switch', G.mode === 'vs' ? '2 PLAYERS' : 'VS MOPS', bx, y, bw, bh, '#3478f6', 21);
   }
   function drawConfetti(dt) {
     confetti.forEach(function (p) { p.y += p.vy * dt; p.x += Math.sin(p.ph + now / 400) * 0.6; p.a += p.vr * dt; });

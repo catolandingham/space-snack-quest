@@ -1828,8 +1828,8 @@ function startPiece(canvas, opts) {
     ssRR(ctx, cx, cy, cw, ch, 22); ctx.fillStyle = "#1e2430"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
     font(SS_ENDTITLE, 900); ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(won ? WORDS.winTitle : WORDS.loseTitle, W / 2, cy + (short ? 28 : 38));
     const bw = Math.min(cw - 40, 300), bh = short ? 46 : 52, bx = (W - bw) / 2;
-    const again = { x: bx, y: cy + ch - 2 * bh - (short ? 26 : 34), w: bw, h: bh }, back = { x: bx, y: cy + ch - bh - (short ? 14 : 20), w: bw, h: bh };
-    const ptsY = again.y - 22, feet = ptsY - 20, sz = short ? 48 : 78;       // the two friends stand on the line above the points
+    const back = { x: bx, y: cy + ch - 2 * bh - (short ? 26 : 34), w: bw, h: bh }, again = { x: bx, y: cy + ch - bh - (short ? 14 : 20), w: bw, h: bh };
+    const ptsY = back.y - 22, feet = ptsY - 20, sz = short ? 48 : 78;       // the two friends stand on the line above the points
     const dx = sz * 0.52;
     if (won) { drawSquatch(ctx, W / 2 - dx, feet, sz, "cheer"); drawMops(ctx, W / 2 + dx, feet, sz, "rear right"); }
     else { ctx.save(); ctx.translate(W / 2 + dx, feet - sz * 0.9); ctx.rotate(0.3); drawMops(ctx, 0, sz * 0.5, sz * 0.8, "left bleat"); ctx.restore(); drawSquatch(ctx, W / 2 - dx, feet, sz, "sad"); }
@@ -1837,9 +1837,9 @@ function startPiece(canvas, opts) {
     ssBubble(ctx, { text: line, who: "mops", head: { x0: W / 2 + dx - 14, y0: hy, x1: W / 2 + dx + 14, y1: hy + 22 }, W, H, px: 18, maxW: cw - 40, minX: cx + 10, maxX: cx + cw - 10, minY: cy + (short ? 86 : 74) });
     U.textMin = Math.min(U.textMin, 18);
     font(18, 800); ctx.fillStyle = "#8fdcff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.pointsLabel + ": " + Math.max(0, Math.round(S.points)), W / 2, ptsY);
-    const p = pulseT(); if (p) ssPulseRing(ctx, again, p);
-    btn("again", again, WORDS.playAgain, { kind: "go", px: 20 });
-    btn("back", back, WORDS.backToStory, { px: 18 });
+    const p = pulseT(); if (p) ssPulseRing(ctx, back, p);
+    btn("back", back, WORDS.backToStory, { kind: "go", px: 20 }); // (green is the way on, and comes first; PLAY AGAIN is white)
+    btn("again", again, WORDS.playAgain, { px: 18 });
     U.textMin = Math.min(U.textMin, 18);
     ctx.restore();
   }

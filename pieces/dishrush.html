@@ -1421,10 +1421,10 @@ function startPiece(canvas, opts) {
   // ---- the end card: waits for a tap on one of its two buttons ----
   function endCardRects() {
     const short = H < 560, cw = Math.min(W - 24, 420), bh = 54, pad = 20;
-    const extra = (S.result && S.result.never ? 30 : 0) + 12; // round 5: room for the "Never caught! +250" line, and a gap so the Points row no longer touches PLAY AGAIN
+    const extra = (S.result && S.result.never ? 30 : 0) + 12; // round 5: room for the "Never caught! +250" line, and a gap so the Points row no longer touches the first button
     const ch = short ? Math.min(H - 20, pad + 38 + 12 + 60 + 14 + bh * 2 + 12 + pad + extra) : Math.min(H - 24, pad + 38 + 10 + 60 + 110 + 12 + 60 + 14 + bh * 2 + 12 + pad + extra);
     const x = (W - cw) / 2, y = Math.max(10, (H - ch) / 2);
-    const back = { x: x + pad, y: y + ch - pad - bh, w: cw - pad * 2, h: bh }, again = { x: x + pad, y: back.y - 12 - bh, w: cw - pad * 2, h: bh };
+    const again = { x: x + pad, y: y + ch - pad - bh, w: cw - pad * 2, h: bh }, back = { x: x + pad, y: again.y - 12 - bh, w: cw - pad * 2, h: bh };
     return { short, x, y, w: cw, h: ch, again, back, pad };
   }
   function drawEndCard(t) {
@@ -1451,8 +1451,8 @@ function startPiece(canvas, opts) {
       ctx.textAlign = "left"; ctx.font = "700 18px " + SS_FONT; ctx.fillStyle = "#8fdcff"; ctx.fillText(k, cx + 4, cy);
       ctx.textAlign = "right"; ctx.font = "900 18px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText(v, cx + colW - 12, cy);
     });
+    ssDrawBtn(ctx, C.back, WORDS.back, { kind: "go", px: 20, pressed: ui.pressed === "back" }); // (green is the way on, and comes first; PLAY AGAIN is white)
     ssDrawBtn(ctx, C.again, WORDS.playAgain, { px: 18, pressed: ui.pressed === "again" });
-    ssDrawBtn(ctx, C.back, WORDS.back, { kind: "go", px: 20, pressed: ui.pressed === "back" }); // (green is the way on; PLAY AGAIN is a plain white button)
     ctx.restore();
     return C;
   }
