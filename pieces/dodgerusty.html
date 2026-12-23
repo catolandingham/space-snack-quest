@@ -978,8 +978,19 @@ function drawCrateStack(ctx, x, base, k, label) {
   ctx.restore();
 }
 
-// where the goal's crate stack stands in a stretch's exit: in the middle of it, its foot near the exit's lower edge
-function goalCrate(x) { return { x: x.x + x.w / 2, base: x.y + x.h - 2, k: 0.7 }; }
+// The goal in every stretch: Squatch's own crate, Chapter 1's (src/modules/pickup-art.js drawPkCrate, handed to the page by
+// piece-host.js), big enough for him to fit inside. In an exit it stands in the middle, all of it on the lot.
+const GOAL_K = 0.8;
+function goalCrate(x) { return { x: x.x + x.w / 2, base: x.y + x.h + 10 }; }
+function drawGoalCrate(ctx, x, base) {
+  if (typeof window.drawPkCrate === "function") return window.drawPkCrate(ctx, x, base, GOAL_K, { label: true });
+  // (this page opened on its own, without the game: a plain wooden crate the same size)
+  ctx.save(); ctx.translate(x, base); ctx.scale(GOAL_K, GOAL_K);
+  drRR(ctx, -79, -14, 158, 14, 2); drFS(ctx, "#a8743a", 4);
+  drRR(ctx, -75, -110, 150, 96, 3); drFS(ctx, "#d79a4e", 5);
+  for (const q of [32, 64]) { ctx.beginPath(); ctx.moveTo(-75, -110 + q); ctx.lineTo(75, -110 + q); ctx.lineWidth = 3; ctx.strokeStyle = "#a8743a"; ctx.stroke(); }
+  ctx.restore();
+}
 
 // the lot's ground for a stretch (in lot units). n = the stretch's number (1..3)
 function drawGround(ctx, n, W, H, txt, t) {
@@ -1400,17 +1411,17 @@ function startPiece(canvas, opts) {
     }
     // things and people, back to front
     const items = S.things.map((th) => ({ y: th.y + DR_FOOT[th.kind][1] / 2, d: () => drawThing(ctx, th, worldText) }));
-    // the go-here: the crate stack he has to reach (stretches 1 and 2: the lot's own crates, standing in the exit; 3: the one marked MARS)
+    // the go-here: his own crate, which he has to reach (stretches 1 and 2: standing in the exit; 3: by the diner)
     const going = S.state === "play" || S.state === "intro";
-    const goalStack = (x, base, k, label) => {
-      drawCrateStack(ctx, x, base, k, label);
-      if (going) goThingDrawn(ctx, "goal|" + n + "|" + L.sc.toFixed(3), { x: x - 50 * k, y: base - 98 * k, w: 100 * k, h: 104 * k }, (c2) => drawCrateStack(c2, x, base, k, label), S.t, 520);
+    const goal = (x, base) => {
+      drawGoalCrate(ctx, x, base);
+      if (going) goThingDrawn(ctx, "goal|" + n + "|" + L.sc.toFixed(3), { x: x - 84 * GOAL_K, y: base - 116 * GOAL_K, w: 168 * GOAL_K, h: 124 * GOAL_K }, (c2) => drawGoalCrate(c2, x, base), S.t, 520);
     };
-    if (D.exit) { const g = goalCrate(D.exit); items.push({ y: g.base, d: () => goalStack(g.x, g.base, g.k) }); }
+    if (D.exit) { const g = goalCrate(D.exit); items.push({ y: D.exit.y, d: () => goal(g.x, g.base) }); } // (behind everyone: he walks up to its front)
     if (D.crate) {
       const c = D.crate, base = c.y + 13;
       items.push({ y: base, d: () => {
-        goalStack(c.x, base, TUNING.thingScale, "MARS");
+        goal(c.x - 9, base); // (a little left of its footprint, clear of Mops's face)
       } });
       const m = D.mops; items.push({ y: m[1], d: () => drawMops(ctx, m[0], m[1], TUNING.squatchSize, S.state === "won" ? "talk" : "idle") });
     }

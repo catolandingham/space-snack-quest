@@ -61,22 +61,29 @@ for (const [W, H] of SIZES) {
     const ball = l.find((d) => d.fn === "drawSquatch" && d.args[3] === "ball");
     g.check(`${at}: the words ROLL UP stand under the ball, not across it`, !!ball && ball.y1 <= b.y + b.h - 21 && ball.y0 >= b.y + 1, { ball, b });
     await o.shot("24-rollup");
-    // the goal: a crate stack inside the exit, with the outline round it
+    // the goal: Squatch's own crate (Chapter 1's drawing, handed over by piece-host.js), with the outline round it
+    const goalCrate = async (where) => {
+      const l = await o.drawn(), c = l.filter((d) => d.fn === "drawPkCrate"), s = l.find((d) => d.fn === "drawSquatch" && d.args[3] !== "ball");
+      g.check(`${at}: ${where}'s goal is the handed-over crate, drawn once`, c.length === 1, l.map((d) => d.fn));
+      if (c[0]) g.check(`${at}: ${where}'s crate is whole on the lot and big enough for Squatch to fit inside`, c[0].h >= s.h && c[0].w >= s.w && c[0].y0 >= field.y0, { c: c[0], s, field });
+      return c[0];
+    };
     for (const n of [0, 1]) {
       if (n) { await S("(S) => { S.sq.x = 350; S.sq.y = 76; S.sq.path = []; }"); await o.page.waitForFunction(() => { const S = window.__pw.document.querySelector("canvas").__dr._S; return S.stretch === 1 && S.state === "play"; }, { timeout: 8000 }); await sleep(200); }
       const e = await S("(S, d, n) => { const x = [{ x: 292, y: 18, w: 116, h: 64 }, { x: 12, y: 18, w: 116, h: 64 }][n], a = d._toScreen(x.x, x.y), b = d._toScreen(x.x + x.w, x.y + x.h); return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }; }", n);
-      const wood = (await o.share(e, [205, 187, 152])) + (await o.share(e, [217, 199, 163])), pad = { x: e.x - 2, y: Math.max(56, e.y - 12), w: e.w + 4, h: e.h + 16 };
-      g.check(`${at}: stretch ${n + 1}'s goal is a real crate stack`, wood > 0.2, wood);
+      const c = await goalCrate(`stretch ${n + 1}`), pad = c && { x: c.x0 - 5, y: c.y0 - 5, w: c.w + 10, h: c.h + 10 };
+      if (!c) continue;
+      g.check(`${at}: stretch ${n + 1}'s crate stands at the exit`, overlap(c, { x0: e.x, y0: e.y, x1: e.x + e.w, y1: e.y + e.h }) > 0.8, { c, e });
       const line = await o.share(pad, GOLD, 25);
       g.check(`${at}: and the yellow outline is round it`, line > 0.01 && line < 0.2, line);
-      // the outline hugs the stack: its corners of the exit are empty ground
-      const corner = (await o.share({ x: e.x, y: e.y, w: e.w * 0.14, h: e.h }, GOLD, 40)) + (await o.share({ x: e.x + e.w * 0.86, y: e.y, w: e.w * 0.14, h: e.h }, GOLD, 40));
-      g.check(`${at}: the outline is the stack's, not the exit's empty box`, corner === 0, corner);
       await o.shot("07-goal" + (n + 1));
     }
     // the end: Rusty was right on him when he reached the crate
     await S("(S) => { S.sq.x = 70; S.sq.y = 76; S.sq.path = []; }");
     await o.page.waitForFunction(() => { const S = window.__pw.document.querySelector("canvas").__dr._S; return S.stretch === 2 && S.state === "play"; }, { timeout: 8000 });
+    await sleep(200);
+    await goalCrate("stretch 3");
+    await o.shot("07-goal3");
     await S("(S) => { S.sq.x = 204; S.sq.y = 206; S.sq.path = []; S.rusty.x = 196; S.rusty.y = 262; S.rusty.face = -1; }");
     await o.page.waitForFunction(() => window.__pw.document.querySelector("canvas").__dr._S.state === "won", { timeout: 5000 });
     await sleep(900);
