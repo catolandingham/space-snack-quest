@@ -2482,7 +2482,6 @@
       "sneak-g3": "Hidden in time! +100",
       "sneak-g4": "Soup delivered unseen! +100",
       "sneak-g6": "Lured the bots away! +100",
-      "sneak-p3": "Got past the rover! +100",
       "sneak-m1": "Safe to the gate! +100",
     };
     // The zoom-in card (the opening's "This is Squatch" technique, reused): the first time an idea appears,

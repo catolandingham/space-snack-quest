@@ -5,7 +5,7 @@
  *   openSong                   loading up, SING · song, Mops floats off                                   (pieces/ch3-pad.html)
  *   openRope                   the rope rescue                                                            (pieces/roperescue.html)
  *   openBoard                  sunset, the ramp                                                           (pieces/ch3-pad.html)
- *   end                        the never-caught bonus, the tally, then the ship ride (ship-trip.js) and Chapter 4
+ *   end                        the tally, then the ship ride (ship-trip.js) and Chapter 4
  * Every scene is a page. After a SKIP, or if a page cannot open, the lines not yet heard are said here over the old room
  * (ch3-rooms.js), so nothing is lost. LINES is those lists: tests/ch3-lines.mjs checks them against the pages, word for word.
  * The older program hands over what it needs once (`deps`, src/game/90-input-shell.js) and keeps its short names for the results.
@@ -55,9 +55,17 @@ const PLACES = {
   board: { sq: [404, 540, 1], mo: [505, 540, 1], zip: true },
 };
 
+/**
+ * Does he get "Never caught! +250"? No (2026-12-23, awaiting Brian's veto): nobody can be caught in the depot, a robot that reaches
+ * him chokes on his fur, and the scene cannot be played without one reaching him. Q.reached keeps what the page counted: `all`
+ * the robots that reached him, and `after` the first one. To make the bonus a prize for keeping clear of the rest, this is the
+ * one line to change: (reached) => !!reached && reached.after === 0. (reached is null after a SKIP.)
+ */
+const NEVER_CAUGHT_EARNED = () => false;
+
 export function createCh3Game(deps) {
-  const { B, J, Ml, N, NEVER_CAUGHT, NEVER_CAUGHT_TODO, NEVER_CAUGHT_WHY, Ta, ch2, countCatch, n, pa, switchTo, toChapter4, v, x } = deps;
-  const Q = { phase: "", caught: 0, start: 0, zip: !1 };
+  const { B, J, Ml, N, NEVER_CAUGHT, NEVER_CAUGHT_WHY, ch2, n, pa, switchTo, toChapter4, v, x } = deps;
+  const Q = { phase: "", caught: 0, reached: null, start: 0, zip: !1 };
   const beat = (id) => window.SSQ.beat(id);
   const family = () => window.SSQ.snack("family");
   function say(list) {
@@ -79,7 +87,7 @@ export function createCh3Game(deps) {
   }
   function start() {
     (Ml(3),
-      Object.assign(Q, { phase: "", caught: 0, start: n.stars, zip: !1 }),
+      Object.assign(Q, { phase: "", caught: 0, reached: null, start: n.stars, zip: !1 }),
       (ch2.bots = []),
       (pa.bot = "Security"),
       (n.fbPic = ""),
@@ -103,14 +111,11 @@ export function createCh3Game(deps) {
     n.scene = "P1";
     open("found", "p1", "ch3-found", LINES.found, (res, rest) => J([...rest, N(openDepot)]));
   }
-  // Every robot that saw him counts for the never-caught bonus; getting across unseen is the chapter's sneaky star
-  // (seenEarly: the page's word for a robot that saw him before the last row, where one always does).
   // The page does not say how many of its lines were read, only what happened in it: once a robot has choked, all three were.
   function openDepot() {
     n.scene = "P3";
     open("depot", "p3", "ch3-depot", LINES.depot, (res, rest) => {
-      for (let i = 0; i < (res.catches || 0); i++) countCatch();
-      res.played && !res.catches && !res.seenEarly && Ta("sneak-p3");
+      Q.reached = res.played ? { all: res.chokes || 0, after: res.chokesAfter || 0 } : null;
       J([...(res.heard == null && res.stalls > 0 ? [] : rest), N(openSong)]);
     });
   }
@@ -129,16 +134,14 @@ export function createCh3Game(deps) {
   }
   function end() {
     ((n.sqPose = "hidden"), (n.moPose = "hidden"), (Q.zip = !1));
-    Q.caught === 0 && !n.found.has("ghost3") && (n.found.add("ghost3"), (n.stars += 250));
+    NEVER_CAUGHT_EARNED(Q.reached) && !n.found.has("ghost3") && (n.found.add("ghost3"), (n.stars += 250));
     B.nextBeat = "Ch4";
     J([{ k: "panel", id: "tally3" }, N(toChapter4)]);
   }
-  /** The tally's rows. Every row can be earned: the chapter has no secrets or funny finds, and one sneaky star (the depot). */
+  /** The tally's rows: only what is true. Nobody sneaks past or is caught by anybody here, so there are no rows for that. */
   function tally() {
     return [
-      "Sneaky! " + (n.found.has("sneak-p3") ? 1 : 0) + "/1",
-      "Times caught " + Q.caught,
-      ...(Q.caught === 0 ? [NEVER_CAUGHT, NEVER_CAUGHT_WHY] : [NEVER_CAUGHT_TODO]),
+      ...(NEVER_CAUGHT_EARNED(Q.reached) ? [NEVER_CAUGHT, NEVER_CAUGHT_WHY] : []),
       "Chapter score \u2605 " + (n.stars - Q.start),
       "Total \u2605 " + n.stars,
     ];

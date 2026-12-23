@@ -167,7 +167,7 @@ for (const vp of [PHONE, SHORT, SIDE]) {
   const seen = await page.evaluate(() => window.__depotText), extra = seen.filter((t) => t.trim() && !ALLOWED.has(t.trim()));
   g.check(`${at}: only the listed words are drawn`, extra.length === 0, extra);
   const res = await result(page);
-  g.check(`${at}: the result is a win with every field the game reads`, res && res.won === true && res.passed === true && res.points === 100 && res.played === true && res.skipped === false && res.catches === 0 && res.caught === false && res.stalls >= 2 && res.stalledRobots >= 1 && res.shakes >= 1 && res.chokes >= 1 && res.seenEarly === false, res);
+  g.check(`${at}: the result is a win with every field the game reads`, res && res.won === true && res.passed === true && res.points === 100 && res.played === true && res.skipped === false && res.catches === 0 && res.caught === false && res.stalls >= 2 && res.stalledRobots >= 1 && res.shakes >= 1 && res.chokes >= 1 && res.chokesAfter === res.chokes - 1 && res.seenEarly === false, res);
   g.check(`${at}: no page errors`, errors.length === 0, errors);
   await page.close();
 }
@@ -211,6 +211,10 @@ for (const vp of [PHONE, SHORT, SIDE]) {
     const o = { middle: at(200, mid + 43), head: at(200, mid + 128), feet: at(200, mid - 38), side: at(far + 25, mid + 25), clear: at(far + 45, mid + 25), above: at(200, mid - 60) };
     q.hidden = true; o.crate = at(200, mid + 43); Object.assign(q, keep); return o; })()`);
   g.check("a cone on his head, his feet or his side sees him; beside him or in a crate it does not", see.middle && see.head && see.feet && see.side && !see.clear && !see.above && !see.crate, see);
+  // every robot that reaches him is told: the first one (the scene needs it) and, apart, each one after it
+  const reach = await tp(page, `(() => { const C = f.contentWindow.dpMakeCore(a.TUNING), S = C.S, out = []; const said = () => out.push([S.chokes, S.chokesAfter]); C.start(); C.next(); C.next(); said();
+    S.step = "shake"; S.turned = true; Object.assign(S.sq, { hidden: false, inCrate: -1, x: 200, y: 665 }); Object.assign(S.rob[0], { x: 275, y: 665, state: "chase" }); S.rob[1].state = S.rob[2].state = "off"; for (let i = 0; i < 90; i++) C.tick(1 / 30); said(); return out; })()`);
+  g.check("a robot that reaches him after the first is counted apart", JSON.stringify(reach) === "[[0,0],[1,1]]", reach);
   // the boxes above are what the game draws: measure the drawings themselves
   const drawn = await tp(page, `(() => { const w = f.contentWindow, out = {};
     const measure = (fn) => { const c = w.document.createElement("canvas"); c.width = 300; c.height = 240; const x = c.getContext("2d"); fn(x); const d = x.getImageData(0, 0, 300, 240).data, r = { x0: 999, x1: 0, y0: 999, y1: 0 }; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const px = (i / 4) % 300, py = Math.floor(i / 1200); r.x0 = Math.min(r.x0, px); r.x1 = Math.max(r.x1, px); r.y0 = Math.min(r.y0, py); r.y1 = Math.max(r.y1, py); } return { x0: r.x0 - 150, x1: r.x1 - 150, h: 200 - r.y0 }; };

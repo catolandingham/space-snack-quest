@@ -10,7 +10,7 @@
  */
 import { mkdirSync } from "node:fs";
 import { startGame, sleep } from "./game-page.mjs";
-import { SCENES, LINES_OK, CATCH_LINES, SIGNS, CHIPS, LABELS, CHROME, REMOVED, TALLY_WORDS } from "./ch3-lines.mjs";
+import { SCENES, LINES_OK, CATCH_LINES, SIGNS, CHIPS, LABELS, CHROME, REMOVED } from "./ch3-lines.mjs";
 
 const g = await startGame({ port: 9190, name: "ch3-playthrough" });
 const PHONE = { width: 390, height: 844 };
@@ -145,8 +145,7 @@ for (const mode of ["play", "skip"]) {
   g.check(`${mode}: every word the chapter's pages drew is an approved one`, r.odd.length === 0, r.odd);
   g.check(`${mode}: none of the removed lines was drawn`, r.removed.length === 0, r.removed);
   const row = (t) => (r.tally || []).find((x) => x.startsWith(t)) || "";
-  g.check(`${mode}: the tally's rows are the ones the chapter can earn (no Secrets, no Funny)`, !!row("Sneaky!") && !!row("Times caught") && !!row("Total") && !row("Secrets") && !row("Funny"), r.tally);
-  if (mode === "play") g.check("play: Sneaky! follows the depot (1/1 only when no robot saw him too soon)", (r.end.caught === 0 || !r.end.sneak) && row("Sneaky!").includes(r.end.sneak ? "1/1" : "0/1") && !!row(TALLY_WORDS.never) === (r.end.caught === 0), { end: r.end, tally: r.tally });
+  g.check(`${mode}: the tally says only what is true: the chapter score and the total`, (r.tally || []).length === 2 && !!row("Chapter score") && !!row("Total") && r.end.ghost3 === false && r.end.sneak === false, { end: r.end, tally: r.tally });
   g.check(`${mode}: Leg 3 opens at the end`, /leg3\.html/.test(r.leg), r.leg);
   g.check(`${mode}: no page errors`, r.errors.length === 0, r.errors);
 }

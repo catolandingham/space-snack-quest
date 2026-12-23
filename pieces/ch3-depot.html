@@ -597,7 +597,7 @@ function dpMakeCore(T) {
     rob: sp.robots.map((d) => ({ id: d.id, kind: d.kind, x: d.x, y: d.y, f: 0, home: { x: d.x, y: d.y }, lane: d.lane || null, half: d.half || null, wakeWhen: d.wakeWhen,
       state: "off", dir: d.x < 195 ? 1 : -1, alert: 0, arm: 0, back: 0, hear: -1, stallT: 0, chokeT: 0, wakeT: 0, tuft: false, tuftAt: 0, stalls: 0, path: [], planT: 0 })),
     song: 0, songCrate: -1, bump: [9, 9, 9],
-    turn: null, turned: false, seenEarly: false, chokes: 0, stalls: 0, shakes: 0, shakeCd: 0, shakeAt: 0, stalledIds: [], fx: [], tap: null,
+    turn: null, turned: false, seenEarly: false, chokes: 0, chokesAfter: 0, stalls: 0, shakes: 0, shakeCd: 0, shakeAt: 0, stalledIds: [], fx: [], tap: null,
   };
   const C = { S, T };
   const clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -787,7 +787,7 @@ function dpMakeCore(T) {
     return r ? r.id : true;
   };
   function reached(r) { // part two: a robot got to him, and his fur gets it
-    S.chokes++; S.sq.hold = T.seenFreezeSeconds; r.f = S.sq.x > r.x ? 1 : -1; stallRobot(r, "choke");
+    S.chokes++; S.chokesAfter++; S.sq.hold = T.seenFreezeSeconds; r.f = S.sq.x > r.x ? 1 : -1; stallRobot(r, "choke");
   }
   /* The turn, once: this robot has seen him. It says its line, rolls up to him, grabs, chokes on his fur and goes dark. It cannot fail. */
   function startTurn(r, early) {
@@ -993,7 +993,7 @@ function startPiece(canvas, opts) {
     onEnd(res);
   }
   function result(skipped) {
-    return { won: !skipped, passed: true, points: skipped ? 0 : 100, played: !skipped, skipped: !!skipped, catches: 0, caught: false, stalls: S.stalls, stalledRobots: S.stalledIds.length, shakes: S.shakes, chokes: S.chokes, seenEarly: S.seenEarly };
+    return { won: !skipped, passed: true, points: skipped ? 0 : 100, played: !skipped, skipped: !!skipped, catches: 0, caught: false, stalls: S.stalls, stalledRobots: S.stalledIds.length, shakes: S.shakes, chokes: S.chokes, chokesAfter: S.chokesAfter, seenEarly: S.seenEarly };
   }
 
   /* ---------- drawing ---------- */

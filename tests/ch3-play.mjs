@@ -67,13 +67,14 @@ for (const [label, outcomes] of [["SKIP", ["skip"]], ["a win", ["win"]], ["a mis
   g.check(`rope rescue (${label}): it opens once per try, between the song and boarding`, JSON.stringify(opened) === JSON.stringify(["ch3-pad:song", ...outcomes.map(() => "roperescue"), "ch3-pad:board"]), opened);
   g.check(`rope rescue (${label}): the story goes on to the ship ride`, leg, after);
   g.check(`rope rescue (${label}): the catch lines are ${outcomes[0] === "skip" ? "said once by the story, the rope was skipped" : "not said again after the page said them"}`, bubbles.includes(CATCH_LINE) === (outcomes[0] === "skip"), bubbles);
-  g.check(`rope rescue (${label}): the chapter's end state is set (never-caught star, both aboard)`, after.ghost3 && after.stars === before + 250 && after.sq === "hidden" && after.mo === "hidden", after);
+  g.check(`rope rescue (${label}): the chapter's end state is set (no never-caught bonus, both aboard)`, !after.ghost3 && after.stars === before && after.sq === "hidden" && after.mo === "hidden", after);
   g.check(`rope rescue (${label}): no page errors`, errors.length === 0, errors);
   await ctx.close();
 }
 
 // ---- 2. the depot's result and the tally ----
-for (const [label, res, sneak, caught] of [["a clean run", { played: true, catches: 0, stalls: 3 }, 1, 0], ["seen before the last row", { played: true, catches: 0, seenEarly: true, stalls: 4 }, 0, 0], ["two catches", { played: true, catches: 2, stalls: 3 }, 0, 2], ["SKIP", { played: false, skipped: true, catches: 0, stalls: 0 }, 0, 0]]) {
+// (chokes: every robot that reached him; chokesAfter: those after the first one, which the scene cannot do without)
+for (const [label, res] of [["only the first robot reached him", { played: true, catches: 0, stalls: 3, chokes: 1, chokesAfter: 0 }], ["three robots reached him", { played: true, catches: 0, seenEarly: true, stalls: 4, chokes: 3, chokesAfter: 2 }], ["SKIP", { played: false, skipped: true, catches: 0, stalls: 0, chokes: 0, chokesAfter: 0 }]]) {
   // a stand-in for the depot page that ends at once with this result: what the story does with the page's contract
   const { ctx, page, errors } = await g.open("?ch=2", { width: 390, height: 844 }, async (p) => {
     await p.setRequestInterception(true);
@@ -89,8 +90,10 @@ for (const [label, res, sneak, caught] of [["a clean run", { played: true, catch
   await sleep(900);
   const said = [];
   for (let i = 0; i < 60; i++) { const s = await state(page); if (s.piece) break; s.text && !said.includes(s.text) && said.push(s.text); await tick(page, 4); await page.keyboard.press("Enter"); await sleep(30); }
-  const rows = await page.evaluate(() => window.__ss.ch3Tally());
-  g.check(`the depot (${label}): Sneaky! ${sneak}/1, Times caught ${caught}`, rows.includes(`Sneaky! ${sneak}/1`) && rows.includes(`Times caught ${caught}`), rows);
+  const { rows, stars, kept, sparks } = await page.evaluate(() => { const n = window.__ss.op; return { rows: window.__ss.ch3Tally(), stars: n.stars, kept: window.__ss.ch3.reached, sparks: n.sparks.map((s) => s.s) }; });
+  g.check(`the depot (${label}): the tally is the chapter score and the total, nothing about sneaking or being caught`, JSON.stringify(rows) === JSON.stringify(["Chapter score \u2605 0", "Total \u2605 " + stars]), rows);
+  g.check(`the depot (${label}): the story keeps how many robots reached him`, JSON.stringify(kept) === JSON.stringify(res.played ? { all: res.chokes, after: res.chokesAfter } : null), kept);
+  g.check(`the depot (${label}): no star pops up for getting past anybody`, !sparks.some((s) => /Got past|Sneaky/.test(s)), sparks);
   g.check(`the depot (${label}): ${res.played ? "nothing is said twice" : "the story says its three lines"}`, said.length === (res.played ? 0 : 3), said);
   if (!res.played) { const drew = await page.evaluate(() => window.__room), signs = ["JANITOR BOTS", "SHIP TO:", "STORMTOP", "FUR TEST:", "FAILED"]; g.check(`the depot (${label}): behind the lines is the depot page's own room, all its signs there`, signs.every((s) => drew.includes(s)), drew); }
   g.check(`the depot (${label}): the tally has no row for secrets or funny finds, and no page errors`, !rows.some((r) => /Secrets|Funny/.test(r)) && errors.length === 0, { rows, errors });
