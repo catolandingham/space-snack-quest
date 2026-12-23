@@ -12,6 +12,7 @@ import { pieceMopsLook, pieceScale, pieceSquatchLook } from "./piece-cast.js";
 import { drawSquatchArt } from "./squatch-art.js";
 import { POSES, SPOTS, SPOT_R } from "./party-dance.js";
 import { CREDITS_LINES } from "./credits-lines.js";
+import { drawPkCrate } from "./pickup-art.js";
 
 /** Pieces the game may open. Later chapters add their pages here. The cast check is the proof that the drawers are the game's. */
 export const PIECES = Object.freeze({
@@ -99,6 +100,8 @@ export function installPieceCast(win, engine) {
       sweep: look.headDown ? Math.sin(performance.now() / 1000 * 3.4) * 1.6 : 0,
     });
   };
+  // Chapter 1's crate ("_ARS CAKES" after pickup day), so a side game's crate is the same one.
+  win.drawPkCrate = drawPkCrate;
   // An old full-screen picture, drawn by the game itself (the pink slip, the empty frame, the Guardian Box drawing).
   win.drawOldPicture = function pieceOldPicture(ctx, id) {
     return typeof engine.drawPanel === "function" ? engine.drawPanel(ctx, id) !== false : false;

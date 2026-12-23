@@ -3,15 +3,16 @@
 
 | Lines | Heading |
 | --- | --- |
-| 16–27 | # Ship trip words |
-| 28–33 | ## Still Brian's, left as they are |
-| 34–41 | ## The ostrich card (PROPOSED, switched off) |
-| 42–57 | ## The rip in the hold (APPROVED Dec 11, 2026; in Chapter 1's hold since the same day) |
-| 58–83 | ## New shelf words (APPROVED Dec 11, 2026) |
-| 84–92 | ## Classic shelf rules (PROPOSED, Dec 12, 2026) |
-| 93–102 | ## Squatch's cabin lines (PROPOSED) |
-| 103–110 | ## Poses the ship draws that the game does not |
-| 111–118 | ## Where the rides sit |
+| 17–28 | # Ship trip words |
+| 29–33 | ## Tags on the rides (PROPOSED, Dec 23, 2026) |
+| 34–39 | ## Still Brian's, left as they are |
+| 40–47 | ## The ostrich card (PROPOSED, switched off) |
+| 48–63 | ## The rip in the hold (APPROVED Dec 11, 2026; in Chapter 1's hold since the same day) |
+| 64–92 | ## New shelf words (APPROVED Dec 11, 2026) |
+| 93–101 | ## Classic shelf rules (PROPOSED, Dec 12, 2026) |
+| 102–111 | ## Squatch's cabin lines (PROPOSED) |
+| 112–119 | ## Poses the ship draws that the game does not |
+| 120–127 | ## Where the rides sit |
 <!-- /section-index -->
 # Ship trip words
 
@@ -25,9 +26,14 @@ The games' own lines stay in each game file (`ship/tictactoe.html` and the rest)
 | Leg 2, the gas stop to Phobos | [ship-trip-leg2-words.md](ship-trip-leg2-words.md) |
 | Leg 3, Phobos to Mars | [ship-trip-leg3-words.md](ship-trip-leg3-words.md) |
 
+## Tags on the rides (PROPOSED, Dec 23, 2026)
+
+- Beside Mops, before the talk: TALK · Mops
+- Beside the shelf, after the talk: LOOK · shelf
+
 ## Still Brian's, left as they are
 
-- Which ship they ride after the gas stop (decision O17). Leg 2 uses the gas-stop ship. PROPOSED to leave that until he picks.
+- Which ship they ride after the gas stop (decision O17). Since 2026-12-23 Leg 2 draws Zip's pretzel ship, as boarding, the pump bell and Leg 3 do, PROPOSED until he picks.
 - Reversi's name. The shelf says REVERSI. COOKIE FLIP was offered and is not used.
 - Mops's line after a lost game or a SKIP: "The goat stays champion!" His question about that line is still open.
 

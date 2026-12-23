@@ -12,14 +12,14 @@ export async function run(h) {
   await h.checkpoint("card (OK)", { need: ["ok", "skip"] });
   await h.press("ok");
   await phase("cabin");
-  await h.checkpoint("cabin before the talk", { need: ["skip"], settle: 600 });
+  await h.checkpoint("cabin before the talk (tag TALK · Mops)", { need: ["skip", "tag"], settle: 600 });
   // the talk: tap Mops, he comes over and speaks (the bubble waits for taps)
   const m = await L(() => window.__shipLeg.debug().rects.mops), r = await h.controls();
   await h.tapAt(r.ox + (m.x + m.w / 2) * r.k, r.oy + (m.y + Math.min(m.h / 2, 40)) * r.k);
   await h.until(() => window.__shipLeg.debug().talkI >= 0, 8000);
   await h.checkpoint("talk with Mops", { need: ["skip"], settle: 500 });
   await L(() => { const s = document.querySelector("canvas").__leg; s.bubble = null; s.talkI = -1; s.talked = true; });
-  await h.checkpoint("cabin after the talk (I'M DONE PLAYING)", { need: ["skip", "doneplaying"], settle: 500 });
+  await h.checkpoint("cabin after the talk (tag LOOK · shelf, DONE PLAYING)", { need: ["skip", "doneplaying", "tag"], settle: 500 });
   // the shelf of games
   await L(() => { const s = document.querySelector("canvas").__leg; s.phase = "shelf"; s.shelfSeen = true; });
   await h.checkpoint("shelf of games", { need: ["game0", "game7", "walkaway"], settle: 300 });

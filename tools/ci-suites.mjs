@@ -23,6 +23,7 @@ export const NOT_SUITES = new Set([
   "run-all.mjs",
   "chrome-path.mjs",
   "game-page.mjs",
+  "look-measure.mjs",
   "route-player.mjs",
   "chapter-states.mjs",
   "party-sneak.mjs",

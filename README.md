@@ -3,28 +3,30 @@
 
 | Lines | Heading |
 | --- | --- |
-| 172–182 | # Space Snack Quest |
-| 183–186 | ## Chapter 2 goals are an outline round the thing |
-| 187–199 | ## Hit Balloon (side game, not in Chapter 1) |
-| 200–209 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 210–476 | ## Chapter 1 redesign (on main) |
-| 477–491 | ## Music credits |
-| 492–523 | ## Source and build |
-| 524–535 | ## Debug link |
-| 536–545 | ## Automatic checks |
-| 546–549 | ## Screen fit |
-| 550–575 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 576–587 | ## Scene 1 morning |
-| 588–591 | ## SKIP on the sing-along |
-| 592–595 | ## The morning's new order and lines that move on by themselves |
-| 596–599 | ## Chapter 1 kid robot |
-| 600–617 | ## Phase 1: kitchen and diner clarity |
-| 618–630 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 631–644 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 645–654 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 655–672 | ## Progression tests |
-| 673–699 | ## Left as they were |
+| 174–184 | # Space Snack Quest |
+| 185–188 | ## Chapter 2 goals are an outline round the thing |
+| 189–201 | ## Hit Balloon (side game, not in Chapter 1) |
+| 202–211 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 212–478 | ## Chapter 1 redesign (on main) |
+| 479–493 | ## Music credits |
+| 494–525 | ## Source and build |
+| 526–537 | ## Debug link |
+| 538–547 | ## Automatic checks |
+| 548–551 | ## Screen fit |
+| 552–577 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 578–589 | ## Scene 1 morning |
+| 590–593 | ## SKIP on the sing-along |
+| 594–597 | ## The morning's new order and lines that move on by themselves |
+| 598–601 | ## Chapter 1 kid robot |
+| 602–619 | ## Phase 1: kitchen and diner clarity |
+| 620–632 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 633–646 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 647–656 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 657–674 | ## Progression tests |
+| 675–701 | ## Left as they were |
 <!-- /section-index -->
+2026-12-23 (`fix/rides-sidegames-pass`, do not merge until Brian says yes): look and consistency fixes in Chapter 2's side games, the boarding scene, the three ship rides and the Tic-Tac-Toe menu, for Brian's veto (see DECISIONS). Zip's ship is one drawing, `ship/zip-ship.js`; the rides' outlined thing has one tag beside it, `ship/goal-tag.js`. Checks: `tests/ch2-sidegames-look.mjs`, `tests/ship-rides-look.mjs`.
+
 2026-12-12 (`fix/short-screen-fit`, draft, do not merge until Brian says yes): every button is reachable on a short phone screen. Brian, 2026-12-12, from a phone screenshot of Hide the Snacks in Brave on an iPhone, at the HIDE YOUR CRATES step: "I can't access the bottom option here, fix this and audit elsewhere". The visible page there was about 390 x 640, and the layout needed about 800 tall, so READY sat below the edge. New `ship/fit.js` (loaded by the ship pages, the side pages and the pieces that scale) sizes the canvas to the visible area (visual viewport, less `env(safe-area-inset-bottom)`) and, on a screen shorter than a page's layout needs, draws that layout smaller instead of letting buttons fall off. A normal 390 x 844 phone is not changed. Test: `tests/short-screen-fit.mjs` (every control on the visible screen with 8 px to spare at the bottom, none overlapping, 390 wide at 844, 740, 664, 640, 600 tall, 844x390, 740x360, and a toolbar drawn over the page). Docs match main: yes. Not yet played by a person, not tried on a real iPhone.
 2026-12-12 (`feat/ship-sounds`, draft, do not merge until Brian says yes): sound effects for the ship board and card games (Brian: "we should be able to have sound effects for all the games. Think about what sound effects would look like. Probably no music necessary."). One shared file, `ship/sounds.js`, makes every effect with Web Audio; it follows the main game's speaker button and starts at the first tap. Wired: tictactoe, connect4, dots, checkers, codebreaker, crazyeights, hidesnacks, morris, reversi, yacht. Mancala and backgammon come in a follow-up. No music. No new words. Test: `tests/ship-sounds.mjs`. Docs match main: yes. Not yet played by a person.
 | 112–122 | # Space Snack Quest |
