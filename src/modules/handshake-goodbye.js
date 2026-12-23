@@ -23,7 +23,9 @@
  *   - Miss it and it is gone: once the goodbye is over without the double tap and he is gone (out of the door on Day 1; on pickup day, once the lines are over), that morning's handshake is
  *     "missed". A ↺ that goes back to before the goodbye keeps the same pick open (kept in this module too: memo below).
  *   - A tap on Mops while a handshake is open never moves the line on at once: it waits out the double-tap window.
- *   - Found = the page gave its heart. Closed early with ✕: not found, and the morning's handshake is still open.
+ *   - Found = the page gave its heart. Closed early with ✕: not found, and taps do not open it again for the rest of that goodbye
+ *     (Day 1's walk out included): a child tapping fast to hurry the lines opened it again after every ✕ (2026-12-23). The next
+ *     goodbye, or the same one said again after a ↺, opens it as before. A page that never loaded and closed itself can still be opened again.
  *   - Found handshakes stay on the device across playthroughs: localStorage ssqKey("handshakes-found"), a sibling of the
  *     secrets' own keys. They are not secrets on the scoreboard (no count, no word there changes).
  *   - Day 2: Squatch answers asleep in bed, and the moves need both of them standing, so Day 2 has no handshake.
@@ -126,6 +128,7 @@ export function createHandshakeGoodbye(bridge) {
   let goneAt = null; // game time the goodbye's lines were last gone
   let pending = null; // a single tap waiting out the double-tap window: { at, cur }
   let step = null; // the handshake picture now up
+  let closed = false; // the player closed the page with its ✕ in this goodbye: taps do not open it again until the next one
   const log = []; // tests: what happened
   const texts = (day) => {
     const g = goodbyeFor(day);
@@ -183,6 +186,7 @@ export function createHandshakeGoodbye(bridge) {
       const day = SHAKE_DAYS.find((d) => cur && cur.b && cur.b.text === goodbyeFor(d).mops);
       if (!day) return;
       open = day;
+      closed = false;
       goneAt = null;
       if (!shake(e)[day]) {
         const missed = SHAKE_DAYS.map((d) => shake(e)[d]).filter((v) => v && v.st === "missed").map((v) => v.n);
@@ -192,6 +196,8 @@ export function createHandshakeGoodbye(bridge) {
       }
       return;
     }
+    // (a ↺ on Day 1 puts back a line before the goodbye, with the goodbye still to come: he says goodbye again, so it can open again)
+    if (closed && cur && cur.b && !isLine(cur, open) && (e.get("q") || []).some((s) => isLine(s, open))) closed = false;
     // a single tap's window has passed: the line goes on, as the tap would have done
     if (pending && e.time() - pending.at > EGG_DOUBLE_TAP) {
       e.get("cur") === pending.cur && e.set("cur", null);
@@ -244,7 +250,7 @@ export function createHandshakeGoodbye(bridge) {
         b.textContent = "\u2715";
         b.setAttribute("aria-label", "close");
         b.style.cssText = "position:fixed;top:max(8px,env(safe-area-inset-top));right:8px;width:44px;height:44px;border:0;border-radius:22px;background:rgba(27,33,45,.55);color:#fff;font:700 22px system-ui,sans-serif;z-index:2147483003";
-        b.addEventListener("click", () => closeFrame(null));
+        b.addEventListener("click", () => ((closed = true), closeFrame(null)));
         closeBtn = b;
         document.body.appendChild(b);
       }, CLOSE_AFTER * 1000),
@@ -277,6 +283,8 @@ export function createHandshakeGoodbye(bridge) {
       const b = mopsBox(e);
       // (his whole drawing, and a finger's width round it: during the goodbye nothing else on the floor takes taps)
       if (!(x >= b.x0 - SHAKE_FINGER && x <= b.x1 + SHAKE_FINGER && y >= b.y0 - SHAKE_FINGER && y <= b.y1 + SHAKE_FINGER)) return false;
+      // (closed with the ✕ in this goodbye: a tap on a line is an ordinary tap, and one in the walk does nothing)
+      if (closed) return walking;
       // (a single tap in the walk has no line to move on: it does nothing, and the walk goes on)
       if (eggDoubleTap(e, "shake") !== "double") return (walking || (pending = { at: e.time(), cur: e.get("cur") }), true);
       pending = null;

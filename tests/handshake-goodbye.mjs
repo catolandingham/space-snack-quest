@@ -188,6 +188,145 @@ const realDoubleTap = async (page) => {
   await page.close();
 }
 
+// ---- closed with the ✕: fast taps in the middle of the picture for 10 s leave it closed; the next goodbye opens it again ----
+// (2026-12-23: a child tapping fast to hurry the goodbye opened the page by accident, and again after every ✕. HS_STRIP=<folder>
+// saves a phone picture every second of the 10.)
+{
+  const STRIP = process.env.HS_STRIP || "";
+  const line = (page) => page.evaluate(() => (window.__ss.op.cur && window.__ss.op.cur.b ? window.__ss.op.cur.b.text : ""));
+  const up = (page) => page.evaluate(() => !!document.getElementById("ssq-handshake"));
+  // from wherever the game is to pickup day's goodbye line, GET IN pressed
+  const toPickupBye = (page, stop) =>
+    page.evaluate((stop) => {
+      const ss = window.__ss, n = ss.op, B = window.SSQ.beat("ch1-pickup");
+      (n.q = []), (n.cur = null);
+      B.jump("getin");
+      // (a second with no goodbye line up: the goodbye before this one is over)
+      for (let i = 0; i < 20; i++) ss.tick(0.05), ss.drawFrame();
+      const sp = (ss.spotsNow() || []).find((s) => s.id === "pk-get-in");
+      sp && sp.f();
+      for (let i = 0; i < 4000; i++) {
+        if (n.cur && n.cur.b && n.cur.b.text === stop) return true;
+        if (n.cur && ["card", "bub", "wait", "cutaway"].includes(n.cur.k)) ((n.bt = 1), ss.opTap());
+        ss.tick(0.05), ss.drawFrame();
+      }
+      return false;
+    }, stop);
+  // a finger tapping one place fast for `ms`, or until `stop` says so; the lines seen, and how often the page came up
+  const fastTaps = async (page, p, ms, stop) => {
+    const seen = [], t0 = Date.now();
+    let opens = 0, was = false, taps = 0, shots = 0;
+    while (Date.now() - t0 < ms) {
+      const now = await up(page), t = await line(page);
+      now && !was && opens++;
+      was = now;
+      t && seen[seen.length - 1] !== t && seen.push(t);
+      if (stop && now) break;
+      if (STRIP && !stop && Date.now() - t0 >= shots * 1000) await page.screenshot({ path: join(STRIP, `strip-${p.name}-${shots++}.png`) });
+      await page.touchscreen.tap(p.x, p.y);
+      taps++;
+      await sleep(130);
+    }
+    return { seen, opens, taps };
+  };
+  // the ✕, touched as a finger does, once it shows
+  const touchX = async (page) => {
+    await page.waitForFunction(() => document.querySelector('button[aria-label="close"]'), { timeout: 8000 });
+    const x = await page.evaluate(() => { const r = document.querySelector('button[aria-label="close"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await page.touchscreen.tap(x.x, x.y);
+    await page.waitForFunction(() => !document.getElementById("ssq-handshake"), { timeout: 3000 });
+  };
+  const BYEP = goodbyeBubbles("pickup").map(([, t]) => t);
+  const middle = (page) => page.evaluate(() => { const r = [...document.querySelectorAll("canvas")].sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+
+  // Pickup day, the middle of the picture (Mops stands there); then a goodbye again.
+  {
+    const { page, errors } = await g.open("?beat=pickup", PHONE);
+    await page.evaluate(() => window.__ss.lockedReady);
+    g.check("closed with the ✕, pickup day: the goodbye comes", await toPickupBye(page, BYEP[0]));
+    const mid = { ...(await middle(page)), name: "pickup" };
+    await fastTaps(page, mid, 4000, true);
+    g.check("closed with the ✕, pickup day: fast taps in the middle open the page the first time, as before", await up(page));
+    await touchX(page);
+    const r = await fastTaps(page, mid, 10000);
+    g.check("closed with the ✕, pickup day: 10 s of fast taps in the middle do not open it again", r.opens === 0 && r.taps > 30, r);
+    g.check("closed with the ✕, pickup day: the lines go on as normal (Mops's half, Squatch's answer, \"Not a sound.\")", r.seen[0] === BYEP[0] && r.seen[1] === BYEP[1] && r.seen[2] === "Not a sound.", r);
+    await page.close();
+    g.check("closed with the ✕, pickup day: no page errors", errors.length === 0, errors);
+  }
+
+  // Day 1, the finger where Mops stands, through the lines and into his walk out; then the next goodbye of the same playthrough.
+  {
+    const { page, errors } = await g.open("?ch=1", PHONE);
+    await page.evaluate(() => window.__ss.lockedReady);
+    await toMorningSong(page);
+    g.check("closed with the ✕, Day 1: the goodbye comes", await nextUntil(page, BYE1[0]));
+    const at = { ...(await mopsOnScreen(page)), name: "day1" };
+    await fastTaps(page, at, 4000, true);
+    g.check("closed with the ✕, Day 1: fast taps on Mops open the page the first time, as before", await up(page));
+    await touchX(page);
+    const r = await fastTaps(page, at, 10000);
+    g.check("closed with the ✕, Day 1: 10 s of fast taps where Mops stood do not open it again", r.opens === 0 && r.taps > 30, r);
+    g.check("closed with the ✕, Day 1: the lines go on as normal (Mops's half, then Squatch's answer)", r.seen[0] === BYE1[0] && r.seen[1] === BYE1[1], r);
+    await page.evaluate(() => (Object.assign(window.__ss.op, { ch1Morning: null, ch1Day2: true }) && 0));
+    g.check("closed with the ✕: the next goodbye comes (pickup day, the same playthrough)", await toPickupBye(page, BYEP[0]));
+    await sleep(500);
+    await realDoubleTap(page);
+    await sleep(300);
+    g.check("closed with the ✕: at the next goodbye two quick taps on Mops open the page again", await up(page));
+    await page.close();
+    g.check("closed with the ✕, Day 1 and the next goodbye: no page errors", errors.length === 0, errors);
+  }
+
+  // ↺ after the ✕: Mops says goodbye again, so two quick taps open it again (Day 1, where ↺ goes back a few lines).
+  {
+    const { page, errors } = await g.open("?ch=1", PHONE);
+    await page.evaluate(() => window.__ss.lockedReady);
+    await toMorningSong(page);
+    await nextUntil(page, BYE1[0]);
+    await sleep(300);
+    await realDoubleTap(page);
+    await touchX(page);
+    await sleep(300);
+    await page.evaluate(() => window.SSQ.engine().restartPart());
+    await sleep(600);
+    const back = await line(page);
+    await nextUntil(page, BYE1[0]);
+    await sleep(300);
+    await realDoubleTap(page);
+    await sleep(300);
+    g.check("closed with the ✕, then ↺: the goodbye is said again and two quick taps open the page", back !== BYE1[0] && (await up(page)), back);
+    await page.close();
+    g.check("closed with the ✕, then ↺: no page errors", errors.length === 0, errors);
+  }
+
+  // Day 1, closed in the walk out: two more quick taps on him before the door leave it closed.
+  {
+    const { page, errors } = await g.open("?ch=1", PHONE);
+    await page.evaluate(() => window.__ss.lockedReady);
+    await toMorningSong(page);
+    await nextUntil(page, BYE1[0]);
+    await page.evaluate(() => {
+      const ss = window.__ss, n = ss.op;
+      for (let i = 0; i < 400 && !(n.ch1Morning && n.ch1Morning.step === "butt"); i++) {
+        for (let k = 0; k < 4; k++) ss.tick(0.05), ss.drawFrame();
+        if (n.cur && n.cur.k === "bub") ((n.bt = 1), ss.opTap());
+      }
+    });
+    await realDoubleTap(page);
+    await sleep(300);
+    g.check("closed in the walk out: two quick taps on him open the page there, as before", await up(page));
+    await touchX(page);
+    await sleep(150);
+    await realDoubleTap(page);
+    await sleep(300);
+    const w = await page.evaluate(() => ({ step: window.__ss.op.ch1Morning && window.__ss.op.ch1Morning.step, pose: window.__ss.op.moPose }));
+    g.check("closed in the walk out: two more quick taps before the door leave it closed", !(await up(page)) && ["butt", "leave"].includes(w.step) && w.pose !== "hidden", w);
+    await page.close();
+    g.check("closed in the walk out: no page errors", errors.length === 0, errors);
+  }
+}
+
 g.check("the pick is from the not-yet-found set, never a missed one (all found: any not missed)", [...Array(200)].every(() => pickHandshake([1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12], []) === 7) && [...Array(200)].every(() => pickHandshake([1, 2, 3], [4]) > 4) && [...Array(200)].every(() => pickHandshake([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [5]) !== 5));
 
 await g.finish("handshake-goodbye");
