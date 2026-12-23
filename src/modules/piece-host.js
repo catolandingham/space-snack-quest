@@ -12,6 +12,7 @@ import { pieceMopsLook, pieceScale, pieceSquatchLook } from "./piece-cast.js";
 import { drawSquatchArt } from "./squatch-art.js";
 import { POSES, SPOTS, SPOT_R } from "./party-dance.js";
 import { CREDITS_LINES } from "./credits-lines.js";
+import { ch4ArtFor } from "./ch4-art.js";
 
 /** Pieces the game may open. Later chapters add their pages here. The cast check is the proof that the drawers are the game's. */
 export const PIECES = Object.freeze({
@@ -84,6 +85,7 @@ export function installPieceCast(win, engine) {
   };
   // Where each dance spot is on him (his own units, feet at 0) and the spots' size: party-dance.js SPOTS and SPOT_R.
   win.SSQ_CREDITS = CREDITS_LINES.map((l) => ({ who: l.who, text: l.text })); // the credits screen's words, for the ending
+  win.CH4_ART = ch4ArtFor(win); // Chapter 4's shared drawings: the crate, the can, the stand, the ship, the Guardian Box, the bubble's place
   win.danceSpots = { spots: SPOTS, r: SPOT_R, unit: (size) => pieceScale(size, "squatch") };
   win.drawMops = function pieceCastMops(ctx, x, y, size, mood) {
     log.push("mops");

@@ -14,7 +14,7 @@
 <script>
 /* =====================================================================
    THE STAND  (Space Snack Quest, Chapter 4, the reunion at the snack stand; story pass items 159 to 164)
-   Past the gate, Crater Row: the family's snack stand. Squatch hides behind the pretzel crate while Mops looks first.
+   Past the gate, Crater Row: the family's snack stand. Squatch hides in his old crate while Mops looks first.
    Mops reads the MISSING poster (it is Squatch: "...That's ME?"), knocks, and Mom opens the door. Mops calls Squatch out;
    Dad steps out behind her; Mom knows him. Then the hugs, five, each its own tap, and nothing hunts him any more (162).
    Dad's welcome, the goat rule, and Squatch sends Mops to wait on the ship. (The fizz cake is eaten inside, in the house
@@ -31,8 +31,8 @@
      heard = how many of the stand's lines (WORDS.lines, in order) were read, so after a SKIP the story says the rest.
    ===================================================================== */
 const TUNING = {
-  squatchWalkSpeed: 110,  // world px per second
-  mopsWalkSpeed: 120,
+  squatchWalkSpeed: 150,  // world px per second
+  mopsWalkSpeed: 170,
   knockSeconds: 1.3,      // the door rattles three times, then opens
   hugsNeeded: 5,          // the old stand's five hugs (40-ch4.js k6)
   hugGapSeconds: 0.25,    // a tap faster than this after the last hug waits for the next one
@@ -57,7 +57,7 @@ const WORDS = {
   ],
   chips: { poster: "Mops: read the poster on the stand", knock: "Mops: knock on the door", hug: "Squatch: hug Mom and Dad" },
   verbs: { poster: "READ · poster", door: "KNOCK · door", hug: "HUG! · Mom and Dad" },
-  signs: { menu: "MENU", missing: "MISSING", harry: "HARRY", pretzels: "PRETZELS" },
+  signs: { menu: "MENU", missing: "MISSING", harry: "HARRY" }, // (drawn by ch4-art.js drawCh4Stand; his crate carries Chapter 1's worn stamp)
   poster: ["MISSING", "our baby HARRY", "Lost in a", "Mars Cakes crate.", "Please bring him home.", "— {family}, Crater Row"], // the poster4 picture (Brian, 2026-12-12)
   next: "NEXT", skip: "SKIP",
 };
@@ -247,29 +247,46 @@ function fillStroke(ctx, fill, lw) {
 function ell(ctx, x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, Math.PI * 2); }
 function lerp(a, b, t) { return a + (b - a) * t; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-/* ---------- from the dock piece (pieces/searchlight.html), unchanged: the hiding eyes ---------- */
-function tpEyes(ctx, x, y, k, t) { // the game's hiding eyes (10-ch1.js ga): two white eyes that blink now and then
-  const shut = Math.sin(t * 2.3) > 0.94 ? 0.25 : 1;
-  for (const s of [-9, 9]) { ell(ctx, x + s * k, y, 6 * k, 6 * k * shut); fillStroke(ctx, "#ffffff", 2); ell(ctx, x + (s + 1) * k, y + k, 2.4 * k, 2.4 * k * shut); ctx.fillStyle = INK; ctx.fill(); }
-}
+/* Chapter 4's shared drawings (src/modules/ch4-art.js: the crate, the stand, the cake, where a bubble goes), handed over by
+   piece-host.js with the cast. Opened on its own the page has none of them, so it draws nothing for them. */
+const CH4_ALONE = new Proxy({
+  head: (who, x, y, z) => ({ x0: x - 0.3 * z, y0: y - z, x1: x + 0.3 * z, y1: y - 0.5 * z }), body: (who, x, y, z) => ({ x: x - z / 2, y: y - z, w: z, h: z }),
+  bubble: (ctx, o) => ssBubble(ctx, o),
+}, { get: (o, k) => o[k] || (() => null) });
+const art = () => window.CH4_ART || CH4_ALONE;
 
 /* =====================================================================
-   THE PLACE (world units: 400 wide, 720 tall; the page scales it to the screen)
+   THE PLACE. World units: the screen is 400 wide held upright (y 0 is the top of the screen), so the characters are the same
+   part of the screen's width on every phone; a wide screen shows more to the sides. stLayout works out every place for the
+   screen: the stand, then one row for the family in front of it, then the crate and Mops in front of them.
+   Squatch is 13% of an upright phone's height; Mom is 1.15 and Dad 1.25 of him, as in the house; the door is taller than Dad.
    ===================================================================== */
-const SW = { w: 400, h: 720, ground: 330 };
-const S_SPOT = {
-  wall: { x: 24, y: 134, w: 352, h: 196 }, roof: { y0: 86, y1: 136 },
-  door: { x: 172, y: 220, w: 56, h: 110 },
-  poster: { x: 46, y: 174, w: 84, h: 106 },
-  menu: { x: 270, y: 174, w: 84, h: 92 },
-  crate: { x: 96, y: 590, w: 128, h: 92 },     // feet line of the crate (its bottom middle)
-  crateFront: { x: 176, y: 610 },              // where Mops wheels it, up to the door, with Squatch inside
-  sqStart: { x: -40, y: 580 }, sqHide: { x: 96, y: 572 }, sqOut: { x: 168, y: 482 }, sqHug: { x: 186, y: 482 },
-  moStart: { x: 440, y: 630 }, moLook: { x: 262, y: 604 }, moPoster: { x: 88, y: 404 }, moDoor: { x: 132, y: 440 },
-  moAside: { x: 352, y: 536 }, moAway: { x: 300, y: 640 },
-  mom: { x: 230, y: 476 }, dad: { x: 298, y: 476 }, inDoor: { x: 200, y: 336 },
-};
-const S_SIZE = { squatch: 64, mops: 58, mom: 64 * 1.15, dad: 64 * 1.25 }; // Mom and Dad: the old stand's 1.15 and 1.25
+const S_SIZE = { squatch: 118, mops: 104, mom: 118 * 1.15, dad: 118 * 1.25 }; // drawn heights are 0.96 of these
+const S_CRATE = 1; // Chapter 1's crate at this size: 150 wide, big enough to hide him
+const S_PUSH = 140; // how far behind the crate's middle Mops walks while he wheels it
+const S_SPOT = {}; // filled by stLayout
+function stLayout(W, H) {
+  const wide = W > H * 1.1, k = wide ? H / 650 : W / 400, w = W / k, h = H / k, D = S_SPOT;
+  D.view = { k, w, h, wide };
+  const at = (x, y) => ({ x, y }), q = wide ? 0 : Math.max(0, h - 656);
+  D.ground = wide ? 283 : 288 + q * 0.4;
+  D.stand = at(wide ? w * 0.36 : 200, D.ground);
+  const P = art().STAND || {}, box = (r) => (r ? { x: D.stand.x + r.x, y: D.ground + r.y, w: r.w, h: r.h } : { x: 0, y: 0, w: 60, h: 60 });
+  for (const id of ["wall", "roof", "door", "poster", "menu"]) D[id] = box(P[id]);
+  const row = wide ? 470 : 434 + Math.max(10, q * 0.49 + Math.min(16, q * 0.1)), low = wide ? 522 : 562 + Math.max(14, q * 0.75), c = D.stand.x;
+  Object.assign(D, wide ? {
+    crate: at(c - 260, low), crateFront: at(c + 60, low), sqStart: at(-80, low), sqOut: at(c + 262, row), sqHug: at(c + 262, row),
+    moStart: at(w + 90, low), moLook: at(c - 90, low), moPoster: at(c - 40, row - 6), moDoor: at(c - 60, row - 40),
+    moAside: at(c - 210, low), moAway: at(c - 250, low), momOut: at(c + 400, row), mom: at(c + 385, row), dad: at(c + 522, row), inDoor: at(c, D.ground + 14),
+  } : {
+    crate: at(203, low), crateFront: at(278, low), sqStart: at(-70, low), sqOut: at(136, row), sqHug: at(136, row),
+    moStart: at(470, low), moLook: at(332, low - 62), moPoster: at(150, row - 22), moDoor: at(118, row - 30),
+    moAside: at(82, low + (h > 800 ? 30 : 6)), moAway: at(78, low + (h > 800 ? 30 : 6)), momOut: at(316, row + 6), mom: at(231, row), dad: at(339, row), inDoor: at(200, D.ground + 14),
+  });
+  D.crate.w = 150 * S_CRATE; D.crate.h = 96 * S_CRATE;
+  return D;
+}
+stLayout(window.innerWidth || 390, window.innerHeight || 844);
 
 function stHeart(ctx, x, y, s, alpha, empty) {
   ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha; ctx.translate(x, y); ctx.scale(s, s);
@@ -278,60 +295,6 @@ function stHeart(ctx, x, y, s, alpha, empty) {
   else { ctx.fillStyle = "#ff5f7a"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke(); }
   ctx.restore();
 }
-// The Mars Cake, drawn as Chapter 1 draws it (src/modules/evening-pictures.js drawBrochureExtras, the cut-open cake on the stand's
-// brochure; Brian's yes 2026-11-27): a round chocolate cake seen from the side with a slice cut out of the front, the two cut faces
-// showing chocolate, sponge, the red middle and sponge, and a white icing squiggle (left out when `small`). (cx, cy) is the middle of
-// its top, r its radius, all in canvas pixels; the outline is the brochure's weight for that size.
-function mcCake(ctx, cx, cy, r, small) {
-  const TAU = Math.PI * 2, ry = r * 0.42, H = r * 0.85, lw = Math.max(1.2, r * 0.055);
-  ctx.save();
-  ctx.lineJoin = "round";
-  ctx.lineWidth = lw;
-  ctx.strokeStyle = INK;
-  ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r, cy + H); ctx.ellipse(cx, cy + H, r, ry, 0, Math.PI, 0, true); ctx.lineTo(cx + r, cy); ctx.closePath();
-  ctx.fillStyle = "#5e3820"; ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(cx, cy, r, ry, 0, 0, TAU);
-  ctx.fillStyle = "#8a5228"; ctx.fill(); ctx.stroke();
-  const face = (ax, ay, bx, by, shade) => {
-    ctx.save();
-    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, by + H); ctx.lineTo(ax, ay + H); ctx.closePath();
-    ctx.save(); ctx.clip();
-    for (const [v0, v1, col] of [[0, 0.18, "#7a4422"], [0.18, 0.45, shade], [0.45, 0.68, "#e0303a"], [0.68, 1.01, shade]]) {
-      ctx.beginPath(); ctx.moveTo(ax, ay + H * v0); ctx.lineTo(bx, by + H * v0); ctx.lineTo(bx, by + H * v1); ctx.lineTo(ax, ay + H * v1); ctx.closePath();
-      ctx.fillStyle = col; ctx.fill();
-    }
-    ctx.restore(); ctx.stroke(); ctx.restore();
-  };
-  face(cx, cy, cx - r * 0.42, cy + ry * 0.9, "#c98b4a");
-  face(cx, cy, cx + r * 0.5, cy + ry * 0.87, "#dba274");
-  if (!small) {
-    ctx.beginPath();
-    for (let i = 0; i <= 16; i++) { const u = i / 16; ctx.lineTo(cx - r * 0.85 + r * 0.6 * u, cy - ry * 0.1 + Math.sin(u * TAU * 1.5) * ry * 0.3); }
-    ctx.strokeStyle = "#fffaf0"; ctx.lineWidth = lw * 1.5; ctx.lineCap = "round"; ctx.stroke();
-  }
-  ctx.restore();
-}
-// The old poster face (60-frame-draw.js XV + the face): a fur blob with a pale face and two dots.
-function stFace(ctx, x, y, k) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ctx.beginPath();
-  for (let T = 0; T <= 12; T++) { const R = (T / 12) * Math.PI * 2, px = Math.cos(R) * 40, py = Math.sin(R) * 34; if (T === 0) { ctx.moveTo(px, py); continue; } const M = ((T - 0.5) / 12) * Math.PI * 2; ctx.quadraticCurveTo(Math.cos(M) * 46, Math.sin(M) * 40, px, py); }
-  ctx.closePath(); fillStroke(ctx, "#8b4a1c", 3);
-  ell(ctx, 0, -4, 20, 16); fillStroke(ctx, "#f4c39a", 2);
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-7, -8, 3, 0, 7); ctx.arc(7, -8, 3, 0, 7); ctx.fill();
-  ctx.restore();
-}
-// The pretzel crate, drawn plain: slats, two metal ends, PRETZELS on it (the old crate's own word).
-function stCrate(ctx, x, y, w, h, spin) { // the old crate, on two small wheels (the dock's cart); spin >= 0 turns them while it is wheeled
-  const l = x - w / 2, t = y - h;
-  for (const wx of [-w * 0.3, w * 0.3]) { ell(ctx, x + wx, y + 2, 9, 9); fillStroke(ctx, "#59657d", 3); if (spin >= 0) { const a = spin * 9; ctx.beginPath(); ctx.moveTo(x + wx, y + 2); ctx.lineTo(x + wx + Math.cos(a) * 7, y + 2 + Math.sin(a) * 7); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); } }
-  rrPath(ctx, l, t, w, h, 4); fillStroke(ctx, "#d9a35b", 4);
-  ctx.strokeStyle = "#a8743a"; ctx.lineWidth = 2;
-  for (let A = 1; A < 4; A++) { ctx.beginPath(); ctx.moveTo(l + 14, t + (A * h) / 4); ctx.lineTo(l + w - 14, t + (A * h) / 4); ctx.stroke(); }
-  rrPath(ctx, l, t, 12, h, 2); fillStroke(ctx, "#b9b9b9", 2); rrPath(ctx, l + w - 12, t, 12, h, 2); fillStroke(ctx, "#b9b9b9", 2);
-  ctx.font = "900 17px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#7a2e1d"; ctx.fillText(WORDS.signs.pretzels, x, t + h / 2 + 1);
-}
-
 /* =====================================================================
    THE RULES (no drawing): a step machine.
    arrive (line 0) -> poster (READ) -> panel (the poster picture) -> talk (1-3) -> knock (KNOCK) -> knocking -> door (4-6)
@@ -341,19 +304,25 @@ function stMakeCore(T, snack) {
   const fill = (s) => String(s).replace(/\{name\}/g, snack.name).replace(/\{NAME\}/g, snack.NAME).replace(/\{family\}/g, snack.family).replace(/\{FAMILY\}/g, snack.FAMILY);
   const S = {
     t: 0, step: "arrive", lineAt: 0, progressAt: 0, heard: 0, panel: "", ending: "",
-    sq: { x: S_SPOT.sqStart.x, y: S_SPOT.sqStart.y, f: 1, walk: false, hidden: false, to: null, hideAtCrate: true },
-    mo: { x: S_SPOT.moStart.x, y: S_SPOT.moStart.y, f: -1, walk: false, to: null, bow: false },
-    mom: { on: false, x: S_SPOT.inDoor.x, y: S_SPOT.inDoor.y, to: null, f: -1 },
-    dad: { on: false, x: S_SPOT.inDoor.x, y: S_SPOT.inDoor.y, to: null, f: -1 },
+    sq: { x: S_SPOT.sqStart.x, y: S_SPOT.sqStart.y, at: "sqStart", f: 1, walk: false, hidden: false, to: null, hideAtCrate: true },
+    mo: { x: S_SPOT.moStart.x, y: S_SPOT.moStart.y, at: "moStart", f: -1, walk: false, to: null, bow: false },
+    mom: { on: false, x: S_SPOT.inDoor.x, y: S_SPOT.inDoor.y, at: "inDoor", to: null, f: -1 },
+    dad: { on: false, x: S_SPOT.inDoor.x, y: S_SPOT.inDoor.y, at: "inDoor", to: null, f: -1 },
     door: 0, knockT: 0, hugs: 0, hugT: 0, lastHug: -9, hearts: [], poster: false,
-    crate: { x: S_SPOT.crate.x, y: S_SPOT.crate.y, rolling: false },
+    crate: { x: S_SPOT.crate.x, y: S_SPOT.crate.y, at: "crate", rolling: false },
     cur: null, // the line up now: { who, text, idx } (idx is its place in WORDS.lines)
   };
   const C = { S };
-  const go = (o, p) => { o.to = { x: p.x, y: p.y }; o.walk = true; };
+  const push = () => ({ x: S.crate.x - S_PUSH, y: S.crate.y + 4 }); // behind the crate, where Mops wheels it from
+  const spot = (id) => (id === "push" ? push() : id === "sqHide" ? { x: S.crate.x, y: S.crate.y - 18 } : S_SPOT[id]);
+  const go = (o, id) => { const p = spot(id); o.at = id; o.to = { x: p.x, y: p.y }; o.walk = true; };
+  /** The screen turned or changed size (stLayout has new places): everyone stands where they were, or were going, in the new picture. */
+  C.replace = () => {
+    for (const o of [S.crate, S.sq, S.mo, S.mom, S.dad]) { if (!spot(o.at)) continue; const p = spot(o.at); o.x = p.x; o.y = p.y; if (o.to) o.to = { x: p.x, y: p.y }; }
+  };
   const show = (idx) => { const l = WORDS.lines[idx]; S.cur = { who: l.who, text: fill(l.text), idx }; S.lineAt = S.t; };
   C.fill = fill;
-  C.start = () => { show(0); go(S.sq, S_SPOT.sqHide); go(S.mo, S_SPOT.moLook); };
+  C.start = () => { show(0); go(S.sq, "sqHide"); go(S.mo, "moLook"); };
   C.lineUp = () => S.cur;
   C.progress = () => { S.progressAt = S.t; };
   C.canAct = () => !S.cur && !S.panel && !S.ending;
@@ -370,18 +339,18 @@ function stMakeCore(T, snack) {
     if (i === 0) S.step = "poster";
     else if (i === 1 || i === 2 || i === 3) show(i + 1);
     else if (i === 4) S.step = "knock";
-    else if (i === 5) { S.step = "wheelGo"; go(S.mo, { x: S.crate.x - 90, y: S.crate.y }); } // Mops goes round behind the old crate to wheel it forward
+    else if (i === 5) { S.step = "wheelGo"; go(S.mo, "push"); } // Mops goes round behind the old crate to wheel it forward
     else if (i === 6) show(7);
-    else if (i === 7) { S.step = "out"; S.sq.hidden = false; S.sq.hideAtCrate = false; S.sq.x = S.crate.x; S.sq.y = S.crate.y - 18; go(S.sq, S_SPOT.sqOut); go(S.mo, S_SPOT.moAside); S.dad.on = true; go(S.dad, S_SPOT.dad); }
+    else if (i === 7) { S.step = "out"; S.sq.hidden = false; S.sq.hideAtCrate = false; S.sq.x = S.crate.x; S.sq.y = S.crate.y - 18; go(S.sq, "sqOut"); go(S.mom, "mom"); go(S.mo, "moAside"); S.dad.on = true; go(S.dad, "dad"); }
     else if (i === 8) S.step = "hug";
-    else if (i === 9) { S.step = "after"; show(10); go(S.mo, S_SPOT.moAway); } // Dad's welcome, then "And a janitor!" (the cake is eaten in the house)
+    else if (i === 9) { S.step = "after"; show(10); go(S.mo, "moAway"); } // Dad's welcome, then "And a janitor!" (the cake is eaten in the house)
     else if (i === 10) show(11);
     else if (i === 11) { S.mo.bow = true; show(12); }
     else if (i === 12) { S.step = "done"; S.ending = "done"; }
     return true;
   };
-  C.tapPoster = () => { if (!C.canAct() || S.step !== "poster" || S.mo.walk) return false; S.step = "posterWalk"; go(S.mo, S_SPOT.moPoster); C.progress(); return true; };
-  C.tapDoor = () => { if (!C.canAct() || S.step !== "knock" || S.mo.walk) return false; S.step = "knockWalk"; go(S.mo, S_SPOT.moDoor); C.progress(); return true; };
+  C.tapPoster = () => { if (!C.canAct() || S.step !== "poster" || S.mo.walk) return false; S.step = "posterWalk"; go(S.mo, "moPoster"); C.progress(); return true; };
+  C.tapDoor = () => { if (!C.canAct() || S.step !== "knock" || S.mo.walk) return false; S.step = "knockWalk"; go(S.mo, "moDoor"); C.progress(); return true; };
   C.tapHug = () => {
     if (!C.canAct() || S.step !== "hug" || S.t - S.lastHug < T.hugGapSeconds) return false;
     S.hugs++; S.lastHug = S.t; S.hugT = 0.6; S.hearts.push({ t: 0, x: (S.sq.x + S.mom.x) / 2 }); C.progress(); C.onHug && C.onHug(S.hugs);
@@ -402,25 +371,25 @@ function stMakeCore(T, snack) {
     if (S.hugT > 0) S.hugT = Math.max(0, S.hugT - dt);
     if (toward(S.sq, T.squatchWalkSpeed, dt) && S.sq.hideAtCrate && !S.sq.hidden) S.sq.hidden = true; // behind the crate, only his eyes over it
     toward(S.mo, T.mopsWalkSpeed, dt);
-    toward(S.mom, 70, dt); toward(S.dad, 70, dt);
+    toward(S.mom, 110, dt); toward(S.dad, 110, dt);
     if (S.step === "posterWalk" && !S.mo.walk) { S.mo.f = -1; S.step = "panel"; S.poster = true; S.panel = "poster"; S.lineAt = S.t; C.onFind && C.onFind("poster4"); }
     if (S.step === "knockWalk" && !S.mo.walk) { S.mo.f = 1; S.step = "knocking"; S.knockT = 0; C.onKnock && C.onKnock(); }
     if (S.step === "knocking") {
       S.knockT += dt;
-      if (S.knockT >= T.knockSeconds) { S.door = Math.min(1, S.door + dt * 3); if (S.door >= 1 && !S.mom.on) { S.mom.on = true; go(S.mom, S_SPOT.mom); } }
+      if (S.knockT >= T.knockSeconds) { S.door = Math.min(1, S.door + dt * 3); if (S.door >= 1 && !S.mom.on) { S.mom.on = true; go(S.mom, "momOut"); } }
       if (S.mom.on && !S.mom.walk) { S.step = "door"; show(5); }
     }
     // Mops wheels the old crate up to the door, Squatch inside it (his eyes show over the top board)
-    if (S.step === "wheelGo" && !S.mo.walk) { S.mo.f = 1; S.step = "wheel"; S.crate.rolling = true; }
+    if (S.step === "wheelGo" && !S.mo.walk) { S.mo.f = 1; S.step = "wheel"; S.crate.rolling = true; S.crate.at = "crateFront"; }
     if (S.step === "wheel") {
-      const to = S_SPOT.crateFront, dx = to.x - S.crate.x, dy = to.y - S.crate.y, d = Math.hypot(dx, dy), sp = 70 * dt;
+      const to = S_SPOT.crateFront, dx = to.x - S.crate.x, dy = to.y - S.crate.y, d = Math.hypot(dx, dy), sp = 60 * dt;
       S.mo.walk = true; S.mo.f = 1;
       if (d <= sp) { S.crate.x = to.x; S.crate.y = to.y; S.crate.rolling = false; S.mo.walk = false; S.step = "wheeled"; show(6); }
       else { S.crate.x += (dx / d) * sp; S.crate.y += (dy / d) * sp; }
-      S.mo.x = S.crate.x - 90; S.mo.y = S.crate.y;
+      { const p = push(); S.mo.x = p.x; S.mo.y = p.y; }
     }
     if (S.sq.hidden) { S.sq.x = S.crate.x; S.sq.y = S.crate.y - 18; }
-    if (S.step === "out" && !S.sq.walk && !S.dad.walk) { S.sq.f = 1; S.step = "harry"; show(8); }
+    if (S.step === "out" && !S.sq.walk && !S.dad.walk && !S.mom.walk) { S.sq.f = 1; S.mom.f = S.dad.f = -1; S.step = "harry"; show(8); }
     if (S.step === "hugged" && S.hugT === 0) { S.step = "after"; show(9); }
   };
   C.goal = () => {
@@ -469,10 +438,9 @@ function startPiece(canvas, opts) {
     U.dpr = Math.min(window.devicePixelRatio || 1, 2);
     U.W = window.innerWidth; U.H = window.innerHeight;
     canvas.width = Math.max(1, Math.floor(U.W * U.dpr)); canvas.height = Math.max(1, Math.floor(U.H * U.dpr));
-    const top = 60, bottom = 80;
-    U.k = Math.min(U.W / SW.w, (U.H - top - bottom) / SW.h);
-    U.ox = (U.W - SW.w * U.k) / 2;
-    U.oy = top + Math.max(0, (U.H - top - bottom - SW.h * U.k) / 2);
+    U.k = stLayout(U.W, U.H).view.k; U.ox = 0; U.oy = 0;
+    if (U.laid) core.replace();
+    U.laid = true;
   }
   const sx = (x) => U.ox + x * U.k, sy = (y) => U.oy + y * U.k;
   function finish(skipped) {
@@ -484,129 +452,57 @@ function startPiece(canvas, opts) {
 
   /* ---------- drawing ---------- */
   function drawPlace() {
-    const W = U.W, H = U.H;
-    ctx.fillStyle = "#e0875a"; ctx.fillRect(0, 0, W, sy(SW.ground));
-    ctx.fillStyle = "#b5623e"; ctx.fillRect(0, sy(SW.ground), W, H - sy(SW.ground));
-    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
-    // Mars in the sky (the old stand's planet, 00-core.js Ut "mars")
-    ctx.save(); ctx.beginPath(); ctx.arc(54, 40, 28, 0, 7); ctx.clip(); ["#e56b3d", "#d85a2f", "#ee7f52"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(26, 12 + i * 19, 56, 20); }); ctx.restore();
-    ctx.beginPath(); ctx.arc(54, 40, 28, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-60, SW.ground); ctx.lineTo(SW.w + 60, SW.ground); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-    for (const [cx, cy] of [[60, 380], [330, 400], [250, 520], [40, 660], [350, 660], [190, 690]]) { ell(ctx, cx, cy, 24, 6); ctx.fillStyle = "#a5553a"; ctx.fill(); }
-    // the stand: wall, roof with the family name and the Mars Cake, door, poster, menu (the old stand's Q6)
-    const w = S_SPOT.wall, r = S_SPOT.roof, d = S_SPOT.door, p = S_SPOT.poster, m = S_SPOT.menu;
-    rrPath(ctx, w.x, w.y, w.w, w.h, 8); fillStroke(ctx, "#fff3d6", 5);
-    ctx.beginPath(); ctx.moveTo(w.x - 14, r.y1); ctx.lineTo(w.x + w.w + 14, r.y1); ctx.lineTo(w.x + w.w - 10, r.y0); ctx.lineTo(w.x + 10, r.y0); ctx.closePath(); fillStroke(ctx, "#e5533d", 4);
-    ctx.font = "900 22px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText(snack.FAMILY, SW.w / 2 + 16, (r.y0 + r.y1) / 2 + 1);
-    mcCake(ctx, w.x + 40, 105, 13, true);
-    // the door: shut, rattling while Mops knocks, then open (dark inside)
-    const rattle = S.step === "knocking" && S.knockT < TUNING.knockSeconds ? Math.sin(S.knockT * 30) * 2 * (Math.floor(S.knockT / (TUNING.knockSeconds / 3)) < 3 ? 1 : 0) : 0;
-    rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#3a2418", 4);
-    if (S.door < 1) {
-      const dw = d.w * (1 - S.door * 0.85);
-      rrPath(ctx, d.x + rattle, d.y, dw, d.h, 6); fillStroke(ctx, "#8b4a1c", 4);
-      ctx.beginPath(); ctx.arc(d.x + rattle + dw - 12, d.y + 62, 5, 0, 7); ctx.fillStyle = "#e8c38f"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
-    }
-    rrPath(ctx, p.x, p.y, p.w, p.h, 4); fillStroke(ctx, "#ffffff", 3);
-    ctx.font = "900 15px " + SS_FONT; ctx.fillStyle = "#e5533d"; ctx.fillText(WORDS.signs.missing, p.x + p.w / 2, p.y + 16);
-    stFace(ctx, p.x + p.w / 2, p.y + 56, 0.48);
-    ctx.font = "900 14px " + SS_FONT; ctx.fillStyle = INK; ctx.fillText(WORDS.signs.harry, p.x + p.w / 2, p.y + p.h - 14);
-    rrPath(ctx, m.x, m.y, m.w, m.h, 6); fillStroke(ctx, "#3b414a", 3);
-    ctx.font = "900 15px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText(WORDS.signs.menu, m.x + m.w / 2, m.y + 26);
-    mcCake(ctx, m.x + m.w / 2, m.y + 56, 22, false); // the menu is only the Mars Cake's picture under MENU (no price words)
+    const W = U.W, H = U.H, G = S_SPOT.ground, w = W / U.k, h = H / U.k;
+    ctx.fillStyle = "#e0875a"; ctx.fillRect(0, 0, W, sy(G));
+    ctx.fillStyle = "#b5623e"; ctx.fillRect(0, sy(G), W, H - sy(G));
+    ctx.save(); ctx.scale(U.k, U.k);
+    // Mars in the sky (the old stand's planet, 00-core.js Ut "mars"), over the roof or beside it when there is no room
+    const mx = S_SPOT.view.wide ? w * 0.08 : 54, my = S_SPOT.view.wide ? 90 : (S_SPOT.roof.y > 80 ? 52 : -60);
+    ctx.save(); ctx.beginPath(); ctx.arc(mx, my, 28, 0, 7); ctx.clip(); ["#e56b3d", "#d85a2f", "#ee7f52"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(mx - 28, my - 28 + i * 19, 56, 20); }); ctx.restore();
+    ctx.beginPath(); ctx.arc(mx, my, 28, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    // the hills of Crater Row, right across the screen
+    ctx.beginPath(); ctx.moveTo(-10, G);
+    for (let x = -10; x <= w + 130; x += 130) ctx.quadraticCurveTo(x + 65, G - 60 - ((x * 7) % 45), x + 130, G);
+    ctx.closePath(); ctx.fillStyle = "#cf7347"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-10, G); ctx.lineTo(w + 10, G); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+    for (let i = 0; i < Math.ceil(w / 60); i++) { const cx = (i * 173 + 40) % w, cy = G + 40 + ((i * 97) % Math.max(60, h - G - 60)); ell(ctx, cx, cy, 24, 6); ctx.fillStyle = "#a5553a"; ctx.fill(); }
+    // the stand (ch4-art.js): the door shut, rattling while Mops knocks, then open
+    const rattle = S.step === "knocking" && S.knockT < TUNING.knockSeconds ? Math.sin(S.knockT * 30) * 2 : 0;
+    art().stand(ctx, S_SPOT.stand.x, G, 1, { door: S.door, rattle });
     ctx.restore();
   }
+  // who is on screen, for the drawing, the bubble and the label: [who, their place, their size]
+  const cast = () => [["mops", S.mo, S_SIZE.mops], ...(S.sq.hidden ? [] : [["sq", S.sq, S_SIZE.squatch]]), ...(S.mom.on ? [["mom", S.mom, S_SIZE.mom]] : []), ...(S.dad.on ? [["dad", S.dad, S_SIZE.dad]] : [])];
+  const crateBox = () => ({ x: sx(S.crate.x - S_SPOT.crate.w / 2), y: sy(S.crate.y - 124), w: S_SPOT.crate.w * U.k, h: 126 * U.k });
   function headOf(who) {
-    const box = (x, y, z) => ({ x0: sx(x - 0.3 * z), y0: sy(y - 0.95 * z), x1: sx(x + 0.3 * z), y1: sy(y - 0.6 * z) });
-    if (who === "sq") return S.sq.hidden ? box(S.sq.x, S.sq.y - 60, 64) : box(S.sq.x, S.sq.y, S_SIZE.squatch);
-    if (who === "mops") return box(S.mo.x + S.mo.f * 14, S.mo.y, S_SIZE.mops * 1.15);
-    if (who === "mom") return box(S.mom.x, S.mom.y, S_SIZE.mom);
-    if (who === "dad") return box(S.dad.x, S.dad.y, S_SIZE.dad);
-    return { x0: U.W / 2 - 10, y0: U.H / 2, x1: U.W / 2 + 10, y1: U.H / 2 + 10 };
+    if (who === "sq" && S.sq.hidden) { const c = crateBox(), e = U.eyes || { x: S.crate.x, y: S.crate.y - 100 }; return { x0: sx(e.x) - 40 * U.k, y0: c.y, x1: sx(e.x) + 40 * U.k, y1: c.y + 45 * U.k }; } // the crate's top, where his eyes are
+    const p = cast().find((q) => q[0] === who);
+    return p ? art().head(who, sx(p[1].x), sy(p[1].y), p[2] * U.k, p[1].f) : { x0: U.W / 2 - 10, y0: U.H / 2, x1: U.W / 2 + 10, y1: U.H / 2 + 10 };
   }
-  /* What a bubble and its tail keep off (Brian, 2026-12-12; Chapter 1's rule: over the speaker, tail to him, never over another face, a sign or the
-     thing being talked about): the MISSING poster, the MENU board, the door, the MARS CAKES sign, the crate while Squatch's eyes show in it, the yellow goal,
-     and everyone else's face. Screen boxes. */
+  const bodyOf = (p) => art().body(p[0], sx(p[1].x), sy(p[1].y), p[2] * U.k, p[1].f);
+  /* What a bubble keeps off (Brian, 2026-12-12): the MISSING poster, the MENU board, the family's sign, the crate while his eyes
+     show in it, everyone's face, and (when there is room) their bodies. Screen boxes. */
   function keepOut(who) {
-    const k = U.k, out = [], B = (name, x, y, w, h) => out.push({ name, x: sx(x), y: sy(y), w: w * k, h: h * k });
-    const w = S_SPOT.wall, r = S_SPOT.roof, p = S_SPOT.poster, m = S_SPOT.menu, c = { x: S.crate.x, y: S.crate.y, w: S_SPOT.crate.w, h: S_SPOT.crate.h };
-    B("poster", p.x, p.y, p.w, p.h); B("menu", m.x, m.y, m.w, m.h); B("door", S_SPOT.door.x, S_SPOT.door.y, S_SPOT.door.w, S_SPOT.door.h); B("sign", w.x - 14, r.y0, w.w + 28, r.y1 - r.y0);
-    if (S.sq.hidden) B("crate", c.x - c.w / 2, c.y - c.h, c.w, c.h); // (only while his eyes show in it; once he is out it is just a crate)
-    const face = (name, x, y, wd, ht) => B(name, x - wd / 2, y - ht, wd, ht); // the whole body, head to feet (a bubble covering Mom's chest hides her too)
-    if (who !== "mops") face("mops", S.mo.x, S.mo.y, 68, 78);
-    if (!S.sq.hidden && who !== "sq") face("squatch", S.sq.x, S.sq.y, 52, 70);
-    if (S.mom.on && who !== "mom") face("mom", S.mom.x, S.mom.y, 60, 84);
-    if (S.dad.on && who !== "dad") face("dad", S.dad.x, S.dad.y, 64, 90);
-    const goal = core.goal(); if (goal && U.targets[goal]) for (const q of U.targets[goal]) out.push({ name: "goal", x: q.x - 4, y: q.y - 4, w: q.w + 8, h: q.h + 8 });
+    const out = [], B = (name, r) => out.push({ name, x: sx(r.x), y: sy(r.y), w: r.w * U.k, h: r.h * U.k });
+    for (const id of ["poster", "menu", "roof"]) B(id, S_SPOT[id]);
+    if (S.sq.hidden && who !== "sq") out.push({ name: "crate", ...crateBox() });
     return out;
   }
-  // the size ssBubble will make for this text at this maximum width (the same sums as ssBubble)
-  function bubbleSize(text, px, maxW0, name) {
-    ctx.save(); ctx.font = "800 " + px + "px " + SS_FONT;
-    const maxW = Math.max(150, Math.min(maxW0, U.W - 20)), lines = ssWrap(ctx, text, maxW - 44), tw = Math.max(...lines.map((q) => ctx.measureText(q).width));
-    let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
-    ctx.restore();
-    return { w: Math.max(Math.min(maxW, Math.max(110, tw + 44, name ? nw + 32 : 0)), Math.min(U.W - 12, tw + 44)), h: lines.length * (px + 6) + (name ? 32 : 18), nw };
-  }
-  const segHitsRect = (a, b, r) => { // does the segment a-b cross the rectangle r?
-    let t0 = 0, t1 = 1; const dx = b.x - a.x, dy = b.y - a.y;
-    for (const [p, q] of [[-dx, a.x - r.x], [dx, r.x + r.w - a.x], [-dy, a.y - r.y], [dy, r.y + r.h - a.y]]) {
-      if (p === 0) { if (q < 0) return false; } else { const t = q / p; if (p < 0) { if (t > t1) return false; t0 = Math.max(t0, t); } else { if (t < t0) return false; t1 = Math.min(t1, t); } }
-    }
-    return t0 <= t1;
-  };
-  /* The free place nearest the speaker's head, above it or beside it (never lower than his head): the bubble, its name tag and its tail
-     (the line from the bubble's nearest point to his head) touch none of ko. Tried at each width; the nearest place wins. */
-  function nearPlace(sz, hd, ko, best, below, tailFree) {
-    const hit = (r, q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y;
-    const hc = { x: (hd.x0 + hd.x1) / 2, y: (hd.y0 + hd.y1) / 2 }, { w, h } = sz;
-    for (let x = 8; x + w <= U.W - 8; x += 6) for (let y = 88; (below || y <= hd.y1 + 4) && y + h <= U.H - 90; y += 4) { // (the top of the bubble is never lower than his chin, one beside him may run down past it; below him only when nothing else is clear)
-      const body = { x, y, w, h }, tag = { x: x + 16, y: y - 24, w: sz.nw || 70, h: 30 };
-      if (hit(body, { x: hd.x0 - 4, y: hd.y0 - 4, w: hd.x1 - hd.x0 + 8, h: hd.y1 - hd.y0 + 8 })) continue; // never on the speaker's own face
-      const P = { x: Math.max(x, Math.min(x + w, hc.x)), y: Math.max(y, Math.min(y + h, hc.y)) };
-      const cost = Math.hypot(P.x - hc.x, P.y - hc.y) + (y + h > hd.y0 ? 14 : 0) + (y > hd.y1 + 4 ? 30 : 0); // (above his head is better than beside it, beside better than below)
-      if (best && cost >= best.cost) continue;
-      const Q = { x: Math.max(hd.x0, Math.min(hd.x1, P.x)), y: Math.max(hd.y0, Math.min(hd.y1, P.y)) };
-      if (ko.some((o) => hit(body, o) || hit(tag, o) || (!tailFree && cost > 6 && segHitsRect(P, Q, o)))) continue;
-      best = { x, y, cost };
-    }
-    return best;
-  }
-  let bubbleKey = "", bubbleAt = null;
+  const faces = () => cast().map((p) => ({ who: p[0], ...headOf(p[0]) }));
   function bubble(l) {
-    const px = U.W < 500 ? 18 : 20, extra = NAMES_EXTRA[l.who], hd = headOf(l.who);
-    const o = { text: l.text, head: hd, W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 420), minY: 64 };
-    if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else o.who = l.who;
-    const key = [l.text, l.who, U.W, U.H, S.mo.x | 0, S.mo.y | 0, S.sq.x | 0, S.sq.y | 0, S.sq.hidden, S.mom.on, S.mom.x | 0, S.dad.on, S.dad.x | 0, core.goal()].join("|");
-    if (key !== bubbleKey) {
-      const sameLine = bubbleKey.split("|", 2).join("|") === key.split("|", 2).join("|"), kept = bubbleAt;
-      bubbleKey = key; bubbleAt = null;
-      const name = extra ? extra[0] : (SS_NAMES[l.who] || [""])[0], ko = keepOut(l.who);
-      let best = null;
-      for (const [below, tailFree] of [[false, false], [true, false], [true, true]]) { // (last: the bubble and its name tag are clear, only its tail has to cross something)
-        for (const mw of [Math.min(U.W - 20, 420), 340, 300, 260, 230]) { const sz = bubbleSize(l.text, px, mw, name), r = nearPlace(sz, hd, ko, best && best.cost < 1e8 ? { cost: best.cost } : null, below, tailFree); if (r && (!best || r.cost < best.cost)) best = { mw, x: r.x, y: r.y, cost: r.cost }; }
-        if (best) break;
-      }
-      bubbleAt = best || (sameLine ? kept : null); // (a line that finds no clear place while people walk about keeps the place it had)
-    }
-    if (bubbleAt) { o.maxW = bubbleAt.mw; o.at = () => ({ x: bubbleAt.x, y: bubbleAt.y }); }
-    U.bubbleRect = ssBubble(ctx, o); return U.bubbleRect;
+    const extra = NAMES_EXTRA[l.who], o = { text: l.text, head: headOf(l.who), W: U.W, H: U.H - 76, px: U.W < 500 ? 18 : 20, maxW: Math.min(U.W - 20, 420), minY: 64 };
+    if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else { o.who = l.who; o.tag = SS_NAMES[l.who][0]; }
+    U.bubbleRect = art().bubble(ctx, o, { faces: faces(), signs: keepOut(l.who), soft: cast().map(bodyOf), minY: 6, maxY: U.H - 80 });
+    return U.bubbleRect;
   }
   // What a label must never cover: everyone on screen.
-  function keepClear() {
-    const k = U.k, out = [], box = (x, y, w, h) => ({ x: sx(x), y: sy(y), w: w * k, h: h * k });
-    out.push(box(S.mo.x - 34, S.mo.y - 74, 68, 78));
-    if (!S.sq.hidden) out.push(box(S.sq.x - 26, S.sq.y - 66, 52, 70));
-    if (S.mom.on) out.push(box(S.mom.x - 30, S.mom.y - 80, 60, 84));
-    if (S.dad.on) out.push(box(S.dad.x - 32, S.dad.y - 86, 64, 90));
-    return out;
-  }
+  const keepClear = () => cast().map(bodyOf);
   const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   function goalRect(id) {
     const k = U.k, b = (o) => ({ x: sx(o.x), y: sy(o.y), w: o.w * k, h: o.h * k });
     if (id === "poster") return b(S_SPOT.poster);
     if (id === "door") return b(S_SPOT.door);
-    if (id === "hug") { const x0 = Math.min(S.sq.x, S.mom.x) - 34, x1 = Math.max(S.dad.x, S.mom.x) + 34; return { x: sx(x0), y: sy(S.mom.y - 92), w: (x1 - x0) * k, h: 100 * k }; }
+    if (id === "hug") { const all = cast().filter((p) => p[0] !== "mops").map(bodyOf), x0 = Math.max(8, Math.min(...all.map((r) => r.x))), y0 = Math.min(...all.map((r) => r.y)); return { x: x0, y: y0, w: Math.min(U.W - 8, Math.max(...all.map((r) => r.x + r.w))) - x0, h: Math.max(...all.map((r) => r.y + r.h)) - y0 }; }
     return null;
   }
   function label(text, r) {
@@ -616,7 +512,7 @@ function startPiece(canvas, opts) {
     const cands = [{ x: clampX(cx - w / 2), y: r.y + r.h + gap }, { x: clampX(cx - w / 2), y: r.y - gap - h }, { x: r.x - gap - w, y: r.y + r.h / 2 - h / 2 }, { x: r.x + r.w + gap, y: r.y + r.h / 2 - h / 2 }];
     const clear = keepClear();
     let best = null, cost = 1e18;
-    for (const c of cands) { const q = { x: c.x, y: c.y, w, h }; if (q.x < 4 || q.x + w > U.W - 4 || q.y < 62 || q.y + h > U.H - 90) continue; const k = clear.reduce((a, b) => a + overlap(q, b), 0); if (k < cost) { best = q; cost = k; } if (k === 0) break; }
+    for (const c of cands) { const q = { x: c.x, y: c.y, w, h }; if (q.x < 4 || q.x + w > U.W - 4 || q.y < 6 || q.y + h > U.H - 78) continue; const k = clear.reduce((a, b) => a + overlap(q, b), 0); if (k < cost) { best = q; cost = k; } if (k === 0) break; }
     best = best || { x: clampX(cx - w / 2), y: r.y + r.h + gap, w, h };
     ssRR(ctx, best.x, best.y, w, h, 14); ctx.fillStyle = "#ffcf33"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, best.x + w / 2, best.y + h / 2 + 1);
@@ -643,7 +539,7 @@ function startPiece(canvas, opts) {
       ctx.font = "900 52px " + SS_FONT; ctx.fillStyle = "#e5533d"; ctx.fillText(P[0], 0, -200);
       ctx.font = "900 28px " + SS_FONT; ctx.fillStyle = INK; ctx.fillText(P[1], 0, -146);
       rrPath(ctx, -90, -120, 180, 150, 8); fillStroke(ctx, "#fff3d6", 3);
-      stFace(ctx, 0, -44, 1);
+      art().face(ctx, 0, -44, 1);
       ctx.font = "800 26px " + SS_FONT; ctx.fillStyle = INK; ctx.fillText(P[2], 0, 70);
       ctx.font = "900 30px " + SS_FONT; ctx.fillStyle = "#3478f6"; ctx.fillText(P[3], 0, 108);
       ctx.font = "700 22px " + SS_FONT; ctx.fillStyle = "#59657d"; ctx.fillText(P[4], 0, 160);
@@ -658,16 +554,11 @@ function startPiece(canvas, opts) {
     drawPlace();
     const hugging = S.hugT > 0, items = [];
     items.push({ y: S.crate.y, d: () => {
-      ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k); stCrate(ctx, S.crate.x, S.crate.y, S_SPOT.crate.w, S_SPOT.crate.h, S.crate.rolling ? S.t : -1); ctx.restore();
-      if (S.sq.hidden) { // his eyes are INSIDE the crate, in the dark gap under its top board (Chapter 1's crate, pickup-art.js drawPkCrate)
-        const c = { x: S.crate.x, y: S.crate.y, w: S_SPOT.crate.w, h: S_SPOT.crate.h }, top = c.y - c.h, ey = top + c.h * 0.18;
-        U.eyes = { x: c.x, y: ey, crate: { x0: c.x - c.w / 2, y0: top, x1: c.x + c.w / 2, y1: c.y } };
-        ctx.save(); ctx.translate(sx(0), sy(0)); ctx.scale(k, k);
-        rrPath(ctx, c.x - 22, ey - 7, 44, 14, 4); ctx.fillStyle = "#2a1d12"; ctx.fill();
-        const shut = Math.sin(S.t * 2.3) > 0.94 ? 0.25 : 1;
-        for (const d of [-9, 9]) { ell(ctx, c.x + d, ey, 5, 5.5 * shut); fillStroke(ctx, "#ffffff", 1.2); ell(ctx, c.x + d + 1, ey + 1, 2.4, 2.4 * shut); ctx.fillStyle = INK; ctx.fill(); }
-        ctx.restore();
-      }
+      // his crate from Chapter 1 on the cart's wheels; while he is in it, his eyes in the dark gap under its top board
+      ctx.save(); ctx.scale(k, k);
+      const c = art().crate(ctx, S.crate.x, S.crate.y, S_CRATE, { eyes: S.sq.hidden, spin: S.crate.rolling ? S.t : -1 });
+      ctx.restore();
+      if (c) U.eyes = { x: c.eyes.x, y: c.eyes.y, crate: { x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1 } };
     } });
     if (!S.sq.hidden) {
       const lean = hugging ? Math.sin((1 - S.hugT / 0.6) * Math.PI) * 14 : 0;
@@ -686,8 +577,8 @@ function startPiece(canvas, opts) {
     if (S.dad.on) items.push({ y: S.dad.y + 0.2, d: () => parent(S.dad, S_SIZE.dad, false) });
     items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
     // hearts: one rises from each hug; five slots over the family fill as the hugs come
-    for (const h of S.hearts) stHeart(ctx, sx(h.x), sy(S.mom.y - 100 - h.t * 60), k * 1.5, 1 - h.t / 1.6);
-    if (S.step === "hug" || S.step === "hugged") for (let i = 0; i < TUNING.hugsNeeded; i++) stHeart(ctx, sx(S_SPOT.door.x + S_SPOT.door.w / 2 + (i - 2) * 26), sy(S_SPOT.door.y - 22), k * 1.2, 1, i >= S.hugs);
+    for (const h of S.hearts) stHeart(ctx, sx(h.x), sy(S.mom.y - S_SIZE.mom - 6 - h.t * 60), k * 1.5, 1 - h.t / 1.6);
+    if (S.step === "hug" || S.step === "hugged") for (let i = 0; i < TUNING.hugsNeeded; i++) stHeart(ctx, sx(S_SPOT.door.x + S_SPOT.door.w / 2 + (i - 2) * 26), sy(S_SPOT.door.y - 20), k * 1.2, 1, i >= S.hugs);
     // the goal: band, label and finger target
     const goal = core.goal();
     if (goal) {
@@ -699,7 +590,7 @@ function startPiece(canvas, opts) {
     if (S.panel) drawPanel(S.panel);
     const l = core.lineUp();
     if (l) bubble(l);
-    drawChip(core.chip());
+    else drawChip(core.chip()); // (no goal words while a bubble is up)
     const bh = 52, by = U.H - bh - 18;
     if (l || S.panel) {
       const w = 140, r = { x: U.W / 2 - w / 2, y: by, w, h: bh };
@@ -751,7 +642,7 @@ function startPiece(canvas, opts) {
     labels: () => Object.assign({}, U.labels),
     eyes: () => U.eyes || null,
     size: S_SIZE,
-    keepClear: () => keepClear(), keepOut, headOf,
+    keepClear: () => keepClear(), keepOut, headOf, faces, crate: crateBox,
     tick: (dt) => { core.tick(dt); draw(); },
     stop: () => finish(true),
   };

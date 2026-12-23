@@ -237,10 +237,14 @@ function ell(ctx, x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.a
 function lerp(a, b, t) { return a + (b - a) * t; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 /* ---------- from the dock piece (pieces/searchlight.html), unchanged: the hiding eyes ---------- */
-function tpEyes(ctx, x, y, k, t) { // the game's hiding eyes (10-ch1.js ga): two white eyes that blink now and then
-  const shut = Math.sin(t * 2.3) > 0.94 ? 0.25 : 1;
-  for (const s of [-9, 9]) { ell(ctx, x + s * k, y, 6 * k, 6 * k * shut); fillStroke(ctx, "#ffffff", 2); ell(ctx, x + (s + 1) * k, y + k, 2.4 * k, 2.4 * k * shut); ctx.fillStyle = INK; ctx.fill(); }
-}
+
+/* Chapter 4's shared drawings (src/modules/ch4-art.js: the crate, the stand, the cake, where a bubble goes), handed over by
+   piece-host.js with the cast. Opened on its own the page has none of them, so it draws nothing for them. */
+const CH4_ALONE = new Proxy({
+  head: (who, x, y, z) => ({ x0: x - 0.3 * z, y0: y - z, x1: x + 0.3 * z, y1: y - 0.5 * z }), body: (who, x, y, z) => ({ x: x - z / 2, y: y - z, w: z, h: z }),
+  bubble: (ctx, o) => ssBubble(ctx, o),
+}, { get: (o, k) => o[k] || (() => null) });
+const art = () => window.CH4_ART || CH4_ALONE;
 
 /* =====================================================================
    THE HOLD (world units: 400 wide, 720 tall; the page scales it to the screen). Zip's cargo hold (ship/leg3.html), laid out
@@ -248,64 +252,88 @@ function tpEyes(ctx, x, y, k, t) { // the game's hiding eyes (10-ch1.js ga): two
    ===================================================================== */
 const VW = { w: 400, h: 720, ground: 330 };
 const V_SPOT = {
-  windows: [70, 200, 330],
   crates: [{ x: 16, y: 274, w: 58, h: 56 }, { x: 76, y: 274, w: 58, h: 56 }, { x: 44, y: 220, w: 58, h: 54 }],
   pine: { x: 150, top: 118, y0: 168, y1: 214, half: 20 },   // the string from the ceiling, the tree's tip and base
   seatBack: { x: 156, y: 262, w: 156, h: 58 }, seatBase: { x: 156, y: 320, w: 156, h: 78 },
-  peek: { x: 206, y: 390, w: 56, h: 16 },                    // the Guardian Box, peeking out under the seat
-  box: { x: 206, y: 284, w: 56, h: 36 },                     // the Guardian Box, up on the seat
+  peek: { x: 203, y: 370, w: 62, h: 44 },                    // the Guardian Box, peeking out under the seat
+  box: { x: 203, y: 278, w: 62, h: 44 },                     // the Guardian Box, up on the seat
   door: { x: 326, y: 182, w: 62, h: 148 },
-  dirt: [{ x: 96, y: 566 }, { x: 176, y: 636 }, { x: 250, y: 560 }],
+  dirt: [{ x: 96, y: 566 }, { x: 176, y: 636 }, { x: 250, y: 560 }], reach: 40, // reach: how far from a spot he stands to mop it
   inDoor: { x: 357, y: 338 },                                // where someone comes in or goes out (the door's foot)
 };
-function holdPlace(ctx, o) {
+// The hold on this screen: s is the size of things, kx and ky spread the places apart, gy is where the wall meets the floor.
+// A wide screen spreads the same things along the whole wall; a short one has a shallower floor. Nobody gets smaller to fit a line.
+function holdView(W, H) {
+  if (W > H * 1.2) { const gy = H * 0.385; return { W, H, s: H / 540, kx: (W - 60) / VW.w, gy, ky: (H - 112 - gy) / 306, ground: VW.ground }; }
+  const t = Math.max(0, Math.min(1, (H - 640) / 204)), s = Math.min(W / VW.w, (H - 140) / (590 + 130 * t)), gy = H * (0.368 + 0.0857 * t);
+  return { W, H, s, kx: W / VW.w, gy, ky: Math.min(s, (H - 160 - gy) / 306), ground: VW.ground };
+}
+const atX = (v, x) => v.W / 2 + (x - VW.w / 2) * v.kx, atY = (v, y) => v.gy + (y - v.ground) * v.ky;
+/** Draws one thing in its own place: (ax, ay) is the spot it stands on, everything about it keeps its size v.s. */
+function putAt(ctx, v, ax, ay, fn) { ctx.save(); ctx.translate(atX(v, ax), atY(v, ay)); ctx.scale(v.s, v.s); ctx.translate(-ax, -ay); fn(); ctx.restore(); }
+/** The screen box of part p of a thing that stands on (ax, ay). */
+const partBox = (v, ax, ay, p) => ({ x: atX(v, ax) + (p.x - ax) * v.s, y: atY(v, ay) + (p.y - ay) * v.s, w: p.w * v.s, h: p.h * v.s });
+const SEAT_X = V_SPOT.seatBack.x + V_SPOT.seatBack.w / 2;
+function holdPlace(ctx, v, o) {
   // Zip's cargo hold, the room Chapter 3's ship trip is set in (ship/leg3.html drawRoom: the warm tan back wall with its faint
   // panel lines, the darker trim, the brown plank floor with its perspective lines, cargo straps, the bench with its seat
   // belts). o: { t, dirt: [..] still dirty, peek, boxUp, glowBox, pine (flipped), door 0..1 open }
-  const W = VW.w, F = VW.ground;
+  const W = v.W, H = v.H, F = v.gy, G = VW.ground;
   ctx.fillStyle = "#e6c49a"; ctx.fillRect(0, 0, W, F);
   ctx.strokeStyle = "rgba(30,36,48,0.18)"; ctx.lineWidth = 2;
-  for (let x = W * 0.125; x < W; x += W * 0.25) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, F); ctx.stroke(); }
-  ctx.fillStyle = "#c4a06a"; ctx.fillRect(0, F - 14, W, 14);
-  ctx.beginPath(); ctx.moveTo(0, F - 14); ctx.lineTo(W, F - 14); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-  const g = ctx.createLinearGradient(0, F, 0, VW.h); g.addColorStop(0, "#a8743a"); g.addColorStop(1, "#6b4428"); ctx.fillStyle = g; ctx.fillRect(0, F, W, VW.h - F);
-  ctx.beginPath(); ctx.moveTo(-60, F); ctx.lineTo(W + 60, F); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  const panels = Math.round(W / 98);
+  for (let i = 0; i < panels; i++) { const x = W * (i + 0.5) / panels; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, F); ctx.stroke(); }
+  ctx.fillStyle = "#c4a06a"; ctx.fillRect(0, F - 14 * v.s, W, 14 * v.s);
+  ctx.beginPath(); ctx.moveTo(0, F - 14 * v.s); ctx.lineTo(W, F - 14 * v.s); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  const g = ctx.createLinearGradient(0, F, 0, H); g.addColorStop(0, "#a8743a"); g.addColorStop(1, "#6b4428"); ctx.fillStyle = g; ctx.fillRect(0, F, W, H - F);
+  ctx.beginPath(); ctx.moveTo(0, F); ctx.lineTo(W, F); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
   ctx.strokeStyle = "rgba(20,25,40,0.25)"; ctx.lineWidth = 2;
-  for (let i = 1; i < 4; i++) { const y = F + (VW.h - F) * (i / 4) ** 1.3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * W * 0.12, F); ctx.lineTo(W / 2 + i * W * 0.3, VW.h); ctx.stroke(); }
-  // cargo straps on the back wall
+  for (let i = 1; i < 4; i++) { const y = F + (H - F) * (i / 4) ** 1.3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  for (let i = -8; i <= 8; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * W * 0.12, F); ctx.lineTo(W / 2 + i * W * 0.3, H); ctx.stroke(); }
+  // cargo straps on the back wall, over the bench
   ctx.strokeStyle = "#8f7a58"; ctx.lineWidth = 5;
-  for (const x of [226, 300]) { ctx.beginPath(); ctx.moveTo(x, 16); ctx.lineTo(x, F - 30); ctx.stroke(); }
+  for (const dx of [-8, 66]) { const x = atX(v, SEAT_X) + dx * v.s; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, F - 30 * v.s); ctx.stroke(); }
   // plain crates (the old crates; their stencil words overlapped, so these carry none)
-  for (const c of V_SPOT.crates) {
+  putAt(ctx, v, 75, G, () => { for (const c of V_SPOT.crates) {
     rrPath(ctx, c.x, c.y, c.w, c.h, 4); fillStroke(ctx, "#d9a35b", 3);
     ctx.strokeStyle = "#a8743a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c.x + 6, c.y + 6); ctx.lineTo(c.x + c.w - 6, c.y + c.h - 6); ctx.moveTo(c.x + c.w - 6, c.y + 6); ctx.lineTo(c.x + 6, c.y + c.h - 6); ctx.stroke();
-  }
+  } });
   // the pine air freshener on its string
   const p = V_SPOT.pine;
-  ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, p.y0); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(p.x, p.y0); ctx.lineTo(p.x - p.half, p.y1); ctx.lineTo(p.x + p.half, p.y1); ctx.closePath(); fillStroke(ctx, "#2bc48a", 3);
-  if (o.pine) { ctx.font = "900 13px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#1d6b48"; ctx.fillText(WORDS.signs.pine, p.x, p.y1 + 14); }
+  putAt(ctx, v, p.x, G, () => {
+    ctx.beginPath(); ctx.moveTo(p.x, G - F / v.s); ctx.lineTo(p.x, p.y0); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.x, p.y0); ctx.lineTo(p.x - p.half, p.y1); ctx.lineTo(p.x + p.half, p.y1); ctx.closePath(); fillStroke(ctx, "#2bc48a", 3);
+    if (o.pine) { ctx.font = "900 13px " + SS_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#1d6b48"; ctx.fillText(WORDS.signs.pine, p.x, p.y1 + 14); }
+  });
   // the hatch: shut, or open (dark inside)
   const d = V_SPOT.door;
-  rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#2b2f3a", 4);
-  if ((o.door || 0) < 1) { const dw = d.w * (1 - (o.door || 0) * 0.85); rrPath(ctx, d.x, d.y, dw, d.h, 6); fillStroke(ctx, "#59657d", 4); ctx.beginPath(); ctx.arc(d.x + dw - 12, d.y + 80, 5, 0, 7); ctx.fillStyle = "#dfe4ea"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
-  // the bench with its seat belts (ship/leg3.html: tan back, darker seat)
+  putAt(ctx, v, d.x + d.w / 2, G, () => {
+    rrPath(ctx, d.x, d.y, d.w, d.h, 6); fillStroke(ctx, "#2b2f3a", 4);
+    if ((o.door || 0) < 1) { const dw = d.w * (1 - (o.door || 0) * 0.85); rrPath(ctx, d.x, d.y, dw, d.h, 6); fillStroke(ctx, "#59657d", 4); ctx.beginPath(); ctx.arc(d.x + dw - 12, d.y + 80, 5, 0, 7); ctx.fillStyle = "#dfe4ea"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
+  });
+  // the bench with its seat belts (ship/leg3.html: tan back, darker seat), and Chapter 1's Guardian Box under it or on it
   const b = V_SPOT.seatBack, s = V_SPOT.seatBase;
-  if (o.peek) { const k = V_SPOT.peek; rrPath(ctx, k.x, k.y, k.w, k.h, 3); fillStroke(ctx, "#3478f6", 2.5); }
-  rrPath(ctx, b.x, b.y, b.w, b.h, 12); fillStroke(ctx, "#a8743a", 4);
-  rrPath(ctx, s.x - 4, s.y, s.w + 8, s.h, 10); fillStroke(ctx, "#8a5a32", 4);
-  ctx.fillStyle = INK; ctx.fillRect(s.x + 12, s.y + s.h * 0.3, 8, s.h * 0.55); ctx.fillRect(s.x + s.w - 20, s.y + s.h * 0.3, 8, s.h * 0.55);
-  ctx.strokeStyle = "#2b3448"; ctx.lineWidth = 4;
-  for (const k of [0.3, 0.78]) { ctx.beginPath(); ctx.moveTo(b.x + b.w * k, b.y + 8); ctx.lineTo(b.x + b.w * k, b.y + b.h - 8); ctx.stroke(); }
-  if (o.boxUp) {
-    const x = V_SPOT.box;
-    rrPath(ctx, x.x + 14, x.y - 12, 28, 16, 2); fillStroke(ctx, "#ff9cc2", 2);           // the pink slip, sticking out
-    rrPath(ctx, x.x, x.y, x.w, x.h, 4); fillStroke(ctx, "#3478f6", 3);                    // the Guardian Box
-    if (o.glowBox) { ctx.save(); ctx.globalAlpha = 0.55 + 0.35 * Math.sin((o.t || 0) * 4); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; rrPath(ctx, x.x - 8, x.y - 20, x.w + 16, x.h + 28, 10); ctx.stroke(); ctx.restore(); } // soft white: what the line names
-  }
+  putAt(ctx, v, SEAT_X, G, () => {
+    if (o.peek) { const k = V_SPOT.peek; art().gbox(ctx, k.x + k.w / 2, k.y + k.h, k.w); }
+    rrPath(ctx, b.x, b.y, b.w, b.h, 12); fillStroke(ctx, "#a8743a", 4);
+    rrPath(ctx, s.x - 4, s.y, s.w + 8, s.h, 10); fillStroke(ctx, "#8a5a32", 4);
+    ctx.fillStyle = INK; ctx.fillRect(s.x + 12, s.y + s.h * 0.3, 8, s.h * 0.55); ctx.fillRect(s.x + s.w - 20, s.y + s.h * 0.3, 8, s.h * 0.55);
+    ctx.strokeStyle = "#2b3448"; ctx.lineWidth = 4;
+    for (const k of [0.16, 0.84]) { ctx.beginPath(); ctx.moveTo(b.x + b.w * k, b.y + 8); ctx.lineTo(b.x + b.w * k, b.y + b.h - 8); ctx.stroke(); }
+    if (o.boxUp) {
+      const x = V_SPOT.box;
+      rrPath(ctx, x.x + 16, x.y - 12, 30, 24, 2); fillStroke(ctx, "#ff9cc2", 2);          // the pink slip, sticking out
+      art().gbox(ctx, x.x + x.w / 2, x.y + x.h, x.w);
+      if (o.glowBox) { ctx.save(); ctx.globalAlpha = 0.55 + 0.35 * Math.sin((o.t || 0) * 4); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; rrPath(ctx, x.x - 8, x.y - 20, x.w + 16, x.h + 28, 10); ctx.stroke(); ctx.restore(); } // soft white: what the line names
+    }
+  });
   // the dirt on the floor (the three spots)
-  V_SPOT.dirt.forEach((q, i) => { const a = o.dirt ? o.dirt[i] : 0; if (a > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, a); ell(ctx, q.x, q.y, 26, 9); ctx.fillStyle = "#7a4a2a"; ctx.fill(); ctx.restore(); } });
+  V_SPOT.dirt.forEach((q, i) => { const a = o.dirt ? o.dirt[i] : 0; if (a > 0) putAt(ctx, v, q.x, q.y, () => { 
+    const r = Math.sqrt(Math.min(1, a)); // a little heap of dust, smaller as he mops it
+    ctx.beginPath(); ctx.moveTo(q.x - 30 * r, q.y + 9);
+    for (const [dx, dy, ex, ey] of [[-30, -6, -17, -6], [-10, -22, 4, -11], [16, -18, 20, -3], [32, -3, 30, 9]]) ctx.quadraticCurveTo(q.x + dx * r, q.y + 9 + (dy - 9) * r, q.x + ex * r, q.y + 9 + (ey - 9) * r);
+    ctx.closePath(); fillStroke(ctx, "#b8a183", 3);
+  }); });
 }
 
 /* The old full-screen pictures, drawn by the game itself (the piece host hands over window.drawOldPicture): the slip
@@ -314,12 +342,12 @@ function holdPlace(ctx, o) {
 const V_PICS = {
   slip4: { cx: 480, cy: 320, w: 462, h: 480 },
   photo4: { cx: 480, cy: 320, w: 350, h: 410 },
-  gbox4: { cx: 720, cy: 335, w: 392, h: 442, clip: true },
+  gbox4: { cx: 714, cy: 341, w: 408, h: 452, clip: true },
 };
 function vanPicture(ctx, W, H, id) {
   ctx.fillStyle = "rgba(30,36,48,.82)"; ctx.fillRect(0, 0, W, H);
-  const P = V_PICS[id], k = Math.min((W - 20) / P.w, (H - 220) / P.h);
-  ctx.save(); ctx.translate(W / 2, (H - 80) / 2 + 20); ctx.scale(k, k); ctx.translate(-P.cx, -P.cy);
+  const P = V_PICS[id], wide = W > H * 1.2, k = Math.min((W - 20) / P.w, (H - (wide ? 100 : 220)) / P.h);
+  ctx.save(); ctx.translate(W / 2, wide ? (H - 80) / 2 + 2 : (H - 80) / 2 + 20); ctx.scale(k, k); ctx.translate(-P.cx, -P.cy);
   if (P.clip) { ctx.beginPath(); ctx.rect(P.cx - P.w / 2, P.cy - P.h / 2, P.w, P.h); ctx.clip(); }
   let ok = false;
   // (the game's picture code paints its own dark backdrop over its whole 960 x 640 screen first; this page has painted one
@@ -374,7 +402,7 @@ function vnMakeCore(T) {
     if (!C.free() || S.step !== "mop") return false;
     const i = S.dirt.findIndex((a) => a >= 1);
     if (i < 0) return false;
-    const q = V_SPOT.dirt[i]; S.target = i; go(S.mo, { x: q.x + 40, y: q.y + 14 }); C.progress(); return true;
+    const q = V_SPOT.dirt[i]; S.target = i; go(S.mo, { x: q.x + V_SPOT.reach, y: q.y + 14 }); C.progress(); return true;
   };
   C.tapSeat = () => {
     if (!C.free() || S.step !== "seat") return false;
@@ -436,6 +464,7 @@ function startPiece(canvas, opts) {
   const S = core.S;
   const ctx = canvas.getContext("2d");
   const U = { W: 0, H: 0, dpr: 1, k: 1, ox: 0, oy: 0, buttons: [], targets: {}, labels: {}, press: "", frame: 0 };
+  let V = holdView(390, 844);
   let ended = false, last = performance.now(), raf = 0, ac = null;
   const soundOn = () => { try { return typeof opts.sound === "function" ? opts.sound() !== false : opts.sound !== false; } catch (e) { return false; } };
   function tone(freq, at, len, type) {
@@ -454,12 +483,11 @@ function startPiece(canvas, opts) {
     U.dpr = Math.min(window.devicePixelRatio || 1, 2);
     U.W = window.innerWidth; U.H = window.innerHeight;
     canvas.width = Math.max(1, Math.floor(U.W * U.dpr)); canvas.height = Math.max(1, Math.floor(U.H * U.dpr));
-    const top = 60, bottom = 80;
-    U.k = Math.min(U.W / VW.w, (U.H - top - bottom) / VW.h);
-    U.ox = (U.W - VW.w * U.k) / 2;
-    U.oy = top + Math.max(0, (U.H - top - bottom - VW.h * U.k) / 2);
+    V = holdView(U.W, U.H);
+    V_SPOT.reach = 40 * Math.max(1, V.s * 1.2 / V.kx);
+    U.k = V.s; U.ox = atX(V, 0); U.oy = V.gy - VW.ground * V.s;
   }
-  const sx = (x) => U.ox + x * U.k, sy = (y) => U.oy + y * U.k;
+  const sx = (x) => atX(V, x), sy = (y) => atY(V, y);
   function finish(skipped) {
     if (ended) return;
     ended = true; cancelAnimationFrame(raf);
@@ -468,43 +496,36 @@ function startPiece(canvas, opts) {
   }
 
   /* ---------- drawing ---------- */
-  function drawPlace() {
-    ctx.fillStyle = "#e6c49a"; ctx.fillRect(0, 0, U.W, sy(VW.ground));
-    ctx.fillStyle = "#a8743a"; ctx.fillRect(0, sy(VW.ground), U.W, U.H - sy(VW.ground));
-    ctx.save(); ctx.translate(U.ox, U.oy); ctx.scale(U.k, U.k);
-    holdPlace(ctx, { t: S.t, dirt: S.dirt, peek: S.peek, boxUp: S.boxUp, glowBox: !!(S.cur && S.cur.idx === 1), pine: S.pine, door: S.door });
-    ctx.restore();
-  }
-  function headOf(who) {
-    const box = (x, y, z) => ({ x0: sx(x - 0.3 * z), y0: sy(y - 0.95 * z), x1: sx(x + 0.3 * z), y1: sy(y - 0.6 * z) });
-    if (who === "mops") return box(S.mo.x + S.mo.f * 14, S.mo.y, V_SIZE.mops * 1.15);
-    return { x0: U.W / 2 - 10, y0: U.H / 2, x1: U.W / 2 + 10, y1: U.H / 2 + 10 };
-  }
+  const drawPlace = () => holdPlace(ctx, V, { t: S.t, dirt: S.dirt, peek: S.peek, boxUp: S.boxUp, glowBox: !!(S.cur && S.cur.idx === 1), pine: S.pine, door: S.door });
+  const mops = () => [sx(S.mo.x), sy(S.mo.y), V_SIZE.mops * V.s, S.mo.f];
+  const faces = () => (S.mo.gone ? {} : { mops: art().head("mops", ...mops()) });
+  // What a label must never cover: Mops, and the three dirty spots.
+  function keepClear() { return S.mo.gone ? [] : [art().body("mops", ...mops())]; }
+  const seatPart = (p) => partBox(V, SEAT_X, VW.ground, p);
   function bubble(l) {
-    const px = U.W < 500 ? 18 : 20;
-    return ssBubble(ctx, { text: l.text, who: l.who, head: headOf(l.who), W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 420), minY: 64 });
-  }
-  // What a label must never cover: Mops.
-  function keepClear() {
-    const k = U.k, box = (x, y, w, h) => ({ x: sx(x), y: sy(y), w: w * k, h: h * k });
-    return S.mo.gone ? [] : [box(S.mo.x - 38 * MK, S.mo.y - 78 * MK, 76 * MK, 82 * MK)];
+    const px = U.W < 500 ? 18 : 20, head = faces()[l.who];
+    U.bubbleRect = art().bubble(ctx, { text: l.text, who: l.who, tag: "Mops", head, W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 420), minY: 8 }, { faces: [head], signs: S.boxUp ? [seatPart({ x: V_SPOT.box.x, y: V_SPOT.box.y - 14, w: V_SPOT.box.w, h: V_SPOT.box.h + 14 })] : [], maxY: U.H - 76 });
   }
   const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   function goalRect(id) {
-    const k = U.k, b = (o) => ({ x: sx(o.x), y: sy(o.y), w: o.w * k, h: o.h * k });
-    if (id === "dirt") { const left = V_SPOT.dirt.filter((q, i) => S.dirt[i] >= 1); if (!left.length) return null; const x0 = Math.min(...left.map((q) => q.x)) - 30, x1 = Math.max(...left.map((q) => q.x)) + 30, y0 = Math.min(...left.map((q) => q.y)) - 14, y1 = Math.max(...left.map((q) => q.y)) + 14; return b({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }); }
-    if (id === "seat") { const s = V_SPOT.seatBase, p = V_SPOT.peek; return b({ x: s.x, y: s.y, w: s.w, h: p.y + p.h - s.y }); }
-    if (id === "pine") { const p = V_SPOT.pine; return b({ x: p.x - p.half - 4, y: p.y0 - 6, w: p.half * 2 + 8, h: p.y1 - p.y0 + 12 }); }
+    if (id === "dirt") { const left = V_SPOT.dirt.filter((q, i) => S.dirt[i] >= 1).map((q) => partBox(V, q.x, q.y, { x: q.x - 32, y: q.y - 14, w: 64, h: 28 })); if (!left.length) return null; const x = Math.min(...left.map((q) => q.x)), y = Math.min(...left.map((q) => q.y)); return { x, y, w: Math.max(...left.map((q) => q.x + q.w)) - x, h: Math.max(...left.map((q) => q.y + q.h)) - y }; }
+    if (id === "seat") { const q = V_SPOT.seatBase, p = V_SPOT.peek; return seatPart({ x: q.x, y: q.y, w: q.w, h: p.y + p.h - q.y }); }
+    if (id === "pine") { const p = V_SPOT.pine; return partBox(V, p.x, VW.ground, { x: p.x - p.half - 4, y: p.y0 - 6, w: p.half * 2 + 8, h: p.y1 - p.y0 + 12 }); }
     return null;
   }
   function label(text, r) {
     ctx.save(); ctx.font = "800 16px " + SS_FONT;
-    const w = Math.max(88, ctx.measureText(text).width + 30), h = 44, gap = 8, cx = r.x + r.w / 2;
-    const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x));
-    const cands = [{ x: clampX(cx - w / 2), y: r.y + r.h + gap }, { x: clampX(cx - w / 2), y: r.y - gap - h }, { x: r.x - gap - w, y: r.y + r.h / 2 - h / 2 }, { x: r.x + r.w + gap, y: r.y + r.h / 2 - h / 2 }];
-    const clear = keepClear();
+    const w = Math.max(88, ctx.measureText(text).width + 30), h = 44, gap = 8, cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x)), clear = keepClear();
     let best = null, cost = 1e18;
-    for (const c of cands) { const q = { x: c.x, y: c.y, w, h }; if (q.x < 4 || q.x + w > U.W - 4 || q.y < 62 || q.y + h > U.H - 90) continue; const k = clear.reduce((a, b) => a + overlap(q, b), 0); if (k < cost) { best = q; cost = k; } if (k === 0) break; }
+    // under it, over it or beside it: the nearest place that covers nobody
+    for (const x of [clampX(cx - w / 2), r.x - gap - w, r.x + r.w + gap])
+      for (const y of [r.y + r.h + gap, r.y - gap - h, cy - h / 2]) {
+        const q = { x, y, w, h };
+        if (x < 4 || x + w > U.W - 4 || y < 8 || y + h > U.H - 76 || overlap(q, r) > 0) continue;
+        const k = clear.reduce((a, b) => a + overlap(q, b), 0) * 1000 + Math.hypot(x + w / 2 - cx, y + h / 2 - cy);
+        if (k < cost) { best = q; cost = k; }
+      }
     best = best || { x: clampX(cx - w / 2), y: r.y + r.h + gap, w, h };
     ssRR(ctx, best.x, best.y, w, h, 14); ctx.fillStyle = "#ffcf33"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, best.x + w / 2, best.y + h / 2 + 1);
@@ -520,13 +541,12 @@ function startPiece(canvas, opts) {
     ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, U.W / 2, 31); ctx.restore();
   }
   function draw() {
-    const k = U.k;
     U.buttons = []; U.targets = {}; U.labels = {};
     ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
     drawPlace();
     if (!S.mo.gone) {
       const mood = (S.mo.f > 0 ? "right" : "left") + (S.mo.walk ? " walk" : "") + (S.mopping >= 0 ? " mop" : "") + (S.mo.shut ? " bow" : "");
-      drawMops(ctx, sx(S.mo.x), sy(S.mo.y), V_SIZE.mops * k, mood + " longbeard");
+      drawMops(ctx, sx(S.mo.x), sy(S.mo.y), V_SIZE.mops * V.s, mood + " longbeard");
     }
     const goal = core.goal();
     if (goal) {
@@ -587,7 +607,7 @@ function startPiece(canvas, opts) {
     click, core, U, S, D: V_SPOT, T: TUNING,
     rects: () => { const out = {}; for (const b of U.buttons) out[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; for (const id in U.targets) out[id] = U.targets[id][0]; return out; },
     labels: () => Object.assign({}, U.labels),
-    keepClear: () => keepClear(),
+    keepClear: () => keepClear(), faces: () => Object.entries(faces()).map(([who, h]) => ({ who, ...h })),
     tick: (dt) => { core.tick(dt); draw(); },
     stop: () => finish(true),
   };

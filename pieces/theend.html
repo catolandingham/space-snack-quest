@@ -227,15 +227,13 @@ function fillStroke(ctx, fill, lw) {
 function ell(ctx, x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, Math.PI * 2); }
 function lerp(a, b, t) { return a + (b - a) * t; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-/* ---------- from the riddles piece (pieces/zipriddles.html), unchanged: the pretzel and Zip ---------- */
-function drawPretzel(ctx, x, y, k, col) { // the repo's xo(): two loops and a V, brown strokes
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ctx.strokeStyle = col || "#a8743a"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.beginPath(); ctx.arc(-8, 0, 10, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(8, 0, 10, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-14, 12); ctx.lineTo(0, -6); ctx.lineTo(14, 12); ctx.stroke();
-  ctx.restore();
-}
+/* Chapter 4's shared drawings (src/modules/ch4-art.js: the crate, the stand, the cake, where a bubble goes), handed over by
+   piece-host.js with the cast. Opened on its own the page has none of them, so it draws nothing for them. */
+const CH4_ALONE = new Proxy({
+  head: (who, x, y, z) => ({ x0: x - 0.3 * z, y0: y - z, x1: x + 0.3 * z, y1: y - 0.5 * z }), body: (who, x, y, z) => ({ x: x - z / 2, y: y - z, w: z, h: z }),
+  bubble: (ctx, o) => ssBubble(ctx, o),
+}, { get: (o, k) => o[k] || (() => null) });
+const art = () => window.CH4_ART || CH4_ALONE;
 function teHeart(ctx, x, y, s, alpha) {
   ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha; ctx.translate(x, y); ctx.scale(s, s);
   ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-12, -2, -8, -12, 0, -6); ctx.bezierCurveTo(8, -12, 12, -2, 0, 6); ctx.closePath();
@@ -252,32 +250,19 @@ function teStar(ctx, x, y, r, fill) {
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, k = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); }
   ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
 }
-/* Crater Row by day (PROPOSED ART): a pale Mars sky, the red ground, and the family's stand behind (a booth with a
-   striped awning and a counter). u: one unit of scenery. */
+/* Crater Row by day: the sky, the red planet and the red ground the stand and the song have, and the family's stand (its one
+   drawing, src/modules/ch4-art.js) with its door open. The poster is down: he is found. */
 function teDay(ctx, W, H, horizon, opts) {
-  const g = ctx.createLinearGradient(0, 0, 0, horizon); g.addColorStop(0, "#f6c9a8"); g.addColorStop(1, "#f2dcc6");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizon);
-  ctx.fillStyle = "#c86a4a"; ctx.fillRect(0, horizon, W, H - horizon);
-  ctx.beginPath(); ctx.moveTo(0, horizon); ctx.lineTo(W, horizon); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-  for (let i = 0; i < 4; i++) { ell(ctx, W * (0.15 + i * 0.26), horizon + 30 + (i % 2) * 40, 34, 8); ctx.fillStyle = "rgba(30,36,48,.12)"; ctx.fill(); }
-  if (opts.stand) {
-    const u = Math.min(W, H) / 400, sw = Math.min(W * 0.8, 330 * u), sx = (W - sw) / 2, top = horizon - 190 * u;
-    rrPath(ctx, sx + 10 * u, top + 40 * u, sw - 20 * u, horizon - top - 40 * u, 4); fillStroke(ctx, "#f3e7d3", 4);
-    const n = 7, aw = sw / n; // the awning: red and white stripes
-    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.moveTo(sx + i * aw, top); ctx.lineTo(sx + (i + 1) * aw, top); ctx.lineTo(sx + (i + 1) * aw, top + 42 * u); ctx.quadraticCurveTo(sx + (i + 0.5) * aw, top + 56 * u, sx + i * aw, top + 42 * u); ctx.closePath(); fillStroke(ctx, i % 2 ? "#ffffff" : "#e5533d", 3); }
-    rrPath(ctx, sx, horizon - 70 * u, sw, 70 * u, 4); fillStroke(ctx, "#8b4a1c", 4); // the counter
-    if (opts.menu) return { sx, sw, top, u };
+  ctx.fillStyle = "#e0875a"; ctx.fillRect(0, 0, W, horizon);
+  ctx.fillStyle = "#b5623e"; ctx.fillRect(0, horizon, W, H - horizon);
+  const k = Math.min(W / 400, (horizon - 8) / 252);
+  if (!opts.stand || W > 600 || horizon - 252 * k > 84) {
+    ctx.save(); ctx.beginPath(); ctx.arc(54, 52, 28, 0, 7); ctx.clip(); ["#e56b3d", "#d85a2f", "#ee7f52"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, 24 + i * 19, W, 20); }); ctx.restore();
+    ctx.beginPath(); ctx.arc(54, 52, 28, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
   }
-  return null;
-}
-/* The trash can from the old port (40-ch4.js L6), its lid off beside it: nobody hides in it now. */
-function teCan(ctx, x, y, k) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  rrPath(ctx, -26, -64, 52, 64, 6); fillStroke(ctx, "#8d96a6", 4);
-  for (const dx of [-12, 0, 12]) { ctx.beginPath(); ctx.moveTo(dx, -56); ctx.lineTo(dx, -8); ctx.lineWidth = 3; ctx.strokeStyle = "#59657d"; ctx.stroke(); }
-  ell(ctx, -6, -66, 30, 7); fillStroke(ctx, "#1e2430", 3); // the open top, empty
-  ctx.save(); ctx.translate(48, -6); ctx.rotate(0.5); ell(ctx, 0, 0, 30, 8); fillStroke(ctx, "#a9b1bf", 4); ctx.restore();
-  ctx.restore();
+  ctx.beginPath(); ctx.moveTo(0, horizon); ctx.lineTo(W, horizon); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  for (let i = 0; i < 4; i++) { ell(ctx, W * (0.15 + i * 0.26), horizon + 30 + (i % 2) * 40, 34, 8); ctx.fillStyle = "#a5553a"; ctx.fill(); }
+  if (opts.stand) art().stand(ctx, W / 2, horizon, k, { door: 1, poster: false });
 }
 /* The school (PROPOSED ART): a front wall with a door, the sign over it and a small plate beside it. */
 function teSchoolFront(ctx, W, H, horizon, words) {
@@ -310,10 +295,12 @@ function teRoom(ctx, W, H, floorY) {
   ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(W, floorY); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
   ctx.fillStyle = "#a8743a"; ctx.fillRect(0, floorY - 14, W, 14); // the skirting
 }
-/* A small desk: the top and two legs, drawn over a child's lower half so the child is sitting behind it. */
-function teDesk(ctx, x, y, w) {
-  rrPath(ctx, x - w * 0.42, y + 14, 7, 34, 2); fillStroke(ctx, "#8a5a2b", 2.5); rrPath(ctx, x + w * 0.42 - 7, y + 14, 7, 34, 2); fillStroke(ctx, "#8a5a2b", 2.5);
-  rrPath(ctx, x - w / 2, y, w, 16, 4); fillStroke(ctx, "#c9955a", 3);
+/* A small desk (84 k wide): the top and two legs, drawn over a child's lower half so the child is sitting behind it. */
+function teDesk(ctx, x, y, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  for (const lx of [-35, 28]) { rrPath(ctx, lx, 14, 7, 34, 2); fillStroke(ctx, "#8a5a2b", 2.5); }
+  rrPath(ctx, -42, 0, 84, 16, 4); fillStroke(ctx, "#c9955a", 3);
+  ctx.restore();
 }
 
 function startPiece(canvas, opts) {
@@ -352,12 +339,9 @@ function startPiece(canvas, opts) {
     const W = U.W, H = U.H, fy = feet(), horizon = wide() ? H * 0.5 : H * 0.48, t = S.t;
     if (n === 0) { // no more hiding: a swept Crater Row, no fur drifts, an empty can
       teDay(ctx, W, H, horizon, { stand: true });
-      // the broom's long marks in the red dirt: the row is swept clean
-      ctx.save(); ctx.globalAlpha = 0.28; ctx.lineWidth = 3; ctx.strokeStyle = "#f2dcc6"; ctx.lineCap = "round";
-      for (let i = 0; i < 6; i++) { const yy = fy - 16 - i * 14; ctx.beginPath(); ctx.moveTo(W * 0.08 + (i % 2) * 20, yy); ctx.quadraticCurveTo(W * 0.5, yy - 8, W * 0.92 - (i % 3) * 18, yy + 2); ctx.stroke(); }
-      ctx.restore();
       const k = kFor(0.5, wide() ? 0.3 : 0.55);
-      teCan(ctx, W * (wide() ? 0.66 : 0.66), fy, k * 0.3);
+      // the dock's trash can, further off, its lid beside it: nobody hides in it now
+      art().can(ctx, W * (wide() ? 0.76 : 0.7), lerp(horizon, fy, 0.35), k * TE_UNIT / 96 * (wide() ? 0.8 : 0.42), { open: true });
       pose(W * (wide() ? 0.4 : 0.34), fy - Math.abs(Math.sin(t * 4)) * 8, k, "cheer");
     } else if (n === 1) { // the school door: MOPS'S SCHOOL, and the small plate Head Ganitor
       teDay(ctx, W, H, H * 0.66, { stand: false });
@@ -365,42 +349,46 @@ function startPiece(canvas, opts) {
     } else if (n === 2) { // inside: small Sasquatches at desks, Squatch helping one, Mops at the board
       const floorY = H * 0.36;
       teRoom(ctx, W, H, floorY);
-      const bw = Math.min(W - 30, 360), bh = Math.min(floorY - 70, bw * 0.4), bx = (W - bw) / 2, by = 40;
+      const by = wide() ? 14 : 40, bw = Math.min(W - 30, 360), bh = Math.min(floorY - by - 30, bw * 0.4), bx = (W - bw) / 2;
       rrPath(ctx, bx, by, bw, bh, 8); fillStroke(ctx, "#2f5d4a", 5); // the board
       ctx.fillStyle = "#a8743a"; ctx.fillRect(bx + 6, by + bh - 4, bw - 12, 6);
       let rpx = Math.round(bw * 0.075); ctx.font = "800 " + rpx + "px " + SS_FONT; const rw = Math.max(...WORDS.rule.map((l) => ctx.measureText(l).width));
       while (rw * (rpx / Math.round(bw * 0.075)) > bw - 24 && rpx > 11) rpx--;
       ctx.font = "800 " + rpx + "px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       WORDS.rule.forEach((l, i) => ctx.fillText(l, W / 2, by + bh / 2 + (i - 0.5) * rpx * 1.35));
-      const ks = kFor(0.2, wide() ? 0.2 : 0.3), kk = ks * 0.55, bowCols = ["#3478f6", "#2bc48a", "#9b6bff", "#e5533d"];
-      const kids = [[0.5, floorY + 120, 0], [0.8, floorY + 120, 1], [0.22, floorY + 250, 2], [0.5, floorY + 250, 3]];
-      for (const [fx, yy, ci] of kids) {
-        drawSquatch(ctx, W * fx, yy, kk * TE_UNIT, ci % 2 ? "left" : "right");
-        bows(W * fx, yy, kk * TE_UNIT, bowCols[ci]);
-        teDesk(ctx, W * fx, yy - 0.34 * TE_TALL * kk, 84);
-      }
+      const ks = kFor(wide() ? 0.4 : 0.2, 0.3), kk = ks * 0.55, bowCols = ["#3478f6", "#2bc48a", "#9b6bff", "#e5533d"];
+      // upright: two rows of two, Mops under the board, Squatch by the front row. Sideways: one row across the room.
+      const at = wide()
+        ? { kids: [[0.32, 86], [0.46, 86], [0.6, 86], [0.74, 86]], mops: [0.13, 100], sq: [0.88, 112] }
+        : { kids: [[0.5, 120], [0.8, 120], [0.22, 250], [0.5, 250]], mops: [0.22, 90], sq: [0.8, 300] };
+      at.kids.forEach(([fx, dy], ci) => {
+        const x = W * fx, y = floorY + dy;
+        drawSquatch(ctx, x, y, kk * TE_UNIT, ci % 2 ? "left" : "right");
+        bows(x, y, kk * TE_UNIT, bowCols[ci]);
+        teDesk(ctx, x, y - 0.34 * TE_TALL * kk, kk / 1.6);
+      });
       // Mops by the board (reading it) and Squatch helping the child at the front desk
-      drawMops(ctx, W * 0.22, floorY + 90, ks * 0.68 * TE_UNIT, "right longbeard"); // beside the board, facing the class, all of him (and his tail) on screen
-      drawSquatch(ctx, W * 0.8, floorY + 300, ks * TE_UNIT, "left");
+      drawMops(ctx, W * at.mops[0], floorY + at.mops[1], ks * (wide() ? 0.9 : 0.68) * TE_UNIT, "right longbeard"); // facing the class, all of him (and his tail) on screen
+      drawSquatch(ctx, W * at.sq[0], floorY + at.sq[1], ks * TE_UNIT, "left");
     } else if (n === 3) { // after class: Mops mops the floor with his beard, content; the Guardian drawing with the goat on the wall
-      const floorY = H * 0.4;
+      const floorY = H * (wide() ? 0.5 : 0.4), top = wide() ? 14 : 40;
       teRoom(ctx, W, H, floorY);
-      { const wx = W * 0.08, wy = 50, ww = W * 0.26, wh = floorY * 0.46; // the window, like the house window: night glass, a cross of frame, a few stars
+      { const wx = W * 0.08, wy = top + 10, wh = floorY * 0.46, ww = Math.min(W * 0.26, wh * 1.4); // the window, like the house window: night glass, a cross of frame, a few stars
         rrPath(ctx, wx, wy, ww, wh, 8); fillStroke(ctx, "#151a2c", 4);
         for (const [fx, fy] of [[0.22, 0.2], [0.78, 0.3], [0.4, 0.8]]) { ctx.beginPath(); ctx.arc(wx + ww * fx, wy + wh * fy, 1.6, 0, 7); ctx.fillStyle = "#ffffff"; ctx.fill(); }
         ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
       // the Guardian drawing with the goat, pinned up (the game's own picture, gbox4)
-      { const P = { cx: 720, cy: 335, w: 430, h: 470 }, kk = Math.min((W * 0.5) / P.w, (floorY - 60) / P.h), cx = W * 0.64, cy = 40 + (P.h * kk) / 2;
+      { const P = { cx: 720, cy: 335, w: 430, h: 470 }, kk = Math.min((W * 0.5) / P.w, (floorY - top - 18) / P.h), cx = W * (wide() ? 0.8 : 0.64), cy = top + (P.h * kk) / 2;
         ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.03); ctx.scale(kk, kk); ctx.translate(-P.cx, -P.cy);
         ctx.beginPath(); ctx.rect(P.cx - P.w / 2, P.cy - P.h / 2, P.w, P.h); ctx.clip();
         oldPicture("gbox4");
         ctx.restore();
-        ell(ctx, cx, 40, 6, 6); fillStroke(ctx, "#e5533d", 2.5); // the pin
+        ell(ctx, cx, top + 6, 6, 6); fillStroke(ctx, "#e5533d", 2.5); // the pin
       }
       // the floor Mops has done: a wide shining strip behind him, and a little soap
-      const fy2 = floorY + (H - floorY) * 0.55, k = kFor(wide() ? 0.4 : 0.26, 0.5), mx = W * 0.58 + Math.sin(t * 2.6) * 26;
+      const fy2 = Math.min(floorY + (H - floorY) * 0.55, H - 116), k = kFor(wide() ? 0.4 : 0.26, 0.5), mx = W * 0.58 + Math.sin(t * 2.6) * 26;
       ctx.save(); ctx.globalAlpha = 0.55; ell(ctx, W * 0.5, fy2 + 4, W * 0.42, 22); ctx.fillStyle = "#fff3d6"; ctx.fill(); ctx.restore();
-      for (let i = 0; i < 4; i++) { const a = (t * 0.5 + i / 4) % 1; ctx.save(); ctx.globalAlpha = 1 - a; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(mx - 60 + i * 38, fy2 - 14 - a * 20, 3 + i % 2, 0, 7); ctx.fill(); ctx.restore(); }
+      for (let i = 0; i < 4; i++) { const a = (t * 0.5 + i / 4) % 1; ctx.save(); ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(mx - 60 + i * 38, fy2 - 8 - a * 26, 6 + (i % 2) * 2, 0, 7); fillStroke(ctx, "#ffffff", 2); ctx.restore(); }
       drawMops(ctx, mx, fy2, k * TE_UNIT, "left mop longbeard"); // head down, cleaning with his beard (no mop is drawn)
       for (let i = 0; i < 3; i++) { const a = ((t * 0.5 + i / 3) % 1); teHeart(ctx, mx + 30 + i * 16, fy2 - 60 * k - a * 90, 1.8, 1 - a); }
     }
@@ -527,7 +515,7 @@ function startPiece(canvas, opts) {
   const api = {
     click, tapAt, S, U, data, step,
     rects: () => { const o = {}; for (const b of U.buttons) o[b.id] = { x: b.x, y: b.y, w: b.w, h: b.h }; return o; },
-    rows: () => U.rows.map((r) => ({ ...r })), texts: () => U.text.map((r) => ({ ...r })),
+    tick: (dt) => { S.t += dt; draw(); }, rows: () => U.rows.map((r) => ({ ...r })), texts: () => U.text.map((r) => ({ ...r })),
     stop: () => finish(),
   };
   window.__te = api;

@@ -51,7 +51,7 @@ const LINES = [
 const oldHasLine = (t) => t.split(/\{name\}|\{family\}/).every((part) => !part.trim() || old4.includes(part));
 const APPROVED = ["...Lost in a Mars Cakes crate.", "Your crib was their crate.", "Go wait on the ship, Mops. Just for a bit.", "I saw this on Phobos. I should have said.", "And a janitor! Broom's round the back, friend."]; // Brian's 2026-12-12 and 2026-12-13 answers
 g.check("the thirteen lines are the old stand's (read from git), except the five Brian approved (2026-12-12 and 2026-12-13)", !!old4 && LINES.every(([, t]) => APPROVED.includes(t) || oldHasLine(t)) && APPROVED.every((t) => LINES.some((l) => l[1] === t) && !oldHasLine(t)), LINES.filter(([, t]) => !APPROVED.includes(t) && !oldHasLine(t)));
-const SIGNS = ["MISSING", "HARRY", "MENU", "PRETZELS", "our baby HARRY", "Lost in a", "Please bring him home."];
+const SIGNS = ["MISSING", "HARRY", "MENU", "our baby HARRY", "Lost in a", "Please bring him home."];
 const NEW_SIGNS = ["Mars Cakes crate."]; // the poster's last line, approved 2026-12-12 (the old: "{NAME} shipment")
 const LABELS = ["READ · poster", "KNOCK · door", "HUG! · Mom and Dad"];
 const CHIPS = ["Mops: read the poster on the stand", "Mops: knock on the door", "Squatch: hug Mom and Dad"];
@@ -234,6 +234,8 @@ async function openStand(beforeGoto, caught = 0) {
   g.check("no 'van' and no STARS CAKES / 'shipment' left in the stand's words or the story's stand and van lines", !/\bvan\b|STARS CAKES|Stars Cakes|shipment/.test(both) && !/snack\("name"/.test(game));
 }
 
+// (The door is not on the list since 2026-12-23: the people are twice the size and stand in front of it, and a bubble sits just above its
+// speaker's head, so it may cross the doorway. It may never cross a face, the poster, the menu or the sign; tests/ch4-look.mjs checks the faces and the gap.)
 // ---------- 7. Every line's bubble, name tag and tail keep off the poster, the menu, the MARS CAKES sign, the crate and every face (Brian, 2026-12-12) ----------
 {
   const { ctx, page, up } = await openStand(null, 0);
@@ -248,10 +250,10 @@ async function openStand(beforeGoto, caught = 0) {
       n++;
       const h = await A(`(() => { const who = ${JSON.stringify(r.l[0])}, b = a.U.bubbleRect, hd = a.headOf(who), ko = a.keepOut(who), W = a.U.W, H = a.U.H;
         const hit = (p, q) => p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y;
-        const tag = { x: b.x + 16, y: b.y - 24, w: 70, h: 30 }, hc = { x: (hd.x0 + hd.x1) / 2, y: (hd.y0 + hd.y1) / 2 };
+        const c2 = document.createElement("canvas").getContext("2d"); c2.font = "800 17px system-ui, sans-serif"; const tag = { x: b.x + 16, y: b.y - 24, w: c2.measureText({ sq: "Squatch", mops: "Mops", mom: "Mom", dad: "Dad" }[who]).width + 22, h: 26 }, hc = { x: (hd.x0 + hd.x1) / 2, y: (hd.y0 + hd.y1) / 2 };
         const P = { x: Math.max(b.x, Math.min(b.x + b.w, hc.x)), y: Math.max(b.y, Math.min(b.y + b.h, hc.y)) };
         const tail = { x: Math.min(P.x, hc.x) - 2, y: Math.min(P.y, hc.y) - 2, w: Math.abs(P.x - hc.x) + 4, h: Math.abs(P.y - hc.y) + 4 };
-        const own = [["door", a.D.door], ["poster", a.D.poster], ["menu", a.D.menu]].map(([name, r]) => ({ name: "own:" + name, x: a.U.ox + r.x * a.U.k, y: a.U.oy + r.y * a.U.k, w: r.w * a.U.k, h: r.h * a.U.k })); // (measured from the stand's own table, not from keepOut)
+        const own = [["poster", a.D.poster], ["menu", a.D.menu]].map(([name, r]) => ({ name: "own:" + name, x: a.U.ox + r.x * a.U.k, y: a.U.oy + r.y * a.U.k, w: r.w * a.U.k, h: r.h * a.U.k })); // (measured from the stand's own table, not from keepOut)
         const hits = []; for (const o of own) { if (hit(b, o)) hits.push("bubble:" + o.name); if (hit(tag, o)) hits.push("tag:" + o.name); } for (const o of ko) { if (hit(b, o)) hits.push("bubble:" + o.name); if (hit(tag, o)) hits.push("tag:" + o.name); if (hit(tail, o) && o.name !== "goal") hits.push("tail:" + o.name); }
         if (b.x < 0 || b.y - 24 < 0 || b.x + b.w > W || b.y + b.h > H) hits.push("offscreen");
         return hits; })()`);
@@ -264,7 +266,7 @@ async function openStand(beforeGoto, caught = 0) {
   }
   g.check("the sweep saw at least 20 lines", n >= 20, n);
   g.check("the door line \"I think I found something of yours.\" was in the sweep, and its bubble, tag and tail clear Mom's WHOLE body (not only her face)", !!doorLine && doorLine.who === "mops" && doorLine.hits.length === 0, doorLine);
-  g.check("no bubble, name tag or tail covers the MISSING poster, the MENU board, the door, the MARS CAKES sign, the crate, or Mops, Squatch, Mom or Dad", bad.length === 0, bad);
+  g.check("no bubble, name tag or tail covers the MISSING poster, the MENU board, the MARS CAKES sign, the crate, or Mops, Squatch, Mom or Dad", bad.length === 0, bad);
   console.log("NOTE stand bubble sweep: " + n + " lines, " + bad.length + " with a hit");
   await ctx.close();
 }

@@ -65,7 +65,7 @@ let from = 0;
 const order = ALL.map(([, t]) => { const i = at(t, from); from = i > 0 ? i + 1 : from; return i; });
 g.check("(and in the old order)", order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), order);
 const CHIPS = ["Squatch: go get Mops"];
-const LABELS = ["SING · song"]; // the game's own SING button (src/game/10-ch1.js: verb SING, cap song)
+const LABELS = ["SING · song", "GO · Mops"]; // the game's own SING button (src/game/10-ch1.js: verb SING, cap song)
 const SIGNS = ["GATE", "→ CRATER ROW", "ZIP"];
 const SPARK = "Weeee-eenn-nnttt!"; // Chapter 1's goat word (Mops's song line)
 g.check("the goat word is Chapter 1's approved Mops word", morning.includes("Weeee-eenn-nnttt!") && SONG[1][1].includes(SPARK));
@@ -99,8 +99,8 @@ async function tap(page, id) {
 }
 const yellowCount = (page) =>
   pc(page, `(() => { const c = f.contentDocument.querySelector("canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (Math.abs(d[i] - 255) < 14 && Math.abs(d[i + 1] - 207) < 18 && Math.abs(d[i + 2] - 51) < 30) n++; return n; })()`);
-// a bubble never covers anyone (it may sit over the speaker's own head box only through its tail)
-const bubbleHits = (page) => pc(page, `(() => { const b = a.bubbleBox(); if (!b) return 0; let n = 0; for (const k of a.keepClear()) { const w = Math.min(b.x + b.w, k.x + k.w) - Math.max(b.x, k.x), h = Math.min(b.y + b.h, k.y + k.h) - Math.max(b.y, k.y); if (w > 2 && h > 2) n++; } return n; })()`);
+// a bubble never covers a face (the family stands in two rows on an upright phone, so it may pass in front of the back row's bodies)
+const bubbleHits = (page) => pc(page, `(() => { const b = a.bubbleBox(); if (!b) return 0; let n = 0; for (const q of a.faces()) { const k = { x: q.x0, y: q.y0, w: q.x1 - q.x0, h: q.y1 - q.y0 }; const w = Math.min(b.x + b.w, k.x + k.w) - Math.max(b.x, k.x), h = Math.min(b.y + b.h, k.y + k.h) - Math.max(b.y, k.y); if (w > 2 && h > 2) n++; } return n; })()`);
 const lineUp = (page) => pc(page, "a.core.lineUp() && [a.core.lineUp().who, a.core.lineUp().text]");
 async function readOne(page, wait = 600, name, hits) {
   const l = await lineUp(page);
@@ -173,7 +173,7 @@ async function openAtHouse(beforeGoto, viewport) {
   got.push(await readOne(page, 700, "we-need-whoever-wrote-these", hits));
   got.push(await readOne(page, 700, "harry-to-my-family", hits));
   g.check("the port's lines are the old ones, in order, each waiting for NEXT", JSON.stringify(got) === JSON.stringify(port), got);
-  g.check("no bubble covers anyone", hits.every((n) => n === 0), hits);
+  g.check("no bubble covers a face", hits.every((n) => n === 0), hits);
 
   // the SING button comes up once, in daylight, Squatch in the open (Brian, 2026-12-13: the Reunion Dance is gone)
   g.check("then the screen goes to the stand by day and the SING button is the goal: a yellow band on Squatch, the label \"SING · song\", and nothing sings by itself", (await waitFor(page, "a.S.step === 'singGoal' && a.core.goal() === 'sing' && !!a.U.targets.sing && a.S.layout === 'song' && a.S.fade === 0", 6000)) && (await sleep(1200), await pc(page, "a.S.step === 'singGoal' && !a.core.lineUp()")) && (await yellowCount(page)) > 30);
@@ -193,7 +193,7 @@ async function openAtHouse(beforeGoto, viewport) {
   for (let i = 0; i < 5; i++) { await sleep(300); singers.push(await pc(page, "a.singers()")); await shot(page, ["song-sq", "song-mops", "song-mom-what-is-that", "song-its-our-song", "song-last-line-mom-dad-notes"][i]); sung.push(await readOne(page, 500, null, hits)); }
   g.check("the song is Chapter 1's three lines with Mom's and Squatch's two new ones between, in order, each waiting for NEXT", JSON.stringify(sung) === JSON.stringify(song), sung);
   g.check("notes rise from the singer on each sung line (none on Mom's and Squatch's spoken ones), and on the last line Mom and Dad join in", JSON.stringify(singers) === JSON.stringify([["sq"], ["mops"], [], [], ["sq", "mom", "dad"]]), singers);
-  g.check("no bubble covers anyone (the song too)", hits.every((n) => n === 0), hits);
+  g.check("no bubble covers a face (the song too)", hits.every((n) => n === 0), hits);
   g.check("after the last line the piece closes, and the song's music is stopped (it fades)", await waitGone(page));
   const drawn = await page.evaluate(() => window.top.__ruText || []);
   const allowed = port.concat(song).map((l) => l[1]).concat(CHIPS, SIGNS, LABELS, [SPARK, "MARS CAKES", "MENU"], CHROME);

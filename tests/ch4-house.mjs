@@ -72,12 +72,13 @@ g.check("the note Mom reads is an existing Guardian note, word for word (home-mo
 g.check("the van's and house's lines are in the old code, in this order (read from git)", !!old4 && LINES.every(([, t]) => oldHas(t)), LINES.filter(([, t]) => !oldHas(t)));
 const order = (list) => list.filter(([w]) => w !== "panel").map(([, t]) => old4.indexOf('"' + t.split("{family}")[0]));
 g.check("(and in the old order)", [order(VAN), order(HOUSE.slice(0, 1).concat(HOUSE.slice(3, 8)))].every((o) => o.every((v, i) => v > 0 && (i === 0 || v > o[i - 1]))), [order(VAN), order(HOUSE)]);
+const NEW_LABELS = ["EAT · cake"]; // every must-do step has its outline and its label (2026-12-23)
 const LABELS = ["MOP · floor", "LOOK · under the seat", "ROLL · ball", "EXIT · door", "GRAB · Guardian Box"];
 const CHIPS = ["Mops: look under the seat", "Squatch: look under the seat"]; // the three chips with changed words are off screen (PROPOSED only, in the PR)
 const NEW_CHIPS = [];
 const SIGNS = ["PINE-ISH", "HARRY"];
 // the old pictures' words (slip4, photo4, the Guardian Box drawing and its "+ MOPS!"), drawn by the game itself
-const PICTURE = ["ORDER MORE ROBOTS", "(saved for)", "HARRY", "+ MOPS!", "MY GARDIANS", "MY GARDIAN", "S", "by Squatch age 6", "Happy birthday, Squatch!", "Eat your veggies.", "Brave Sasquatches", "stay hidden.", "\u2014 The Guardians"];
+const PICTURE = ["G" /* the letter on Chapter 1's Guardian Box */, "ORDER MORE ROBOTS", "(saved for)", "HARRY", "+ MOPS!", "MY GARDIANS", "MY GARDIAN", "S", "by Squatch age 6", "Happy birthday, Squatch!", "Eat your veggies.", "Brave Sasquatches", "stay hidden.", "\u2014 The Guardians"];
 const oldSign = (t) => old4.includes(`"${t}"`) || (t.includes(" · ") && t.split(" · ").every((p) => old4.includes(`"${p}"`)));
 g.check("every label, chip and sign the pieces draw is in the old code (read from git), apart from the three chips with one word swapped", LABELS.concat(CHIPS.filter((c) => !NEW_CHIPS.includes(c)), SIGNS).every(oldSign), LABELS.concat(CHIPS, SIGNS).filter((t) => !NEW_CHIPS.includes(t) && !oldSign(t)));
 const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Mom", "Dad"];
@@ -217,10 +218,10 @@ async function openAt(scene, beforeGoto) {
   g.check("Squatch walks in, Mom speaks (the old line)", await waitFor(page, "a.S.step === 'talk' && !!a.core.lineUp()", 6000));
   hgot.push(await readOne(page, 600, "house-eat-up"));
   // THE CAKE (Brian, 2026-12-13: "Mars cake should be eaten inside and should fizz - not outside like now"): right after Mom's "Eat up, Harry!"
-  g.check("after Mom's line the Mars Cake on the table is the goal, with its yellow band and NO label (no new words); the headlights wait", (await waitFor(page, "a.S.step === 'cake' && a.S.cake === 'plate' && a.core.goal() === 'cake' && !a.labels().cake && !!a.U.targets.cake && a.S.beam < 0", 4000)) && (await yellowCount(page)) > 30);
+  g.check("after Mom's line the Mars Cake on the table is the goal, with its yellow band and its label EAT · cake; the headlights wait", (await waitFor(page, "a.S.step === 'cake' && a.S.cake === 'plate' && a.core.goal() === 'cake' && !!a.labels().cake && !!a.U.targets.cake && a.S.beam < 0", 4000)) && (await yellowCount(page)) > 30);
   g.check("(it does not eat itself: still on the plate 1.5 s later)", (await sleep(1500), await pc(page, "a.S.cake === 'plate' && a.S.step === 'cake' && !a.S.ate")));
   g.check("the cake's tap target is at least 44 px and sits on the table", await pc(page, "(() => { const r = a.rects().cake, t = a.D.table, k = a.U.k; return !!r && r.w >= 44 && r.h >= 44 && r.x >= a.U.ox + t.x * k - 4 && r.x + r.w <= a.U.ox + (t.x + t.w) * k + 4 && r.y + r.h <= a.U.oy + (t.y + t.h + 10) * k; })()"));
-  g.check("the cake has no label, so nothing of a label can cover anyone", (await labelHits(page)).labels === 0);
+  g.check("the cake's label covers nobody", await labelHits(page).then((h) => h.labels === 1 && h.n === 0));
   await shot(page, "house-cake-goal");
   const sq0 = await pc(page, "({ x: a.S.sq.x, y: a.S.sq.y })");
   await tap(page, "cake");
@@ -321,7 +322,7 @@ async function openAt(scene, beforeGoto) {
   g.check("the house's and van's lines and pictures are the old ones, in order, each waiting for NEXT", JSON.stringify(hgot) === JSON.stringify(house), hgot);
   g.check("after the last line the house piece closes (and the reunion piece opens)", await (async () => { for (let t = 0; t < 8000; t += 100) { const id = await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; }); if (id !== "ch4-house") return true; await sleep(100); } return false; })());
   const drawn = await page.evaluate(() => window.top.__vhText || []);
-  const allowed = van.concat(house).map((l) => l[1]).concat([PINE[1], PHOTO[1]], LABELS, CHIPS, SIGNS, PICTURE, CHROME);
+  const allowed = van.concat(house).map((l) => l[1]).concat([PINE[1], PHOTO[1]], LABELS, NEW_LABELS, CHIPS, SIGNS, PICTURE, CHROME);
   const ok = (t) => allowed.some((x) => x === t || (" " + x + " ").includes(" " + t + " ")); // a bubble wraps a line at its spaces
   g.check("every word the pieces drew is an old line, label, chip, sign, picture word or button, word for word", drawn.length > 20 && drawn.every(ok), drawn.filter((t) => !ok(t)));
   g.check("the game drew the old pictures (the slip's words, the frame's, the Guardian Box drawing's)", ["ORDER MORE ROBOTS", "(saved for)", "+ MOPS!"].every((t) => drawn.includes(t)) && !drawn.includes("BLEEP-BLOOP BOTS"), drawn);

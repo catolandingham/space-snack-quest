@@ -1782,7 +1782,7 @@
             (e.lineWidth = 3),
             G2(190, 230, 30, 26),
             e.stroke(),
-            g("by Squatch age 6", 270, 404, 18, "#3478f6", "center", 700),
+            g("by Squatch age 6", 366, 404, 18, "#3478f6", "right", 700),
             e.restore(),
             o && void 0);
           return;
