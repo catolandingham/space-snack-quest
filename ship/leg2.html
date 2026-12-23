@@ -118,9 +118,10 @@ const WORDS = {
   playAgain: "PLAY AGAIN",
 };
 
-/* The shelf: Leg 2 adds three games, newest at the front (top of the list, left of the shelf). A real game plugs in by putting its
+/* The shelf: Leg 2 adds four games, newest at the front (top of the list, left of the shelf). A real game plugs in by putting its
    startShipGame into window.SHIP_GAMES[id] (or startLeg's opts.games[id]); until then the slot runs the stub (name + DONE). */
 const SHIP_GAME_SLOTS = [
+  { id: "riddles", folder: "game14-riddles", name: "ZIP'S RIDDLES", color: "#7a4a2a", icon: "riddles" },            // APPROVED name (Brian, 2026-12-13); on Leg 2 and Leg 3
   { id: "crazyeights", folder: "game8-crazyeights", name: "CRAZY EIGHTS", color: "#db2777", icon: "eights" },     // PROPOSED name; shelf game 9 (folder number PROPOSED)
   { id: "codebreaker", folder: "game8-codebreaker", name: "CODE BREAKER", color: "#4338ca", icon: "code" },       // PROPOSED name
   { id: "hidesnacks", folder: "game7-hidesnacks", name: "HIDE THE SNACKS", color: "#8b5a2b", icon: "hide" },      // PROPOSED name
@@ -657,6 +658,12 @@ function drawGameIcon(ctx, kind, cx, cy, r) {
     ctx.fillStyle = "#ffffff";
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { ell(ctx, (i - 1) * r * 0.8, (j - 1) * r * 0.8, r * 0.12, r * 0.12); ctx.fill(); }
     ctx.beginPath(); ctx.moveTo(-r * 0.8, -r * 0.8); ctx.lineTo(0, -r * 0.8); ctx.lineTo(0, 0); ctx.stroke();
+  } else if (kind === "riddles") { // Zip's Riddles: a speech bubble with a question mark
+    rrPath(ctx, -r, -r * 0.95, r * 2, r * 1.5, r * 0.4); ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-r * 0.5, r * 0.45); ctx.lineTo(-r * 0.55, r); ctx.lineTo(r * 0.1, r * 0.45); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = r * 0.22; ctx.strokeStyle = "#7a4a2a"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.arc(0, -r * 0.42, r * 0.27, Math.PI * 0.95, Math.PI * 0.4); ctx.lineTo(0, r * 0.08); ctx.stroke();
+    ell(ctx, 0, r * 0.32, r * 0.12, r * 0.12); ctx.fillStyle = "#7a4a2a"; ctx.fill();
   } else if (kind === "eights") { // Crazy Eights: a fanned pair of cards, an 8 drawn as two rings (no words)
     for (const [dx, rot] of [[-r * 0.28, -0.25], [r * 0.28, 0.2]]) {
       ctx.save(); ctx.translate(dx, 0); ctx.rotate(rot); rrPath(ctx, -r * 0.42, -r * 0.62, r * 0.84, r * 1.24, r * 0.12); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.restore();
@@ -728,7 +735,7 @@ function makeSound() {
 /* ===================================================== the leg ===================================================== */
 // A screen shorter than FIT_MIN_* gets this layout (made for that height) drawn smaller by FIT.last.k (ship/fit.js), so every button stays on the visible screen.
 const FIT_MIN_TALL = 490, FIT_MIN_WIDE = 310;
-const FIT_SHELF_TALL = 600, FIT_SHELF_WIDE = 370; // the shelf of games needs more height than the rest, so only it is drawn smaller
+const FIT_SHELF_TALL = 658, FIT_SHELF_WIDE = 428; // the shelf of games needs more height than the rest, so only it is drawn smaller
 function startLeg(canvas, opts) {
   opts = opts || {};
   const leg = opts.leg || 2;
@@ -1167,7 +1174,7 @@ function startLeg(canvas, opts) {
     const s = L.shelf;
     rrPath(ctx, s.x, s.y + s.h - 12, s.w, 14, 4); fillStroke(ctx, "#9b5d3a", 4);
     const two = L.port, perRow = two ? Math.ceil(SHIP_GAME_SLOTS.length / 2) : SHIP_GAME_SLOTS.length, rowH = two ? (s.h - 14) / 2 : s.h - 2;
-    if (two) { rrPath(ctx, s.x, s.y + rowH - 10, s.w, 12, 4); fillStroke(ctx, "#9b5d3a", 4); } // PROPOSED: on a phone, a second board for eight games
+    if (two) { rrPath(ctx, s.x, s.y + rowH - 10, s.w, 12, 4); fillStroke(ctx, "#9b5d3a", 4); } // PROPOSED: on a phone, a second board, the shelf is long
     const bw = (s.w - 16) / perRow;
     SHIP_GAME_SLOTS.forEach((g, i) => {
       const row = i < perRow ? 0 : 1, j = row ? i - perRow : i, base = row ? s.y + s.h - 12 : s.y + rowH - 10;
@@ -1273,7 +1280,7 @@ function startLeg(canvas, opts) {
     const { W, H } = L;
     ctx.fillStyle = "rgba(10,14,30,0.6)"; ctx.fillRect(0, 0, W, H);
     const n = SHIP_GAME_SLOTS.length, gap = 10;
-    // eight games and WALK AWAY: one column when it fits at a comfortable size, otherwise two columns (iPad and desktop sideways)
+    // nine games and WALK AWAY: one column when it fits at a comfortable size, otherwise two columns (iPad and desktop sideways)
     const belowSkip = 6 + SS_SKIP.target + 6; // upright, or in two columns, the rows start below SKIP
     const fitBh = Math.floor((H - (W < 640 ? belowSkip + 20 : 40) - (n + 1) * gap - gap) / (n + 1));
     const cols = fitBh >= 52 || W < 640 ? 1 : 2;

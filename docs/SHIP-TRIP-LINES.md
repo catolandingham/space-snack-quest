@@ -3,16 +3,17 @@
 
 | Lines | Heading |
 | --- | --- |
-| 17–28 | # Ship trip words |
-| 29–33 | ## Tags on the rides (PROPOSED, Dec 23, 2026) |
-| 34–39 | ## Still Brian's, left as they are |
-| 40–47 | ## The ostrich card (PROPOSED, switched off) |
-| 48–63 | ## The rip in the hold (APPROVED Dec 11, 2026; in Chapter 1's hold since the same day) |
-| 64–92 | ## New shelf words (APPROVED Dec 11, 2026) |
-| 93–101 | ## Classic shelf rules (PROPOSED, Dec 12, 2026) |
-| 102–111 | ## Squatch's cabin lines (PROPOSED) |
-| 112–119 | ## Poses the ship draws that the game does not |
-| 120–127 | ## Where the rides sit |
+| 18–29 | # Ship trip words |
+| 30–34 | ## Tags on the rides (PROPOSED, Dec 23, 2026) |
+| 35–40 | ## Still Brian's, left as they are |
+| 41–48 | ## The ostrich card (PROPOSED, switched off) |
+| 49–64 | ## The rip in the hold (APPROVED Dec 11, 2026; in Chapter 1's hold since the same day) |
+| 65–93 | ## New shelf words (APPROVED Dec 11, 2026) |
+| 94–101 | ## Zip's Riddles (Dec 23, 2026) |
+| 102–110 | ## Classic shelf rules (PROPOSED, Dec 12, 2026) |
+| 111–120 | ## Squatch's cabin lines (PROPOSED) |
+| 121–128 | ## Poses the ship draws that the game does not |
+| 129–136 | ## Where the rides sit |
 <!-- /section-index -->
 # Ship trip words
 
@@ -88,7 +89,15 @@ Brian said "go ahead" in the Snack Quest Chat on Dec 11, 2026. These words are A
 - Tap 4 colors. Then LOCK IT.
 - Nobody cracks it? Most colors in the right spot wins.
 
-NORMAL and HARD are on every shelf game except Backgammon. Backgammon is on Leg 3 only (Brian, 2026-12-12: "Add backgammon wherever you think"); its tile reads BACKGAMMON, the game's own title. A full chapter reset forgets the ostrich find. ↺ keeps it. Brian, Dec 11, 2026, left that as it is.
+NORMAL and HARD are on every shelf game except Backgammon and Zip's Riddles (which has no opponent). Backgammon is on Leg 3 only (Brian, 2026-12-12: "Add backgammon wherever you think"); its tile reads BACKGAMMON, the game's own title. A full chapter reset forgets the ostrich find. ↺ keeps it. Brian, Dec 11, 2026, left that as it is.
+
+## Zip's Riddles (Dec 23, 2026)
+
+The title ZIP'S RIDDLES is APPROVED (Brian, 2026-12-13). The riddles, answers and Zip's replies are in `ship/riddles-data.js`, word for word from the old quiz, and so is TRY AGAIN. These three are PROPOSED.
+
+- RIGHT FIRST TRY
+- Zip asks a riddle. Tap the answer.
+- Wrong? Try again.
 
 ## Classic shelf rules (PROPOSED, Dec 12, 2026)
 

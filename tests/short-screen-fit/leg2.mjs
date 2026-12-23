@@ -22,7 +22,7 @@ export async function run(h) {
   await h.checkpoint("cabin after the talk (tag LOOK · shelf, DONE PLAYING)", { need: ["skip", "doneplaying", "tag"], settle: 500 });
   // the shelf of games
   await L(() => { const s = document.querySelector("canvas").__leg; s.phase = "shelf"; s.shelfSeen = true; });
-  await h.checkpoint("shelf of games", { need: ["game0", "game7", "walkaway"], settle: 300 });
+  await h.checkpoint("shelf of games", { need: ["game0", "game8", "walkaway"], settle: 300 });
   await h.press("game0");
   await h.until(() => window.__shipLeg.debug().phase === "game", 3000);
   await h.checkpoint("a game (stand-in page: DONE)", { need: ["done"], settle: 300 });

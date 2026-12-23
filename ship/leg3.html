@@ -115,10 +115,11 @@ const WORDS = {
   playAgain: "PLAY AGAIN",
 };
 
-/* The shelf: every ship game, newest at the front (top of the list, left of the shelf). Leg 3 adds three, then backgammon. A real game plugs in by
+/* The shelf: every ship game, newest at the front (top of the list, left of the shelf). Leg 3 adds three, then backgammon; Zip's riddles came with Leg 2's. A real game plugs in by
    putting its startShipGame into window.SHIP_GAMES[id] (or startLeg's opts.games[id]); until then the slot runs the stub (name + DONE). */
 const SHIP_GAME_SLOTS = [
   { id: "backgammon", folder: "game13-backgammon", name: "BACKGAMMON", color: "#9a3412", icon: "backgammon" },       // Brian, 2026-12-12: "Add backgammon wherever you think"; Leg 3 only
+  { id: "riddles", folder: "game14-riddles", name: "ZIP'S RIDDLES", color: "#7a4a2a", icon: "riddles" },               // APPROVED name (Brian, 2026-12-13); on Leg 2 and Leg 3
   { id: "yacht", folder: "game12-yacht", name: "YACHT", color: "#0369a1", icon: "yacht" },                       // PROPOSED name (new on Leg 3)
   { id: "morris", folder: "game11-morris", name: "NINE MEN'S MORRIS", color: "#be123c", icon: "morris" },        // PROPOSED name (new on Leg 3)
   { id: "reversi", folder: "game10-reversi", name: "REVERSI", color: "#0f766e", icon: "reversi" },               // PROPOSED name (new on Leg 3)
@@ -707,6 +708,12 @@ function drawGameIcon(ctx, kind, cx, cy, r) {
     ctx.fillStyle = "#ffffff";
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { ell(ctx, (i - 1) * r * 0.8, (j - 1) * r * 0.8, r * 0.12, r * 0.12); ctx.fill(); }
     ctx.beginPath(); ctx.moveTo(-r * 0.8, -r * 0.8); ctx.lineTo(0, -r * 0.8); ctx.lineTo(0, 0); ctx.stroke();
+  } else if (kind === "riddles") { // Zip's Riddles: a speech bubble with a question mark
+    rrPath(ctx, -r, -r * 0.95, r * 2, r * 1.5, r * 0.4); ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-r * 0.5, r * 0.45); ctx.lineTo(-r * 0.55, r); ctx.lineTo(r * 0.1, r * 0.45); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = r * 0.22; ctx.strokeStyle = "#7a4a2a"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.arc(0, -r * 0.42, r * 0.27, Math.PI * 0.95, Math.PI * 0.4); ctx.lineTo(0, r * 0.08); ctx.stroke();
+    ell(ctx, 0, r * 0.32, r * 0.12, r * 0.12); ctx.fillStyle = "#7a4a2a"; ctx.fill();
   } else if (kind === "eights") { // Crazy Eights: a fanned pair of cards, an 8 drawn as two rings (no words)
     for (const [dx, rot] of [[-r * 0.28, -0.25], [r * 0.28, 0.2]]) {
       ctx.save(); ctx.translate(dx, 0); ctx.rotate(rot); rrPath(ctx, -r * 0.42, -r * 0.62, r * 0.84, r * 1.24, r * 0.12); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.restore();
@@ -799,7 +806,7 @@ function makeSound() {
 /* ===================================================== the leg ===================================================== */
 // A screen shorter than FIT_MIN_* gets this layout (made for that height) drawn smaller by FIT.last.k (ship/fit.js), so every button stays on the visible screen.
 const FIT_MIN_TALL = 490, FIT_MIN_WIDE = 310;
-const FIT_SHELF_TALL = 810, FIT_SHELF_WIDE = 474; // the shelf of games needs more height than the rest, so only it is drawn smaller
+const FIT_SHELF_TALL = 838, FIT_SHELF_WIDE = 514; // the shelf of games needs more height than the rest, so only it is drawn smaller
 function startLeg(canvas, opts) {
   opts = opts || {};
   const leg = opts.leg || 3;
@@ -1323,9 +1330,9 @@ function startLeg(canvas, opts) {
   function drawShelf() {
     const { W, H } = L;
     ctx.fillStyle = "rgba(10,14,30,0.6)"; ctx.fillRect(0, 0, W, H);
-    const n = SHIP_GAME_SLOTS.length, gap = 8;
-    // eleven games and WALK AWAY. PROPOSED layout: on a phone (upright) one column of full-width rows that starts below SKIP, so every
-    // row stays a big thumb target (about 50 px high); sideways (iPad, desktop) two columns of 6, with room to spare.
+    const n = SHIP_GAME_SLOTS.length, gap = 6; // (thirteen rows of 48 fit a 390x844 phone at full size)
+    // thirteen games and WALK AWAY. PROPOSED layout: on a phone (upright) one column of full-width rows that starts below SKIP, so every
+    // row stays a big thumb target (48 px high or more); sideways (iPad, desktop) two columns, with room to spare.
     const top = 6 + SS_SKIP.target + 10, bottom = 10;
     const cols = W < 640 ? 1 : 2, rows = Math.ceil(n / cols);
     const bh = Math.max(TUNING.minButtonPx, Math.min(64, Math.floor((H - top - bottom - (rows + 1) * gap - gap) / (rows + 1))));
