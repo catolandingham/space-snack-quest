@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { startGame, sleep, root, PORT_OFFSET } from "./game-page.mjs";
 import { installMeasure, overlap, box } from "./look-measure.mjs";
 
-const PORT = 9171;
+const PORT = 9187;
 const g = await startGame({ port: PORT, name: "ship-rides-look" });
 const SHOTS = process.env.SSQ_SHOTS || "";
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
