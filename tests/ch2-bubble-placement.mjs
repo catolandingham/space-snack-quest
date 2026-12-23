@@ -459,7 +459,7 @@ await runPiece("dodgerusty", "", async (page) => {
         S.crateRect && list.push(bx("the crates", S.crateRect.x, S.crateRect.y, S.crateRect.x + S.crateRect.w, S.crateRect.y + S.crateRect.h));
         // Mops draws facing left: his head is 17k left of his middle, 29k above his hooves
         let mx, my;
-        if (where.startsWith("intro")) (mx = D.start[0] + (D.start[0] > 250 ? -66 : 66)), (my = D.start[1] - 2);
+        if (where.startsWith("intro")) (mx = D.start[0] + (D.start[0] > 250 ? -MOPS_ASIDE : MOPS_ASIDE)), (my = D.start[1] - 2);
         else if (where.startsWith("won")) (mx = D.mops[0]), (my = D.mops[1]);
         let head = null;
         if (mx != null) { const a = ts(mx - 17 * k - 10 * k, my - 29 * k - 10 * k), b2 = ts(mx - 17 * k + 10 * k, my - 29 * k + 8 * k); head = { x0: a.x, y0: a.y, x1: b2.x, y1: b2.y }; }
@@ -484,12 +484,12 @@ await runPiece("pumpbell", "", async (page) => {
     const truth = await page.evaluate((who) => {
       const pb = window.__pb, L = pb.L, S = pb.S, sx = (x) => L.ox + x * L.s, sy = (y) => L.oy + y * L.s, body = (n, o, hw, up) => ({ n, x0: sx(o.x - hw), y0: sy(o.y - up), x1: sx(o.x + hw), y1: sy(o.y) }), list = [];
       pb.U.yellow.forEach((y) => list.push({ n: "the yellow goal outline", x0: y.x, y0: y.y, x1: y.x + y.w, y1: y.y + y.h }));
-      list.push(body("the pump", PB_PUMP, 32, 110), { n: "Gloop's sign", x0: sx(56), y0: sy(484), x1: sx(184), y1: sy(528) });
+      list.push(body("the pump", PB_PUMP, 25, 138), { n: "Gloop's sign", x0: sx(56), y0: sy(484), x1: sx(184), y1: sy(528) });
       S.bots.forEach((b, i) => list.push(body("a pump bot", b, 20, 70)));
-      S.sq && list.push(body("Squatch", S.sq, 18, 60));
+      S.sq && list.push(body("Squatch", S.sq, 22, 74));
       let head = null;
-      if (who === "mops") { const m = { x: PB_PUMP.x - 68, y: PB_PUMP.y + 10 }; head = { x0: sx(m.x + 4), y0: sy(m.y - 60), x1: sx(m.x + 34), y1: sy(m.y - 36) }; }
-      else if (who === "sq") head = { x0: sx(S.sq.x - 16), y0: sy(S.sq.y - 56), x1: sx(S.sq.x + 16), y1: sy(S.sq.y - 30) };
+      if (who === "mops") { const m = { x: PB_PUMP.x - 68, y: PB_PUMP.y + 4 }; head = { x0: sx(m.x + 5), y0: sy(m.y - 78), x1: sx(m.x + 40), y1: sy(m.y - 45) }; }
+      else if (who === "sq") head = { x0: sx(S.sq.x - 20), y0: sy(S.sq.y - 70), x1: sx(S.sq.x + 20), y1: sy(S.sq.y - 37) };
       else { const b = S.bots[who === "bot1" ? 1 : 0]; head = { x0: sx(b.x - 18), y0: sy(b.y - 60), x1: sx(b.x + 18), y1: sy(b.y - 36) }; }
       return { truth: list, headTruth: head, yellow: pb.U.yellow.length };
     }, who);

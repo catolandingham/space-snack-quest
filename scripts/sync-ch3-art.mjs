@@ -1,5 +1,5 @@
 /**
- * Pastes pieces/ch3-art.js (the master) between the CH3 ART markers of every Chapter 3 piece.
+ * Pastes pieces/ch3-art.js (the master) between the CH3 ART markers of every Chapter 3 piece and ship/riddles.html.
  *   node scripts/sync-ch3-art.mjs          write the copies
  *   node scripts/sync-ch3-art.mjs --check  exit 1 if a copy differs from the master
  * The pieces are stand-alone pages that cannot import each other, so each carries a copy (the same way the SHIP UI block is
@@ -10,6 +10,7 @@ import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 export const PIECES = ["ch3-found.html", "zipriddles.html", "temple.html", "ramp.html", "roperescue.html", "ch3-depot.html"];
+PIECES.push("../ship/riddles.html"); // Zip's Riddles, the shelf game: Zip is drawn there too
 const START = "/* ===== CH3 ART START (the master is pieces/ch3-art.js; node scripts/sync-ch3-art.mjs pastes it here) ===== */";
 const END = "/* ===== CH3 ART END ===== */";
 const master = readFileSync(join(root, "pieces", "ch3-art.js"), "utf8").replace(/\s+$/, "");

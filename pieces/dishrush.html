@@ -1451,8 +1451,8 @@ function startPiece(canvas, opts) {
       ctx.textAlign = "left"; ctx.font = "700 18px " + SS_FONT; ctx.fillStyle = "#8fdcff"; ctx.fillText(k, cx + 4, cy);
       ctx.textAlign = "right"; ctx.font = "900 18px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText(v, cx + colW - 12, cy);
     });
-    ssDrawBtn(ctx, C.again, WORDS.playAgain, { kind: "go", px: 20, pressed: ui.pressed === "again" });
-    ssDrawBtn(ctx, C.back, WORDS.back, { px: 18, pressed: ui.pressed === "back" });
+    ssDrawBtn(ctx, C.again, WORDS.playAgain, { px: 18, pressed: ui.pressed === "again" });
+    ssDrawBtn(ctx, C.back, WORDS.back, { kind: "go", px: 20, pressed: ui.pressed === "back" }); // (green is the way on; PLAY AGAIN is a plain white button)
     ctx.restore();
     return C;
   }

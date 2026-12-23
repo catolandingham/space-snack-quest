@@ -17,7 +17,7 @@ export const SHIP_LEGS = Object.freeze({
   3: Object.freeze({ file: "ship/leg3.html", panel: "tally3", chapter: "sceneM0", from: "Phobos", to: "Mars" }),
 });
 
-/** The shelf games, in the order the legs name them. Leg 1 uses the first five, Leg 2 the first eight, Leg 3 all twelve.
+/** The shelf games, in the order the legs name them. Leg 1 uses the first five, Leg 2 the first eight and the riddles, Leg 3 all thirteen.
  * Backgammon is on Leg 3's shelf only (Brian, 2026-12-12: "Add backgammon wherever you think"); Leg 1 and Leg 2 do not list it. */
 export const SHIP_GAMES = Object.freeze({
   tictactoe: "ship/tictactoe.html",
@@ -32,6 +32,7 @@ export const SHIP_GAMES = Object.freeze({
   morris: "ship/morris.html",
   yacht: "ship/yacht.html",
   backgammon: "ship/backgammon.html",
+  riddles: "ship/riddles.html",
 });
 
 const TRIP_KEY = "ssq-ship-leg";

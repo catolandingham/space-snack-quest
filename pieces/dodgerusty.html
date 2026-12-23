@@ -24,7 +24,7 @@ const TUNING = {
   disguiseOn: false,      // the pilot rips the disguise off at the end of Leg 1 (PROPOSED STORY, audit/AUDIT.md): plain Squatch here. true = the goat disguise (no cones then, R1)
   // ---- Squatch ----
   walkSpeed: 74,          // how fast he walks (sneaking)
-  squatchSize: 58,        // how tall he is drawn (feet to the top of his toy horns)
+  squatchSize: 80,        // (a tenth of the lot or more on a phone) how tall he is drawn (feet to the top of his toy horns)
   ballUpSec: 0.12,        // time to curl up into a ball (he still counts as standing until it is done)
   unrollSec: 0.2,         // time to stand back up (he can't move while it happens, and counts as standing)
   footRadius: 9,          // how wide he is when he bumps into things
@@ -40,7 +40,7 @@ const TUNING = {
   turnRate: 2.3,          // how fast Rusty turns his head to stare
   feelDist: 30,           // bumping right into Rusty is a catch too
   rustySpeed: 58,         // how fast Rusty walks his rounds
-  rustySize: 92,          // how tall Rusty is drawn
+  rustySize: 112,         // how tall Rusty is drawn
 
   // ---- the run ----
   secSpeed: 110,          // security walks in from the side this fast (lot units a second; Chapter 2: qSec)
@@ -58,19 +58,21 @@ const TUNING = {
   world: { w: 420, h: 720 },
   hudH: 56,               // the top bar
   controlsH: 104,         // the bottom strip on an upright phone (SKIP and ROLL UP)
+  thingScale: 1.16,       // how much bigger the pumps, cars, crates, barrels and tires are drawn than their footprints (the footprints, which block him and Rusty's look, are the rules' own)
   ballButton: 84,         // the ROLL UP button's size (a rounded square)
   skipBtn: 44,
   buttonPx: 18,
   bubblePx: 18,
 };
 
-/* The three stretches of the lot. Each has: where Squatch starts, how far Rusty sees there (coneLen; TUNING.coneLen if left out), how fast he walks there (rustySpeed; TUNING.rustySpeed if left out), the yellow "go here" exit (or the crate on the last one),
+/* The three stretches of the lot. Each has: where Squatch starts, how far Rusty sees there (coneLen; TUNING.coneLen if left out), how fast he walks there (rustySpeed; TUNING.rustySpeed if left out), the exit he has to reach, where a crate stack stands (the goal: the one marked MARS on the last stretch),
    the things he can hide behind (their footprint on the ground blocks Rusty's sight), and Rusty's rounds, which loop:
      { go: [x, y] }                 walk there, looking where he walks
      { look: angle, sec }           turn to that angle, then hold it
      { sweep: [from, to], sec }     turn to `from`, then sweep his look to `to` over `sec`
    Kinds: pump, car (color), crates, barrel, tires. PROPOSED ART: the layout of the lot, the cars, barrels and tires. */
 const PI = Math.PI;
+const MOPS_ASIDE = 92, MOPS_HEAD = 29; // Mops stands this far beside Squatch at the start; his head is this far left of his middle
 const LOT = [
   { // 1: the pumps. Rusty stands at the top of the lot by the pumps and slowly looks from side to side down the lot.
     start: [200, 668],
@@ -109,7 +111,7 @@ const LOT = [
   { // 3: the crate. Rusty walks a loop round the middle of the lot, and at the top of it he looks up at the crate and back down the lot.
     start: [214, 672],
     crate: { x: 204, y: 178 },            // the goal (the repo's crate stack, 10-ch1.js Ys, full size)
-    mops: [310, 184],
+    mops: [304, 190],
     rusty: [90, 300],
     coneLen: 300,
     rustySpeed: 92,                       // he walks a little faster here
@@ -315,7 +317,7 @@ function ssClear(x, y, w, h, tag, hd, o, avoid) {
     for (const b of avoid) if (hit(px, py - tag, px + w, py + h, b)) c += 1e5;
     if (hit(px, py, px + w, py + h, { x0: hd.x0 + 2, y0: hd.y0 + 2, x1: hd.x1 - 2, y1: hd.y1 - 2 })) return c + 1e7; // (never on its own speaker)
     const ex = Math.max(px, Math.min(cx, px + w)), ey = Math.max(py, Math.min(cy, py + h)); // the bubble's edge nearest the head: where the tail starts
-    for (let i = 1; i <= 12; i++) { const t = i / 12, sx = ex + (cx - ex) * t, sy = ey + (cy - ey) * t; if (avoid.some((b) => sx > b.x0 - 3 && sx < b.x1 + 3 && sy > b.y0 - 3 && sy < b.y1 + 3 && !(sx > hd.x0 && sx < hd.x1 && sy > hd.y0 && sy < hd.y1))) c += 3e4; }
+    for (let i = 1; i <= 12; i++) { const t = i / 12, sx = ex + (cx - ex) * t, sy = ey + (cy - ey) * t; if (avoid.some((b) => !b.own && sx > b.x0 - 3 && sx < b.x1 + 3 && sy > b.y0 - 3 && sy < b.y1 + 3 && !(sx > hd.x0 && sx < hd.x1 && sy > hd.y0 && sy < hd.y1))) c += 3e4; }
     return c + Math.hypot(ex - cx, ey - cy) + Math.hypot(px - x, py - y) * 0.3;
   };
   const x0 = Math.max(lo, Math.min(Math.max(lo, hi), x)), y0 = Math.max(top, Math.min(Math.max(top, bot), y));
@@ -919,10 +921,10 @@ function drawRusty(ctx, x, y, size, o) {
     if (o.alarm) { for (const ex of [-3, 4]) { ctx.beginPath(); ctx.arc(i * 4 + ex, -53, 2.6, 0, Math.PI * 2); drFS(ctx, "#ffffff", 1); drDot(ctx, i * 4 + ex, -53, 1.3, DR_INK); } }
     else { drDot(ctx, i * 4 - 3, -53, 1.7, DR_INK); drDot(ctx, i * 4 + 4, -53, 1.7, DR_INK); }
   }
-  // the grease cap with its fuel-drop badge (C17), brim on the side he faces (to the front when he faces us or looks away)
-  drRR(ctx, -13, -66, 26, 10, 4); drFS(ctx, "#59657d", 2);
-  if (i !== 0) { drRR(ctx, i > 0 ? 6 : -20, -60, 14, 4, 2); drFS(ctx, "#59657d", 1.5); }
-  else if (!o.back) { ctx.beginPath(); ctx.ellipse(0, -56.5, 12, 2.6, 0, 0, Math.PI * 2); drFS(ctx, "#59657d", 1.5); }
+  // the grease cap with its fuel-drop badge (C17), red as in the lot, brim on the side he faces (to the front when he faces us or looks away)
+  drRR(ctx, -13, -66, 26, 10, 4); drFS(ctx, "#e5533d", 2);
+  if (i !== 0) { drRR(ctx, i > 0 ? 6 : -20, -60, 14, 4, 2); drFS(ctx, "#e5533d", 1.5); }
+  else if (!o.back) { ctx.beginPath(); ctx.ellipse(0, -56.5, 12, 2.6, 0, 0, Math.PI * 2); drFS(ctx, "#e5533d", 1.5); }
   if (!o.back) {
     ctx.beginPath(); ctx.arc(i * 2, -61, 3.6, 0, Math.PI * 2); drFS(ctx, "#ffffff", 1);
     ctx.beginPath(); ctx.moveTo(i * 2, -63.4); ctx.quadraticCurveTo(i * 2 + 2, -60.6, i * 2, -59); ctx.quadraticCurveTo(i * 2 - 2, -60.6, i * 2, -63.4); ctx.fillStyle = "#e5533d"; ctx.fill();
@@ -936,6 +938,7 @@ const DR_FOOT = { pump: [46, 22], car: [112, 40], crates: [64, 26], barrel: [30,
 function drawThing(ctx, th, txt) {
   const [fw, fd] = DR_FOOT[th.kind], x = th.x, base = th.y + fd / 2;
   ctx.save();
+  ctx.translate(x, base); ctx.scale(TUNING.thingScale, TUNING.thingScale); ctx.translate(-x, -base);
   ctx.beginPath(); ctx.ellipse(x, base - fd / 2 + 2, fw / 2 + 4, fd / 2 + 2, 0, 0, Math.PI * 2); ctx.fillStyle = "rgba(30,36,48,.16)"; ctx.fill();
   if (th.kind === "pump") { // JA's pump: red body, cream panel, the word GAS, its hose
     drRR(ctx, x - 23, base - 80, 46, 78, 8); drFS(ctx, "#e5533d", 3);
@@ -971,7 +974,21 @@ function drawCrateStack(ctx, x, base, k, label) {
   drRR(ctx, -30, -88 - 4, 60, 44, 4); drFS(ctx, "#d9c7a3", 3 / k * 0.8);
   ctx.lineWidth = 2; ctx.strokeStyle = "#a8916b";
   ctx.beginPath(); ctx.moveTo(-44, -34); ctx.lineTo(44, -34); ctx.moveTo(-30, -76); ctx.lineTo(30, -76); ctx.stroke();
-  if (label) { ctx.font = "800 18px " + SS_FONT; ctx.fillStyle = "#1e2430"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, 0, -58); }
+  if (label) { ctx.font = "800 18px " + SS_FONT; ctx.fillStyle = "#1e2430"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, 0, -65); }
+  ctx.restore();
+}
+
+// The goal in every stretch: Squatch's own crate, Chapter 1's (src/modules/pickup-art.js drawPkCrate, handed to the page by
+// piece-host.js), big enough for him to fit inside. In an exit it stands in the middle, all of it on the lot.
+const GOAL_K = 0.8;
+function goalCrate(x) { return { x: x.x + x.w / 2, base: x.y + x.h + 10 }; }
+function drawGoalCrate(ctx, x, base) {
+  if (typeof window.drawPkCrate === "function") return window.drawPkCrate(ctx, x, base, GOAL_K, { label: true });
+  // (this page opened on its own, without the game: a plain wooden crate the same size)
+  ctx.save(); ctx.translate(x, base); ctx.scale(GOAL_K, GOAL_K);
+  drRR(ctx, -79, -14, 158, 14, 2); drFS(ctx, "#a8743a", 4);
+  drRR(ctx, -75, -110, 150, 96, 3); drFS(ctx, "#d79a4e", 5);
+  for (const q of [32, 64]) { ctx.beginPath(); ctx.moveTo(-75, -110 + q); ctx.lineTo(75, -110 + q); ctx.lineWidth = 3; ctx.strokeStyle = "#a8743a"; ctx.stroke(); }
   ctx.restore();
 }
 
@@ -1285,6 +1302,11 @@ function startPiece(canvas, opts) {
     S.timeBonus = bonus; S.points += bonus; if (S.catches === 0) S.points += TUNING.neverCaughtBonus;
     S.newBest = S.points > S.best; if (S.newBest) { S.best = S.points; try { localStorage.setItem("ssq-dodgerusty-best", String(S.best)); } catch (e) {} }
     S.result = { won: true, passed: true, points: S.points };
+    // Rusty steps clear of Squatch, so he does not stand on him in the last picture
+    const R = S.rusty, q = S.sq;
+    S.rustyTo = null;
+    if (Math.abs(R.x - q.x) < 84 && R.y > q.y - TUNING.squatchSize && R.y - TUNING.rustySize < q.y + 8) S.rustyTo = [q.x - 92 > 30 ? q.x - 92 : q.x + 92, 222];
+    R.mark = ""; R.meter = 0; R.ballMeter = 0;
     SND.win();
   }
   function loseRun() {
@@ -1313,6 +1335,11 @@ function startPiece(canvas, opts) {
     S.floats.forEach((f) => (f.t += dt)); S.floats = S.floats.filter((f) => f.t < 1.2);
     if (S.mopsLeaveT >= 0 && S.mopsLeaveT < TUNING.mopsLeaveSec) S.mopsLeaveT += dt;
     if (S.state === "play") stepPlay(dt);
+    else if (S.state === "won" && S.rustyTo) { // Rusty steps aside (about a third of a second)
+      const R = S.rusty, dx = S.rustyTo[0] - R.x, dy = S.rustyTo[1] - R.y, d = Math.hypot(dx, dy), step = 300 * dt;
+      if (d <= step) { R.x = S.rustyTo[0]; R.y = S.rustyTo[1]; S.rustyTo = null; R.walkT = 0; }
+      else { R.x += (dx / d) * step; R.y += (dy / d) * step; R.walkT = 1; R.face = dx < 0 ? PI : 0; }
+    }
     else if (S.state === "caught") { S.caughtT += dt; if (S.caughtT > 0.6) S.caughtStep = 1; }
     else if (S.state === "clear") {
       S.clearT += dt; const a = TUNING.clearPauseSec, f = TUNING.fadeSec;
@@ -1374,11 +1401,6 @@ function startPiece(canvas, opts) {
     ctx.beginPath(); ctx.rect(0, 0, WW, WH); ctx.clip();
     const n = S.stretch + 1, D = LOT[S.stretch];
     drawGround(ctx, n, WW, WH, worldText, S.t);
-    // the go-here: the exit patch, or the crate
-    if (D.exit && (S.state === "play" || S.state === "intro")) {
-      const x = D.exit; ssRR(ctx, x.x, x.y, x.w, x.h, 14); ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fill();
-      goBox(ctx, x.x + 4, x.y + 4, x.w - 8, x.h - 8, S.t, 520);
-    }
     // the sight cone: Chapter 1's own look (ssDrawCone, shared/piece-common.js): a dashed outline, yellow only when it sees him; it shows as he comes near
     const R = S.rusty;
     if (R && S.state !== "caught") {
@@ -1389,16 +1411,22 @@ function startPiece(canvas, opts) {
     }
     // things and people, back to front
     const items = S.things.map((th) => ({ y: th.y + DR_FOOT[th.kind][1] / 2, d: () => drawThing(ctx, th, worldText) }));
+    // the go-here: his own crate, which he has to reach (stretches 1 and 2: standing in the exit; 3: by the diner)
+    const going = S.state === "play" || S.state === "intro";
+    const goal = (x, base) => {
+      drawGoalCrate(ctx, x, base);
+      if (going) goThingDrawn(ctx, "goal|" + n + "|" + L.sc.toFixed(3), { x: x - 84 * GOAL_K, y: base - 116 * GOAL_K, w: 168 * GOAL_K, h: 124 * GOAL_K }, (c2) => drawGoalCrate(c2, x, base), S.t, 520);
+    };
+    if (D.exit) { const g = goalCrate(D.exit); items.push({ y: D.exit.y, d: () => goal(g.x, g.base) }); } // (behind everyone: he walks up to its front)
     if (D.crate) {
       const c = D.crate, base = c.y + 13;
       items.push({ y: base, d: () => {
-        drawCrateStack(ctx, c.x, base, 1, "MARS");
-        if (S.state === "play" || S.state === "intro") goBand(ctx, goBandPoints([[c.x - 44, base + 1], [c.x + 44, base + 1], [c.x + 44, base - 50], [c.x + 30, base - 50], [c.x + 30, base - 92], [c.x - 30, base - 92], [c.x - 30, base - 50], [c.x - 44, base - 50]], 520), S.t, 520);
+        goal(c.x - 9, base); // (a little left of its footprint, clear of Mops's face)
       } });
       const m = D.mops; items.push({ y: m[1], d: () => drawMops(ctx, m[0], m[1], TUNING.squatchSize, S.state === "won" ? "talk" : "idle") });
     }
     if (S.state === "intro" || (S.mopsLeaveT >= 0 && S.mopsLeaveT < TUNING.mopsLeaveSec && S.stretch === 0)) {
-      const k = S.mopsLeaveT < 0 ? 0 : S.mopsLeaveT / TUNING.mopsLeaveSec, dxM = D.start[0] > 250 ? -66 : 66, mx = D.start[0] + dxM + Math.sign(dxM) * k * 200; // round 3: he stands a full body-width from Squatch (not overlapping) and walks away from him, never through him
+      const k = S.mopsLeaveT < 0 ? 0 : S.mopsLeaveT / TUNING.mopsLeaveSec, dxM = D.start[0] > 250 ? -MOPS_ASIDE : MOPS_ASIDE, mx = D.start[0] + dxM + Math.sign(dxM) * k * 200; // round 3: he stands a full body-width from Squatch (not overlapping) and walks away from him, never through him
       items.push({ y: D.start[1] - 2, d: () => drawMops(ctx, mx, D.start[1] - 2, TUNING.squatchSize, k > 0 ? "walk" + (dxM > 0 ? " right" : "") : "talk" + (dxM > 0 ? "" : "")) });
     }
     if (R) items.push({ y: R.y, d: () => drawRusty(ctx, R.x, R.y, TUNING.rustySize, { face: Math.abs(Math.cos(R.face)) < 0.35 ? 0 : Math.sign(Math.cos(R.face)), back: Math.sin(R.face) < -0.6 && !R.alarm, step: R.walkT ? S.t * 9 : 0, alarm: R.alarm && S.state === "caught" }) });
@@ -1457,9 +1485,13 @@ function startPiece(canvas, opts) {
     const o = { text: textS, who: who === "rusty" ? null : who, name: who === "rusty" ? WORDS.rustyName : undefined, color: who === "rusty" ? "#e07b00" : undefined, nameInk: who === "rusty" ? "#ffffff" : undefined, head: { x0: a.x, y0: a.y, x1: b.x, y1: b.y }, W: L.W, H: L.H, px: TUNING.bubblePx, maxW: Math.min(340, L.W - 24), minY: TUNING.hudH + 34 };
     // what the bubble keeps off (Dec 12 audit): Squatch, Rusty (unless he speaks), the goal box and the crate stack
     { const D2 = LOT[S.stretch], tb = (x0, y0, x1, y1) => { const p = toScreen(x0, y0), q = toScreen(x1, y1); return { x0: p.x, y0: p.y, x1: q.x, y1: q.y }; }, av = [];
-      if (S.sq) av.push(tb(S.sq.x - 20, S.sq.y - TUNING.squatchSize - 6, S.sq.x + 20, S.sq.y + 4));
+      if (S.sq) av.push(tb(S.sq.x - 20, S.sq.y - TUNING.squatchSize - 6, S.sq.x + 20, S.sq.y + 9));
       if (who !== "rusty" && S.rusty) av.push(tb(S.rusty.x - 22, S.rusty.y - TUNING.rustySize - 6, S.rusty.x + 22, S.rusty.y + 4));
       if (D2 && D2.exit) av.push(tb(D2.exit.x, D2.exit.y, D2.exit.x + D2.exit.w, D2.exit.y + D2.exit.h));
+      if (S.stretch === 2) av.push(tb(68, 6, WW - 68, 50)); // (the diner's sign)
+      if (who === "rusty") av.push(Object.assign(tb(wx - 22, wy - headH * 0.6, wx + 22, wy - headH * 0.47), { own: true })); // (his own chin, when he shouts from the top of the lot)
+      if (who === "mops") av.push(Object.assign(tb(wx - 14, wy - headH * 0.5, wx + 72, wy + 4), { own: true })); // (his own body: the bubble keeps off it; its tail may cross it)
+      if (S.state !== "play") { const n = nextRect(); av.push({ x0: n.x - 4, y0: n.y - 4, x1: n.x + n.w + 4, y1: n.y + n.h + 4 }); }
       if (S.crateRect) av.push(tb(S.crateRect.x, S.crateRect.y, S.crateRect.x + S.crateRect.w, S.crateRect.y + S.crateRect.h));
       o.avoid = av; }
     if (avoid) { // keep the bubble off Squatch: if he is where it would go (over the speaker's head), put it under the speaker's feet
@@ -1487,7 +1519,7 @@ function startPiece(canvas, opts) {
     if (S.state === "play" && S.lostT > 0) ssToast(ctx, L.W, TUNING.hudH + 10, WORDS.lostYou, Math.min(1, S.lostT));
     // the bubble moments
     if (S.state === "intro") {
-      const st = D.start; bubbleOver("mops", st[0] + (st[0] > 250 ? -66 : 66) - 21, st[1] - 2, TUNING.squatchSize * 0.85, S.introStep === 0 ? WORDS.mopsIntro1 : WORDS.mopsIntro2);
+      const st = D.start; bubbleOver("mops", st[0] + (st[0] > 250 ? -MOPS_ASIDE : MOPS_ASIDE) - MOPS_HEAD, st[1] - 2, TUNING.squatchSize * 0.85, S.introStep === 0 ? WORDS.mopsIntro1 : WORDS.mopsIntro2);
       const r = nextRect(); btn(S.introStep === 0 ? "next" : "go", r, S.introStep === 0 ? WORDS.next : WORDS.go, "go", 20, () => {
         if (S.introStep === 0) S.introStep = 1; else { S.state = "play"; S.mopsLeaveT = 0; }
       });
@@ -1498,7 +1530,7 @@ function startPiece(canvas, opts) {
       S.buttons.push({ id: "again", x: r.x, y: r.y, w: r.w, h: r.h, fn: () => { S.rusty.alarm = false; resetPlayers(); S.state = "play"; } });
       pulseIfWaiting(r);
     } else if (S.state === "won" && (S.endStep === 0 || S.endStep === 2)) {
-      const m = D.mops; bubbleOver("mops", m[0] - 21, m[1], TUNING.squatchSize * 0.85, S.endStep === 0 ? WORDS.mopsWin : WORDS.mopsMars);
+      const m = D.mops; bubbleOver("mops", m[0] - MOPS_HEAD, m[1], TUNING.squatchSize * 0.85, S.endStep === 0 ? WORDS.mopsWin : WORDS.mopsMars);
       const r = nextRect(); btn("next", r, WORDS.next, "go", 20, () => { S.endStep = S.endStep === 0 ? 2 : 1; }); pulseIfWaiting(r);
     }
     // the controls
@@ -1507,8 +1539,8 @@ function startPiece(canvas, opts) {
       const b = L.ball, ball = S.sq && S.sq.pose !== "stand" && S.sq.pose !== "unroll";
       S.buttons.push({ id: "ball", x: b.x, y: b.y, w: b.w, h: b.h, fn: () => { if (S.state === "play") toggleBall(); } });
       ssDrawBtn(ctx, b, "", { kind: "plain", rad: 20, pressed: ball || S.pressed === "ball", fill: "#ffffff" });
-      if (ball) drawSquatch(ctx, b.x + b.w / 2, b.y + b.h - 26, 40, "idle"); else drawSquatch(ctx, b.x + b.w / 2, b.y + b.h - 28, 52, "ball");
-      text(ball ? WORDS.standUp : WORDS.rollUp, b.x + b.w / 2, b.y + b.h - 14, 14, DR_INK, 800);
+      if (ball) drawSquatch(ctx, b.x + b.w / 2, b.y + b.h - 27, 48, "idle"); else drawSquatch(ctx, b.x + b.w / 2, b.y + (window.__pieceCastLog ? 33 : 56), 52, "ball"); // (the game's ball is drawn round its middle, this page's own from its foot)
+      text(ball ? WORDS.standUp : WORDS.rollUp, b.x + b.w / 2, b.y + b.h - 14, 14, DR_INK, 800); // (the words under the picture, on the plain white)
     }
     if (showSkip) { const r = L.skipR; S.buttons.push({ id: "skip", x: r.x, y: r.y, w: r.w, h: r.h, fn: skip }); ssDrawSkip(ctx, r, WORDS.skip); }
     if ((S.state === "won" || S.state === "lost") && S.endStep === 1) drawEndCard();
@@ -1536,8 +1568,8 @@ function startPiece(canvas, opts) {
     let r1, r2;
     if (compact) { y += 0; const bw = (cw - 60) / 2; r1 = { x: cx + 24, y, w: bw, h: 52 }; r2 = { x: cx + 36 + bw, y, w: bw, h: 52 }; }
     else { y += 6; const bw = cw - 48; r1 = { x: cx + 24, y, w: bw, h: 52 }; r2 = { x: cx + 24, y: y + 62, w: bw, h: 52 }; }
-    btn("again", r1, WORDS.playAgain, "go", 20, () => restartAll());
-    btn("back", r2, WORDS.backToStory, "plain", compact ? 16 : 18, () => finish(S.result));
+    btn("again", r1, WORDS.playAgain, "plain", compact ? 16 : 18, () => restartAll());
+    btn("back", r2, WORDS.backToStory, "go", compact ? 16 : 20, () => finish(S.result)); // (green is the way on)
   }
   function pos(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function hitButton(p) { for (let k = S.buttons.length - 1; k >= 0; k--) { const b = S.buttons[k]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return b; } return null; }

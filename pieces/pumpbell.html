@@ -12,6 +12,7 @@
 <body>
 <canvas id="game"></canvas>
 <script src="../ship/fit.js"></script>
+<script src="../ship/zip-ship.js"></script>
 <script>
 /* =====================================================================
    THE PUMP BELL  (Space Snack Quest, Chapter 2, Gloop's Gas & Grub lot)
@@ -866,57 +867,7 @@ ssWrap = function (ctx, text, maxW) {
      them ("GATE", "-> CRATER ROW", "LOST+FOUND") are left off (10 to 14 px, and the arrow is gold). PROPOSED: Phobos small in the sky.
    - The rover asleep in the hold: Chapter 3's rover (30-ch3.js h2) without its 9 px "ROVER" word, and with its gold light white.
    - The pretzel barrel: Chapter 3's barrel (30-ch3.js d6) without its 11 px "PRETZELS" word. */
-function drawPretzel(ctx, x, y, k, col) { // the repo's xo(): two loops and a V, brown strokes
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ctx.strokeStyle = col || "#a8743a"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.beginPath(); ctx.arc(-8, 0, 10, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(8, 0, 10, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-14, 12); ctx.lineTo(0, -6); ctx.lineTo(14, 12); ctx.stroke();
-  ctx.restore();
-}
-// Zip's ship, side-on, nose to the right. Origin = the middle of the hull (150 x 100 units, the repo's box). k = scale.
-// o: { flame (0..1, back flame), belly (0..1), legs (0..1), door (0..1 open; leave out for no door), ramp (0..1 down), t }
-function drawZipShip(ctx, x, y, k, o) {
-  o = o || {}; const t = o.t || 0;
-  const lw = (w) => Math.max(w, 1.6 / k);
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  if (o.flame > 0) { // PROPOSED: a flame from the back (left end), orange and cream, never gold
-    const f = o.flame * (80 + Math.sin(t * 40) * 11);
-    ctx.beginPath(); ctx.moveTo(-74, -26); ctx.lineTo(-80 - f, 0); ctx.lineTo(-74, 26); ctx.closePath(); fillStroke(ctx, "#f2a65a", lw(4));
-    ctx.beginPath(); ctx.moveTo(-74, -13); ctx.lineTo(-80 - f * 0.55, 0); ctx.lineTo(-74, 13); ctx.closePath(); ctx.fillStyle = "#ffe9c9"; ctx.fill();
-  }
-  if (o.belly > 0) for (const fx of [-42, 42]) { // PROPOSED: belly flames for lifting off and landing
-    const f = o.belly * (46 + Math.sin(t * 44 + fx) * 8);
-    ctx.beginPath(); ctx.moveTo(fx - 15, 48); ctx.lineTo(fx, 48 + f); ctx.lineTo(fx + 15, 48); ctx.closePath(); fillStroke(ctx, "#f2a65a", lw(4));
-  }
-  if (o.legs > 0) for (const sx of [-1, 1]) { // PROPOSED: two little landing legs
-    const L2 = 30 * o.legs;
-    ctx.beginPath(); ctx.moveTo(sx * 46, 44); ctx.lineTo(sx * (54 + 12 * o.legs), 44 + L2); ctx.lineWidth = lw(7); ctx.strokeStyle = SC_INK; ctx.lineCap = "round"; ctx.stroke();
-    ctx.lineWidth = lw(3.5); ctx.strokeStyle = "#b5bcc8"; ctx.stroke();
-    rrPath(ctx, sx * (54 + 12 * o.legs) - 13, 40 + L2, 26, 9, 4); fillStroke(ctx, "#b5bcc8", lw(3));
-  }
-  if (o.ramp > 0) { // the repo's ramp (m6: a brown trapezoid from the ship down to the pad), folding up as it goes
-    const rl = 125 * o.ramp;
-    ctx.beginPath(); ctx.moveTo(-6, 46); ctx.lineTo(42, 46); ctx.lineTo(52, 46 + rl); ctx.lineTo(-18, 46 + rl); ctx.closePath(); fillStroke(ctx, "#c98a4b", lw(3));
-  }
-  // tail fin (PROPOSED), behind the hull
-  ctx.beginPath(); ctx.moveTo(-70, -30); ctx.lineTo(-86, -74); ctx.lineTo(-48, -74); ctx.lineTo(-30, -40); ctx.closePath(); fillStroke(ctx, "#e5533d", lw(4));
-  // the hull: the repo's box, pretzel orange (the repo's is gold), with a rounder nose
-  ctx.beginPath(); ctx.moveTo(-75 + 20, -50); ctx.lineTo(40, -50); ctx.quadraticCurveTo(84, -48, 84, 0); ctx.quadraticCurveTo(84, 48, 40, 50); ctx.lineTo(-55, 50); ctx.arcTo(-75, 50, -75, 30, 20); ctx.lineTo(-75, -30); ctx.arcTo(-75, -50, -55, -50, 20); ctx.closePath();
-  fillStroke(ctx, "#e39a4b", lw(4));
-  rrPath(ctx, -68, 28, 140, 14, 7); ctx.fillStyle = "#c97f35"; ctx.fill(); // a darker belly stripe
-  // cockpit window (PROPOSED): whoever flies it stays out of sight
-  ctx.beginPath(); ctx.moveTo(40, -42); ctx.quadraticCurveTo(74, -38, 76, -8); ctx.lineTo(40, -8); ctx.closePath(); fillStroke(ctx, "#8fdcff", lw(3));
-  ell(ctx, 52, -28, 5, 4); ctx.fillStyle = "#c8ecff"; ctx.fill();
-  // the repo's pretzel, on a cream plate
-  ell(ctx, -36, -12, 26, 22); fillStroke(ctx, "#fff3d6", lw(3));
-  drawPretzel(ctx, -36, -12, 0.95, "#a8743a");
-  if (o.door != null) { // PROPOSED: the door (it slides open at the Mars dock)
-    rrPath(ctx, 2, -16, 30, 58, 6); fillStroke(ctx, "#c97f35", lw(3));
-    if (o.door > 0) { rrPath(ctx, 2, -16, 30 * o.door, 58, 6); ctx.fillStyle = "#28303a"; ctx.fill(); rrPath(ctx, 2, -16, 30, 58, 6); ctx.lineWidth = lw(3); ctx.strokeStyle = SC_INK; ctx.stroke(); }
-  }
-  ctx.restore();
-}
+/* Zip's ship (drawZipShip, drawPretzel) is one drawing, in ship/zip-ship.js. */
 /* ---------- the lot's own pictures (PROPOSED ART unless the note says the repo draws it; see WORDS.md) ---------- */
 // The repo's pump bot (20-ch2.js f2): red box body, sky-blue face screen, two eyes, two grey wheels, an antenna with a light.
 // Feet at (x, y), facing f (1 right, -1 left), k = scale (1 = the repo's size). light = the antenna light's colour.
@@ -961,15 +912,22 @@ function drawBellShape(ctx, x, y, k, tilt) {
   ell(ctx, 0, -32, 3.5, 3.5); fillStroke(ctx, "#9aa4b2", 2);
   ctx.restore();
 }
+// How big things are drawn (the look only: the rules above and below use their own places and never these). Squatch is over a
+// tenth of the field's height; the hiding spots, the bots, the pump and Mops are bigger with him.
+const PB_LOOK = Object.freeze({ squatch: 74, mops: 74, cover: 1.18, crate: 0.53, bot: 0.86, pump: 1.06, guard: 1.05 });
 // Hiding spots (PROPOSED ART). Base centre at (x, y). Each returns its height.
-const PB_COVER_H = { crate: 50, tires: 48, drums: 52, ramp: 0 };
+const PB_COVER_H = { crate: 110 * PB_LOOK.crate, tires: 48 * PB_LOOK.cover, drums: 52 * PB_LOOK.cover, ramp: 0 };
 function drawCover(ctx, kind, x, y) {
   ctx.save();
-  if (kind === "crate") {
-    ell(ctx, x, y, 34, 7); ctx.fillStyle = "rgba(30,36,48,.18)"; ctx.fill();
-    rrPath(ctx, x - 30, y - 50, 60, 50, 4); fillStroke(ctx, "#c98a4b", 3);
-    ctx.strokeStyle = "#a8743a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 26, y - 46); ctx.lineTo(x + 26, y - 4); ctx.moveTo(x + 26, y - 46); ctx.lineTo(x - 26, y - 4); ctx.stroke();
-    rrPath(ctx, x - 30, y - 50, 60, 50, 4); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  if (kind !== "crate") { ctx.translate(x, y); ctx.scale(PB_LOOK.cover, PB_LOOK.cover); ctx.translate(-x, -y); }
+  if (kind === "crate" && typeof window.drawPkCrate === "function") {
+    // Chapter 1's own crate (src/modules/pickup-art.js drawPkCrate, handed to the page by piece-host.js): the one he rode in
+    window.drawPkCrate(ctx, x, y, PB_LOOK.crate, { label: true });
+  } else if (kind === "crate") { // (this page opened on its own, without the game: a plain wooden crate the same size)
+    ctx.translate(x, y); ctx.scale(PB_LOOK.crate, PB_LOOK.crate); ctx.translate(-x, -y);
+    rrPath(ctx, x - 79, y - 14, 158, 14, 2); fillStroke(ctx, "#a8743a", 4);
+    rrPath(ctx, x - 75, y - 110, 150, 96, 3); fillStroke(ctx, "#d79a4e", 5);
+    for (const q of [32, 64]) { ctx.beginPath(); ctx.moveTo(x - 75, y - 110 + q); ctx.lineTo(x + 75, y - 110 + q); ctx.lineWidth = 3; ctx.strokeStyle = "#a8743a"; ctx.stroke(); }
   } else if (kind === "tires") {
     ell(ctx, x, y, 34, 7); ctx.fillStyle = "rgba(30,36,48,.18)"; ctx.fill();
     for (let i = 0; i < 3; i++) { rrPath(ctx, x - 28 + (i === 1 ? 2 : 0), y - 16 * (i + 1), 56, 16, 8); fillStroke(ctx, "#2b2f3a", 3); rrPath(ctx, x - 12, y - 16 * (i + 1) + 5, 24, 6, 3); ctx.fillStyle = "#59657d"; ctx.fill(); }
@@ -1451,11 +1409,11 @@ function startPiece(canvas, opts) {
   function say(who, text, dur, hold) { U.bubble = { who, text, until: hold ? 1e12 : U.t + (dur || TUNING.barkSeconds) }; }
   function headBox(who) { // the speaker's head on screen
     const S = core.S;
-    if (who === "mops") { const m = mopsSpot(); return { x0: sx(m.x + 4), y0: sy(m.y - 60), x1: sx(m.x + 34), y1: sy(m.y - 36) }; }
-    if (who === "sq") return { x0: sx(S.sq.x - 16), y0: sy(S.sq.y - 56), x1: sx(S.sq.x + 16), y1: sy(S.sq.y - 30) };
-    const b = S.bots[who === "bot1" ? 1 : 0]; return { x0: sx(b.x - 18), y0: sy(b.y - 60), x1: sx(b.x + 18), y1: sy(b.y - 36) };
+    if (who === "mops") { const m = mopsSpot(); return { x0: sx(m.x + 5), y0: sy(m.y - 78), x1: sx(m.x + 40), y1: sy(m.y - 45) }; }
+    if (who === "sq") return { x0: sx(S.sq.x - 21), y0: sy(S.sq.y - 74), x1: sx(S.sq.x + 21), y1: sy(S.sq.y - 36) };
+    const b = S.bots[who === "bot1" ? 1 : 0]; return { x0: sx(b.x - 23), y0: sy(b.y - 62), x1: sx(b.x + 23), y1: sy(b.y - 34) };
   }
-  const mopsSpot = () => ({ x: PB_PUMP.x - 68, y: PB_PUMP.y + 10 });
+  const mopsSpot = () => ({ x: PB_PUMP.x - 68, y: PB_PUMP.y + 4 });
 
   /* ---------------- input ---------------- */
   function toLocal(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
@@ -1468,7 +1426,7 @@ function startPiece(canvas, opts) {
     const res = core.bellTap(tOverride != null ? tOverride : tapTime());
     audio.bell(res && res.kind === "extra" ? "extra" : res && res.kind === "perfect" ? "perfect" : "good");
     U.bellAnim = 1; U.butt = 0.26;
-    const p = PB_PUMP; U.waves.push({ x: p.x, y: p.y - 110, t: U.t, q: res ? res.kind : "free" });
+    const p = PB_PUMP; U.waves.push({ x: p.x, y: p.y - 124, t: U.t, q: res ? res.kind : "free" });
     if (res && res.kind === "perfect") U.floats.push({ text: WORDS.perfect, x: L.strip.x + L.strip.w / 2, y: L.strip.y - 6, t: U.t });
     return res;
   }
@@ -1615,7 +1573,7 @@ function startPiece(canvas, opts) {
     // the yellow "go here": the next hiding spot, only while Squatch is hidden and it's his move
     const next = PB_COVERS[S.cover + 1];
     if (S.phase === "play" && S.sq.state === "hid" && next) {
-      const box = { x: sx(next.x - 46), y: sy(next.y - 70), w: 92 * L.s, h: 80 * L.s };
+      const box = { x: sx(next.x - 62), y: sy(next.y - 84), w: 124 * L.s, h: 98 * L.s };
       ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       goThingDrawn(ctx, "cover" + (S.cover + 1) + ":" + W + "x" + H, box, (c) => {
         c.save(); c.translate(L.ox, L.oy); c.scale(L.s, L.s);
@@ -1629,31 +1587,31 @@ function startPiece(canvas, opts) {
     // everyone and everything, back to front
     const items = [];
     PB_COVERS.forEach((c, i) => { if (c.kind !== "ramp") items.push({ y: c.y, d: () => drawCover(ctx, c.kind, c.x, c.y) }); });
-    items.push({ y: PB_PUMP.y, d: () => drawPump(ctx, PB_PUMP.x, PB_PUMP.y, U.bellAnim, t) });
+    items.push({ y: PB_PUMP.y, d: () => { ctx.save(); ctx.translate(PB_PUMP.x, PB_PUMP.y); ctx.scale(PB_LOOK.pump, PB_LOOK.pump); drawPump(ctx, 0, 0, U.bellAnim, t); ctx.restore(); } });
     const m = mopsSpot();
     let mm = "right"; if (U.butt > 0) mm = "headbutt right"; else if (S.phase === "won") mm = "rear right"; else if (S.phase === "lost") mm = "groan right";
-    items.push({ y: m.y, d: () => drawMops(ctx, m.x, m.y, 60, mm) });
+    items.push({ y: m.y, d: () => drawMops(ctx, m.x, m.y, PB_LOOK.mops, mm) });
     for (const b of S.bots) items.push({ y: b.y, d: () => drawBot(b) });
-    if (S.sec) items.push({ y: S.sec.y, d: () => ssSecDraw(ctx, S.sec, 0.8) });
+    if (S.sec) items.push({ y: S.sec.y, d: () => ssSecDraw(ctx, S.sec, PB_LOOK.guard) });
     const sq = S.sq;
     if (sq.state === "hid") { const c = PB_COVERS[S.cover]; items.push({ y: c.y - 0.5, d: () => drawHiddenSquatch(c) }); }
-    else if (sq.state === "board") { items.push({ y: sq.y, d: () => { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, sq.p - 0.7) / 0.3); drawSquatch(ctx, sq.x, sq.y, 50 * (1 - sq.p * 0.25), "cheer"); ctx.restore(); } }); }
-    else items.push({ y: sq.y, d: () => drawSquatch(ctx, sq.x, sq.y, 54, sq.state === "back" ? "worry" : "walk") });
+    else if (sq.state === "board") { items.push({ y: sq.y, d: () => { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, sq.p - 0.7) / 0.3); drawSquatch(ctx, sq.x, sq.y, PB_LOOK.squatch * (1 - sq.p * 0.25), "cheer"); ctx.restore(); } }); }
+    else items.push({ y: sq.y, d: () => drawSquatch(ctx, sq.x, sq.y, PB_LOOK.squatch, sq.state === "back" ? "worry" : "walk") });
     items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
     // bell rings spreading from the pump
     for (const w of U.waves) { const k = (U.t - w.t) / 0.7; ctx.beginPath(); ctx.arc(w.x, w.y, 14 + k * 46, -Math.PI * 0.95, -Math.PI * 0.05); ctx.lineWidth = 3.5 * (1 - k); ctx.strokeStyle = w.q === "extra" ? "rgba(89,101,125," + (1 - k) + ")" : "rgba(255,255,255," + (1 - k) + ")"; ctx.lineCap = "round"; ctx.stroke(); }
     // ? and ! over the bots
     for (const b of S.bots) {
       const mark = b.state === "alert" ? "!" : (b.notice > 0 || b.state === "suspicious") ? "?" : "";
-      if (mark) { const y = b.y - 94 + Math.sin(U.t * 8) * 2; ell(ctx, b.x, y, 13, 13); fillStroke(ctx, b.state === "alert" ? "#e5533d" : "#ffffff", 2.5); fieldText(mark, b.x, y + 1, 18, b.state === "alert" ? "#ffffff" : INK); }
+      if (mark) { const y = b.y - 112 + Math.sin(U.t * 8) * 2; ell(ctx, b.x, y, 13, 13); fillStroke(ctx, b.state === "alert" ? "#e5533d" : "#ffffff", 2.5); fieldText(mark, b.x, y + 1, 18, b.state === "alert" ? "#ffffff" : INK); }
     }
     ctx.restore();
   }
   function drawHiddenSquatch(c) { // behind his hiding spot: only the tips of his horns show (never his eyes)
     const h = PB_COVER_H[c.kind] || 40;
-    ctx.save(); ctx.beginPath(); ctx.rect(c.x - 60, c.y - h - 60, 120, 60 + 2); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(c.x - 80, c.y - h - 80, 160, 80 + 2); ctx.clip();
     const S = core.S, worried = S.bots.some((b) => b.state === "alert" || b.state === "suspicious");
-    drawSquatch(ctx, c.x + 2, c.y - 3 + Math.sin(U.t * 3) * 0.8, 54, worried ? "worry" : "idle");
+    drawSquatch(ctx, c.x + 2, c.y - 3 + Math.sin(U.t * 3) * 0.8, PB_LOOK.squatch, worried ? "worry" : "idle");
     ctx.restore();
   }
   function botLight(b) {
@@ -1666,13 +1624,13 @@ function startPiece(canvas, opts) {
   }
   function drawBot(b) {
     const f = core.facing(b), li = botLight(b), moving = b.state === "toPump" || b.state === "return" || b.state === "relocate" || (b.state === "patrol" && b.glance <= 0 && b.wait <= 0 && !core.W().guard);
-    drawPumpBot(ctx, b.x, b.y, f, 0.68, { light: li.light, lightR: li.r, bob: moving ? Math.abs(Math.sin(U.t * 10 + b.id)) * -2 : 0, num: true, squint: b.state === "lured" });
-    fieldText(String(b.id + 1), b.x, b.y - 15.6, 15, INK);
+    drawPumpBot(ctx, b.x, b.y, f, PB_LOOK.bot, { light: li.light, lightR: li.r, bob: moving ? Math.abs(Math.sin(U.t * 10 + b.id)) * -2 : 0, num: true, squint: b.state === "lured" });
+    fieldText(String(b.id + 1), b.x, b.y - 23 * PB_LOOK.bot, 15, INK);
     if (b.state === "lured") { // how long it stays at the pump: a white arc that runs down
-      const k = Math.max(0, b.timer / core.W().lure); ctx.beginPath(); ctx.arc(b.x, b.y - 64, 10, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.lineWidth = 3.5; ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round"; ctx.stroke();
+      const k = Math.max(0, b.timer / core.W().lure); ctx.beginPath(); ctx.arc(b.x, b.y - 78, 10, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.lineWidth = 3.5; ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round"; ctx.stroke();
     }
     // its call: little sound lines while it beeps
-    if (li.r === 7) { for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(b.x, b.y - 64, 14, s > 0 ? -0.6 : Math.PI - 0.6 + 0, s > 0 ? 0.6 : Math.PI + 0.6); ctx.lineWidth = 2.5; ctx.strokeStyle = "#ffffff"; ctx.stroke(); } }
+    if (li.r === 7) { for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(b.x, b.y - 76, 15, s > 0 ? -0.6 : Math.PI - 0.6 + 0, s > 0 ? 0.6 : Math.PI + 0.6); ctx.lineWidth = 2.5; ctx.strokeStyle = "#ffffff"; ctx.stroke(); } }
   }
   function drawCone(b) { // Chapter 1's cone (ssDrawCone, shared/piece-common.js): dashed and calm; yellow only while it has him in it; shown as he comes near
     if (b.state === "off" || b.state === "toPump" || b.state === "lured") return;
@@ -1683,9 +1641,9 @@ function startPiece(canvas, opts) {
   // what a bubble keeps off (Dec 12 Chapter 2 audit): the yellow "go here" outline, the pump with the bell (Mops's lines are about it), the bots, Squatch, and Gloop's sign
   function bubbleAvoid() {
     const S = core.S, a = U.yellow.map((y) => ({ x0: y.x, y0: y.y, x1: y.x + y.w, y1: y.y + y.h })), body = (o, hw, up) => ({ x0: sx(o.x - hw), y0: sy(o.y - up), x1: sx(o.x + hw), y1: sy(o.y) });
-    a.push(body(PB_PUMP, 32, 110), { x0: sx(56), y0: sy(484), x1: sx(184), y1: sy(528) });
-    for (const b of S.bots) a.push(body(b, 20, 70));
-    if (S.sq) a.push(body(S.sq, 18, 60));
+    a.push(body(PB_PUMP, 25, 138), { x0: sx(56), y0: sy(484), x1: sx(184), y1: sy(528) });
+    for (const b of S.bots) a.push(body(b, 25, 80));
+    if (S.sq) a.push(body(S.sq, 24, 78));
     return a;
   }
   function drawBubble() {
@@ -1784,9 +1742,9 @@ function startPiece(canvas, opts) {
     font(18, 800); ctx.fillStyle = "#8fdcff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.pointsLabel + ": " + Math.max(0, Math.round(S.points)), W / 2, my + 24);
     const bw = Math.min(cw - 40, 300), bh = 52, bx = (W - bw) / 2;
     const again = { x: bx, y: cy + ch - 2 * bh - 34, w: bw, h: bh }, back = { x: bx, y: cy + ch - bh - 20, w: bw, h: bh };
-    const p = pulseT(); if (p) ssPulseRing(ctx, again, p);
-    btn("again", again, WORDS.playAgain, { kind: "go", px: 20 });
-    btn("back", back, WORDS.backToStory, { px: 18 });
+    const p = pulseT(); if (p) ssPulseRing(ctx, back, p);
+    btn("again", again, WORDS.playAgain, { px: 18 });
+    btn("back", back, WORDS.backToStory, { kind: "go", px: 20 }); // (green is the way on; PLAY AGAIN is a plain white button)
     U.textMin = Math.min(U.textMin, 18);
     ctx.restore();
   }
