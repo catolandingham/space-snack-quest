@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 157–163 | # Master backlog |
-| 164–448 | ## Where main is (Chapter 1 redesign) |
-| 449–463 | ## Register |
-| 464–485 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 486–506 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 507–519 | ## Phase 2 (plan section 4, T13 to T18) |
-| 520–542 | ## Phase 1 (plan section 3, T5 to T12) |
-| 543–556 | ## SS40–SS44 |
-| 557–574 | ## Story rows |
-| 575–593 | ## Reset section |
-| 594–609 | ## Still open |
-| 610–613 | ## Chapter 1 replot, recorded and not built |
-| 614–864 | ## Changelog |
+| 158–164 | # Master backlog |
+| 165–449 | ## Where main is (Chapter 1 redesign) |
+| 450–464 | ## Register |
+| 465–486 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 487–507 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 508–520 | ## Phase 2 (plan section 4, T13 to T18) |
+| 521–543 | ## Phase 1 (plan section 3, T5 to T12) |
+| 544–557 | ## SS40–SS44 |
+| 558–575 | ## Story rows |
+| 576–594 | ## Reset section |
+| 595–610 | ## Still open |
+| 611–614 | ## Chapter 1 replot, recorded and not built |
+| 615–865 | ## Changelog |
 <!-- /section-index -->
+2026-12-23 (`fix/handshake-stays-closed`, on top of `fix/ch1-pickup-stuck`, draft, do not merge until Brian says yes): closing the secret handshake with its ✕ keeps it closed for the rest of that goodbye, Day 1's walk out included; the next goodbye, or the same one said again after a ↺, opens it as before. A child tapping fast to hurry Mops's goodbye opened it by accident and again after every ✕. Code: `src/modules/handshake-goodbye.js`. Test: `tests/handshake-goodbye.mjs`. Docs match main: yes.
 2026-12-23 (`fix/ch1-pickup-stuck`, draft, do not merge until Brian says yes; tests only, no game code): the pickup day robot (`tests/ch1-kid-play-pickup.mjs`) gets past GET IN · crate again. Since e5fbaef9 (2026-12-11, PR #241) two quick taps on Mops during the goodbye open the handshake page, which waits for the player; on pickup day Mops stands in the middle of the picture, where the robot taps lines away, so it opened the page, did not see it, and stopped. Now it touches the page's X and goes on with NEXT. A child is not shut in (the X shows after 3 s), but quick taps in the middle open the page by accident, and again after the X, until the taps slow down or NEXT is used: a question for Brian. Docs match main: yes.
 2026-12-13 (`fix/ch2-floor-and-signs`, draft, do not merge until Brian says yes): Chapter 2's diner floor is a warm tan tile, and every sign, door and frame word in the gas lot, diner and kitchen is drawn inside its own sign at 9 CSS px or more on a phone (Brian's yes of 2026-12-13 to review cards c2-floor and c2-signs; see DECISIONS). COINS ONLY is on the red GAS pump. Signs, doors and frames got wider so the words fit; no word changed. The kitchen floor is grey-blue, not white, and is unchanged. `tests/ch2-room-art.mjs` fails on main and passes here. `tests/ch2-goal-chip.mjs`, `tests/ch2-playthrough.mjs` and `tests/ch2-switch.mjs` already fail on main the same way. Docs match main: yes.
 
