@@ -24,7 +24,7 @@
    planned round what stands there (route()).
    Every word on screen is listed in WORDS below. Every number to tune is in TUNING. Tap the floor to walk; tap a yellow
    label to do what it says; SHAKE is the bottom button.
-   startPiece(canvas, { onEnd, sound }) -> onEnd({ won, passed: true, points, played, skipped, catches, caught, stalls, stalledRobots, shakes, chokes, seenEarly })
+   startPiece(canvas, { onEnd, sound }) -> onEnd({ won, passed: true, points, played, skipped, catches, caught, stalls, stalledRobots, shakes, chokes, chokesAfter, heard, seenEarly })
    (catches is always 0 and caught always false: nothing here can be lost. seenEarly: a robot saw him before the last row.)
    ===================================================================== */
 const TUNING = {
@@ -993,7 +993,8 @@ function startPiece(canvas, opts) {
     onEnd(res);
   }
   function result(skipped) {
-    return { won: !skipped, passed: true, points: skipped ? 0 : 100, played: !skipped, skipped: !!skipped, catches: 0, caught: false, stalls: S.stalls, stalledRobots: S.stalledIds.length, shakes: S.shakes, chokes: S.chokes, chokesAfter: S.chokesAfter, seenEarly: S.seenEarly };
+    const story = [...WORDS.intro.map((l) => l[1]), WORDS.turn], heard = S.said.filter((l) => story.includes(l.text)).length; // how many of its story lines were shown: after a SKIP the story says the rest
+    return { won: !skipped, passed: true, points: skipped ? 0 : 100, played: !skipped, skipped: !!skipped, catches: 0, caught: false, stalls: S.stalls, stalledRobots: S.stalledIds.length, shakes: S.shakes, chokes: S.chokes, chokesAfter: S.chokesAfter, heard, seenEarly: S.seenEarly };
   }
 
   /* ---------- drawing ---------- */

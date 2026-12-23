@@ -111,12 +111,11 @@ export function createCh3Game(deps) {
     n.scene = "P1";
     open("found", "p1", "ch3-found", LINES.found, (res, rest) => J([...rest, N(openDepot)]));
   }
-  // The page does not say how many of its lines were read, only what happened in it: once a robot has choked, all three were.
   function openDepot() {
     n.scene = "P3";
     open("depot", "p3", "ch3-depot", LINES.depot, (res, rest) => {
       Q.reached = res.played ? { all: res.chokes || 0, after: res.chokesAfter || 0 } : null;
-      J([...(res.heard == null && res.stalls > 0 ? [] : rest), N(openSong)]);
+      J([...rest, N(openSong)]);
     });
   }
   function openSong() {
