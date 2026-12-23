@@ -105,9 +105,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   for (const f of CHAPTER_FILES) { const src = read(f), left = REMOVED.filter((t) => src.includes(t)); g.check(`no removed line is left in ${f}`, left.length === 0, left); }
   const built = read("index.html"), left = REMOVED.filter((t) => built.includes(t));
   g.check("no removed line is left in the built game", left.length === 0, left);
-  const gone = ["pieces/ch3-found.html", "pieces/temple.html", "pieces/ramp.html", "src/modules/ch3-riddles.js", "src/modules/ch3-temple.js", "src/modules/ch3-ramp.js"].filter((f) => existsSync(join(root, f)));
-  g.check("the old find, temple and ramp pages and their modules are gone", gone.length === 0, gone);
-  g.check("the riddles page is kept (it becomes a ship game later)", existsSync(join(root, "pieces/zipriddles.html")));
+  const gone = ["pieces/ch3-found.html", "pieces/temple.html", "pieces/ramp.html", "pieces/zipriddles.html", "src/modules/ch3-riddles.js", "src/modules/ch3-temple.js", "src/modules/ch3-ramp.js"].filter((f) => existsSync(join(root, f)));
+  g.check("the old find, riddles, temple and ramp pages and their modules are gone", gone.length === 0, gone);
   // Chapter 4's poster, wherever its stand is on this branch: the words match
   const ch4 = read("pieces/ch4-stand.html");
   if (/our baby/.test(ch4)) g.check("Chapter 4's MISSING poster has the same words", ["our baby HARRY", "Lost in a", "Please bring him home."].every((t) => ch4.includes(t)));

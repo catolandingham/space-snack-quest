@@ -243,7 +243,7 @@ function ell(ctx, x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.a
 function lerp(a, b, t) { return a + (b - a) * t; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 const SC_INK = INK;
-/* ---------- from the riddles piece (pieces/zipriddles.html), unchanged: the pretzel and Zip ---------- */
+/* ---------- the pretzel and Zip (from the riddles page that is gone since 2026-12-23) ---------- */
 function drawPretzel(ctx, x, y, k, col) { // the repo's xo(): two loops and a V, brown strokes
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   ctx.strokeStyle = col || "#a8743a"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round";

@@ -25,7 +25,6 @@ export const PIECES = Object.freeze({
   pumpbell: "pieces/pumpbell.html",
   "zip-ride": "pieces/zip-ride.html",
   "ch3-pad": "pieces/ch3-pad.html",
-  zipriddles: "pieces/zipriddles.html", // (no chapter opens it now: it becomes a ship game; ?piece=zipriddles still does)
   "ch3-depot": "pieces/ch3-depot.html",
   roperescue: "pieces/roperescue.html",
   searchlight: "pieces/searchlight.html",

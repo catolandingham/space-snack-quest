@@ -12,7 +12,7 @@ import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 export const PAD_PIECES = ["ch3-pad.html", "roperescue.html"];
-export const PIECES = [...PAD_PIECES, "zipriddles.html", "ch3-depot.html"];
+export const PIECES = [...PAD_PIECES, "ch3-depot.html"];
 PIECES.push("../ship/riddles.html"); // Zip's Riddles, the shelf game: Zip is drawn there too
 const START = "/* ===== CH3 ART START (the master is pieces/ch3-art.js; node scripts/sync-ch3-art.mjs pastes it here) ===== */";
 const END = "/* ===== CH3 ART END ===== */";

@@ -1,6 +1,6 @@
-/* Zip's 81 riddles for the shelf game ship/riddles.html, copied word for word from pieces/zipriddles.html (the quiz that used to
-   stop Chapter 3). Only words live here, no code. Until that page is gone there are two copies, and tests/ship-riddles.mjs fails
-   if one of them changes and the other does not. Do not reword a line: every word is the owner's to change.
+/* Zip's 81 riddles for the shelf game ship/riddles.html, copied word for word from the quiz that used to stop Chapter 3
+   (pieces/zipriddles.html, removed 2026-12-23). This is the only copy. Only words live here, no code. tests/ship-riddles.mjs fails
+   if a word changes. Do not reword a line: every word is the owner's to change.
      lvl    1 easy, 2 medium, 3 hard
      q      what Zip asks
      show   the right answer as its button reads; wrong: the two other buttons

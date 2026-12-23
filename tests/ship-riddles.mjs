@@ -1,7 +1,7 @@
 /**
  * ZIP'S RIDDLES, the shelf game on ship rides 2 and 3 (ship/riddles.html, words in ship/riddles-data.js). Played with real
  * mouse taps; what is on screen is read from the words the page draws and from its pixels.
- *   - all 81 riddles, their answers and Zip's lines are the ones in pieces/zipriddles.html, word for word (and never change by accident)
+ *   - all 81 riddles, their answers and Zip's lines never change by accident (ship/riddles-data.js is the only copy)
  *   - a wrong answer greys out and costs nothing; a right one shows that riddle's own reply; a round is 5; the end card's buttons work
  *   - no riddle comes back until all 81 have been asked, also when the game is opened again
  *   - Zip's head, the lettering, the answers and the gaps are big enough, and nothing is cut off at 390x844, 390x640 and 844x390
@@ -28,16 +28,7 @@ g.check("each has a question, a right answer and two wrong ones, all different",
 const HASH = "16439019deb706f5"; // the words as they were copied on 2026-12-23; a wording change the owner asks for changes this line too
 const hash = createHash("sha256").update(JSON.stringify([DATA, SAYS])).digest("hex").slice(0, 16);
 g.check("no riddle, answer or reply has changed since it was copied", hash === HASH, hash);
-const OLD = join(root, "pieces", "zipriddles.html");
-if (existsSync(OLD)) {
-  const src = readFileSync(OLD, "utf8"), cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)) + b.length);
-  const old = JSON.parse(run(cut("const RIDDLES = [", "\n];"), "RIDDLES")).RIDDLES;
-  const off = old.map((r, i) => (JSON.stringify(r) === JSON.stringify(DATA[i]) ? null : r.q)).filter(Boolean);
-  g.check("every riddle matches pieces/zipriddles.html word for word", old.length === DATA.length && off.length === 0, off);
-  const line = (k) => JSON.parse((src.match(new RegExp(`^  ${k}: (.*),$`, "m")) || [])[1] || "null");
-  const offSays = Object.keys(SAYS).filter((k) => JSON.stringify(line(k)) !== JSON.stringify(SAYS[k]));
-  g.check("Zip's other lines match pieces/zipriddles.html word for word", offSays.length === 0, offSays);
-} else console.log("NOTE pieces/zipriddles.html is gone: ship/riddles-data.js is the only copy of the riddles");
+g.check("the riddles live in one place: the old quiz page is gone", !existsSync(join(root, "pieces", "zipriddles.html")));
 
 // ---- helpers ----
 const errors = [];
