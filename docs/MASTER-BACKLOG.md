@@ -3,20 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 172–178 | # Master backlog |
-| 179–463 | ## Where main is (Chapter 1 redesign) |
-| 464–478 | ## Register |
-| 479–500 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 501–521 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 522–534 | ## Phase 2 (plan section 4, T13 to T18) |
-| 535–557 | ## Phase 1 (plan section 3, T5 to T12) |
-| 558–571 | ## SS40–SS44 |
-| 572–589 | ## Story rows |
-| 590–608 | ## Reset section |
-| 609–624 | ## Still open |
-| 625–628 | ## Chapter 1 replot, recorded and not built |
-| 629–881 | ## Changelog |
+| 174–180 | # Master backlog |
+| 181–465 | ## Where main is (Chapter 1 redesign) |
+| 466–480 | ## Register |
+| 481–502 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 503–523 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 524–536 | ## Phase 2 (plan section 4, T13 to T18) |
+| 537–559 | ## Phase 1 (plan section 3, T5 to T12) |
+| 560–573 | ## SS40–SS44 |
+| 574–591 | ## Story rows |
+| 592–610 | ## Reset section |
+| 611–626 | ## Still open |
+| 627–630 | ## Chapter 1 replot, recorded and not built |
+| 631–883 | ## Changelog |
 <!-- /section-index -->
+2026-12-23 (Chapter 4 look and consistency pass, branch `fix/ch4-pass` on `pass/2026-12-23`, not merged; for Brian's veto): Squatch is half as big again at the dock and nearly twice the size at the stand; the crate there is Chapter 1's; every must-do step has its outline and its label (new: GO · gate, MOP · fur, EAT · cake, GO · Mops); bubbles sit just above the speaker and cover no face; each thing has one drawing (`src/modules/ch4-art.js`); every scene fits 390x844, 390x640 and 844x390. No line changed. Tests: `tests/ch4-look.mjs`. Open: whether Chapter 2's crates and the first ride's cargo crate should be the family's crate too. Not yet played by a person. Docs match main: yes.
+
 2026-12-13 (`fix/ch2-floor-and-signs`, draft, do not merge until Brian says yes): Chapter 2's diner floor is a warm tan tile, and every sign, door and frame word in the gas lot, diner and kitchen is drawn inside its own sign at 9 CSS px or more on a phone (Brian's yes of 2026-12-13 to review cards c2-floor and c2-signs; see DECISIONS). COINS ONLY is on the red GAS pump. Signs, doors and frames got wider so the words fit; no word changed. The kitchen floor is grey-blue, not white, and is unchanged. `tests/ch2-room-art.mjs` fails on main and passes here. `tests/ch2-goal-chip.mjs`, `tests/ch2-playthrough.mjs` and `tests/ch2-switch.mjs` already fail on main the same way. Docs match main: yes.
 
 2026-12-12 (`fix/ch2-bubble-placement`, draft, do not merge until Brian says yes): Chapter 2 speech bubbles keep off faces, signs and the goal outline (Brian's audit of 2026-12-12; see DECISIONS and README). Open and not done here: the audit's non-bubble Chapter 2 items (a plain white diner floor and two glowing floor rings, pump bots with no cone at the crate, an empty yellow ring at the lower right, "PUMP" labels clipped at the left edge, up to 7 text items on screen at once, Mops and Squatch drawn at different sizes between scenes, and the "baa" chip in `soupnote`, which is Brian's call). `tests/ch2-goal-chip.mjs` already fails on main (a Chapter 2 chip, "Squatch: cross the lot to the crate", has no row in the lines file); this PR does not touch it. Docs match main: yes.
