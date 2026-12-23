@@ -2613,9 +2613,7 @@
     }
     let OV = { x: 400, y: 500 },
       Af = { x: 230, y: 440 },
-      e6 = { x: 830, y: 250 },
       gf = { x: 600, y: 250 },
-      Pe = { x: 620, y: 470 },
       La = { x: 150, y: 450 },
       G0 = { x: 310, y: 450 },
       Q = {
@@ -2690,7 +2688,7 @@
             ((Q.log = !0), ee("secret", "deliverylog", G0.x, 320), TV([{ k: "panel", id: "dlog" }, v("mops", "..." + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand. Every Tuesday.")]));
           },
         }),
-        spot({ id: "zip", verb: "ASK", cap: "Zip", who: "mo", x: Af.x, y: Af.y + 40, r: 120, at: [Af.x, 280], when: padMo, hot: !0, f: s6 }),
+        spot({ id: "zip", verb: "ASK", cap: "Zip", who: "mo", x: Af.x, y: Af.y + 40, r: 120, at: [Af.x, 164], when: padMo, hot: !0, f: s6 }),
       ];
     }
     function i6() {
@@ -2734,10 +2732,10 @@
     }
     function s6() {
       ((n.ctrl = !1), (n.act = null), n.pulse.clear());
-      let go = () =>
+      let go = (res) =>
         J([
           v("mops", "Could you take us to the " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand?"),
-          v("zip", "My star map's locked in the old temple."),
+          ...(res && res.won ? [] : [v("zip", "My star map's locked in the old temple.")]),
           v("zip", "Door only opens for sunlight. Rovers guard the mirrors."),
           v("sq", "I'll sing to the rovers.", "whisper"),
           v("mops", "You sing, I turn."),
@@ -2756,11 +2754,11 @@
             v("zip", "My map! You two are something."),
             { k: "panel", id: "starmap" },
             v("zip", "Sasquatches on Mars? Sure, they buy all my pretzels."),
+            v("zip", "Ship leaves at sunset."),
             v("sq", "A whole family. Like ME. Singing out loud!", "whisper"),
             v("mops", "Will you still sing our song there?", "whisper"),
             v("sq", "Maybe. They'll have their own songs.", "whisper"),
             v("mops", "..."),
-            v("zip", "Ship leaves at sunset. Rovers, load up!"),
             N(q2),
           ]),
         done = (res) => {
@@ -2811,8 +2809,8 @@
             v("mops", "...It's still our song. For now."),
             v("mops", "I'll... get some air."),
             v("mops", "Whoa. Low gravity."),
+            v("mops", "I'm goating in space."),
             v("sq", "MOPS?!"),
-            v("zip", "Rovers, cargo hold!"),
             v("sq", "I'll always come get you."),
             v("mops", "...I know, kiddo."),
             N(end),
@@ -2828,7 +2826,7 @@
     function r2() {
       let l = ["deliverylog", "mural"],
         o = ["mug", "sign"],
-        i = ["sneak-p1", "sneak-p3", "sneak-p4"],
+        i = ["sneak-p3", "sneak-p4"],
         s = Q.caught;
       return [
         "Secrets found " + l.filter((q) => n.found.has(q)).length + "/" + l.length,
@@ -2933,25 +2931,12 @@
         e.restore());
     }
     function m6() {
+      let pa = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-pad-art");
       ((e.fillStyle = "#151a2c"), e.fillRect(0, 0, c, b));
       for (let s = 0; s < 34; s++) F((s * 131) % c, (s * 41) % 300, 1.6, "#ffffff");
       (Ut("mars", 560, 120, 70), (e.fillStyle = "#8a8378"), e.fillRect(0, 380, c, b - 380), C([0, 380, c, 380], y, 4));
       for (let s = 0; s < 9; s++) (X(80 + s * 110, 610 - (s % 3) * 50, 24, 7), r("#766f65", 0));
-      (m(80, 170, 300, 60, 10),
-        r("#ffcf33", 4),
-        g("ZIP'S PRETZELS", 230, 192, 24, "#7a4a2a", "center", 900),
-        g("Mars deliveries daily!", 230, 216, 14, "#e5533d", "center", 800),
-        xo(110, 200, 0.8),
-        xo(350, 200, 0.8),
-        C([100, 230, 100, 380], y, 4),
-        C([360, 230, 360, 380], y, 4),
-        e.beginPath(),
-        e.moveTo(84, 230),
-        e.lineTo(376, 230),
-        e.lineTo(360, 262),
-        e.lineTo(100, 262),
-        e.closePath(),
-        r("#e5533d", 3),
+      (pa && pa.stand(e, 80, 150, 1.8, 380),
         Q.zip && n.room === "pad" && (ringOf("zip"), c2(Q.zipX, 380, 1)),
         m(90, 360, 280, 60, 6),
         r("#fff3d6", 4));
@@ -2976,28 +2961,7 @@
         r("#fffaf0", 1.5));
       for (let s = 0; s < 3; s++) C([-8, -8 + s * 8, 8, -8 + s * 8], "#59657d", 1.5);
       e.restore();
-      let l = e6;
-      (m(l.x - 110, l.y - 80, 220, 110, 46), r("#dfe4ea", 5));
-      for (let s of [-50, 0, 50]) (L(l.x + s, l.y - 34, 12), r("#8fdcff", 3));
-      (e.beginPath(),
-        e.moveTo(l.x - 30, l.y + 30),
-        e.lineTo(l.x + 30, l.y + 30),
-        e.lineTo(l.x + 44, l.y + 130),
-        e.lineTo(l.x - 44, l.y + 130),
-        e.closePath(),
-        r("#b5bcc8", 3));
-      let o = gf;
-      (m(o.x - 90, o.y - 40, 150, 100, 20),
-        r("#ffcf33", 4),
-        g("ZIP", o.x - 15, o.y + 10, 22, "#7a4a2a", "center", 900),
-        xo(o.x + 34, o.y + 10, 0.6),
-        e.beginPath(),
-        e.moveTo(Pe.x - 30, o.y + 60),
-        e.lineTo(Pe.x + 30, o.y + 60),
-        e.lineTo(Pe.x + 44, Pe.y),
-        e.lineTo(Pe.x - 44, Pe.y),
-        e.closePath(),
-        r("#c98a4b", 3));
+      pa && pa.ship(e, 640, 190, 1.2);
       let i = [];
       (i.push({
         y: OV.y,

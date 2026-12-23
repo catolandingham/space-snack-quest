@@ -28,14 +28,14 @@ try {
   oldTemple = execFileSync("git", ["show", "4e57787b:src/game/30-ch3.js"], { cwd: root, encoding: "utf8" });
 } catch (e) {}
 const APPROVED = [
-  "You sing, I turn. Echo spot's over there.",
+  "Echo spot's over there.",
   "HANDS OFF THE MIRRORS, GOAT.", "Just... dusting.", "Back. Out.",
   "They're... WALTZING?!", "One-two-three, one-two-three.",
   "SINGING WELCOME?!", '"Singing welcome." Huh.',
-  "Squatch, stay hid. Someone's coming.", "My map! You two are something.",
+  "My map! You two are something.",
   "Sasquatches on Mars? Sure, they buy all my pretzels.", "A whole family. Like ME. Singing out loud!",
   "Will you still sing our song there?", "Maybe. They'll have their own songs.", "...",
-  "Ship leaves at sunset. Rovers, load up!", "...Huh. Look at that.",
+  "Ship leaves at sunset.", "...Huh. Look at that.",
   "Squatch: hide in the echo spot", "Squatch: sing the rovers away from the mirrors", "Mops: turn the first mirror", "Mops: turn the second mirror", "Mops: go out the temple door",
 ];
 const LABELS = ["HIDE · echo spot", "SING · song", "TURN · mirror", "EXIT · temple", "NO SINGING", "SINGING", "WELCOME", "PHOBOS", "MARS"];
@@ -100,7 +100,7 @@ const yellowCount = (page) =>
   const stepNow = () => tp(page, "a.S.step");
   // the first line waits
   await sleep(1500);
-  g.check("Mops's first line waits for NEXT (1.5 s later it is still up)", (await stepNow()) === "arrive" && (await tp(page, "a.core.lineUp() && a.core.lineUp().text")) === "You sing, I turn. Echo spot's over there.");
+  g.check("Mops's first line waits for NEXT (1.5 s later it is still up)", (await stepNow()) === "arrive" && (await tp(page, "a.core.lineUp() && a.core.lineUp().text")) === "Echo spot's over there.");
   g.check("no yellow while a line is up and there is nothing to tap", (await yellowCount(page)) === 0, await yellowCount(page));
   const rects = await tp(page, "a.rects()");
   g.check("NEXT and SKIP are at least 44 px", ["next", "skip"].every((k) => rects[k] && rects[k].w >= 44 && rects[k].h >= 44), rects);
@@ -138,11 +138,12 @@ const yellowCount = (page) =>
   g.check("TURN · mirror: Mops turns the second mirror and the door opens", await waitFor(page, "a.S.m2 && a.S.doorOpen >= 1", 6000));
   g.check("no shoo in a quick run", (await tp(page, "a.S.catches")) === 0);
   // the talk: one line at a time, each waits
-  const talk = [];
-  for (let i = 0; i < 40 && (await tp(page, "a.S.step")) === "door"; i++) {
+  const talk = [], room = {};
+  for (let i = 0; i < 60 && (await tp(page, "a.S.step")) === "door"; i++) {
     const l = await tp(page, "a.core.lineUp() && [a.core.lineUp().who, a.core.lineUp().text]");
     if (l) {
       talk.push(l);
+      room[l[1]] = await tp(page, "({ zip: a.S.zip.on, rovers: a.S.rov.filter((r) => !r.gone).length, sq: [a.S.sq.x, a.S.sq.y], sqHidden: a.S.sq.hidden, mo: [a.S.mo.x, a.S.mo.y] })");
       await sleep(700);
       const still = await tp(page, "a.core.lineUp() && a.core.lineUp().text");
       if (still !== l[1]) { talk.push(["MOVED ON BY ITSELF", l[1]]); break; }
@@ -150,8 +151,12 @@ const yellowCount = (page) =>
     }
     await sleep(250);
   }
-  const want = [["mops", "Squatch, stay hid. Someone's coming."], ["zip", "My map! You two are something."], ["card", "starmap"], ["zip", "Sasquatches on Mars? Sure, they buy all my pretzels."], ["sq", "A whole family. Like ME. Singing out loud!"], ["mops", "Will you still sing our song there?"], ["sq", "Maybe. They'll have their own songs."], ["mops", "..."], ["zip", "Ship leaves at sunset. Rovers, load up!"]];
-  g.check("the door talk: Zip, his star map, and the song talk, in order, each waiting for NEXT", JSON.stringify(talk) === JSON.stringify(want), talk);
+  const want = [["zip", "My map! You two are something."], ["card", "starmap"], ["zip", "Sasquatches on Mars? Sure, they buy all my pretzels."], ["zip", "Ship leaves at sunset."], ["sq", "A whole family. Like ME. Singing out loud!"], ["mops", "Will you still sing our song there?"], ["sq", "Maybe. They'll have their own songs."], ["mops", "..."]];
+  g.check("the door talk: Zip, his star map, then (Zip and the rovers gone) the song talk, in order, each waiting for NEXT", JSON.stringify(talk) === JSON.stringify(want), talk);
+  g.check("\"Squatch, stay hid. Someone's coming.\" is gone", !talk.some((l) => /stay hid/.test(l[1])));
+  const beside = (r) => !r.sqHidden && Math.abs(r.sq[0] - r.mo[0]) >= 60 && Math.abs(r.sq[1] - r.mo[1]) <= 12;
+  g.check("when Zip talks, Squatch has stepped out of the arch and stands beside Mops, a body-width and more apart", ["My map! You two are something.", "Ship leaves at sunset."].every((t) => room[t] && beside(room[t])), room);
+  g.check("the three song lines (and the last \"...\") are said side by side with nobody else in the room: no Zip, no rovers", ["A whole family. Like ME. Singing out loud!", "Will you still sing our song there?", "Maybe. They'll have their own songs.", "..."].every((t) => room[t] && !room[t].zip && room[t].rovers === 0 && beside(room[t])), room);
   g.check("after the talk Zip and the rovers leave, and EXIT · temple is the goal", await waitFor(page, "a.S.step === 'exit' && a.core.goal() === 'exit'", 6000));
   await tap(page, "exit");
   let back = null;
@@ -190,7 +195,7 @@ const yellowCount = (page) =>
     await sleep(150);
   }
   g.check("the shoo is the old temple's three lines", JSON.stringify(shoo) === JSON.stringify(["HANDS OFF THE MIRRORS, GOAT.", "Just... dusting.", "Back. Out."]), shoo);
-  const after = await tp(page, "({ step: a.S.step, mo: [a.S.mo.x, a.S.mo.y], start: [" + "a.S.mo.x === 252 && a.S.mo.y === 540" + "], home: a.S.rov.every((r) => r.state === 'guard' && r.x === r.home.x), catches: a.S.catches, hidden: a.S.sq.hidden, goal: a.core.goal() })");
+  const after = await tp(page, "({ step: a.S.step, mo: [a.S.mo.x, a.S.mo.y], start: [" + "a.S.mo.x === 330 && a.S.mo.y === 552" + "], home: a.S.rov.every((r) => r.state === 'guard' && r.x === r.home.x), catches: a.S.catches, hidden: a.S.sq.hidden, goal: a.core.goal() })");
   g.check("the same step starts again: Mops back by the way in, rovers home, Squatch still hidden, SING is the goal", after.step === "sing" && after.start[0] && after.home && after.hidden && after.goal === "sing" && after.catches === 1, after);
   await tap(page, "sing");
   await sleep(1500);
