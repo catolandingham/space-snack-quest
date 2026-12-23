@@ -481,7 +481,7 @@ function c3DrawBarrel(ctx, x, y, k) {
 }
 /* The MISSING poster. The same drawing and the same words as Chapter 4's (pieces/ch4-stand.html: stFace, its small poster, and
    the close-up in drawPanel). Change one, change both. {family} is the snack's family name, filled in by the page. */
-const C3_POSTER_WORDS = ["MISSING", "our baby HARRY", "Lost in a", "Mars Cakes crate.", "Please bring him home.", "— {family}, Crater Row"];
+const C3_POSTER_WORDS = ["MISSING", "our baby HARRY", "Lost in a", "{family} crate.", "Please bring him home.", "— {family}, Crater Row"];
 function c3PosterFace(ctx, x, y, k) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   ctx.beginPath();

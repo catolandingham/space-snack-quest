@@ -9,15 +9,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { FAMILY } from "../src/modules/snack-name.js";
 
 /** [who, line] in play order; ["panel", id] is a picture held up to the screen. */
 export const SCENES = {
   found: [
     ["zip", "Whoa! A Squatch! ...Pretzel?"],
-    ["sq", "Which way to the Mars Cakes stand?"],
+    ["sq", `Which way to the ${FAMILY.name} stand?`],
     ["panel", "brochure"],
     ["mops", "The address is under the coffee."],
-    ["zip", "Mars Cakes stand? That's my Tuesday run. Three dozen."],
+    ["zip", `${FAMILY.name} stand? That's my Tuesday run. Three dozen.`],
     ["zip", "One drop first. Rover garage. Two dozen."],
     ["panel", "poster"],
     ["zip", "They hang one at every stop. Years now."],
@@ -43,8 +44,8 @@ export const CATCH_LINES = ["Loose rug! ROLL IT UP!"];
 export const LINES_OK = [...Object.values(SCENES).flat().filter(([who]) => who !== "panel").map(([, t]) => t), ...CATCH_LINES];
 export const SIGNS = [
   "ZIP'S PRETZELS", "Mars deliveries daily!", "PRETZELS", "EDGE", "Z",
-  "MISSING", "HARRY", "our baby HARRY", "Lost in a", "Mars Cakes crate.", "Please bring him home.", "\u2014 Mars Cakes, Crater Row",
-  "MARS CAKES!", "Big. Furry. Friendly.",
+  "MISSING", "HARRY", "our baby HARRY", "Lost in a", `${FAMILY.name} crate.`, "Please bring him home.", `\u2014 ${FAMILY.name}, Crater Row`,
+  `${FAMILY.NAME}!`, "Big. Furry. Friendly.",
   "JANITOR BOTS", "SHIP TO:", "STORMTOP", "FUR TEST:", "FAILED",
 ];
 export const CHIPS = ["Mops: read the poster on the stand", "Squatch: sing the song", "Squatch: get on board", "Squatch: sneak past the new robots"];
@@ -74,7 +75,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const g = await startGame({ port: 9341, name: "ch3-lines" });
   // the story's SKIP lists
   for (const [part, want] of Object.entries(SCENES)) {
-    const have = (LINES[part] || []).map(([who, t]) => [who, t.replace("{family}", "Mars Cakes")]);
+    const have = (LINES[part] || []).map(([who, t]) => [who, t.replace("{family}", `${FAMILY.name}`)]);
     g.check(`the story's SKIP list for "${part}" is the approved lines, in order`, JSON.stringify(have) === JSON.stringify(want), have);
   }
   // each part of the pad page, read from the page itself
