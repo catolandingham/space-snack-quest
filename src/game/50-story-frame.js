@@ -25,10 +25,7 @@
         NA(l);
         return;
       }
-      if (n.scene.startsWith("P")) {
-        o6(l);
-        return;
-      }
+      if (n.scene.startsWith("P")) return; // (Chapter 3 is all pages: nobody is walked here)
       if (n.scene.startsWith("M")) {
         T6(l);
         return;

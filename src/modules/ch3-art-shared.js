@@ -193,4 +193,103 @@ function c3Place(x, y, w, h, avoid, view, head) {
   for (const [px, py] of tries) if (fits(px, py) && !hit(px, py)) return { x: px, y: py };
   return { x, y };
 }
-export { c3DrawShip, c3DrawStand };
+/* ===== PAD ONLY START (scripts/sync-ch3-art.mjs pastes from here down only into the pages that show Zip's pad) ===== */
+/* Zip's landing pad on Phobos, one place for every scene that happens there: finding them, the drop, the song, the float, the
+   rope rescue, boarding, and the room the story uses after a SKIP. The numbers are a 400 wide picture's; the ground is there
+   from C3_PAD.floor down. */
+const C3_PAD = {
+  w: 400, floor: 300,
+  mars: { x: 318, y: 62, r: 34 },
+  stand: { x: 34, y: 96, w: 170, h: 54 },
+  poster: { x: 77, y: 164, w: 84, h: 106 },          // pinned to the edge of the stand's awning, facing us
+  ship: { cx: 312, cy: 200, k: 0.95, ramp: 1.485, slant: 56 },
+  barrel: { x: 70, y: 560 },
+  edge: { x: 20, word: "EDGE", wordY: 581 },
+};
+const C3_PAD_GEO = c3ShipGeom(C3_PAD.ship.cx, C3_PAD.ship.cy, C3_PAD.ship.k, C3_PAD.ship.ramp, C3_PAD.ship.slant);
+/* One size each for Squatch, Mops and Zip on the pad: Squatch comes out at a tenth of a 390 by 844 phone's height. */
+const C3_PAD_SIZE = { sq: 92, mops: 85, zip: 1.25 };
+/* What each one covers, feet at (x, y), facing f (measured from the game's own drawings: Mops's head and horns reach past his
+   middle one way, Zip's tail the other). For "do two of them overlap?" and for keeping bubbles off them. */
+function c3PadBody(who, x, y, f) {
+  const s = C3_PAD_SIZE[who], b = who === "sq" ? [0.35, 0.35, 0.89] : who === "mops" ? [0.51, 0.67, 1.03] : [44, 18, 74];
+  const back = b[0] * s, front = b[1] * s;
+  return { x0: x - (f < 0 ? front : back), x1: x + (f < 0 ? back : front), y0: y - b[2] * s, y1: y };
+}
+/* The pad with nobody on it. V = { W, H, ox, oy, k }: the screen, where the picture's (0, 0) goes, and its scale. o.door (0 shut,
+   1 open), o.ramp (1 down, 0 folded away), o.sunset (0 to 1), o.t the clock. Fills the whole screen, whatever its shape. */
+function c3DrawPad(ctx, V, o) {
+  o = o || {};
+  const sx = (x) => V.ox + x * V.k, sy = (y) => V.oy + y * V.k, fy = sy(C3_PAD.floor), st = C3_PAD.stand, sh = C3_PAD.ship;
+  ctx.fillStyle = "#151a2c"; ctx.fillRect(0, 0, V.W, fy + 1);
+  for (let i = 0; i < 150; i++) { // stars, fixed to the place and not to the screen
+    const h = Math.sin(i * 12.9898 + 4.1) * 43758.5453, h2 = Math.sin(i * 78.233 + 1.7) * 24634.6345;
+    const x = sx(-560 + (h - Math.floor(h)) * 1520), y = sy(-330 + (h2 - Math.floor(h2)) * 610);
+    if (x > -3 && x < V.W + 3 && y > -3 && y < fy - 6) { c3ell(ctx, x, y, 1.4, 1.4); ctx.fillStyle = "#ffffff"; ctx.fill(); }
+  }
+  if (o.sunset > 0) {
+    const g = ctx.createLinearGradient(0, sy(-120), 0, fy);
+    g.addColorStop(0, "rgba(74,44,92,0)"); g.addColorStop(0.55, "rgba(140,62,92,.55)"); g.addColorStop(1, "rgba(240,138,82,.95)");
+    ctx.save(); ctx.globalAlpha = Math.min(1, o.sunset); ctx.fillStyle = g; ctx.fillRect(0, 0, V.W, fy);
+    c3ell(ctx, sx(224), fy, 30 * V.k, 30 * V.k); ctx.fillStyle = "#f6b27a"; ctx.fill(); // the sun going down behind the moon's edge
+    ctx.restore();
+  }
+  ctx.fillStyle = "#8a8378"; ctx.fillRect(0, fy, V.W, V.H - fy + 1);
+  ctx.save(); ctx.translate(V.ox, V.oy); ctx.scale(V.k, V.k);
+  drawBandedPlanet(ctx, "mars", C3_PAD.mars.x, C3_PAD.mars.y, C3_PAD.mars.r, 3);
+  const xl = (0 - V.ox) / V.k - 6, xr = (V.W - V.ox) / V.k + 6;
+  ctx.beginPath(); ctx.moveTo(xl, C3_PAD.floor); ctx.lineTo(xr, C3_PAD.floor); ctx.lineWidth = 4; ctx.strokeStyle = C3_INK; ctx.stroke();
+  for (let i = -8; i < 16; i++) { c3ell(ctx, 40 + i * 58, 340 + ((((i * 53) % 190) + 190) % 190), 18, 5); ctx.fillStyle = "#766f65"; ctx.fill(); }
+  const ex = C3_PAD.edge.x;
+  ctx.beginPath(); ctx.moveTo(ex, C3_PAD.floor); ctx.lineTo(ex, (V.H - V.oy) / V.k + 6); ctx.lineWidth = 5; ctx.strokeStyle = "#59657d"; ctx.stroke();
+  ctx.font = "900 15px " + C3_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(C3_PAD.edge.word, ex + 8, C3_PAD.edge.wordY);
+  c3DrawStand(ctx, st, C3_PAD.floor);
+  c3DrawPosterSmall(ctx, C3_PAD.poster);
+  drawZipShip(ctx, sh.cx, sh.cy, sh.k, { door: o.door == null ? 1 : o.door, ramp: sh.ramp * (o.ramp == null ? 1 : o.ramp), slant: sh.slant * (o.ramp == null ? 1 : o.ramp), t: o.t || 0 });
+  ctx.restore();
+}
+/* The pretzel barrel (the old pad's, 80 wide), its foot at (x, y). */
+function c3DrawBarrel(ctx, x, y, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  c3ell(ctx, 0, -2, 40, 10); c3fs(ctx, "#7a4a2a", 3);
+  c3rr(ctx, -40, -92, 80, 90, 14); c3fs(ctx, "#c98a4b", 3.5);
+  for (const b of [-70, -26]) { ctx.beginPath(); ctx.moveTo(-40, b); ctx.lineTo(40, b); ctx.lineWidth = 4; ctx.strokeStyle = "#7a4a2a"; ctx.stroke(); }
+  c3ell(ctx, 0, -92, 40, 10); c3fs(ctx, "#e8b06a", 3);
+  ctx.font = "900 14px " + C3_FONT; ctx.fillStyle = "#7a4a2a"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("PRETZELS", 0, -48);
+  ctx.restore();
+}
+/* The MISSING poster. The same drawing and the same words as Chapter 4's (pieces/ch4-stand.html: stFace, its small poster, and
+   the close-up in drawPanel). Change one, change both. {family} is the snack's family name, filled in by the page. */
+const C3_POSTER_WORDS = ["MISSING", "our baby HARRY", "Lost in a", "{family} crate.", "Please bring him home.", "— {family}, Crater Row"];
+function c3PosterFace(ctx, x, y, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.beginPath();
+  for (let T = 0; T <= 12; T++) { const R = (T / 12) * Math.PI * 2, px = Math.cos(R) * 40, py = Math.sin(R) * 34; if (T === 0) { ctx.moveTo(px, py); continue; } const M = ((T - 0.5) / 12) * Math.PI * 2; ctx.quadraticCurveTo(Math.cos(M) * 46, Math.sin(M) * 40, px, py); }
+  ctx.closePath(); c3fs(ctx, "#8b4a1c", 3);
+  c3ell(ctx, 0, -4, 20, 16); c3fs(ctx, "#f4c39a", 2);
+  ctx.fillStyle = C3_INK; ctx.beginPath(); ctx.arc(-7, -8, 3, 0, 7); ctx.arc(7, -8, 3, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function c3DrawPosterSmall(ctx, p) {
+  c3rr(ctx, p.x, p.y, p.w, p.h, 3); c3fs(ctx, "#ffffff", 3);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "900 15px " + C3_FONT; ctx.fillStyle = "#e5533d"; ctx.fillText("MISSING", p.x + p.w / 2, p.y + 16);
+  c3PosterFace(ctx, p.x + p.w / 2, p.y + 56, 0.48);
+  ctx.font = "900 14px " + C3_FONT; ctx.fillStyle = C3_INK; ctx.fillText("HARRY", p.x + p.w / 2, p.y + p.h - 14);
+}
+/* The close-up, its middle at (cx, cy), scaled by k (it is 440 by 500). */
+function c3DrawPosterBig(ctx, cx, cy, k, family) {
+  const P = C3_POSTER_WORDS.map((s) => s.replace("{family}", family));
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.rotate(-0.02); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  c3rr(ctx, -220, -250, 440, 500, 6); c3fs(ctx, "#ffffff", 5);
+  ctx.font = "900 52px " + C3_FONT; ctx.fillStyle = "#e5533d"; ctx.fillText(P[0], 0, -200);
+  ctx.font = "900 28px " + C3_FONT; ctx.fillStyle = C3_INK; ctx.fillText(P[1], 0, -146);
+  c3rr(ctx, -90, -120, 180, 150, 8); c3fs(ctx, "#fff3d6", 3);
+  c3PosterFace(ctx, 0, -44, 1);
+  ctx.font = "800 26px " + C3_FONT; ctx.fillStyle = C3_INK; ctx.fillText(P[2], 0, 70);
+  ctx.font = "900 30px " + C3_FONT; ctx.fillStyle = "#3478f6"; ctx.fillText(P[3], 0, 108);
+  ctx.font = "700 22px " + C3_FONT; ctx.fillStyle = "#59657d"; ctx.fillText(P[4], 0, 160);
+  ctx.font = "700 18px " + C3_FONT; ctx.fillText(P[5], 0, 200);
+  ctx.restore();
+}
+export { c3DrawBarrel, c3DrawPad, c3DrawPosterBig, C3_PAD, C3_PAD_GEO, C3_PAD_SIZE, drawRover, drawZip };

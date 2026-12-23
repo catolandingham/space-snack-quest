@@ -3913,32 +3913,6 @@
    "r": 112
   }
  ],
- "ch3 pad p2 (Mops)": [
-  {
-   "id": "mug",
-   "verb": "LIFT",
-   "who": "mo",
-   "x": 150,
-   "y": 450,
-   "r": 70
-  },
-  {
-   "id": "dlog",
-   "verb": "FLIP",
-   "who": "mo",
-   "x": 310,
-   "y": 450,
-   "r": 70
-  },
-  {
-   "id": "zip",
-   "verb": "ASK",
-   "who": "mo",
-   "x": 230,
-   "y": 480,
-   "r": 120
-  }
- ],
  "ch1 O5 bed": [
   {
    "id": "bed",

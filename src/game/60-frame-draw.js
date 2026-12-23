@@ -1103,7 +1103,7 @@
       if (at) return at;
       let o = IA(l);
       if (o) return o;
-      let i = h6(l);
+      let i = CH3_ROOMS.speakerAt(l);
       if (i) return i;
       let s = G6(l);
       if (s) return s;
@@ -1595,7 +1595,7 @@
         noticePanel();
         return;
       }
-      if (!n5(l) && !$A(l) && !p6(l) && !v2(l)) {
+      if (!n5(l) && !$A(l) && !p6(l) && !CH3_ROOMS.drawPicture(l) && !v2(l)) {
         if (l === "sched") {
           (e.save(),
             e.translate(480, 320),
@@ -2001,7 +2001,7 @@
                     : n.room === "kitchen"
                       ? WA()
                       : n.room === "pad"
-                        ? m6()
+                        ? CH3_ROOMS.draw()
                         : n.room === "port"
                             ? P6()
                             : n.room === "stand"
@@ -2176,7 +2176,7 @@
       l < 1 || l > Ca || startStory(l);
     }
     function startStory(l) {
-      ((ch2.qCheck = null), qh(), l !== 1 && ((n.q = []), (n.cur = null), (n.stars = 0), (n.starOn = !0), l === 2 ? Ws() : l === 3 ? aq() : nq()));
+      ((ch2.qCheck = null), qh(), l !== 1 && ((n.q = []), (n.cur = null), (n.stars = 0), (n.starOn = !0), l === 2 ? Ws() : l === 3 ? CH3.start() : nq()));
     }
     let j2 = (l) => {
         if (l.ssqKeyHeard) return;

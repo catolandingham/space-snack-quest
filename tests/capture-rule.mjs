@@ -67,7 +67,6 @@ const SCENES = {
   1: { kind: "ch1", call: "sceneS1L", set: { op: { scene: "S1L", room: "deck", sqPose: "stand" } } },
   "1h": { kind: "ch1", call: "sceneS9", set: { op: { scene: "S9", room: "hall", sqPose: "stand", egg: null }, swap: false } },
   2: { kind: "ch2", steps: [["set", { jar: 12, has: "coins", reg: 4 }], ["reset", "g6"]] },
-  3: { kind: "ch3", room: "pad", phase: "p2", mops: false, extra: {} },
 };
 const CHAPTER = { lobbyvent: "1l", lobbykid: "1l", lobbyexec: "1l", lobbyclerk: "1l", deck: 1, vent: 1, s6: "1h", hallbot: "1h", hallvent: "1h", delivery: "1h", lure9: "1h", lure11: "1h" };
 async function runCapture(key) {
@@ -103,11 +102,11 @@ g.check("every LOCKUP plays the lockup jingle once (the board sound \"caught\")"
 
 // Shoo: Mops goes back, no card, no stars lost.
 {
-  await page.evaluate(setState, SCENES[3]);
+  await page.evaluate(setState, SCENES[1]);
   const r = await page.evaluate(() => {
     const ss = window.__ss, n = ss.op;
     n.stars = 500;
-    ss.shoo(ss.CH3_CHECKPOINTS.p2, []); // (the temple's and the ramp's catches are inside their pieces since 2026-12-11; the pad's checkpoint, now p2, is the same kind of place)
+    ss.shoo(() => ss.sceneS1L(), []); // (every place that shoos goes back to its own start)
     const card = !!(n.cur && n.cur.k === "card");
     ss.drain();
     return { card, stars: n.stars, ctrl: n.ctrl };
@@ -131,7 +130,7 @@ const cardNow = () => {
 };
 const logHas = (text) => window.__ss.op.log.some((e) => e.text === text);
 
-// (Chapter 3's pad rover and its hide, phase p1, are gone since 2026-12-11: no story path reached them, tests/ch3-playthrough.mjs checks that p1 is never entered. The pad's catches are inside the temple and ramp pieces.)
+// (Chapter 3 is all pages since 2026-12-23: its only catch, the depot's, is inside its page and counted by ch3-game.js, tests/ch3-play.mjs)
 
 // Chapter 1 deck: a tourist sees Squatch, the guard comes, LOCKUP, the deck restarts, no stars lost.
 await page.evaluate(setState, SCENES[1]);
@@ -235,10 +234,6 @@ for (const [label, setup] of [
   g.check(`Chapter 1 ${label}: after a restart there is no catch for 2 seconds`, after.caught === before && !after.card && !after.alarm && after.scene === label, { before, after });
 }
 
-// Chapter 3 temple: since 2026-12-11 it is a piece (pieces/temple.html). Squatch is hidden for all of it, and a rover that
-// sees Mops shoos him and the step starts again inside the piece (tests/ch3-temple.mjs).
-// Chapter 3 ramp: since 2026-12-11 it is a piece too (pieces/ramp.html). The rover reaching the singing barrel, or seeing
-// Squatch on his way to the ship, plays the old catch lines and the same step starts again inside it (tests/ch3-ramp.mjs).
 
 // Tallies no longer show stars taken away.
 g.check("no tally adds a star loss to Times caught", !/Times caught " \+ s \+ \(s \?/.test(all));

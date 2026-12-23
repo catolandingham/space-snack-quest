@@ -16,7 +16,8 @@
 /* =====================================================================
    ROPE RESCUE  (Space Snack Quest, Chapter 3, Phobos, low gravity)
    Every number Brian might want to change. Times are in seconds, distances in "field units"
-   (the field is 400 wide and 600 tall; Squatch is about 54 tall, Mops about 62).
+   (the field is 400 wide and 600 tall). Squatch and Mops are the size they are everywhere else on Zip's pad
+   (C3_PAD_SIZE in the shared Chapter 3 art), so nobody shrinks when the rescue starts.
    ===================================================================== */
 const TUNING = {
   disguiseOn: false,      // the pilot rips the disguise off at the end of Leg 1 (PROPOSED STORY, audit/AUDIT.md): plain Squatch here. true = the goat disguise (no cones then, R1)
@@ -42,12 +43,11 @@ const TUNING = {
   mops: {
     y0: 150,                  // where he starts (height; smaller = higher)
     rise: 8.5,                // how fast he floats up, per second. This is the clock.
-    cx: 200, ax: 125, wx: 0.5,   // his drift sideways: middle, how far each way, how fast (radians a second)
+    cx: 200, ax: 105, wx: 0.5,   // his drift sideways: middle, how far each way, how fast (radians a second)
     ay: 44, wy: 0.7,            // his bobbing up and down
     easeSeconds: 8, easeStart: 0.4,   // he starts floating up slowly (this fraction of full speed) and speeds up over this many seconds: time to learn
     escapeY: 4,               // when he gets this high he is gone: you lose
-    catchRadius: 28,          // a hand this close to him is a catch
-    size: 62,
+    catchRadius: 36,          // a hand this close to him is a catch
     sightLength: 210, sightHalfAngle: 0.62, // Mops's eyes: when Squatch is in his cone, hearts, and he paddles toward him
     closeSight: 70,           // anything closer than this he sees whichever way he faces
     paddle: 22,               // how fast Mops paddles toward Squatch when he sees him (field units a second)
@@ -73,6 +73,7 @@ const WORDS = {
   mopsWin: "...I know, kiddo.",                    // repo (30-ch3.js, c6): Mops
   go: "GO",
   letGo: "LET GO · rope",       // the game's own button style: VERB · thing
+  grab: "GRAB · rope",          // on the yellow outline round the rope to tap (the old pad's own words for its rope)
   hint: "Touch where you want to go",
   gauge: "SPACE",
   mopsBleat: "Weeee-eenn-nnttt!",                  // Mops's own cry (the brief)
@@ -1029,6 +1030,105 @@ function c3Place(x, y, w, h, avoid, view, head) {
   for (const [px, py] of tries) if (fits(px, py) && !hit(px, py)) return { x: px, y: py };
   return { x, y };
 }
+/* ===== PAD ONLY START (scripts/sync-ch3-art.mjs pastes from here down only into the pages that show Zip's pad) ===== */
+/* Zip's landing pad on Phobos, one place for every scene that happens there: finding them, the drop, the song, the float, the
+   rope rescue, boarding, and the room the story uses after a SKIP. The numbers are a 400 wide picture's; the ground is there
+   from C3_PAD.floor down. */
+const C3_PAD = {
+  w: 400, floor: 300,
+  mars: { x: 318, y: 62, r: 34 },
+  stand: { x: 34, y: 96, w: 170, h: 54 },
+  poster: { x: 77, y: 164, w: 84, h: 106 },          // pinned to the edge of the stand's awning, facing us
+  ship: { cx: 312, cy: 200, k: 0.95, ramp: 1.485, slant: 56 },
+  barrel: { x: 70, y: 560 },
+  edge: { x: 20, word: "EDGE", wordY: 581 },
+};
+const C3_PAD_GEO = c3ShipGeom(C3_PAD.ship.cx, C3_PAD.ship.cy, C3_PAD.ship.k, C3_PAD.ship.ramp, C3_PAD.ship.slant);
+/* One size each for Squatch, Mops and Zip on the pad: Squatch comes out at a tenth of a 390 by 844 phone's height. */
+const C3_PAD_SIZE = { sq: 92, mops: 85, zip: 1.25 };
+/* What each one covers, feet at (x, y), facing f (measured from the game's own drawings: Mops's head and horns reach past his
+   middle one way, Zip's tail the other). For "do two of them overlap?" and for keeping bubbles off them. */
+function c3PadBody(who, x, y, f) {
+  const s = C3_PAD_SIZE[who], b = who === "sq" ? [0.35, 0.35, 0.89] : who === "mops" ? [0.51, 0.67, 1.03] : [44, 18, 74];
+  const back = b[0] * s, front = b[1] * s;
+  return { x0: x - (f < 0 ? front : back), x1: x + (f < 0 ? back : front), y0: y - b[2] * s, y1: y };
+}
+/* The pad with nobody on it. V = { W, H, ox, oy, k }: the screen, where the picture's (0, 0) goes, and its scale. o.door (0 shut,
+   1 open), o.ramp (1 down, 0 folded away), o.sunset (0 to 1), o.t the clock. Fills the whole screen, whatever its shape. */
+function c3DrawPad(ctx, V, o) {
+  o = o || {};
+  const sx = (x) => V.ox + x * V.k, sy = (y) => V.oy + y * V.k, fy = sy(C3_PAD.floor), st = C3_PAD.stand, sh = C3_PAD.ship;
+  ctx.fillStyle = "#151a2c"; ctx.fillRect(0, 0, V.W, fy + 1);
+  for (let i = 0; i < 150; i++) { // stars, fixed to the place and not to the screen
+    const h = Math.sin(i * 12.9898 + 4.1) * 43758.5453, h2 = Math.sin(i * 78.233 + 1.7) * 24634.6345;
+    const x = sx(-560 + (h - Math.floor(h)) * 1520), y = sy(-330 + (h2 - Math.floor(h2)) * 610);
+    if (x > -3 && x < V.W + 3 && y > -3 && y < fy - 6) { c3ell(ctx, x, y, 1.4, 1.4); ctx.fillStyle = "#ffffff"; ctx.fill(); }
+  }
+  if (o.sunset > 0) {
+    const g = ctx.createLinearGradient(0, sy(-120), 0, fy);
+    g.addColorStop(0, "rgba(74,44,92,0)"); g.addColorStop(0.55, "rgba(140,62,92,.55)"); g.addColorStop(1, "rgba(240,138,82,.95)");
+    ctx.save(); ctx.globalAlpha = Math.min(1, o.sunset); ctx.fillStyle = g; ctx.fillRect(0, 0, V.W, fy);
+    c3ell(ctx, sx(224), fy, 30 * V.k, 30 * V.k); ctx.fillStyle = "#f6b27a"; ctx.fill(); // the sun going down behind the moon's edge
+    ctx.restore();
+  }
+  ctx.fillStyle = "#8a8378"; ctx.fillRect(0, fy, V.W, V.H - fy + 1);
+  ctx.save(); ctx.translate(V.ox, V.oy); ctx.scale(V.k, V.k);
+  drawBandedPlanet(ctx, "mars", C3_PAD.mars.x, C3_PAD.mars.y, C3_PAD.mars.r, 3);
+  const xl = (0 - V.ox) / V.k - 6, xr = (V.W - V.ox) / V.k + 6;
+  ctx.beginPath(); ctx.moveTo(xl, C3_PAD.floor); ctx.lineTo(xr, C3_PAD.floor); ctx.lineWidth = 4; ctx.strokeStyle = C3_INK; ctx.stroke();
+  for (let i = -8; i < 16; i++) { c3ell(ctx, 40 + i * 58, 340 + ((((i * 53) % 190) + 190) % 190), 18, 5); ctx.fillStyle = "#766f65"; ctx.fill(); }
+  const ex = C3_PAD.edge.x;
+  ctx.beginPath(); ctx.moveTo(ex, C3_PAD.floor); ctx.lineTo(ex, (V.H - V.oy) / V.k + 6); ctx.lineWidth = 5; ctx.strokeStyle = "#59657d"; ctx.stroke();
+  ctx.font = "900 15px " + C3_FONT; ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(C3_PAD.edge.word, ex + 8, C3_PAD.edge.wordY);
+  c3DrawStand(ctx, st, C3_PAD.floor);
+  c3DrawPosterSmall(ctx, C3_PAD.poster);
+  drawZipShip(ctx, sh.cx, sh.cy, sh.k, { door: o.door == null ? 1 : o.door, ramp: sh.ramp * (o.ramp == null ? 1 : o.ramp), slant: sh.slant * (o.ramp == null ? 1 : o.ramp), t: o.t || 0 });
+  ctx.restore();
+}
+/* The pretzel barrel (the old pad's, 80 wide), its foot at (x, y). */
+function c3DrawBarrel(ctx, x, y, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  c3ell(ctx, 0, -2, 40, 10); c3fs(ctx, "#7a4a2a", 3);
+  c3rr(ctx, -40, -92, 80, 90, 14); c3fs(ctx, "#c98a4b", 3.5);
+  for (const b of [-70, -26]) { ctx.beginPath(); ctx.moveTo(-40, b); ctx.lineTo(40, b); ctx.lineWidth = 4; ctx.strokeStyle = "#7a4a2a"; ctx.stroke(); }
+  c3ell(ctx, 0, -92, 40, 10); c3fs(ctx, "#e8b06a", 3);
+  ctx.font = "900 14px " + C3_FONT; ctx.fillStyle = "#7a4a2a"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("PRETZELS", 0, -48);
+  ctx.restore();
+}
+/* The MISSING poster. The same drawing and the same words as Chapter 4's (pieces/ch4-stand.html: stFace, its small poster, and
+   the close-up in drawPanel). Change one, change both. {family} is the snack's family name, filled in by the page. */
+const C3_POSTER_WORDS = ["MISSING", "our baby HARRY", "Lost in a", "{family} crate.", "Please bring him home.", "— {family}, Crater Row"];
+function c3PosterFace(ctx, x, y, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.beginPath();
+  for (let T = 0; T <= 12; T++) { const R = (T / 12) * Math.PI * 2, px = Math.cos(R) * 40, py = Math.sin(R) * 34; if (T === 0) { ctx.moveTo(px, py); continue; } const M = ((T - 0.5) / 12) * Math.PI * 2; ctx.quadraticCurveTo(Math.cos(M) * 46, Math.sin(M) * 40, px, py); }
+  ctx.closePath(); c3fs(ctx, "#8b4a1c", 3);
+  c3ell(ctx, 0, -4, 20, 16); c3fs(ctx, "#f4c39a", 2);
+  ctx.fillStyle = C3_INK; ctx.beginPath(); ctx.arc(-7, -8, 3, 0, 7); ctx.arc(7, -8, 3, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function c3DrawPosterSmall(ctx, p) {
+  c3rr(ctx, p.x, p.y, p.w, p.h, 3); c3fs(ctx, "#ffffff", 3);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "900 15px " + C3_FONT; ctx.fillStyle = "#e5533d"; ctx.fillText("MISSING", p.x + p.w / 2, p.y + 16);
+  c3PosterFace(ctx, p.x + p.w / 2, p.y + 56, 0.48);
+  ctx.font = "900 14px " + C3_FONT; ctx.fillStyle = C3_INK; ctx.fillText("HARRY", p.x + p.w / 2, p.y + p.h - 14);
+}
+/* The close-up, its middle at (cx, cy), scaled by k (it is 440 by 500). */
+function c3DrawPosterBig(ctx, cx, cy, k, family) {
+  const P = C3_POSTER_WORDS.map((s) => s.replace("{family}", family));
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.rotate(-0.02); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  c3rr(ctx, -220, -250, 440, 500, 6); c3fs(ctx, "#ffffff", 5);
+  ctx.font = "900 52px " + C3_FONT; ctx.fillStyle = "#e5533d"; ctx.fillText(P[0], 0, -200);
+  ctx.font = "900 28px " + C3_FONT; ctx.fillStyle = C3_INK; ctx.fillText(P[1], 0, -146);
+  c3rr(ctx, -90, -120, 180, 150, 8); c3fs(ctx, "#fff3d6", 3);
+  c3PosterFace(ctx, 0, -44, 1);
+  ctx.font = "800 26px " + C3_FONT; ctx.fillStyle = C3_INK; ctx.fillText(P[2], 0, 70);
+  ctx.font = "900 30px " + C3_FONT; ctx.fillStyle = "#3478f6"; ctx.fillText(P[3], 0, 108);
+  ctx.font = "700 22px " + C3_FONT; ctx.fillStyle = "#59657d"; ctx.fillText(P[4], 0, 160);
+  ctx.font = "700 18px " + C3_FONT; ctx.fillText(P[5], 0, 200);
+  ctx.restore();
+}
 /* ===== CH3 ART END ===== */
 /* ===== THE REPO'S PLANET (the title screen's Mars, from the ship trip) ===== */
 /* =====================================================================
@@ -1038,12 +1138,9 @@ function c3Place(x, y, w, h, avoid, view, head) {
    Three ways he can be: "ground" (standing), "rope" (hanging and swinging on a rope), "fly" (floating free).
    ===================================================================== */
 const RR_FIELD = { w: 400, h: 600 };
-const RR_PAD = (() => { // Zip's stand, ship and the rover, laid out for this tall field (the ramp screen's pictures at the pad's ground line)
-  const ship = { cx: 322, cy: 355, k: 0.8, ramp: 1.485, slant: 56 }, g = c3ShipGeom(ship.cx, ship.cy, ship.k, ship.ramp, ship.slant);
-  return { ship, geo: g, stand: { x: 76, y: 296, w: 170, h: 54 }, rover: { x: g.rampFoot.x + 6, y: 524, f: -1 } };
-})();
+const RR_PAD_DY = 30;       // Zip's pad (the shared drawing) sits this much lower here, so the ropes have sky above it
 const RR_GROUND = 540;      // the ground line (his feet stand here)
-const RR_HAND = 29;         // how far his hands are above his feet when he is standing (field units)
+const RR_HAND = 49;         // how far his hands are above his feet when he is standing (0.53 of his drawn size)
 
 function rrMakeCore(T, rnd) {
   rnd = rnd || Math.random;
@@ -1256,15 +1353,6 @@ function rrMakeCore(T, rnd) {
   return { S, ropes, start, update, leap, letGo, setFinger, setKeys, predictRelease, mopsAt, mopsBase, ropeTip, hands, grab };
 }
 
-/* ---------- the pad's own pictures (PROPOSED ART unless the note says the repo draws it; see WORDS.md) ---------- */
-// Phobos's pad: the repo's ground colour and line (30-ch3.js m6: ground #8a8378 under a dark line, craters #766f65). Everything
-// is drawn in field units; (x0, x1) = the visible left and right, yTop = the top of what is visible.
-function drawPadGround(ctx, x0, x1, yBottom) {
-  ctx.fillStyle = "#8a8378"; ctx.fillRect(x0, RR_GROUND, x1 - x0, yBottom - RR_GROUND + 4);
-  ctx.beginPath(); ctx.moveTo(x0, RR_GROUND); ctx.lineTo(x1, RR_GROUND); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-  for (let i = -3; i < 14; i++) { const cx = 40 + i * 78 + (i % 3) * 9, cy = RR_GROUND + 22 + (i % 3) * 14; ell(ctx, cx, cy, 24, 7); ctx.fillStyle = "#766f65"; ctx.fill(); }
-  ell(ctx, 288, RR_GROUND + 9, 96, 11); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.stroke(); // PROPOSED: a landing ring painted on the pad (white, never gold)
-}
 // PROPOSED ART: the loading gantry. Two steel posts and a rail across the top; the three ropes hang from clamps on the rail.
 function drawGantry(ctx, ropesX, railY) {
   const post = (x) => { rrPath(ctx, x - 7, railY - 20, 14, RR_GROUND - railY + 22, 3); fillStroke(ctx, "#59657d", 3.5);
@@ -1284,15 +1372,6 @@ function drawRope(ctx, r, held, t) {
   ctx.setLineDash([2.5, 7]); ctx.beginPath(); ctx.moveTo(r.ax, r.ay + 10); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.lineWidth = 3; ctx.strokeStyle = "#c98a4b"; ctx.stroke(); ctx.setLineDash([]);
   // the loop at the end
   ctx.translate(x1, y1); ctx.rotate(-r.th); ell(ctx, 0, 9, 11, 14); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke(); ell(ctx, 0, 9, 11, 14); ctx.lineWidth = 2.6; ctx.strokeStyle = "#e8b06a"; ctx.stroke();
-  ctx.restore();
-}
-// Zip's cargo cart with its rope coil (30-ch3.js: red body, grey wheels, a tan coil on top), small, at the left of the pad
-function drawCart(ctx, x, y) {
-  ctx.save(); ctx.translate(x, y);
-  ell(ctx, 0, 1, 40, 6); ctx.fillStyle = "rgba(30,36,48,.18)"; ctx.fill();
-  rrPath(ctx, -30, -34, 60, 24, 5); fillStroke(ctx, "#e5533d", 3);
-  ell(ctx, -17, -8, 7, 7); fillStroke(ctx, "#59657d", 2.2); ell(ctx, 17, -8, 7, 7); fillStroke(ctx, "#59657d", 2.2);
-  ell(ctx, 0, -40, 17, 8); fillStroke(ctx, "#e8b06a", 2.6); ell(ctx, 0, -40, 9, 4); fillStroke(ctx, "#c98a4b", 2);
   ctx.restore();
 }
 // a heart (Mops's cone fills with hearts when he sees Squatch: DECISIONS #48)
@@ -1431,11 +1510,11 @@ function startPiece(canvas, opts) {
   let W = 0, H = 0, dpr = 1, L = null, ended = false, rafId = 0, lastReal = performance.now(), frameReal = lastReal;
   let manual = !!opts.manualClock, autoKid = null;
   const U = { buttons: [], bubble: null, queue: [], waitSince: performance.now(), card: null, cardAt: 0, press: null, hearts: [], bits: [], rings: [],
-    shake: 0, flash: 0, flashCol: "", textMin: 99, yellow: [], t: 0, finger: null, keys: { l: 0, r: 0, u: 0, d: 0 }, ropeT: 0, heartAt: 0, goneBleat: false, winScene: null, stars: [] };
-  for (let i = 0; i < 70; i++) U.stars.push([rnd() * 1000 - 300, rnd() * 900 - 330, 0.8 + rnd() * 1.4]);
+    shake: 0, flash: 0, flashCol: "", textMin: 99, yellow: [], t: 0, finger: null, keys: { l: 0, r: 0, u: 0, d: 0 }, ropeT: 0, heartAt: 0, goneBleat: false, winScene: null };
+  for (let i = 0; i < 70; i++) rnd(), rnd(), rnd();
   const HANDK = 0.53;                           // hands are this fraction of his drawn height above his feet
-  const SQ = 54, MOPS = TUNING.mops.size;
-  const FOOT = 10; // PHYSICS (Dec 10 round 3): the ground the characters stand on is drawn 10 units in FRONT of the wall line the cart and ship sit on, so nobody looks like they float at the edge or sink into a prop; the rope physics is unchanged
+  const SQ = C3_PAD_SIZE.sq, MOPS = C3_PAD_SIZE.mops;
+  const FOOT = 10; // PHYSICS (Dec 10 round 3): their feet are drawn 10 units below the line the rules use
 
   /* ---------------- layout ---------------- */
   function layout() {
@@ -1470,14 +1549,14 @@ function startPiece(canvas, opts) {
   const handsOf = () => { const S = core.S; return { x: S.sq.x, y: S.sq.y }; };
   function headBox(who) {
     const S = core.S;
-    if (who === "mops") { const m = mopsDraw(); return { x0: sx(m.x - 12), y0: sy(m.y - 34), x1: sx(m.x + 12), y1: sy(m.y - 14) }; }
-    const h = squatchHead(); return { x0: sx(h.x - 12), y0: sy(h.y - 8), x1: sx(h.x + 12), y1: sy(h.y + 12) };
+    if (who === "mops") { const m = mopsDraw(); return { x0: sx(m.x - 17), y0: sy(m.y - 47), x1: sx(m.x + 17), y1: sy(m.y - 19) }; }
+    const h = squatchHead(); return { x0: sx(h.x - 20), y0: sy(h.y - 14), x1: sx(h.x + 20), y1: sy(h.y + 20) };
   }
   function squatchHead() { // where his head is, in field units (his hands are about at his head height when he holds a rope)
     const S = core.S, q = S.sq;
     if (S.phase === "won" && U.winScene) { const w = U.winScene; return { x: w.sqx, y: w.sqy - SQ * 0.82 }; }
     if (q.mode === "ground") return { x: q.x, y: RR_GROUND + FOOT - SQ * 0.82 };
-    return { x: q.x, y: q.y - 6 };
+    return { x: q.x, y: q.y - 10 };
   }
   function mopsDraw() { // where Mops is drawn (his middle), in field units
     const S = core.S;
@@ -1589,8 +1668,8 @@ function startPiece(canvas, opts) {
     for (const b of U.bits) if (!b.txt) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 90 * dt; }
     // the win scene: both float down together, then stand
     if (U.winScene) { const w = U.winScene; w.p = Math.min(1, w.p + dt / 1.6); const e = w.p * w.p * (3 - 2 * w.p);
-      const gx = Math.max(118, Math.min(236, w.x0)); /* round 3: land between the cart and the ship, never on them */ w.sqx = w.x0 + (gx - w.x0) * e; w.sqy = (w.y0 + SQ * HANDK) + (RR_GROUND + FOOT - (w.y0 + SQ * HANDK)) * e;
-      w.mx = w.mx0 + (gx + 46 - w.mx0) * e; w.my = w.my0 + ((RR_GROUND + FOOT - 31) - w.my0) * e;
+      const gx = Math.max(150, Math.min(215, w.x0)); /* land between the barrel and the ship's ramp, side by side, never on each other */ w.sqx = w.x0 + (gx - w.x0) * e; w.sqy = (w.y0 + SQ * HANDK) + (RR_GROUND + FOOT - (w.y0 + SQ * HANDK)) * e;
+      w.mx = w.mx0 + (gx + 92 - w.mx0) * e; w.my = w.my0 + ((RR_GROUND + FOOT - MOPS * 0.46) - w.my0) * e;
       if (w.p >= 1 && !w.landed) { w.landed = true; audio.land(60); burst(w.sqx, RR_GROUND + FOOT - 2, 8, ["#c9c2b6", "#ffffff"], 50, 0.7); } }
     if (U.bubble && U.t > U.bubble.until) U.bubble = null;
     if (U.queue.length && U.t >= U.queue[0].at) { const qq = U.queue.shift(); say(qq.who, qq.text, qq.dur); }
@@ -1615,6 +1694,7 @@ function startPiece(canvas, opts) {
     U.buttons = []; U.yellow = [];
     drawField();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawGrabLabel();
     drawBubble();
     drawGauge();
     drawHint();
@@ -1625,27 +1705,16 @@ function startPiece(canvas, opts) {
   }
   function drawField() {
     const S = core.S, q = S.sq, t = U.t;
-    ctx.fillStyle = "#151a2c"; ctx.fillRect(0, 0, W, H);
+    // Zip's pad, the same place and the same drawing as the pages before and after this one. The barrel is in front of it.
+    const V = { W, H, ox: L.ox, oy: L.oy + RR_PAD_DY * L.s, k: L.s };
+    c3DrawPad(ctx, V, { t });
+    c3DrawBarrel(ctx, V.ox + C3_PAD.barrel.x * V.k, V.oy + C3_PAD.barrel.y * V.k, V.k);
     worldT();
-    const x0 = (0 - L.ox) / L.s - 4, x1 = (W - L.ox) / L.s + 4, yTop = -L.oy / L.s - 4, yBot = (H - L.oy) / L.s + 4;
-    // stars
-    ctx.fillStyle = "#ffffff"; for (const [a, b, r] of U.stars) { const x = x0 + ((a + 300) / 1000) * (x1 - x0), y = yTop + ((b + 330) / 900) * (RR_GROUND - yTop - 20); ell(ctx, x, y, r, r); ctx.fill(); }
-    // Mars, big in the sky (the repo draws it banded; drawBandedPlanet is the title screen's)
-    drawBandedPlanet(ctx, "mars", 304, 112, 46, 3);
-    drawPadGround(ctx, x0, x1, yBot);
-    drawCart(ctx, 52, RR_GROUND - 2);
-    // the same pad as the ramp screen: Zip's pretzel stand, Zip's ship with its door open and its ramp down, and the port rover on
-    // its post at the foot of the ramp. The rover keeps its cone drawn, calm, and takes no notice of Mops (only fur sets it off).
-    c3DrawStand(ctx, RR_PAD.stand, RR_GROUND);
-    c3DrawShip(ctx, RR_PAD.ship.cx, RR_PAD.ship.cy, RR_PAD.ship.k, RR_PAD.ship.ramp, RR_PAD.ship.slant, t);
-    { const rv = RR_PAD.rover, c = c3ConeOf({ x: rv.x, y: rv.y, f: rv.f }, 0.6, 90); U.coneDrawn = c;
-      ctx.save(); ctx.beginPath(); ctx.moveTo(c.ox, c.oy); ctx.arc(c.ox, c.oy, c.len, c.a - c.half, c.a + c.half); ctx.closePath(); ctx.setLineDash([10, 7]); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(60,64,90,.85)"; ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fill(); ctx.stroke(); ctx.restore();
-      drawRover(ctx, rv.x, rv.y, 1, rv.f, 1, t); }
     drawGantry(ctx, core.ropes.map((r) => r.ax), TUNING.railY);
     // Mops's eyes (under everyone)
     drawMopsCone();
     // the yellow "go here": the end of the rope to bound to
-    const hintRope = S.phase === "intro" || (S.phase === "play" && q.mode === "ground") ? bestRope() : -1;
+    const hintRope = S.phase === "play" && q.mode === "ground" ? bestRope() : -1; // (not before GO: a rope does nothing yet)
     // ropes
     for (const r of core.ropes) drawRope(ctx, r, q.mode === "rope" && q.rope === r.i, t);
     if (hintRope >= 0) drawGoHere(hintRope);
@@ -1678,6 +1747,17 @@ function startPiece(canvas, opts) {
     const m = ctx.getTransform();   // for the colour test: the screen box of the band
     const cx = sx(tip.x), cy = sy(tip.y);
     U.yellow.push({ x: cx - 40 * L.s - 14, y: cy - 74 * L.s - 14, w: 80 * L.s + 28, h: 112 * L.s + 28 }); void m;
+  }
+  // the words on that outline: on the rope just above its end, where nobody stands. Tapping them grabs that rope.
+  function drawGrabLabel() {
+    U.grabLabel = null;
+    const S = core.S; if (S.phase !== "play" || S.sq.mode !== "ground" || U.card) return;
+    const tip = core.ropeTip(core.ropes[bestRope()]);
+    ctx.save(); ctx.font = "800 16px " + SS_FONT;
+    const w = Math.max(88, ctx.measureText(WORDS.grab).width + 30), h = 44, x = clamp(sx(tip.x) - w / 2, 8, W - w - 8), y = sy(tip.y - 74) - h;
+    ssRR(ctx, x, y, w, h, 14); ctx.fillStyle = GO_YELLOW; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.grab, x + w / 2, y + h / 2 + 1); ctx.restore();
+    U.grabLabel = { x, y, w, h }; U.yellow.push({ x: x - 4, y: y - 4, w: w + 8, h: h + 8 }); U.textMin = Math.min(U.textMin, 16);
   }
   function drawPreview() {
     const S = core.S, q = S.sq;

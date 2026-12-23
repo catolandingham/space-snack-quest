@@ -3,28 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 178–188 | # Space Snack Quest |
-| 189–192 | ## Chapter 2 goals are an outline round the thing |
-| 193–196 | ## Chapter 2's walking rooms |
-| 197–209 | ## Hit Balloon (side game, not in Chapter 1) |
-| 210–219 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 220–486 | ## Chapter 1 redesign (on main) |
-| 487–501 | ## Music credits |
-| 502–533 | ## Source and build |
-| 534–545 | ## Debug link |
-| 546–555 | ## Automatic checks |
-| 556–559 | ## Screen fit |
-| 560–585 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 586–597 | ## Scene 1 morning |
-| 598–601 | ## SKIP on the sing-along |
-| 602–605 | ## The morning's new order and lines that move on by themselves |
-| 606–609 | ## Chapter 1 kid robot |
-| 610–627 | ## Phase 1: kitchen and diner clarity |
-| 628–640 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 641–654 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 655–664 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 665–682 | ## Progression tests |
-| 683–709 | ## Left as they were |
+| 179–189 | # Space Snack Quest |
+| 190–193 | ## Chapter 2 goals are an outline round the thing |
+| 194–197 | ## Chapter 2's walking rooms |
+| 198–210 | ## Hit Balloon (side game, not in Chapter 1) |
+| 211–220 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 221–487 | ## Chapter 1 redesign (on main) |
+| 488–502 | ## Music credits |
+| 503–534 | ## Source and build |
+| 535–546 | ## Debug link |
+| 547–556 | ## Automatic checks |
+| 557–560 | ## Screen fit |
+| 561–586 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 587–598 | ## Scene 1 morning |
+| 599–602 | ## SKIP on the sing-along |
+| 603–606 | ## The morning's new order and lines that move on by themselves |
+| 607–610 | ## Chapter 1 kid robot |
+| 611–628 | ## Phase 1: kitchen and diner clarity |
+| 629–641 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 642–655 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 656–665 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 666–683 | ## Progression tests |
+| 684–710 | ## Left as they were |
 <!-- /section-index -->
 2026-12-23 (Zip's Riddles, branch `feat/zips-riddles`, do not merge until Brian says yes; base `fix/rides-sidegames-pass`): the 81 riddles that used to stop Chapter 3 are a game on the ship's shelf, `ship/riddles.html`, on Legs 2 and 3 and on the games page. Zip asks, the player taps one of three answers. A wrong answer greys out and costs nothing; a right one gets Zip's own reply; a round is 5 riddles, and no riddle comes back until all 81 have been asked (kept for the visit). The words are in `ship/riddles-data.js`, copied word for word from `pieces/zipriddles.html`; until that page is gone there are two copies and the test compares them. Zip is `drawZip` from `pieces/ch3-art.js`, pasted in by `scripts/sync-ch3-art.mjs`. Test: `tests/ship-riddles.mjs`. Docs match main: yes. Not yet played by a person.
 
@@ -109,6 +109,7 @@
 | 556–573 | ## Progression tests |
 | 574–600 | ## Left as they were |
 <!-- /section-index -->
+2026-12-23 (Chapter 3 rebuilt to outline version 2, branch `feat/ch3-chain`, do not merge until Brian says yes; from `fix/ch3-story`): the chapter now runs card, Zip finds them, one drop before Mars and the MISSING poster, the robot depot, the song by the ship, the float and the rope rescue, sunset and boarding, the tally, Leg 3. The riddles, the star map, the temple, every rover on the pad and ramp, the running local, the pad's free walk and the mural, sign, mug and delivery log finds are out of the chapter with their code. One page plays the three pad scenes (`pieces/ch3-pad.html`, `src/modules/ch3-pad.js`); the rope rescue uses the same pad drawing; the order, state, SKIP lists and tally are `src/modules/ch3-game.js`; the room behind lines said after a SKIP is `src/modules/ch3-rooms.js`; the depot is opened by `src/modules/ch3-depot.js`. `pieces/zipriddles.html` stays in the repo unused. Tests: `tests/ch3-playthrough.mjs`, `tests/ch3-lines.mjs`, `tests/ch3-pad.mjs`, `tests/ch3-play.mjs`, `tests/ch3-depot.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 3 story fixes, branch `fix/ch3-story`, draft, do not merge until Brian says yes; base `integ/ch3-ch4`): Brian's seven card answers. Zip is the real raccoon and the local runs off with the pretzel; the rovers are the port's and Zip's two rover orders are gone; the four repeated lines show once; in the temple Squatch steps out beside Mops and the song lines are said with nobody else in the room; the ramp rover is lured well past the barrel facing away, its cone is drawn all the time and is the cone that is tested; Mops says "I'm goating in space." while he floats; one ship and one stand drawing on every Chapter 3 screen (`pieces/ch3-art.js`, synced by `scripts/sync-ch3-art.mjs`); the tally's Sneaky row can reach its top number. No new words. Test: `tests/ch3-story-fixes.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on `feat/ch3-ramp`, PR #251, which sits on #249): the Chapter 3 tally is page text rows (`src/modules/chapter-tally.js`) so nothing overlaps or cuts off on a phone; the leftover `25-capture.js.orig` is deleted; the pad's old first-phase hide (p1, rover1) is out of `src/game`; `tests/ch3-playthrough.mjs` plays the whole chapter with touches, played and skipped. No new words. Not yet played by a person.
 2026-12-11 (Chapter 3 ramp, branch `feat/ch3-ramp`, draft, do not merge until Brian says yes; stacked on `feat/ch3-temple`, PR #249): the ramp, the float and the boarding are pieces. `pieces/ramp.html` plays the barrel hide and the song past the ramp rover, then Mops's wordless sad walk and float; Rope Rescue plays once; `pieces/ramp.html` part "board" plays Zip's cargo line and BOARD · ship. Only the old ramp's lines and labels, word for word. The cart, the edge and ramp spots, the held rope and the pad rover code are out of `src/game` (178 lines net). Squatch no longer jumps into the pad barrel when the ramp starts. Tests: `tests/ch3-ramp.mjs`. Not yet played by a person.
@@ -634,9 +635,9 @@ Branch `phase-2-structure` (plan section 4, tasks T13 to T18). Every new line th
 - The old level engine (keypad, dish mini-game, guard AI, old levels and their exports) is gone. `node tools/equivalence.mjs <ref>` shows a fresh build plays the same as `index.html` at `<ref>`.
 - The source is in pieces by chapter (see "Source and build"), and `npm run rename` renames one variable safely.
 - One helper, `spot` in `src/game/00-core.js`, holds every action in all four chapters: what the button says, where the player's feet must be, and the ring, which is drawn from those same numbers. `tests/ring-equals-trigger.mjs` checks every ring in 77 states.
-- Every action in Chapters 1, 3 and 4 reads "VERB · thing", and those chapters have goal chips from one table each (`CH1_CHIPS`, `CH3_CHIPS`, `CH4_CHIPS`). `tests/action-labels.mjs` (all chapters) and `tests/chapter-chips.mjs`.
+- Every action in Chapters 1, 3 and 4 reads "VERB · thing", and those chapters have goal chips from one table each (`CH1_CHIPS`, `CH4_CHIPS`; Chapter 3's are in its pages). `tests/action-labels.mjs` (all chapters) and `tests/chapter-chips.mjs`.
 
-Test hooks added: `__ss.spotsNow()`, `placedSpots()`, `offerNow()`, `drawFrame()`, `rings()`, `inSpot()`, `chipNow()`, `chipKeyNow()`, `CH1_CHIPS`, `CH3_CHIPS`, `CH4_CHIPS`. `tests/chapter-states.mjs` holds the states the ring and caption tests share.
+Test hooks added: `__ss.spotsNow()`, `placedSpots()`, `offerNow()`, `drawFrame()`, `rings()`, `inSpot()`, `chipNow()`, `chipKeyNow()`, `CH1_CHIPS`, `CH4_CHIPS`. `tests/chapter-states.mjs` holds the states the ring and caption tests share.
 
 ## Phase 3: one capture rule, phone HUD, tap to walk
 
@@ -650,7 +651,7 @@ Branch `phase-3-fairness-hud` (plan section 4, tasks T19 to T23, with Brian's de
 - Small feel fixes: an early tap on a bubble is kept and shown; the action clears when a scene takes control; the awards say what they were for. COOK stays as on main. `tests/feel-fixes.mjs`.
 - Zoom-in cards (the opening's spotlight card) teach the first hide and the first switch in Chapter 1. `tests/zoom-cards.mjs`.
 
-Test hooks added: `__ss.capture()`, `shoo()`, `lostYou()`, `startSec()`, `CAPTURES`, `LOCKUP_RESTART`, `hallAlarm`, `hallAlarmStart()`, `CH1_CHECKPOINTS`, `CH3_CHECKPOINTS`, `CH4_CHECKPOINTS`, `stallFor()`, `methodLine()`, `METHOD_LINES`.
+Test hooks added: `__ss.capture()`, `shoo()`, `lostYou()`, `startSec()`, `CAPTURES`, `LOCKUP_RESTART`, `hallAlarm`, `hallAlarmStart()`, `CH1_CHECKPOINTS`, `CH4_CHECKPOINTS`, `stallFor()`, `methodLine()`, `METHOD_LINES`.
 
 ## Chapter 1 pass: the night out has a purpose, switches say why
 

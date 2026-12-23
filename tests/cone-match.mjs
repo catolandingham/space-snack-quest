@@ -162,9 +162,8 @@ const MORE = {
     seen: () => { const a = window.__ss.s1, t = a.tour[0]; const v = a.alertBy >= 0 || a.seen; a.alertBy = -1; a.seen = false; Object.assign(t, { alert: 0, run: null, x: a._home.x, y: a._home.y }); a.sec.on = false; window.__ss.op.live = []; return v; },
   },
 };
-// (the pad's rover, phase p1, is gone since 2026-12-11: no story path reached it, tests/ch3-playthrough.mjs)
-// (the temple's two rovers are in their piece since 2026-12-11: pieces/temple.html draws and checks the same cone)
-// (the ramp's rover is in its piece since 2026-12-11: pieces/ramp.html draws and checks the same cone)
+// (Chapter 3's rovers are gone; the depot's robots are drawn and checked in their page, tests/ch3-depot.mjs)
+// (Chapter 3's robots are in the depot piece, pieces/ch3-depot.html, with its own suite)
 // (the port bot on the Mars dock is in its piece now, pieces/searchlight.html: tests/ch4-dock.mjs checks its cone)
 // One sample in one page task (see sampleGas): two game updates with Squatch standing there, read "seen";
 // then, with him moved away, draw one frame and read the drawn shapes from that same frame.

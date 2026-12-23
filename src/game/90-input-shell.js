@@ -10,6 +10,9 @@
     // Chapter 1's hall alarm (src/modules/hall-alarm.js), and the rest of Chapter 4 (src/modules/ch4-game.js: state, openers,
     // final score; ch4-rooms.js: the old stand and port; ch4-pictures.js: the old full-screen pictures).
     const { FV, start: T2, tick: K6, noticeTick: X6, furAlarm: lq, sees: S2, angle: M2, shake: E2, bang: k2 } = window.SSQ.hallAlarm({ B, D, Dt, R0, ballNoticeReset, ballOrStand, capture, g, kV, le, lostYou, mV, n, p, sn, vt, w, x, yo });
+    const CH3 = window.SSQ.ch3Game({ B, J, Ml, N, NEVER_CAUGHT, NEVER_CAUGHT_TODO, NEVER_CAUGHT_WHY, Ta, ch2, countCatch, n, pa, switchTo, v, x, toChapter4: () => nq() });
+    const { Q } = CH3;
+    const CH3_ROOMS = window.SSQ.ch3Rooms({ Q, n, Fe, Re, get e() { return e; } });
     const CH4 = window.SSQ.ch4Game({ B, B2, GV, J, Ml, N, NEVER_CAUGHT, NEVER_CAUGHT_TODO, NEVER_CAUGHT_WHY, Q, Ta, countCatch, ee, n, pa, pick, ssqKey, switchTo, v, x, setAo: (val) => (Ao = val) });
     const { H, xf, CH4_CHIPS, ch4ChipKey, ch4Spots, tickAct: T6, start: ch4Start, openDock: nq, openStand: b2, openVan: p2, openHouse: A2, openPort: g2, openEnd: D6, tally: x2 } = CH4;
     const CH4_ROOMS = window.SSQ.ch4Rooms({ C, F, Fe, H, L, Mo, Pt, Re, Ut, X, XV, ah, b, c, g, ga, he, m, n, r, ringOf, wV, x, xo, y, yn, get e() { return e; } });
@@ -262,10 +265,12 @@
         sceneM4: A2,
         sceneM5: g2,
         ch4Tally: x2,
-        sceneP0: aq,
-        sceneP3: s2,
-        sceneP4: q2,
-        ch3Tally: r2,
+        sceneP0: CH3.start,
+        ch3Start: CH3.start,
+        sceneP3: CH3.openDepot,
+        sceneP4: CH3.openSong,
+        sceneP5: () => CH3.openBoard(!0),
+        ch3Tally: CH3.tally,
         sectionReset,
         resetHold: armReset,
         reSec,
@@ -402,13 +407,12 @@
         inSpot: (l) => inSpot(l),
         // Goal chips for Chapters 1, 3 and 4 (task T18), and the chip key the current state reads.
         CH1_CHIPS,
-        CH3_CHIPS,
         CH4_CHIPS,
         chipNow: () => (chipNow(), n.chip),
         chipDrawn: () => chipDrawn,
         chipKeyNow: () => {
           let l = (n.scene || "")[0];
-          return l === "P" ? ch3ChipKey() : l === "M" ? ch4ChipKey() : l === "G" ? ch2ChipKey() : ch1ChipKey();
+          return l === "P" ? Q.phase : l === "M" ? ch4ChipKey() : l === "G" ? ch2ChipKey() : ch1ChipKey();
         },
         walkBounds: () => sn(),
         drain: drainQueue,
@@ -427,7 +431,6 @@
         hallAlarm: FV,
         hallAlarmStart: (bot, why) => T2(bot, why),
         CH1_CHECKPOINTS,
-        CH3_CHECKPOINTS,
         CH4_CHECKPOINTS,
         // The HUD (Phase 3, 80-hud.js): the stall hint's clock and method lines.
         stallFor: (t) => {

@@ -1187,8 +1187,6 @@
         o =
           l === "Q"
             ? ch1QChip()
-            : l === "P"
-              ? CH3_CHIPS[ch3ChipKey()]
               : l === "M"
                 ? CH4_CHIPS[ch4ChipKey()]
                 : l === "O" || l === "S"
@@ -1200,7 +1198,7 @@
     // (the opening) has the one action its story step set, if any.
     function spotsNow() {
       let l = n.scene || "",
-        o = l[0] === "G" ? ch2Spots() : l[0] === "P" ? ch3Spots() : l[0] === "M" ? ch4Spots() : ch1Spots();
+        o = l[0] === "G" ? ch2Spots() : l[0] === "P" ? [] : l[0] === "M" ? ch4Spots() : ch1Spots();
       return o.length || !(n.act && n.act.spot) ? o : [n.act.spot];
     }
     // Rings drawn this frame, for tests: { id, x, y, r } or { id, box }, in world positions.
@@ -1268,7 +1266,7 @@
       return (i > 1 && ((l /= i), (o /= i)), { x: l, y: o });
     }
     function sn() {
-      return n.room === "pad" || n.room === "temple" || n.room === "port" || n.room === "stand"
+      return n.room === "port" || n.room === "stand"
         ? { x0: 50, x1: 910, y0: 420, y1: 600 }
         : n.room === "gas" || n.room === "diner" || n.room === "kitchen"
           ? { x0: 60, x1: 900, y0: n.room === "gas" ? 400 : 420, y1: 590 }
@@ -1350,7 +1348,6 @@
       if (
         (n.room === "gas" && (l.push(nt(we.x, we.y, 30, 14, 10)), l.push(nt(ht.x, ht.y, 40, 14, 10))),
         n.room === "kitchen" && l.push(nt(xe.x, xe.y, 40, 14, 10)),
-        n.room === "pad" && l.push(nt(OV.x, OV.y, 30, 14, 10)),
         n.room === "port")
       )
         for (let i of xf) l.push(nt(i.x, i.y, 26, 14, 10));

@@ -780,7 +780,7 @@ check(
 
 check(
   "the gas stop arrival says they were put off, and drops the trooper line and the chili line",
-  arrivals.gas.includes("They put us off here. This is the gas stop.") && arrivals.gas.includes("Chapter 2") && !arrivals.gas.includes("Troopers are the greater danger") && !arrivals.gas.includes("chili") && arrivals.phobos.includes("Folks here jump at a Squatch.") && arrivals.mars.includes("Chapter 4") && DOCK_PIECE.includes("lock you up") && DOCK_PIECE.includes("Locals are scared of a Squatch.") && DOCK_PIECE.includes("I'll use them on purpose.") && !arrivals.gas.includes("Locals and troopers use this stop"),
+  arrivals.gas.includes("They put us off here. This is the gas stop.") && arrivals.gas.includes("Chapter 2") && !arrivals.gas.includes("Troopers are the greater danger") && !arrivals.gas.includes("chili") && arrivals.phobos.includes("One drop first. Rover garage. Two dozen.") && arrivals.mars.includes("Chapter 4") && DOCK_PIECE.includes("lock you up") && DOCK_PIECE.includes("Locals are scared of a Squatch.") && DOCK_PIECE.includes("I'll use them on purpose.") && !arrivals.gas.includes("Locals and troopers use this stop"),
   arrivals,
 );
 

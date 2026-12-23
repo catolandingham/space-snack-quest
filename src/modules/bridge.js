@@ -20,6 +20,8 @@ import { watchShipTrip } from "./ship-trip.js";
 import { installPieceHost } from "./piece-host.js";
 import { installPlayLink } from "./play-link.js";
 import { createHallAlarm } from "./hall-alarm.js";
+import { createCh3Game } from "./ch3-game.js";
+import { createCh3Rooms } from "./ch3-rooms.js";
 import { createCh4Game } from "./ch4-game.js";
 import { createCh4Rooms } from "./ch4-rooms.js";
 import { createCh4Pictures } from "./ch4-pictures.js";
@@ -709,10 +711,12 @@ export function createBridge() {
     cakeChartDrawn,
     /**
      * What the older program still runs, handed what it uses once (src/game/90-input-shell.js): Chapter 1's hall alarm
-     * (hall-alarm.js), and what is left of Chapter 4 (ch4-game.js: state, openers, final score; ch4-rooms.js: the old stand
+     * (hall-alarm.js), Chapter 3 (ch3-game.js: its order, state and tally; ch3-rooms.js: its room), and what is left of Chapter 4 (ch4-game.js: state, openers, final score; ch4-rooms.js: the old stand
      * and port; ch4-pictures.js: the old full-screen pictures). Each takes its dependencies and returns its functions.
      */
     hallAlarm: createHallAlarm,
+    ch3Game: createCh3Game,
+    ch3Rooms: createCh3Rooms,
     ch4Game: createCh4Game,
     ch4Rooms: createCh4Rooms,
     ch4Pictures: createCh4Pictures,

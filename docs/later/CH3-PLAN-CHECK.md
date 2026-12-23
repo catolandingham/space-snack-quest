@@ -3,11 +3,13 @@
 
 | Lines | Heading |
 | --- | --- |
-| 11–24 | # Chapter 3 plan, checked against what Chapter 1 got wrong |
-| 25–38 | ## The ramp, float and boarding (2026-12-11, `pieces/ramp.html`) |
-| 39–52 | ## The temple (2026-12-11, `pieces/temple.html`) |
-| 53–66 | ## The tally (2026-12-12, `src/modules/chapter-tally.js`) |
+| 13–26 | # Chapter 3 plan, checked against what Chapter 1 got wrong |
+| 27–40 | ## The ramp, float and boarding (2026-12-11, `pieces/ramp.html`) |
+| 41–54 | ## The temple (2026-12-11, `pieces/temple.html`) |
+| 55–68 | ## The tally (2026-12-12, `src/modules/chapter-tally.js`) |
 <!-- /section-index -->
+**Out of date since 2026-12-23:** Chapter 3 was rebuilt to outline version 2 (docs/DECISIONS.md). Kept for the record.
+
 # Chapter 3 plan, checked against what Chapter 1 got wrong
 
 The decisions are in `docs/later/story/CH3-CH4-STORY-PASS.md`. This first scene is Zip finding them (146).

@@ -3,11 +3,13 @@
 
 | Lines | Heading |
 | --- | --- |
-| 11–30 | # Chapter 3 end note |
-| 31–41 | ## PROPOSED words |
-| 42–52 | ## PROPOSED ART |
-| 53–61 | ## What Chapter 3 still lacks (2026-12-12) |
+| 13–32 | # Chapter 3 end note |
+| 33–43 | ## PROPOSED words |
+| 44–54 | ## PROPOSED ART |
+| 55–63 | ## What Chapter 3 still lacks (2026-12-12) |
 <!-- /section-index -->
+**Out of date since 2026-12-23:** Chapter 3 was rebuilt to outline version 2 (docs/DECISIONS.md). Kept for the record.
+
 # Chapter 3 end note
 
 Decisions made without waiting for Brian. One line each, with the reason.
