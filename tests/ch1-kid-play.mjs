@@ -385,6 +385,7 @@ let lastKey = "",
   stillAt = "",
   stillTaps = 0;
 let cardSeen = 0;
+let shakeStep = ""; // the step (ch1Step) in which the robot closed the secret handshake's page
 (async () => {
   while (shooting) {
     try {
@@ -503,6 +504,21 @@ while (now() < MAX_S) {
     end = "stuck";
     say(s, "STUCK 75s. Spots: " + JSON.stringify(s.placed) + " mini=" + s.mini + " cur=" + s.cur + " ctrl=" + s.ctrl + " zoom=" + s.zoom + " step=" + s.step);
     break;
+  }
+  // The secret handshake's page is up over the game (src/modules/handshake-goodbye.js): two quick taps on Mops during a goodbye
+  // line open it, and on pickup day Mops stands in the middle of the picture, where the robot taps lines away. A kid who did not
+  // mean to open it touches its X (shown after 3 s). Below the 75 s check on purpose: a page with no way out fails the run.
+  // (Since 2026-12-11, commit e5fbaef9, the page waits for the player; the robot did not see it and stopped after GET IN · crate.
+  // tests/handshake-goodbye.mjs finishes a handshake.)
+  if (await page.$("#ssq-handshake")) {
+    const x = await page.evaluate(() => {
+      const b = document.querySelector('button[aria-label="close"]'),
+        r = b && b.getBoundingClientRect();
+      return r && r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+    });
+    if (x) (say(s, "HANDSHAKE page is up: TAP its X"), (shakeStep = s.step), await tap(x.x, x.y));
+    await sleep(300);
+    continue;
   }
   // The Mop-Off fills the phone: START on its rules card, then a finger swiped along Mops's half, row by row, as a kid
   // would; GO ON once the end board is up.
@@ -638,7 +654,9 @@ while (now() < MAX_S) {
     continue;
   }
   if (s.up) {
-    await tapGame(s, 480, 320);
+    // (the handshake was opened by taps on Mops and closed: the rest of that goodbye goes on with the NEXT button)
+    if (shakeStep && s.step === shakeStep && s.btn === "NEXT" && s.btnR) await tap(s.btnR[0] + s.btnR[2] / 2, s.btnR[1] + s.btnR[3] / 2);
+    else await tapGame(s, 480, 320);
     await sleep(220);
     continue;
   }
