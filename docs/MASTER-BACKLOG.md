@@ -3,19 +3,19 @@
 
 | Lines | Heading |
 | --- | --- |
-| 182–188 | # Master backlog |
-| 189–473 | ## Where main is (Chapter 1 redesign) |
-| 474–488 | ## Register |
-| 489–510 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 511–531 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 532–544 | ## Phase 2 (plan section 4, T13 to T18) |
-| 545–567 | ## Phase 1 (plan section 3, T5 to T12) |
-| 568–581 | ## SS40–SS44 |
-| 582–599 | ## Story rows |
-| 600–618 | ## Reset section |
-| 619–634 | ## Still open |
-| 635–638 | ## Chapter 1 replot, recorded and not built |
-| 639–893 | ## Changelog |
+| 183–189 | # Master backlog |
+| 190–474 | ## Where main is (Chapter 1 redesign) |
+| 475–489 | ## Register |
+| 490–511 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 512–532 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 533–545 | ## Phase 2 (plan section 4, T13 to T18) |
+| 546–568 | ## Phase 1 (plan section 3, T5 to T12) |
+| 569–582 | ## SS40–SS44 |
+| 583–600 | ## Story rows |
+| 601–619 | ## Reset section |
+| 620–635 | ## Still open |
+| 636–639 | ## Chapter 1 replot, recorded and not built |
+| 640–894 | ## Changelog |
 <!-- /section-index -->
 2026-12-23 (`pass/2026-12-23-all`, do not merge until Brian says yes): five branches joined and five fixes, design calls awaiting Brian's veto (DECISIONS, "Five fixes made while joining the day's branches"). Open for Brian: whether Chapter 3's tally needs a row of its own (it shows only the score and the total; Rope Rescue's points do not reach the score); the words "Got past the robots! +100"; Zip's approved line "Rover garage" now that robots took the rover's place; the sleeping rover on ride 3; and whether the spacesuit run's card should follow the end card rule.
 
@@ -25,6 +25,7 @@
 
 2026-12-23 (Chapter 4 look and consistency pass, branch `fix/ch4-pass` on `pass/2026-12-23`, not merged; for Brian's veto): Squatch is half as big again at the dock and nearly twice the size at the stand; the crate there is Chapter 1's; every must-do step has its outline and its label (new: GO · gate, MOP · fur, EAT · cake, GO · Mops); bubbles sit just above the speaker and cover no face; each thing has one drawing (`src/modules/ch4-art.js`); every scene fits 390x844, 390x640 and 844x390. No line changed. Tests: `tests/ch4-look.mjs`. Open: whether Chapter 2's crates and the first ride's cargo crate should be the family's crate too. Not yet played by a person. Docs match main: yes.
 
+2026-12-23 (`fix/ch1-pickup-stuck`, draft, do not merge until Brian says yes; tests only, no game code): the pickup day robot (`tests/ch1-kid-play-pickup.mjs`) gets past GET IN · crate again. Since e5fbaef9 (2026-12-11, PR #241) two quick taps on Mops during the goodbye open the handshake page, which waits for the player; on pickup day Mops stands in the middle of the picture, where the robot taps lines away, so it opened the page, did not see it, and stopped. Now it touches the page's X and goes on with NEXT. A child is not shut in (the X shows after 3 s), but quick taps in the middle open the page by accident, and again after the X, until the taps slow down or NEXT is used: a question for Brian. Docs match main: yes.
 2026-12-13 (`fix/ch2-floor-and-signs`, draft, do not merge until Brian says yes): Chapter 2's diner floor is a warm tan tile, and every sign, door and frame word in the gas lot, diner and kitchen is drawn inside its own sign at 9 CSS px or more on a phone (Brian's yes of 2026-12-13 to review cards c2-floor and c2-signs; see DECISIONS). COINS ONLY is on the red GAS pump. Signs, doors and frames got wider so the words fit; no word changed. The kitchen floor is grey-blue, not white, and is unchanged. `tests/ch2-room-art.mjs` fails on main and passes here. `tests/ch2-goal-chip.mjs`, `tests/ch2-playthrough.mjs` and `tests/ch2-switch.mjs` already fail on main the same way. Docs match main: yes.
 
 2026-12-12 (`fix/ch2-bubble-placement`, draft, do not merge until Brian says yes): Chapter 2 speech bubbles keep off faces, signs and the goal outline (Brian's audit of 2026-12-12; see DECISIONS and README). Open and not done here: the audit's non-bubble Chapter 2 items (a plain white diner floor and two glowing floor rings, pump bots with no cone at the crate, an empty yellow ring at the lower right, "PUMP" labels clipped at the left edge, up to 7 text items on screen at once, Mops and Squatch drawn at different sizes between scenes, and the "baa" chip in `soupnote`, which is Brian's call). `tests/ch2-goal-chip.mjs` already fails on main (a Chapter 2 chip, "Squatch: cross the lot to the crate", has no row in the lines file); this PR does not touch it. Docs match main: yes.
