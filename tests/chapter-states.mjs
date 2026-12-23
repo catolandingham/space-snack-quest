@@ -19,10 +19,7 @@ ch2("g6d with coins", [["set", { jar: 0, has: "coins" }], ["call", "sceneG6"], [
 ch2("g6 Mops with coins", [["set", { jar: 0, has: "coins" }], ["call", "g6Out"], ["swap", true], ["set", { has: "coins" }]]);
 ch2("g1door", [["reset", "g1"], ["set", { phase: "g1door" }], ["swap", true]]);
 
-const ch3 = (label, room, phase, mops, extra = {}, pose = null) => STATES.push([3, label, { kind: "ch3", room, phase, mops, extra, pose }]);
-// (the temple, p3, is a piece since 2026-12-11: pieces/temple.html, tests/ch3-temple.mjs)
-ch3("pad p2 (Mops)", "pad", "p2", true);
-// (the ramp, p4a and p4b, is a piece since 2026-12-11: pieces/ramp.html, tests/ch3-ramp.mjs)
+// (Chapter 3 has no states here: every scene of it is a page, tests/ch3-pad.mjs and tests/ch3-depot.mjs)
 
 // Chapter 1: [scene function, then fields to set]. Fields: op (story state), ch (Chapter 1 flags), s4, s5, hall, swap, trip.
 const ch1 = (label, call, set = {}) => STATES.push([1, label, { kind: "ch1", call, set }]);
@@ -95,11 +92,6 @@ export function setState(setup) {
     t.trip !== undefined && ss.setTrip(t.trip);
     for (const f of t.found || []) n.found.add(f);
     if (t.halves) for (const h of ss.hall.halves || []) h && (h.on = true);
-  } else if (setup.kind === "ch3") {
-    ss.sceneP0(); ss.drain(); clear();
-    Object.assign(ss.ch3, { phase: setup.phase, rov: [] }, setup.extra);
-    n.room = setup.room; n.sqPose = "stand"; ss.ch.spot = -1; ss.ch.sing = false; ss.swapTo(setup.mops);
-    if (setup.pose) { n.sqPose = setup.pose.sqPose || n.sqPose; setup.pose.spot !== undefined && (ss.ch.spot = setup.pose.spot); ss.ch.sing = !!setup.pose.sing; }
   } else if (setup.kind === "ch4") {
     // (ch4Start, not sceneM0: the dock is a piece now, src/modules/ch4-dock.js; these states are the rooms after it)
     ss.ch4Start(); n.scene = "M1"; clear();

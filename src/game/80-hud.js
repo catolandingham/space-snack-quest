@@ -26,7 +26,7 @@
     function methodKey() {
       let s = n.scene || "",
         hid = n.sqPose === "hidden" ? "sing" : "hide",
-        k = s[0] === "G" ? ch2ChipKey() : s[0] === "P" ? ch3ChipKey() : s[0] === "M" ? ch4ChipKey() : ch1ChipKey();
+        k = s[0] === "G" ? ch2ChipKey() : s[0] === "P" ? Q.phase : s[0] === "M" ? ch4ChipKey() : ch1ChipKey();
       if (s[0] === "G") {
         if (k === "wash1" || k === "wash5") return ch2.held >= 0 ? "wash:scrub" : "wash:grab";
         if (k === "g4l") return "g4k";

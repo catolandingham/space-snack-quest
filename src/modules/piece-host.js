@@ -21,10 +21,8 @@ export const PIECES = Object.freeze({
   soupnote: "pieces/soupnote.html",
   pumpbell: "pieces/pumpbell.html",
   "zip-ride": "pieces/zip-ride.html",
-  "ch3-found": "pieces/ch3-found.html",
-  zipriddles: "pieces/zipriddles.html",
-  temple: "pieces/temple.html",
-  ramp: "pieces/ramp.html",
+  "ch3-pad": "pieces/ch3-pad.html",
+  zipriddles: "pieces/zipriddles.html", // (no chapter opens it now: it becomes a ship game; ?piece=zipriddles still does)
   "ch3-depot": "pieces/ch3-depot.html",
   roperescue: "pieces/roperescue.html",
   searchlight: "pieces/searchlight.html",
@@ -154,7 +152,7 @@ function beginPiece(api, id, opts) {
     w.DISH_RUSH_EMBEDDED = true;
     started = true;
     try {
-      // (part and won: one page with two parts, e.g. pieces/ramp.html part "board" after the rope rescue)
+      // (part and won: one page with several parts, e.g. pieces/ch3-pad.html part "board" after the rope rescue)
       canvas.__pieceApi = w.startPiece(canvas, { onEnd: finish, sound: shipSoundOn, part: opts && opts.part, won: !!(opts && opts.won), data: (opts && opts.data) || null });
     } catch (e) {
       console.error(e);

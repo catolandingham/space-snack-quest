@@ -624,7 +624,7 @@
         return;
       }
       if (scene.startsWith("P") || scene.startsWith("M")) {
-        let table = scene[0] === "P" ? CH3_CHECKPOINTS[Q.phase] : CH4_CHECKPOINTS[H.phase];
+        let table = scene[0] === "P" ? CH3.checkpoints[Q.phase] : CH4_CHECKPOINTS[H.phase];
         (ch2.check && ch2.check.scene === scene && restoreCheck(ch2.check), table && table(), (n.ctrl = !0));
         return;
       }
@@ -1577,7 +1577,7 @@
             (ch2.caught === 0 && !n.found.has("ghost2") && (n.found.add("ghost2"), (n.stars += 250)), (B.nextBeat = "Ch3"));
           }),
           { k: "panel", id: "tally2" },
-          N(aq),
+          N(CH3.start),
         ]);
       let ride = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch2-ride");
       if (ride && ride.open(go)) return;
@@ -1596,7 +1596,7 @@
           (ch2.caught === 0 && !n.found.has("ghost2") && (n.found.add("ghost2"), (n.stars += 250)), (B.nextBeat = "Ch3"));
         }),
         { k: "panel", id: "tally2" },
-        N(aq),
+        N(CH3.start),
       ]);
     }
     function o2() {
@@ -1717,7 +1717,7 @@
       let _ = n.room === "hall" ? o - B.camX : o;
       (n.sparks.push({ x: _ - 58, y: i - 200, t: 2.2, s: "!" }),
         kV(l, XA[l] || "!!"),
-        l === "gloop" || l === "blorp" ? n.scene.startsWith("G") && sSec("diner", l) : l !== "zip" && false);
+        (l === "gloop" || l === "blorp") && n.scene.startsWith("G") && sSec("diner", l));
       let $ = n.sq.x - o,
         gV = n.sq.y - i,
         oe = Math.hypot($, gV) || 1,
@@ -2417,7 +2417,6 @@
         cause: "A pump bot saw Squatch in the kitchen. Security caught him.",
         joke: () => [v("bot", "WOOKIE?!"), v("gloop", "That's the dish goat, you rust buckets!"), v("bot2", "...Re-scanning.")],
       },
-      // (the ramp's two catches, the barrel and the ramp, are in its piece since 2026-12-11: pieces/ramp.html, the same lines)
     };
     // The LOCKUP card's last line, on the card in every chapter.
     function lockupCause(by) {
@@ -2513,9 +2512,7 @@
       "sneak-g3": "Hidden in time! +100",
       "sneak-g4": "Soup delivered unseen! +100",
       "sneak-g6": "Lured the bots away! +100",
-      "sneak-p1": "Hidden in the barrel! +100",
-      "sneak-p3": "Safe through the temple! +100",
-      "sneak-p4": "Got past the rover! +100",
+      "sneak-p3": "Got past the robots! +100",
       "sneak-m1": "Safe to the gate! +100",
     };
     // The zoom-in card (the opening's "This is Squatch" technique, reused): the first time an idea appears,
@@ -2569,14 +2566,6 @@
       // Redesigned Chapter 1 night: back at the bin, yellow copy not mailed yet.
       Q4: () => ch1RestartNight(),
     };
-    const CH3_CHECKPOINTS = {
-      p2: () => {
-        let o = Q.rov[0];
-        ((n.sq.x = 880), (n.sq.y = 560), (n.sqPose = "stand"), (x.spot = -1), o && ((o.x = 600), (o.f = -1), (o.pause = 0), (o.alert = 0)));
-      },
-      p3: () => window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : s2(), // (a restart in the temple opens its piece again)
-      p4: () => window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : q2(), // (a restart on the ramp opens its piece again)
-    };
     const CH4_CHECKPOINTS = {
       m1: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : nq()), // (a restart on the dock opens its piece again)
       m2i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : b2()), // (and at the stand, its piece)
@@ -2585,7 +2574,7 @@
       m5i: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : g2()), // (the port: the reunion and the dance, its piece)
       m5e: () => (window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp() ? 0 : D6()), // (the ending, its piece)
     };
-    // Chapter 3, Phobos (scenes P0 to P4): state, hotspots, scenes, room drawing, and the Chapter 3 tally. This block lived in 30-ch3.js until that file was removed. The temple, the ramp, the float, the rope and boarding are pieces (src/modules/ch3-*.js); what is left here is the pad before the ride, the chapter's chain of scenes, its chips and spots, and the tally rows.
+    // The bedtime story's two old pictures, the pretzel, the route board and Chapter 3's tally card. Chapter 3 itself is src/modules/ch3-game.js.
     function V6(l) {
       if ((C([60, 440, 900, 440], y, 4), g("STORMTOP \xB7 NIGHT", 120, 460, 16, "#59657d", "left", 800), l === "fb2cry")) {
         (m(410, 360, 140, 80, 10),
@@ -2619,306 +2608,6 @@
           g("stay hidden.", 480, 290, 14, y, "center", 900),
           g("\u2014 The Guardians", 490, 310, 11, y, "center", 800)));
     }
-    let OV = { x: 400, y: 500 },
-      Af = { x: 230, y: 440 },
-      gf = { x: 600, y: 250 },
-      La = { x: 150, y: 450 },
-      G0 = { x: 310, y: 450 },
-      Q = {
-        phase: "",
-        caught: 0,
-        start: 0,
-        rov: [],
-        mug: !1,
-        log: !1,
-        zip: !1,
-        zipX: 230,
-      };
-    function t6() {
-      Object.assign(Q, {
-        phase: "",
-        caught: 0,
-        start: n.stars,
-        rov: [],
-        mug: !1,
-        log: !1,
-        zip: !0,
-        zipX: 230,
-      });
-    }
-    function go(l) {
-      return { ox: l.x, oy: l.y - 40, a: l.f > 0 ? 0.15 : Math.PI - 0.15 };
-    }
-    function o6(l) {
-      (de() || qSec(l), n.ctrl && (n.act = i6()));
-    }
-    // The goal chip for Chapter 3: one table, read every frame from the phase and who is in control.
-    // Every line names who acts. The first time a mechanic appears the chip names the step; after that it
-    // names only the goal (the chip rule, docs/PHASE-1-LINES-FOR-BRIAN.md). Wording waits for Brian's yes
-    // (docs/PHASE-2-LINES-FOR-BRIAN.md). A key with no line shows no new chip.
-    const CH3_CHIPS = {
-      p2: "Mops: ask Zip for a ride to Mars",
-    };
-    function ch3ChipKey() {
-      return Q.phase || "";
-    }
-    // Chapter 3's spots, in the order the picker tries them (see spot in 00-core.js).
-    function ch3Spots() {
-      let i = Q.phase,
-        padSq = n.room === "pad" && !x.mops,
-        padMo = n.room === "pad" && x.mops && i === "p2";
-      return [
-        spot({
-          id: "mug",
-          verb: "LIFT",
-          cap: "mug",
-          who: "mo",
-          x: La.x,
-          y: La.y,
-          r: 70,
-          at: [La.x, 330],
-          when: padMo && !Q.mug,
-          f: () => {
-            ((Q.mug = !0), ee("funny", "mug", La.x, 320), TV([v("mops", `"World's Okayest Raccoon." Honest.`)]));
-          },
-        }),
-        spot({
-          id: "dlog",
-          verb: "FLIP",
-          cap: "delivery log",
-          who: "mo",
-          x: G0.x,
-          y: G0.y,
-          r: 70,
-          at: [G0.x, 330],
-          when: padMo && !Q.log,
-          f: () => {
-            ((Q.log = !0), ee("secret", "deliverylog", G0.x, 320), TV([{ k: "panel", id: "dlog" }, v("mops", "..." + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand. Every Tuesday.")]));
-          },
-        }),
-        spot({ id: "zip", verb: "ASK", cap: "Zip", who: "mo", x: Af.x, y: Af.y + 40, r: 120, at: [Af.x, 164], when: padMo, hot: !0, f: s6 }),
-      ];
-    }
-    function i6() {
-      return pick(ch3Spots());
-    }
-    function aq() {
-      (Ml(3),
-        t6(),
-        (Q.zip = !1),
-        (ch2.bots = []),
-        (pa.bot = "Security"),
-        (n.fbPic = ""),
-        (n.scene = "P0"),
-        (n.room = "pad"),
-        (n.live = []),
-        switchTo("squatch"),
-        (x.spot = -1),
-        (x.sing = !1),
-        (x.costume = !1),
-        n.pulse.clear(),
-        (n.ctrl = !1),
-        (B.nextBeat = "Ch4"),
-        (n.sq = { x: 880, y: 560, f: -1, walk: 0, moving: !1 }),
-        (n.mo = { x: 900, y: 500, f: -1, walk: 0, moving: !1 }),
-        (n.sqPose = "stand"),
-        (n.moPose = "stand"),
-        (Q.rov = [{ x: 600, y: 500, hx: 640, hf: -1, f: -1, look: 0, pause: 0, alert: 0 }]));
-      let go = () =>
-        J([
-          v("sq", "Phobos! Mars is RIGHT next door!"),
-          v("mops", "Folks here jump at a Squatch. Keep your head down."),
-          v("sq", "Which way to the " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand?"),
-          { k: "panel", id: "brochure" },
-          v("mops", "The address is under the coffee."),
-          N(() => {
-            ((n.scene = "P2"), (Q.phase = "p2"), (Q.zip = !0), (Q.zipX = 230), switchTo("mops"), (n.mo.f = -1), n.pulse.clear(), n.pulse.add("zip"), (n.ctrl = !0));
-          }),
-        ]);
-      let found = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-found");
-      if (!(found && found.open(go))) go();
-    }
-    function s6() {
-      ((n.ctrl = !1), (n.act = null), n.pulse.clear());
-      let go = (res) =>
-        J([
-          v("mops", "Could you take us to the " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand?"),
-          ...(res && res.won ? [] : [v("zip", "My star map's locked in the old temple.")]),
-          v("zip", "Door only opens for sunlight. Rovers guard the mirrors."),
-          v("sq", "I'll sing to the rovers.", "whisper"),
-          v("mops", "You sing, I turn."),
-          N(s2),
-        ]);
-      if (!(window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-riddles") && window.SSQ.beat("ch3-riddles").open(go))) go();
-    }
-    // The temple is a piece (src/modules/ch3-temple.js, pieces/temple.html): hide, sing the rovers over, turn the two
-    // mirrors, the door, Zip's star map and the song talk. It reports what happened; the finds, the sneaky star and any
-    // shoo count here with the old rules. After SKIP, or if the piece cannot open, the temple's lines play here instead.
-    function s2() {
-      ((n.ctrl = !1), (n.act = null), n.pulse.clear(), (n.scene = "P3"), (Q.phase = "p3"), (Q.zip = !1), (Q.rov = []), (x.sing = !1), switchTo("squatch"));
-      let lines = () =>
-          J([
-            N(() => ((Q.zip = !0), (Q.zipX = 230))),
-            v("zip", "My map! You two are something."),
-            { k: "panel", id: "starmap" },
-            v("zip", "Sasquatches on Mars? Sure, they buy all my pretzels."),
-            v("zip", "Ship leaves at sunset."),
-            v("sq", "A whole family. Like ME. Singing out loud!", "whisper"),
-            v("mops", "Will you still sing our song there?", "whisper"),
-            v("sq", "Maybe. They'll have their own songs.", "whisper"),
-            v("mops", "..."),
-            N(q2),
-          ]),
-        done = (res) => {
-          for (let i = 0; i < ((res && res.catches) || 0); i++) countCatch();
-          if (!(res && res.played)) return lines();
-          for (let f of res.found || []) ee(f === "mural" ? "secret" : "funny", f, 480, 200);
-          (res.catches || Ta("sneak-p3"), q2());
-        },
-        b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-temple");
-      if (!(b && b.open(done))) lines();
-    }
-    // After the temple: the pad, the ramp, Mops's float, the rope rescue and boarding are pieces (src/modules/ch3-ramp.js:
-    // pieces/ramp.html, then pieces/roperescue.html once, then pieces/ramp.html part "board"). They report what happened; any
-    // catch, the sneaky star, the never-caught +250 and the tally count here with the old rules. If the first page cannot
-    // open, the old lines play here instead.
-    function q2() {
-      ((n.ctrl = !1),
-        (n.act = null),
-        n.pulse.clear(),
-        (n.scene = "P4"),
-        (n.room = "pad"),
-        (Q.phase = "p4"),
-        (Q.zip = !1),
-        (Q.zipX = gf.x),
-        (Q.rov = []),
-        switchTo("squatch"),
-        (x.sing = !1),
-        (x.spot = -1),
-        (n.sqPose = "stand"),
-        (n.moPose = "stand"),
-        (n.sq.x = OV.x - 160),
-        (n.sq.y = 520),
-        (n.sq.f = 1),
-        (n.mo.x = OV.x - 100),
-        (n.mo.y = 540),
-        (n.mo.f = 1));
-      let end = () =>
-          J([
-            N(() => {
-              ((n.sqPose = "hidden"), (n.moPose = "hidden"), Q.caught === 0 && !n.found.has("ghost3") && (n.found.add("ghost3"), (n.stars += 250)), (B.nextBeat = "Ch4"));
-            }),
-            { k: "panel", id: "tally3" },
-            N(nq),
-          ]),
-        lines = () =>
-          J([
-            v("mops", "Rover's on the ramp. Go on. Sing it."),
-            v("mops", "...It's still our song. For now."),
-            v("mops", "I'll... get some air."),
-            v("mops", "Whoa. Low gravity."),
-            v("mops", "I'm goating in space."),
-            v("sq", "MOPS?!"),
-            v("sq", "I'll always come get you."),
-            v("mops", "...I know, kiddo."),
-            N(end),
-          ]),
-        done = (res) => {
-          for (let i = 0; i < ((res && res.catches) || 0); i++) countCatch();
-          if (!(res && res.opened)) return lines();
-          (res.played && !res.catches && Ta("sneak-p4"), end());
-        },
-        b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-ramp");
-      if (!(b && b.open(done))) lines();
-    }
-    function r2() {
-      let l = ["deliverylog", "mural"],
-        o = ["mug", "sign"],
-        i = ["sneak-p3", "sneak-p4"],
-        s = Q.caught;
-      return [
-        "Secrets found " + l.filter((q) => n.found.has(q)).length + "/" + l.length,
-        "Funny finds " + o.filter((q) => n.found.has(q)).length + "/" + o.length,
-        "Sneaky! " + i.filter((q) => n.found.has(q)).length + "/" + i.length,
-        "Times caught " + s,
-        ...(s === 0 ? [NEVER_CAUGHT, NEVER_CAUGHT_WHY] : [NEVER_CAUGHT_TODO]),
-        "Chapter score \u2605 " + (n.stars - Q.start),
-        "Total \u2605 " + n.stars,
-      ];
-    }
-    function h6(l) {
-      if (!n.scene.startsWith("P")) return null;
-      if (l === "zip" && n.room === "pad" && !Q.zip) return { x: gf.x, y: 220 };
-      if (l === "zip") return { x: Q.zipX, y: 300 };
-      if (l === "rover" || l === "rover2") {
-        let o = Q.rov[l === "rover" ? 0 : 1];
-        return o ? { x: o.x, y: o.y - 90 } : { x: c / 2, y: 200 };
-      }
-      return null;
-    }
-    function c2(l, o, i) {
-      (pf("zip", l, o, i),
-        e.save(),
-        e.translate(l, o),
-        e.scale(1.6, 1.6),
-        e.beginPath(),
-        e.moveTo(-i * 10, -14),
-        e.quadraticCurveTo(-i * 40, -20, -i * 36, -46),
-        (e.lineWidth = 12),
-        (e.strokeStyle = y),
-        e.stroke(),
-        (e.lineWidth = 8),
-        (e.strokeStyle = "#9aa3ad"),
-        e.stroke());
-      for (let s of [0.4, 0.7]) F(-i * (10 + 26 * s), -14 - 26 * s, 4, "#3b414a");
-      (m(-14, -40, 28, 36, 10), r("#9aa3ad", 2.5), m(-10, -30, 20, 16, 4), r("#e5533d", 2), g("Z", 0, -22, 9, "#ffffff", "center", 900));
-      for (let s of [-12, 12])
-        (e.beginPath(), e.moveTo(s - 6, -60), e.lineTo(s, -74), e.lineTo(s + 6, -60), e.closePath(), r("#9aa3ad", 2));
-      (L(0, -54, 15),
-        r("#c3c9d1", 2.5),
-        X(i * 2, -56, 13, 5),
-        r("#3b414a", 0),
-        F(i * 2 - 5, -56, 2.2, "#ffffff"),
-        F(i * 2 + 6, -56, 2.2, "#ffffff"),
-        F(i * 6, -48, 2.5, y),
-        e.restore());
-    }
-    function h2(l, o) {
-      if (o) {
-        let d = go(l);
-        // The same width and length the rover checks on the pad: 0.55 and 200 (the temple's and the ramp's rovers are in their pieces).
-        seenCone(d.ox, d.oy, d.a, 0.55, 200, l.alert > 0 ? "rgba(229,83,61,.3)" : "rgba(255,207,51,.26)");
-      }
-      let { x: i, y: s, f: q } = l;
-      (X(i, s, 34, 9),
-        r("rgba(30,36,48,.18)", 0),
-        m(i - 32, s - 40, 64, 32, 8),
-        r("#b5bcc8", 3),
-        e.beginPath(),
-        e.arc(i, s - 40, 24, Math.PI, 0),
-        e.closePath(),
-        r("#8fdcff", 3),
-        L(i + q * 12, s - 50, 6),
-        r("#ffcf33", 2),
-        g("ROVER", i, s - 22, 9, y, "center", 900));
-      for (let d of [-20, 0, 20]) (L(i + d, s - 4, 7), r("#59657d", 2));
-      (C([i - q * 18, s - 60, i - q * 22, s - 80], y, 2.5),
-        F(i - q * 22, s - 82, 4, l.look > 0 ? "#ffcf33" : "#2bc48a"),
-        l.alert > 0 && g("!", i, s - 110, 40, "#e5533d", "center", 900));
-    }
-    function d6(l, o, i, s) {
-      (ringOf(s),
-        X(l, o - 2, 40, 10),
-        r("#7a4a2a", 3),
-        m(l - 40, o - 92, 80, 90, 14),
-        r("#c98a4b", 3.5),
-        C([l - 40, o - 70, l + 40, o - 70], "#7a4a2a", 4),
-        C([l - 40, o - 26, l + 40, o - 26], "#7a4a2a", 4),
-        X(l, o - 92, 40, 10),
-        r("#e8b06a", 3),
-        g("PRETZELS", l, o - 48, 11, "#7a4a2a", "center", 900),
-        i && ga(l, o - 92));
-    }
     function xo(l, o, i) {
       (e.save(),
         e.translate(l, o),
@@ -2938,49 +2627,6 @@
         e.stroke(),
         e.restore());
     }
-    function m6() {
-      let pa = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch3-pad-art");
-      ((e.fillStyle = "#151a2c"), e.fillRect(0, 0, c, b));
-      for (let s = 0; s < 34; s++) F((s * 131) % c, (s * 41) % 300, 1.6, "#ffffff");
-      (Ut("mars", 560, 120, 70), (e.fillStyle = "#8a8378"), e.fillRect(0, 380, c, b - 380), C([0, 380, c, 380], y, 4));
-      for (let s = 0; s < 9; s++) (X(80 + s * 110, 610 - (s % 3) * 50, 24, 7), r("#766f65", 0));
-      (pa && pa.stand(e, 80, 150, 1.8, 380),
-        Q.zip && n.room === "pad" && (ringOf("zip"), c2(Q.zipX, 380, 1)),
-        m(90, 360, 280, 60, 6),
-        r("#fff3d6", 4));
-      for (let s = 0; s < 5; s++) xo(200 + s * 30, 352, 0.7);
-      (Q.mug
-        ? (m(La.x - 14, 330, 28, 30, 5),
-          r("#ffffff", 2.5),
-          g("OK", La.x, 345, 10, "#e5533d", "center", 900),
-          e.save(),
-          e.translate(La.x - 30, 356),
-          e.rotate(-0.4),
-          m(-14, -4, 28, 8, 2),
-          r("#ffffff", 1.5),
-          e.restore())
-        : (e.beginPath(), e.moveTo(La.x - 20, 360), e.lineTo(La.x, 324), e.lineTo(La.x + 20, 360), e.closePath(), r("#ffffff", 2.5)),
-        e.save(),
-        e.translate(G0.x, 342),
-        e.rotate(Q.log ? 0 : 0.12),
-        m(-16, -22, 32, 40, 3),
-        r("#a8743a", 2.5),
-        m(-12, -16, 24, 30, 1),
-        r("#fffaf0", 1.5));
-      for (let s = 0; s < 3; s++) C([-8, -8 + s * 8, 8, -8 + s * 8], "#59657d", 1.5);
-      e.restore();
-      pa && pa.ship(e, 640, 190, 1.2);
-      let i = [];
-      (i.push({
-        y: OV.y,
-        d: () => {
-          (d6(OV.x, OV.y, n.sqPose === "hidden" && x.spot === 70, "barrel"),
-            x.sing && x.spot === 70 && Pt(OV.x + 30, OV.y - 120 - ((n.T * 30) % 30)));
-        },
-      }));
-      for (let s of Q.rov) i.push({ y: s.y, d: () => h2(s, !de() && s.look <= 0) });
-      (yn(i), i.sort((s, q) => s.y - q.y).forEach((s) => s.d()));
-    }
     function p6(l) {
       if (l === "route")
         return (
@@ -2995,49 +2641,14 @@
           e.restore(),
           !0
         );
-      if (l === "dlog")
-        return (
-          e.save(),
-          e.translate(480, 320),
-          m(-230, -220, 460, 440, 10),
-          r("#a8743a", 5),
-          m(-200, -190, 400, 390, 4),
-          r("#fffaf0", 3),
-          g("ZIP'S DELIVERIES", 0, -150, 26, y, "center", 900),
-          [
-            ["PHOBOS \xB7 Rover garage", "2 dozen"],
-            ["MARS \xB7 Crater Caf\xE9", "1 dozen"],
-            ["MARS \xB7 " + (window.SSQ && window.SSQ.snack ? window.SSQ.snack("family") : "Cakes") + " stand", "3 dozen, every Tuesday"],
-          ].forEach((o, i) => {
-            (g(o[0], -170, -80 + i * 80, 20, i === 2 ? "#e5533d" : y, "left", 900),
-              g(o[1], -170, -52 + i * 80, 16, "#59657d", "left", 700));
-          }),
-          e.restore(),
-          !0
-        );
-      if (l === "starmap") {
-        (e.save(), e.translate(480, 320), m(-300, -200, 600, 400, 16), r("#1b2140", 5));
-        for (let o = 0; o < 30; o++) F(-280 + ((o * 97) % 560), -180 + ((o * 53) % 360), 1.6, "#ffffff");
-        (L(-180, 40, 30),
-          r("#9c8f80", 3),
-          g("PHOBOS", -180, 96, 18, "#ffffff", "center", 900),
-          e.setLineDash([10, 10]),
-          C([-150, 30, 110, -10], "#ffcf33", 4),
-          e.setLineDash([]),
-          Ut("mars", 170, -20, 80),
-          g("MARS", 170, 90, 22, "#ffffff", "center", 900),
-          xo(-40, -10, 1));
-        for (let o = 0; o < 3; o++) (X(170, 10 - o * 10, 26, 7), r("#e8a548", 2));
-        return (XV(170, -14, 10, 5, 8, 3, 0), wV("#8b4a1c", 1.5), e.restore(), !0);
-      }
       return l === "tally3"
-          ? (window.SSQ && window.SSQ.showChapterTally && window.SSQ.showChapterTally("CHAPTER 3 \xB7 PHOBOS", r2())) ||
+          ? (window.SSQ && window.SSQ.showChapterTally && window.SSQ.showChapterTally("CHAPTER 3 \xB7 PHOBOS", CH3.tally())) ||
               (e.save(),
               e.translate(480, 320),
               m(-260, -230, 520, 460, 16),
               r("#fff3d6", 5),
               g("CHAPTER 3 \xB7 PHOBOS", 0, -190, 28, y, "center", 900),
-              r2().forEach((o, i) => tallyLine(o, 0, -130 + i * 50, 24, 460, o.startsWith("Never caught!") || o === NEVER_CAUGHT_WHY ? "#2bc48a" : y)),
+              CH3.tally().forEach((o, i) => tallyLine(o, 0, -130 + i * 50, 24, 460, o.startsWith("Never caught!") || o === NEVER_CAUGHT_WHY ? "#2bc48a" : y)),
               e.restore(),
               !0)
           : !1;

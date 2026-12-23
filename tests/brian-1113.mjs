@@ -1,6 +1,6 @@
 /**
- * Brian's 2026-11-13 gameplay: a story wait needs a tap, a sight is a short hop,
- * and Zip calls security.
+ * Brian's 2026-11-13 gameplay: a story wait needs a tap.
+ * (Zip's sight on the old pad is gone with the pad's free walk, 2026-12-23.)
  * The yellow arrow his Nov 13 ask put on story waits is gone, replaced by his newer words: 18a, 2026-11-23,
  * "I don't want next and tap here, just next", and his playthrough comment at the party, "The yellow
  * flashing light on the bottom right doesn't make sense". The NEXT button is the only cue now.
@@ -41,43 +41,5 @@ g.check("the wait shows no yellow arrow and no words (Brian 18a: just NEXT)", !w
 g.check("a tap ends the story wait", wait.done && !wait.cur, wait);
 
 await ctx.close();
-const late = await g.open("?ch=3");
-const hop = await late.page.evaluate(() => {
-  const ss = window.__ss;
-  ss.sceneP0();
-  const n = ss.op;
-  const Q = ss.ch3 || null;
-  n.q = [];
-  n.cur = null;
-  n.ctrl = true;
-  n.on = true;
-  n.scene = "P1";
-  n.room = "pad";
-  n.sqPose = "stand";
-  n.sqHop = null;
-  const zipX = 400;
-  if (ss.ch3) {
-    ss.ch3.zip = true;
-    ss.ch3.phase = "p2";
-    ss.ch3.zipX = zipX;
-  }
-  n.sq.x = zipX + 90;
-  n.sq.y = 360;
-  const x0 = n.sq.x;
-  ss.drawFrame();
-  const started = !!n.sqHop;
-  const sec = !!(ss.ch2 && ss.ch2.sec);
-  const shouted = (n.live || []).some((row) => row.text === "SECURITY!");
-  ss.tick(0.05);
-  const mid = Math.abs(n.sq.x - x0);
-  for (let i = 0; i < 8; i++) ss.tick(0.05);
-  const end = Math.abs(n.sq.x - x0);
-  return { started, sec, shouted, mid, end, x0, x: n.sq.x, scene: n.scene, zip: ss.ch3 && ss.ch3.zip };
-});
-g.check("Zip's sight starts a hop instead of a one-step jump", hop.started && hop.mid > 2 && hop.mid < 60, hop);
-g.check("the hop finishes about 70 pixels away in a quarter second", hop.end > 40 && hop.end < 90, hop);
-g.check("Zip's sight does not call security", hop.sec === false && hop.shouted === false, hop);
-
-g.check("no page errors", errors.length === 0 && late.errors.length === 0, { first: errors, late: late.errors });
-await late.ctx.close();
+g.check("no page errors", errors.length === 0, errors);
 await g.finish("brian-1113");

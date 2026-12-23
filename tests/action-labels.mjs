@@ -11,6 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { CHAPTER_FILES, LABELS as LABELS3 } from "./ch3-lines.mjs";
 import { startGame, sleep, readLines, actionOf, root } from "./game-page.mjs";
 import { STATES as ALL_STATES, setState } from "./chapter-states.mjs";
 
@@ -232,24 +233,15 @@ for (const vp of [
     const cap = (head.match(/cap: ([^\n]+?),(?:\n| [a-z]+:)/) || [])[1] || "";
     return { verb, cap };
   };
-  const SRC = { 1: ["10-ch1.js", "11-ch1-hall.js"], 3: ["25-capture.js"], 4: ["../modules/ch4-game.js"] };
+  const SRC = { 1: ["10-ch1.js", "11-ch1-hall.js"], 4: ["../modules/ch4-game.js"] };
   const sourceOnly = [];
   for (const [row, r] of capRows) {
     const ch = Number(r.where.match(/^Chapter (\d)/)[1]);
     if (offered[ch].has(r.words)) continue;
-    // (2026-12-11) Chapter 3's temple (P3) is a piece, pieces/temple.html. Its labels are drawn there, word for word. The sign
-    // and the mural are its secrets, found by a double tap with no label (like Chapter 1's), so WIPE · sign and LOOK · mural are not drawn.
-    // (2026-12-11) the ramp (P4) is a piece too, pieces/ramp.html; a row for "P3 and P4" is found in either piece.
-    // (2026-12-12) "P1 and P4: the barrel": the pad's P1 hide is gone from the engine, the ramp piece still draws HIDE · barrel.
-    if (ch === 3 && /^Chapter 3, (P3 and |P1 and )?P4/.test(r.where)) {
-      const pieces = ["temple", "ramp"].map((f) => readFileSync(join(root, "pieces", f + ".html"), "utf8")).join("\n");
-      g.check(`line ${row} "${r.words}" is drawn by the temple or ramp piece, word for word`, pieces.includes(JSON.stringify(r.words)), r);
-      continue;
-    }
-    if (ch === 3 && /^Chapter 3, P3:/.test(r.where)) {
-      const piece = readFileSync(join(root, "pieces", "temple.html"), "utf8");
-      const secret = { "WIPE \u00b7 sign": '"sign"', "LOOK \u00b7 mural": '"mural"' }[r.words];
-      g.check(secret ? `line ${row} "${r.words}": the temple piece keeps it as a double-tap secret (no label)` : `line ${row} "${r.words}" is drawn by the temple piece, word for word`, secret ? piece.includes(`S.found.push(${secret})`) : piece.includes(JSON.stringify(r.words)), r);
+    // (2026-12-23) Chapter 3 is all pages, rebuilt to outline version 2: a label it had is either one the new pages draw or gone.
+    if (ch === 3) {
+      const src3 = CHAPTER_FILES.filter((f) => f !== "src/game/25-capture.js").map((f) => readFileSync(join(root, f), "utf8")).join("");
+      g.check(`line ${row} "${r.words}" is gone from Chapter 3, or is an approved label of its pages`, LABELS3.includes(r.words) || !src3.includes(`"${r.words}"`), r);
       continue;
     }
     // (2026-12-12) Chapter 4's dock (M1) is a piece, pieces/searchlight.html. Its labels are drawn there, word for word. The
@@ -286,9 +278,7 @@ for (const vp of [
       continue;
     }
     const [verb, cap] = r.words.split(" \u00b7 ");
-    let src = SRC[ch].map((f) => readFileSync(join(root, "src", "game", f), "utf8")).join("");
-    // (2026-12-12) Chapter 3's code is the end of 25-capture.js; look only there, not in Chapter 2's half.
-    if (ch === 3) src = src.slice(src.indexOf("// Chapter 3, Phobos (scenes P0 to P4)"));
+    const src = SRC[ch].map((f) => readFileSync(join(root, "src", "game", f), "utf8")).join("");
     const near = objects(src).some((o) => {
       const p = pairs(o);
       return p.verb.includes(`"${verb}"`) && p.cap.includes(`"${cap}"`);

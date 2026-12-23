@@ -3,26 +3,26 @@
 
 | Lines | Heading |
 | --- | --- |
-| 112–122 | # Space Snack Quest |
-| 123–135 | ## Hit Balloon (side game, not in Chapter 1) |
-| 136–145 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 146–412 | ## Chapter 1 redesign (on main) |
-| 413–427 | ## Music credits |
-| 428–459 | ## Source and build |
-| 460–471 | ## Debug link |
-| 472–481 | ## Automatic checks |
-| 482–485 | ## Screen fit |
-| 486–511 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 512–523 | ## Scene 1 morning |
-| 524–527 | ## SKIP on the sing-along |
-| 528–531 | ## The morning's new order and lines that move on by themselves |
-| 532–535 | ## Chapter 1 kid robot |
-| 536–552 | ## Phase 1: kitchen and diner clarity |
-| 553–565 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 566–579 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 580–589 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 590–607 | ## Progression tests |
-| 608–634 | ## Left as they were |
+| 113–123 | # Space Snack Quest |
+| 124–136 | ## Hit Balloon (side game, not in Chapter 1) |
+| 137–146 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 147–413 | ## Chapter 1 redesign (on main) |
+| 414–428 | ## Music credits |
+| 429–460 | ## Source and build |
+| 461–472 | ## Debug link |
+| 473–482 | ## Automatic checks |
+| 483–486 | ## Screen fit |
+| 487–512 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 513–524 | ## Scene 1 morning |
+| 525–528 | ## SKIP on the sing-along |
+| 529–532 | ## The morning's new order and lines that move on by themselves |
+| 533–536 | ## Chapter 1 kid robot |
+| 537–553 | ## Phase 1: kitchen and diner clarity |
+| 554–566 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 567–580 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 581–590 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 591–608 | ## Progression tests |
+| 609–635 | ## Left as they were |
 <!-- /section-index -->
 2026-12-12 (`fix/janitors-gone-after-ship`, draft, do not merge until Brian says yes): the three alien janitors, Dot, Bob and Lou, are gone for good once their ship leaves the loading bay (Day 2, afternoon, beats 30 to 32). Brian, 2026-12-12: "They all clearly leave. They physically walk off and load on the plane." His pick, "1 and 2, guard, bartender and a party guest": (1) card night (Day 2's night, `snacker.js`, `card-night-cutaway.js`) is played by the party guard (stays on the upper stool), the bartender (stands east of the counter, where Bob stood) and the party's octopus (sits on the lower stool and still eats with one arm, where Lou sat; his approved picture, `guests.js`, with his own arms posed by `party-octopus-art.js` `drawOctopusPosed`; Brian, same day: "Guest looks like guard. Could it be one of the actual party guests?" then "The octopus is fine if you're confident you can draw him. Let's go!"); the first-person cutaway is from the bartender's seat (it was Bob's), with the guest and the guard across the table; the secret's lines keep every word, and the third line is now said by the octopus (speaker "tourist", tagged "Tourist", the tag he already has at the party; it was Lou); a catch there names "The bartender", "A tourist" or "A guard" with the party's own LOCKUP words; (2) the hallway teaser six days later is the guard (same line, same cone, same clock); the card "A worker saw him." no longer fits, so the card is "The guard saw him." (Brian, 2026-12-12, Snack Quest Chat, picked it over "A guard saw him."; `escape-lines.js` `lockup-hall-guard`), and the guard adds a second approved line right after the first, "Thirty years, and they swapped Bob for you." (`janitor-swap`). The ALL IN hint picture was drawn again (`node tools/hint-pictures.mjs`). New check `tests/janitors-gone-after-ship.mjs`: none of the three is drawn on the floor of any evening, escape or pickup step, nor in the card cutaway. PR body lists every later appearance found.
 2026-12-12 (`fix/short-first-wring`, draft, do not merge until Brian says yes): the first WRING · beard at the party clean-up shows ONE picture, the morning's squeeze (picture 2 of the beard close-up, `cutaway.js` panel 1), for 2 s by itself, then the room is back; it was both pictures, 3.6 s then 5.6 s (9.2 s). Later wrings stay the 0.7 s quick squeeze. The morning's own beard close-up (3.6 s and 5.6 s) is unchanged. No new art, no new words. Brian, 2026-11-30 playtest: "it just takes a little too long to do so. Maybe we can shorten that."; approved 2026-12-08 as small win 1 ("Yes"); 2026-12-12: "did you ever shorten the second beard cleaning like I asked?" Code: `firstWringStep()` in `src/modules/cutaway.js`, used by `wring()` in `src/modules/party-cleanup.js`. Test: `tests/party-cleanup.mjs`.
@@ -47,6 +47,7 @@
 | 556–573 | ## Progression tests |
 | 574–600 | ## Left as they were |
 <!-- /section-index -->
+2026-12-23 (Chapter 3 rebuilt to outline version 2, branch `feat/ch3-chain`, do not merge until Brian says yes; from `fix/ch3-story`): the chapter now runs card, Zip finds them, one drop before Mars and the MISSING poster, the robot depot, the song by the ship, the float and the rope rescue, sunset and boarding, the tally, Leg 3. The riddles, the star map, the temple, every rover on the pad and ramp, the running local, the pad's free walk and the mural, sign, mug and delivery log finds are out of the chapter with their code. One page plays the three pad scenes (`pieces/ch3-pad.html`, `src/modules/ch3-pad.js`); the rope rescue uses the same pad drawing; the order, state, SKIP lists and tally are `src/modules/ch3-game.js`; the room behind lines said after a SKIP is `src/modules/ch3-rooms.js`; the depot is opened by `src/modules/ch3-depot.js`. `pieces/zipriddles.html` stays in the repo unused. Tests: `tests/ch3-playthrough.mjs`, `tests/ch3-lines.mjs`, `tests/ch3-pad.mjs`, `tests/ch3-play.mjs`, `tests/ch3-depot.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 3 story fixes, branch `fix/ch3-story`, draft, do not merge until Brian says yes; base `integ/ch3-ch4`): Brian's seven card answers. Zip is the real raccoon and the local runs off with the pretzel; the rovers are the port's and Zip's two rover orders are gone; the four repeated lines show once; in the temple Squatch steps out beside Mops and the song lines are said with nobody else in the room; the ramp rover is lured well past the barrel facing away, its cone is drawn all the time and is the cone that is tested; Mops says "I'm goating in space." while he floats; one ship and one stand drawing on every Chapter 3 screen (`pieces/ch3-art.js`, synced by `scripts/sync-ch3-art.mjs`); the tally's Sneaky row can reach its top number. No new words. Test: `tests/ch3-story-fixes.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on `feat/ch3-ramp`, PR #251, which sits on #249): the Chapter 3 tally is page text rows (`src/modules/chapter-tally.js`) so nothing overlaps or cuts off on a phone; the leftover `25-capture.js.orig` is deleted; the pad's old first-phase hide (p1, rover1) is out of `src/game`; `tests/ch3-playthrough.mjs` plays the whole chapter with touches, played and skipped. No new words. Not yet played by a person.
 2026-12-11 (Chapter 3 ramp, branch `feat/ch3-ramp`, draft, do not merge until Brian says yes; stacked on `feat/ch3-temple`, PR #249): the ramp, the float and the boarding are pieces. `pieces/ramp.html` plays the barrel hide and the song past the ramp rover, then Mops's wordless sad walk and float; Rope Rescue plays once; `pieces/ramp.html` part "board" plays Zip's cargo line and BOARD · ship. Only the old ramp's lines and labels, word for word. The cart, the edge and ramp spots, the held rope and the pad rover code are out of `src/game` (178 lines net). Squatch no longer jumps into the pad barrel when the ramp starts. Tests: `tests/ch3-ramp.mjs`. Not yet played by a person.
@@ -559,9 +560,9 @@ Branch `phase-2-structure` (plan section 4, tasks T13 to T18). Every new line th
 - The old level engine (keypad, dish mini-game, guard AI, old levels and their exports) is gone. `node tools/equivalence.mjs <ref>` shows a fresh build plays the same as `index.html` at `<ref>`.
 - The source is in pieces by chapter (see "Source and build"), and `npm run rename` renames one variable safely.
 - One helper, `spot` in `src/game/00-core.js`, holds every action in all four chapters: what the button says, where the player's feet must be, and the ring, which is drawn from those same numbers. `tests/ring-equals-trigger.mjs` checks every ring in 77 states.
-- Every action in Chapters 1, 3 and 4 reads "VERB · thing", and those chapters have goal chips from one table each (`CH1_CHIPS`, `CH3_CHIPS`, `CH4_CHIPS`). `tests/action-labels.mjs` (all chapters) and `tests/chapter-chips.mjs`.
+- Every action in Chapters 1, 3 and 4 reads "VERB · thing", and those chapters have goal chips from one table each (`CH1_CHIPS`, `CH4_CHIPS`; Chapter 3's are in its pages). `tests/action-labels.mjs` (all chapters) and `tests/chapter-chips.mjs`.
 
-Test hooks added: `__ss.spotsNow()`, `placedSpots()`, `offerNow()`, `drawFrame()`, `rings()`, `inSpot()`, `chipNow()`, `chipKeyNow()`, `CH1_CHIPS`, `CH3_CHIPS`, `CH4_CHIPS`. `tests/chapter-states.mjs` holds the states the ring and caption tests share.
+Test hooks added: `__ss.spotsNow()`, `placedSpots()`, `offerNow()`, `drawFrame()`, `rings()`, `inSpot()`, `chipNow()`, `chipKeyNow()`, `CH1_CHIPS`, `CH4_CHIPS`. `tests/chapter-states.mjs` holds the states the ring and caption tests share.
 
 ## Phase 3: one capture rule, phone HUD, tap to walk
 
@@ -575,7 +576,7 @@ Branch `phase-3-fairness-hud` (plan section 4, tasks T19 to T23, with Brian's de
 - Small feel fixes: an early tap on a bubble is kept and shown; the action clears when a scene takes control; the awards say what they were for. COOK stays as on main. `tests/feel-fixes.mjs`.
 - Zoom-in cards (the opening's spotlight card) teach the first hide and the first switch in Chapter 1. `tests/zoom-cards.mjs`.
 
-Test hooks added: `__ss.capture()`, `shoo()`, `lostYou()`, `startSec()`, `CAPTURES`, `LOCKUP_RESTART`, `hallAlarm`, `hallAlarmStart()`, `CH1_CHECKPOINTS`, `CH3_CHECKPOINTS`, `CH4_CHECKPOINTS`, `stallFor()`, `methodLine()`, `METHOD_LINES`.
+Test hooks added: `__ss.capture()`, `shoo()`, `lostYou()`, `startSec()`, `CAPTURES`, `LOCKUP_RESTART`, `hallAlarm`, `hallAlarmStart()`, `CH1_CHECKPOINTS`, `CH4_CHECKPOINTS`, `stallFor()`, `methodLine()`, `METHOD_LINES`.
 
 ## Chapter 1 pass: the night out has a purpose, switches say why
 

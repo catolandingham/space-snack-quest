@@ -1,315 +1,153 @@
 /**
- * Plays all of Chapter 3 on a phone (390x844), start to end, with real touches, the way a kid does:
- *   Leg 2 lands -> Zip finds them (piece) -> the story's lines -> ASK · Zip (walk there by tapping) -> Zip's riddles (piece)
- *   -> the temple (piece) -> the pad ramp and float (piece) -> Rope Rescue (piece) -> the boarding page (piece)
- *   -> the Chapter 3 tally -> Leg 3 opens.
- * Run 1 plays every piece for real. Run 2 taps SKIP on every piece and still finishes the chapter.
- *
- * What is played for real, and what is not:
- *   - Found, riddles, temple, ramp and boarding: played with touches on the things the pieces offer. Riddles: the test reads
- *     the right button from the page's own state and taps it (a kid who knows every answer).
- *   - Rope Rescue: the page's own kid bot ("careful", `autoplay`) does the swinging and the leap (the piece has no scripted
- *     route; ch2-playthrough does the same for the pump bell). The test taps GO and, if the bot falls, TRY AGAIN, by touch.
- *   - Nothing is forced: no end state is written, no position is set. Leg 2 itself is not played here (tests/ship-trip.mjs
- *     plays it); the chapter starts where Leg 2 lands (?ch=3).
- * Checks: the order of beats; nothing moves on without a tap (every line, card and panel is held 700 ms and must still be
- * up); every line shown is in the approved lines (tests/ch3-lines.mjs); phase p1 (the old pad hide) is never entered; the
- * never-caught star and Leg 3 at the end.
- *   node tests/ch3-playthrough.mjs
+ * Plays all of Chapter 3 on a phone (390x844), from its card to its tally and on to Leg 3, with real touches:
+ *   the card -> found -> the depot -> the song and the float -> Rope Rescue -> boarding -> the tally -> Leg 3 opens.
+ * Run 1 plays every page. Run 2 taps SKIP on every page, and the story says the lines that were not heard.
+ * What is not a plain tap: in Rope Rescue the page's own kid bot ("careful") swings and leaps (it has no scripted route), and
+ * in the depot, where he has to walk, the test taps the floor by the door. Nothing is forced: no end state is written.
+ * Checks: the order; nothing moves on without a tap (each line, picture and card is still up 700 ms later); every word drawn in
+ * the chapter is in the approved lists (tests/ch3-lines.mjs) and none is a removed one; every story line is said once; the tally.
+ *   node tests/ch3-playthrough.mjs            SSQ_SHOTS=<absolute folder> saves one picture per line and per step of run 1
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { startGame, root, sleep } from "./game-page.mjs";
-import { ENGINE_LINES, TEMPLE_LINES, RAMP_LINES, LABELS, CHROME, PIECE_FILES, TALLY_WORDS } from "./ch3-lines.mjs";
+import { mkdirSync } from "node:fs";
+import { startGame, sleep } from "./game-page.mjs";
+import { SCENES, LINES_OK, CATCH_LINES, SIGNS, CHIPS, LABELS, CHROME, REMOVED, TALLY_WORDS } from "./ch3-lines.mjs";
 
 const g = await startGame({ port: 9190, name: "ch3-playthrough" });
 const PHONE = { width: 390, height: 844 };
-const touch = async (page) => page.setViewport({ ...PHONE, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const touch = (page) => page.setViewport({ ...PHONE, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const SHOTS = process.env.SSQ_SHOTS || "";
+SHOTS && mkdirSync(SHOTS, { recursive: true });
 
-// ---------- the approved lines ----------
-const SRC = Object.fromEntries(PIECE_FILES.map((f) => [f, readFileSync(join(root, "pieces", f), "utf8")]));
-const pieceLiteral = (file, t) => !!SRC[file] && (SRC[file].includes(t) || t.split(/\s+/).every((w) => w.length < 3 || SRC[file].includes(w))); // a piece's own words (proposed, in its source)
-const engineOk = (t) => ENGINE_LINES.some((l) => l === t) || /^(Which way to the|Could you take us to the) .+ stand\?$/.test(t); // (the stand's name comes from the game: SSQ.snack("family"))
-// A piece wraps a long line over several draws: a drawn piece of a line, cut at spaces, counts as that line.
-const fragmentOf = (list, t) => list.some((a) => a === t || (` ${a} `).includes(` ${t} `));
-const pieceLineOk = (title, t) => (title === "temple" ? TEMPLE_LINES : title === "ramp" ? RAMP_LINES : []).includes(t);
-
-// Every string a piece page draws (canvas text), with the page it came from.
+// Every string a page of the chapter draws, with the page it came from.
 const spyText = (page) =>
   page.evaluateOnNewDocument(() => {
     if (!/\/pieces\//.test(location.pathname)) return;
-    const seen = (window.top.__drawn = window.top.__drawn || []);
-    const file = location.pathname.split("/").pop();
-    // one record per piece page that opened (a retry is a new page): the distinct strings it drew, for the repeat count
-    const doc = { file, items: [] };
-    (window.top.__docs = window.top.__docs || []).push(doc);
+    const seen = (window.top.__drawn = window.top.__drawn || []), file = location.pathname.split("/").pop();
     const orig = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (t, ...r) {
-      try { const k = file + "\u0001" + String(t); if (!seen.includes(k)) seen.push(k); if (!doc.items.includes(String(t))) doc.items.push(String(t)); } catch (e) {}
+      try { const k = file + "\u0001" + String(t); if (!seen.includes(k)) seen.push(k); } catch (e) {}
       return orig.call(this, t, ...r);
     };
   });
+// Words the rope rescue already had on screen (its own game, not story lines).
+const ROPE_WORDS = ["GO", "LET GO \u00b7 rope", "Touch where you want to go", "SPACE", "GOT HIM!", "LEAP CATCH!", "PLAY AGAIN", "BACK TO THE STORY", "TRY AGAIN", "Weeee-eenn-nnttt!"];
+const ALL_OK = [...LINES_OK, ...SIGNS, ...CHIPS, ...LABELS, ...CHROME];
+const wordOk = (file, t) => ALL_OK.some((a) => a === t || ` ${a} `.includes(` ${t} `)) || (file === "roperescue.html" && (ROPE_WORDS.some((a) => a === t || a.includes(t)) || /^(Points: |\+)?\d+$/.test(t)));
 
-// ---------- reading the page ----------
 const readState = (page) =>
   page.evaluate(() => {
-    const ss = window.__ss, n = ss.op, f = document.getElementById("ssq-piece");
-    const tp = f && f.contentWindow && f.contentWindow.__tp;
-    const leg = document.getElementById("ssq-ship-leg");
-    const board = document.getElementById("ss-chapter-tally");
-    return {
-      piece: f ? f.title : "", part: tp && tp.part === "board" ? "board" : "",
-      scene: n.scene, phase: ss.ch3.phase, ctrl: n.ctrl, mops: ss.ch.mops,
-      cur: n.cur ? { k: n.cur.k, id: n.cur.id || "", text: n.cur.b ? n.cur.b.text : "" } : null,
-      verb: n.act ? n.act.verb : "", leg: leg ? (leg.getAttribute("src") || "") : "",
-      board: !!(board && getComputedStyle(board).display !== "none"),
-    };
+    const ss = window.__ss, n = ss.op, f = document.getElementById("ssq-piece"), a = f && f.contentWindow && f.contentWindow.__tp, board = document.getElementById("ss-chapter-tally"), leg = document.getElementById("ssq-ship-leg");
+    return { piece: f ? f.title + (f.title === "ch3-pad" && a ? ":" + a.part : "") : "", ready: !!a, cur: n.cur ? n.cur.k + ":" + (n.cur.b ? n.cur.b.text : n.cur.id) : "", who: n.cur && n.cur.b ? n.cur.b.who : "", phase: ss.ch3.phase,
+      leg: leg ? leg.getAttribute("src") || "" : "", board: !!(board && getComputedStyle(board).display !== "none") };
   });
-const tp = (page, expr) => page.evaluate(new Function(`const f = document.getElementById("ssq-piece"); const a = f && f.contentWindow && f.contentWindow.__tp; return (${expr});`));
-const pieceApi = (page, expr) => page.evaluate(new Function(`const f = document.getElementById("ssq-piece"); const c = f && f.contentDocument && f.contentDocument.querySelector("canvas"); const a = c && c.__pieceApi; return (${expr});`));
+const tp = (page, expr) => page.evaluate(new Function(`const f = document.getElementById("ssq-piece"); const a = f && f.contentWindow && f.contentWindow.__tp; try { return a ? (${expr}) : null; } catch (e) { return null; }`));
+const rope = (page, expr) => page.evaluate(new Function(`const f = document.getElementById("ssq-piece"); const c = f && f.contentDocument && f.contentDocument.querySelector("canvas"); const a = c && c.__pieceApi; try { return a ? (${expr}) : null; } catch (e) { return null; }`));
 
-// ---------- touches ----------
-async function tapPage(page, x, y) { await page.touchscreen.tap(x, y); await sleep(80); }
-async function tapBigButton(page) {
-  const b = await page.evaluate(() => { const e = [...document.querySelectorAll("[data-pad]")].find((q) => q.getAttribute("role") === "button"); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
-  if (!b) return false;
-  await tapPage(page, b.x, b.y);
-  return true;
-}
-async function tapTp(page, id) { // a thing a __tp piece reports (page coordinates already)
-  const r = await tp(page, `a && a.rects()[${JSON.stringify(id)}]`);
-  if (!r) return false;
-  await tapPage(page, r.x + r.w / 2, r.y + r.h / 2);
-  return true;
-}
-async function tapPieceButton(page, id) { // a button on a canvas piece (riddles, rope)
-  const r = await page.evaluate((id) => {
-    const f = document.getElementById("ssq-piece"), c = f && f.contentDocument.querySelector("canvas"), a = c && c.__pieceApi;
-    const b = a && a.U && a.U.buttons && a.U.buttons.find((q) => q.id === id);
-    if (!b) return null;
-    const fr = f.getBoundingClientRect(), cr = c.getBoundingClientRect();
-    return { x: fr.left + cr.left + b.x + b.w / 2, y: fr.top + cr.top + b.y + b.h / 2 };
-  }, id);
-  if (!r) return false;
-  await tapPage(page, r.x, r.y);
-  return true;
-}
-async function tapFoundButton(page, id) { // the found piece's own DOM buttons
-  const r = await page.evaluate((id) => {
-    const f = document.getElementById("ssq-piece"), b = f && f.contentDocument.getElementById(id);
-    if (!b) return null;
-    const fr = f.getBoundingClientRect(), br = b.getBoundingClientRect();
-    return { x: fr.left + br.left + br.width / 2, y: fr.top + br.top + br.height / 2 };
-  }, id);
-  if (!r) return false;
-  await tapPage(page, r.x, r.y);
-  return true;
-}
-
-// ---------- one run ----------
 async function run(mode) {
   const { ctx, page, errors } = await g.open("?ch=3&debug=1", PHONE, async (p) => { await touch(p); await spyText(p); });
-  const log = { mode, beats: [], shown: [], heldFails: [], odd: [], errors, taps: 0, ropeTries: 0, riddleTaps: 0 };
-  const beat = (b) => { if (log.beats[log.beats.length - 1] !== b) log.beats.push(b); };
-  await page.evaluate(() => { // record every value the pad's phase takes
-    const Q = window.__ss.ch3; let v = Q.phase; window.__phases = [v];
-    Object.defineProperty(Q, "phase", { get: () => v, set: (x) => { v = x; window.__phases.push(x); }, configurable: true, enumerable: true });
-  });
-  const say = (who, t) => { log.shown.push(who + ": " + t); };
-
-  // A line, card or panel waits for its tap: still the same 700 ms later.
-  async function holdThenTap(read, label, tap) {
-    await sleep(700);
-    const again = await read();
-    if (again !== label) log.heldFails.push({ was: label, then: again });
-    await tap();
-    log.taps++;
-  }
-
-  const deadline = Date.now() + 10 * 60 * 1000;
-  let last = "";
-  let ropeBotOn = false;
-  let templeStage = 0, rampStage = 0, boardStage = 0, riddleLast = "";
-  while (Date.now() < deadline) {
+  const log = { beats: [], said: [], moved: [], taps: 0, tally: null, leg: "", errors };
+  let shots = 0;
+  const beat = (b) => log.beats[log.beats.length - 1] === b || log.beats.push(b);
+  const shot = async (name) => { if (!SHOTS || mode !== "play") return; await page.screenshot({ path: `${SHOTS}/${String(++shots).padStart(2, "0")}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}.png` }); };
+  const tap = async (x, y) => { await page.touchscreen.tap(x, y); log.taps++; await sleep(90); };
+  const tapRect = async (r) => { if (r) await tap(r.x + r.w / 2, r.y + r.h / 2); return !!r; };
+  const tapBig = async () => tapRect(await page.evaluate(() => { const e = [...document.querySelectorAll("[data-pad]")].find((q) => q.getAttribute("role") === "button"); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+  // a line, picture or card waits for its tap
+  const hold = async (now, was) => { await sleep(700); const still = await now(); if (still !== was) log.moved.push({ was, then: still }); };
+  let botOn = false, goalShot = "", step = "";
+  const end = Date.now() + 6 * 60 * 1000;
+  while (Date.now() < end) {
     const s = await readState(page);
     if (s.leg) { beat("leg3"); log.leg = s.leg; break; }
     if (s.board) {
-      beat("panel:tally3");
-      const words = await page.evaluate(() => [...document.querySelectorAll("#ss-chapter-tally [data-tally-row]")].map((r) => r.textContent));
-      log.tallyRows = words;
-      if (process.env.SSQ_TALLY_SHOT && mode === "play") await page.screenshot({ path: process.env.SSQ_TALLY_SHOT });
-      const read = async () => ((await readState(page)).board ? "tally3" : "gone");
-      await holdThenTap(read, "tally3", async () => {
-        const r = await page.evaluate(() => { const b = document.getElementById("ss-tally-next"); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
-        r && (await tapPage(page, r.x, r.y));
-      });
-      await sleep(300);
-      continue;
+      beat("tally"); await hold(async () => (await readState(page)).board, true); await shot("tally");
+      log.tally = await page.evaluate(() => [...document.querySelectorAll("#ss-chapter-tally [data-tally-row]")].map((r) => r.textContent));
+      await tapRect(await page.evaluate(() => { const r = document.getElementById("ss-tally-next").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+      await sleep(300); continue;
     }
     if (s.piece) {
-      const title = s.piece + (s.part ? ":" + s.part : "");
-      beat(title);
-      if (title === "ch3-found") {
-        if (mode === "skip") { await sleep(500); await tapFoundButton(page, "skip"); await sleep(300); continue; }
-        await sleep(900);
-        const still = (await readState(page)).piece === "ch3-found";
-        still || log.heldFails.push({ was: "ch3-found", then: "closed by itself" });
-        await tapFoundButton(page, "next"); log.taps++;
+      beat(s.piece);
+      if (s.piece === "roperescue") {
+        const r = await rope(page, "({ b: a.U.buttons.map((q) => ({ id: q.id, x: q.x, y: q.y, w: q.w, h: q.h })), card: a.U.card, phase: a.S.phase })");
+        const btn = (id) => r && r.b.find((q) => q.id === id);
+        if (!r) { await sleep(100); continue; }
+        if (mode === "skip") { await sleep(500); await tapRect(btn("skip")); await sleep(300); continue; }
+        if (r.phase === "intro" && btn("go")) { await sleep(700); await shot("rope-start"); await tapRect(btn("go")); await sleep(350); await shot("rope-grab"); continue; }
+        if (r.phase === "play" && !botOn) { await rope(page, "a.autoplay('careful')"); botOn = true; await sleep(2500); await shot("rope-swing"); continue; }
+        if (r.card && btn("back") && r.card === "won") { await sleep(700); await shot("rope-got-him"); await tapRect(btn("back")); await sleep(300); continue; }
+        if (r.card && btn("again")) { await sleep(700); await tapRect(btn("again")); botOn = false; await sleep(300); continue; }
+        if (r.phase === "won" && SHOTS && step !== "won") { step = "won"; for (let i = 0; i < 4; i++) { await sleep(900); if (!(await rope(page, "a.U.card"))) await shot("rope-line-" + (i + 1)); } }
+        await sleep(120); continue;
+      }
+      if (!s.ready) { await sleep(100); continue; }
+      const rects = (await tp(page, "a.rects()")) || {};
+      if (mode === "skip") {
         await sleep(400);
-        continue;
+        const l = s.piece.startsWith("ch3-pad") && (await tp(page, "a.core.line()")); // (a line already up when SKIP is tapped has been said: the story goes on from the next one)
+        l && log.said.push([l.who, l.text]);
+        await tapRect(rects.skip); await sleep(400); continue;
       }
-      if (title === "zipriddles") {
-        if (mode === "skip") { await sleep(600); await tapPieceButton(page, "skip"); await sleep(300); continue; }
-        const ps = await pieceApi(page, "a ? { ids: a.U.buttons.map((b) => b.id), phase: a.S.phase, card: a.U.card, ok: a.S.choices ? a.S.choices.findIndex((c) => c.ok) : -1, q: a.S.cur ? a.S.cur.q : '' } : null");
-        if (!ps) { await sleep(100); continue; }
-        if (ps.card === "won" && ps.ids.includes("back")) { await sleep(700); await tapPieceButton(page, "back"); log.taps++; await sleep(400); continue; }
-        if (ps.ids.includes("choice0") && ps.ok >= 0) {
-          if (ps.q !== riddleLast) { riddleLast = ps.q; log.riddles = (log.riddles || 0) + 1; await sleep(500); }
-          await tapPieceButton(page, "choice" + ps.ok); log.riddleTaps++; await sleep(500); continue;
-        }
-        if (ps.ids.includes("next")) { await sleep(600); await tapPieceButton(page, "next"); log.taps++; await sleep(300); continue; }
-        await sleep(120);
-        continue;
+      if (s.piece.startsWith("ch3-pad")) {
+        const st = await tp(page, "({ i: a.S.i, l: a.core.line(), p: a.core.panel(), g: a.core.goal() })");
+        if (!st) { await sleep(60); continue; }
+        if (st.l || st.p) {
+          await hold(() => tp(page, "a.S.i"), st.i);
+          st.l && log.said.push([st.l.who, st.l.text]); await shot(st.l ? `${st.l.who} ${st.l.text}` : "picture-" + st.p);
+          await tapRect((await tp(page, "a.rects()")).next);
+        } else if (st.g) { await sleep(500); await shot("do-" + st.g); await tapRect((await tp(page, "a.rects()"))[st.g]); await sleep(700); await shot("after-" + st.g); }
+        else if (step !== s.piece + st.i) { step = s.piece + st.i; await sleep(450); await shot("moment"); }
+        await sleep(60); continue;
       }
-      if (title === "temple") {
-        if (mode === "skip") { await sleep(600); await tapTp(page, "skip"); await sleep(300); continue; }
-        const up = await tp(page, "a && a.U.frame > 2");
-        if (!up) { await sleep(100); continue; }
-        const lineText = await tp(page, "a.core.lineUp() && a.core.lineUp().text");
-        if (lineText) {
-          say("temple", lineText);
-          await holdThenTap(async () => (await tp(page, "a.core.lineUp() && a.core.lineUp().text")) || "", lineText, () => tapTp(page, "next"));
-          await sleep(200);
-          continue;
-        }
-        const goal = await tp(page, "a.core.goal()");
-        if (goal === "hide" && templeStage < 1) { await tapTp(page, "hide"); templeStage = 1; }
-        else if (goal === "sing" && templeStage < 2) { await sleep(900); await tapTp(page, "sing"); templeStage = 2; await sleep(1800); }
-        else if (goal === "m1" && templeStage < 3) { await tapTp(page, "m1"); templeStage = 3; }
-        else if (goal === "m2" && templeStage < 4) { await tapTp(page, "m2"); templeStage = 4; }
-        else if (goal === "exit") { await tapTp(page, "exit"); }
-        await sleep(150);
-        continue;
+      // the depot: do what the yellow label says, and SHAKE whenever a robot is in reach. (Where the page has no label for the
+      // way to the door, the test taps the floor there.) HIDE is tapped at once: the first robot looks his way soon.
+      const d = await tp(page, "({ l: a.S.lines[0] && [a.S.lines[0].who, a.S.lines[0].text], step: a.S.step, g: a.core.goal() && !a.core.goal().going && a.core.goal().id, ready: a.core.shakeReady() && !(a.core.inReach && !a.core.inReach()), walk: a.S.sq.walk, out: a.S.step === 'shake' || (a.S.step === 'sneak' && !!a.S.sung && a.S.sung.every(Boolean)), k: a.U.k, ox: a.U.ox, oy: a.U.oy })");
+      if (!d) { await sleep(100); continue; }
+      const once = async (name) => { if (goalShot !== name) { goalShot = name; await shot("depot-" + name); } };
+      if (d.l) {
+        await hold(() => tp(page, "a.S.lines[0] && a.S.lines[0].text"), d.l[1]);
+        CATCH_LINES.includes(d.l[1]) || log.said.push(d.l); await shot("depot " + d.l[1]); await tapRect((await tp(page, "a.rects()")).next);
+        await sleep(90); continue;
       }
-      if (title === "ramp" || title === "ramp:board") {
-        if (mode === "skip") {
-          await sleep(600);
-          await tapTp(page, "skip"); await sleep(400);
-          if ((await readState(page)).piece === "ramp") { await tapTp(page, "skip"); await sleep(300); }
-          continue;
-        }
-        const lineText = await tp(page, "a && a.core.lineUp() && a.core.lineUp().text");
-        if (lineText) {
-          say("ramp", lineText);
-          await holdThenTap(async () => (await tp(page, "a && a.core.lineUp() && a.core.lineUp().text")) || "", lineText, () => tapTp(page, "next"));
-          await sleep(200);
-          continue;
-        }
-        const goal = await tp(page, "a && a.core.goal()");
-        if (title === "ramp") {
-          if (goal === "hide" && rampStage < 1) { await tapTp(page, "hide"); rampStage = 1; }
-          else if (goal === "sing" && rampStage < 2) { await sleep(900); await tapTp(page, "sing"); rampStage = 2; }
-          else if (goal === "stop" && rampStage < 3) { await tapTp(page, "stop"); rampStage = 3; }
-          else if (goal === "board" && rampStage < 4) { await sleep(500); await tapTp(page, "board"); rampStage = 4; }
-        } else if (goal === "board" && boardStage < 1) { await sleep(500); await tapTp(page, "board"); boardStage = 1; }
-        await sleep(150);
-        continue;
-      }
-      if (title === "roperescue") {
-        if (mode === "skip") { await sleep(600); await tapPieceButton(page, "skip"); await sleep(300); continue; }
-        const ps = await pieceApi(page, "a ? { ids: a.U.buttons.map((b) => b.id), card: a.U.card, phase: a.S.phase } : null");
-        if (!ps) { await sleep(100); continue; }
-        if (ps.card === "won" && ps.ids.includes("back")) { await sleep(700); await tapPieceButton(page, "back"); log.taps++; await sleep(400); continue; }
-        if (ps.card && ps.ids.includes("again")) { await sleep(700); await tapPieceButton(page, "again"); log.ropeTries++; ropeBotOn = false; await sleep(400); continue; }
-        if (ps.phase === "intro" && ps.ids.includes("go")) { await sleep(900); await tapPieceButton(page, "go"); log.taps++; await sleep(500); continue; }
-        if (ps.phase === "play" && !ropeBotOn) { await pieceApi(page, "a.autoplay('careful')"); ropeBotOn = true; }
-        await sleep(150);
-        continue;
-      }
-      await sleep(100);
-      continue;
+      if (d.ready && rects.shake) { if (goalShot !== "shake") { await sleep(300); await once("shake"); } await tapRect(rects.shake); }
+      if (d.g && rects[d.g] && !(d.walk && d.g === "go")) {
+        if (d.g === "sing") await sleep(700);
+        await tapRect(((await tp(page, "a.rects()")) || {})[d.g]); await once(d.g);
+        if (d.g === "sing") await sleep(1300);
+      } else if (!d.g && d.out && !d.walk) { const to = d.step === "shake" ? [340, 214] : [300, 360]; await tap(d.ox + to[0] * d.k, d.oy + to[1] * d.k); }
+      await sleep(150); continue;
     }
-    // ---- the story's own screen ----
-    if (s.cur && ["bub", "card", "panel", "fb", "wait", "cutaway"].includes(s.cur.k)) {
-      const label = s.cur.k + ":" + (s.cur.text || s.cur.id);
-      if (s.cur.k === "bub") say(s.mops ? "story(Mops)" : "story", s.cur.text);
-      if (s.cur.k === "card" || s.cur.k === "panel") beat(s.cur.k + ":" + s.cur.id);
-      if (label !== last) { last = label; }
-      await holdThenTap(async () => { const x = await readState(page); return x.cur ? x.cur.k + ":" + (x.cur.text || x.cur.id) : ""; }, label, () => tapBigButton(page));
-      await sleep(150);
-      continue;
+    // the story's own screen: the card, and the lines after a SKIP
+    if (s.cur && /^(bub|card|panel):/.test(s.cur)) {
+      if (s.cur.startsWith("card:")) beat(s.cur);
+      await hold(async () => (await readState(page)).cur, s.cur);
+      s.cur.startsWith("bub:") && log.said.push([s.who, s.cur.slice(4)]);
+      await shot("card-chapter-3"); await tapBig(); await sleep(150); continue;
     }
-    // Mops is in control at Zip's stand: walk there by tapping the pad, then ASK · Zip
-    if (s.ctrl && s.scene === "P2" && s.phase === "p2") {
-      beat("ask-zip");
-      if (s.verb === "ASK") { await sleep(500); await tapBigButton(page); log.taps++; await sleep(600); continue; }
-      const cv = await page.evaluate(() => { const c = document.querySelector("canvas").getBoundingClientRect(); return { l: c.left, t: c.top, w: c.width, h: c.height }; });
-      await tapPage(page, cv.l + (230 / 960) * cv.w, cv.t + (440 / 640) * cv.h);
-      await sleep(1500);
-      continue;
-    }
-    await sleep(100); // a walk or an animation with nothing to tap: the story runs by itself, no tap is given
+    await sleep(80);
   }
-  // what was drawn
-  const drawn = await page.evaluate(() => window.__drawn || []);
-  for (const k of drawn) {
-    const [file, t] = k.split("\u0001");
-    if (!t.trim() || /^[\d\s:+★/·.,!?%-]+$/.test(t)) continue;
-    const title = file.replace(/\.html$/, "");
-    const ok = LABELS.includes(t) || CHROME.includes(t) || fragmentOf(TEMPLE_LINES, t) || fragmentOf(RAMP_LINES, t) || fragmentOf(ENGINE_LINES, t) || /^Points: \d+$/.test(t) || pieceLiteral(file, t) || pieceLineOk(title, t);
-    ok || log.odd.push(file + ": " + t);
-  }
-  // How many times each of the four repeated lines was put on screen in this whole play: the story's own bubbles, plus each piece
-  // page that drew it (the riddles' win card carries "My star map's locked in the old temple." inside a longer line).
-  const docs = await page.evaluate(() => (window.__docs || []).map((d) => ({ file: d.file, items: d.items })));
-  const REPEATS = ["My star map's locked in the old temple.", "You sing, I turn.", "Whoa. Low gravity.", "MOPS?!"];
-  log.repeats = {};
-  for (const L of REPEATS) {
-    const tail = /star map/.test(L) ? /star map's\s+locked\s+in\s+the\s+old\s+temple/ : null; // (a long line is drawn in wrapped pieces: join them)
-    const story = log.shown.filter((x) => /^story/.test(x) && x.replace(/^story(\(Mops\))?: /, "") === L).length;
-    const inDocs = docs.filter((d) => (tail ? tail.test(d.items.join(" ")) : d.items.includes(L))).length;
-    log.repeats[L] = { story, pieces: inDocs, total: story + inDocs };
-  }
-  log.phases = await page.evaluate(() => window.__phases || []);
-  log.end = await page.evaluate(() => { const n = window.__ss.op; return { ghost3: n.found.has("ghost3"), sneak: n.found.has("sneak-p4"), caught: window.__ss.ch3.caught, stars: n.stars }; });
-  log.odd.push(...log.shown.filter((l) => !/^story/.test(l) ? false : !engineOk(l.replace(/^story(\(Mops\))?: /, ""))));
-  console.log(`  [${mode}] beats: ${log.beats.join(" > ")}; phases: ${JSON.stringify(log.phases)}; lines shown: ${log.shown.length}`);
+  log.odd = (await page.evaluate(() => window.__drawn || [])).map((k) => k.split("\u0001")).filter(([f, t]) => t.trim() && !/^[\d\s:+\u2605/\u00b7.,!?%-]+$/.test(t) && !wordOk(f, t.trim())).map((x) => x.join(": "));
+  log.removed = (await page.evaluate(() => window.__drawn || [])).filter((k) => REMOVED.some((t) => k.includes(t)));
+  log.end = await page.evaluate(() => { const n = window.__ss.op; return { ghost3: n.found.has("ghost3"), sneak: n.found.has("sneak-p3"), caught: window.__ss.ch3.caught, stars: n.stars }; });
+  console.log(`  [${mode}] ${log.beats.join(" > ")}; lines said: ${log.said.length}; taps: ${log.taps}; ${JSON.stringify(log.end)}`);
   await ctx.close();
   return log;
 }
 
-// ---------- run 1: every piece played ----------
-const ORDER = ["card:ch3", "ch3-found", "ask-zip", "zipriddles", "temple", "ramp", "roperescue", "ramp:board", "panel:tally3", "leg3"];
-const subOrder = (beats, want) => { let i = 0; for (const b of beats) if (b === want[i]) i++; return i === want.length; };
-{
-  const t0 = Date.now();
-  const r = await run("play");
-  const beats = r.beats.filter((b) => ORDER.includes(b));
-  g.check(`Chapter 3 played for real runs the beats in order (${((Date.now() - t0) / 1000).toFixed(0)} s)`, subOrder(beats, ORDER) && beats.length === ORDER.length, r.beats);
-  g.check("nothing moved on without a tap: every line, card, panel and piece screen was still up 700 ms later", r.heldFails.length === 0 && r.taps > 25, { fails: r.heldFails, taps: r.taps });
-  g.check("every line shown is an approved line (story lines, the temple's and ramp's old lines) or a word in the piece's own file", r.odd.length === 0, r.odd);
-  const real = r.phases.filter((p) => p);
-  g.check("the pad's old hide phase (p1) is never entered: the phases are p2, p3, p4 in order", JSON.stringify(real) === JSON.stringify(["p2", "p3", "p4"]) , r.phases);
-  g.check("a clean run keeps the never-caught star and the sneaky star, no catches", r.end.ghost3 && r.end.sneak && r.end.caught === 0, r.end);
-  g.check("each of the four repeated lines is on screen once in a full play (the second copy of each is cut)", Object.values(r.repeats).every((c) => c.total === 1), r.repeats);
-  g.check("the riddles were answered by touch (about ten right answers)", r.riddleTaps >= 8, r.riddleTaps);
-  g.check("the tally showed its rows on the way out", !!r.tallyRows && r.tallyRows.some((t) => t.includes(TALLY_WORDS.never)) && r.tallyRows.some((t) => t.includes("Total")), r.tallyRows);
-  g.check("Leg 3 opens at the end (ship/leg3.html)", /leg3\.html/.test(r.leg || ""), r.leg);
-  g.check("play run: no page errors", r.errors.length === 0, r.errors);
-  console.log(`  (rope tries: ${r.ropeTries + 1}, riddles asked: ${r.riddles}, lines shown: ${r.shown.length})`);
-}
-
-// ---------- run 2: SKIP on every piece ----------
-{
-  const t0 = Date.now();
-  const r = await run("skip");
-  const want = ["card:ch3", "ch3-found", "ask-zip", "zipriddles", "temple", "ramp", "roperescue", "panel:tally3", "leg3"];
-  const beats = r.beats.filter((b) => want.concat("ramp:board").includes(b));
-  g.check(`SKIP on every piece still finishes the chapter in order (${((Date.now() - t0) / 1000).toFixed(0)} s)`, subOrder(beats, want), r.beats);
-  g.check("skip run: nothing moved on without a tap, and every line is approved", r.heldFails.length === 0 && r.odd.length === 0, { fails: r.heldFails, odd: r.odd });
-  g.check("skip run: none of the four repeated lines shows twice", Object.values(r.repeats).every((c) => c.total <= 1), r.repeats);
-  g.check("skip run: p1 is never entered", !r.phases.includes("p1"), r.phases);
-  g.check("skip run: Leg 3 opens at the end", /leg3\.html/.test(r.leg || ""), r.leg);
-  g.check("skip run: no page errors", r.errors.length === 0, r.errors);
+const ORDER = ["card:ch3", "ch3-pad:found", "ch3-depot", "ch3-pad:song", "roperescue", "ch3-pad:board", "tally", "leg3"];
+const said = (...parts) => parts.flatMap((p) => SCENES[p]).filter(([who]) => who !== "panel").map(([, t]) => t);
+for (const mode of ["play", "skip"]) {
+  const r = await run(mode);
+  g.check(`${mode}: the chapter runs in the outline's order, each scene once`, JSON.stringify(r.beats) === JSON.stringify(ORDER), r.beats);
+  g.check(`${mode}: nothing moved on without a tap`, r.moved.length === 0, r.moved);
+  // (played, the rope rescue says its two lines itself; skipped, the story says them)
+  const want = mode === "play" ? said("found", "depot", "song", "board") : said("found", "depot", "song", "caught", "board");
+  g.check(`${mode}: every story line is said once, in order, by the right one`, JSON.stringify(r.said.map((x) => x[1])) === JSON.stringify(want), r.said);
+  g.check(`${mode}: every word the chapter's pages drew is an approved one`, r.odd.length === 0, r.odd);
+  g.check(`${mode}: none of the removed lines was drawn`, r.removed.length === 0, r.removed);
+  const row = (t) => (r.tally || []).find((x) => x.startsWith(t)) || "";
+  g.check(`${mode}: the tally's rows are the ones the chapter can earn (no Secrets, no Funny)`, !!row("Sneaky!") && !!row("Times caught") && !!row("Total") && !row("Secrets") && !row("Funny"), r.tally);
+  if (mode === "play") g.check("play: Sneaky! follows the depot (1/1 only when no robot saw him too soon)", (r.end.caught === 0 || !r.end.sneak) && row("Sneaky!").includes(r.end.sneak ? "1/1" : "0/1") && !!row(TALLY_WORDS.never) === (r.end.caught === 0), { end: r.end, tally: r.tally });
+  g.check(`${mode}: Leg 3 opens at the end`, /leg3\.html/.test(r.leg), r.leg);
+  g.check(`${mode}: no page errors`, r.errors.length === 0, r.errors);
 }
 await g.finish("ch3-playthrough");

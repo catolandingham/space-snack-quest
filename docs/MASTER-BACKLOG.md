@@ -3,20 +3,21 @@
 
 | Lines | Heading |
 | --- | --- |
-| 165–171 | # Master backlog |
-| 172–456 | ## Where main is (Chapter 1 redesign) |
-| 457–471 | ## Register |
-| 472–493 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 494–514 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 515–527 | ## Phase 2 (plan section 4, T13 to T18) |
-| 528–550 | ## Phase 1 (plan section 3, T5 to T12) |
-| 551–564 | ## SS40–SS44 |
-| 565–582 | ## Story rows |
-| 583–601 | ## Reset section |
-| 602–617 | ## Still open |
-| 618–621 | ## Chapter 1 replot, recorded and not built |
-| 622–872 | ## Changelog |
+| 166–172 | # Master backlog |
+| 173–457 | ## Where main is (Chapter 1 redesign) |
+| 458–472 | ## Register |
+| 473–494 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 495–515 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 516–528 | ## Phase 2 (plan section 4, T13 to T18) |
+| 529–551 | ## Phase 1 (plan section 3, T5 to T12) |
+| 552–565 | ## SS40–SS44 |
+| 566–583 | ## Story rows |
+| 584–602 | ## Reset section |
+| 603–618 | ## Still open |
+| 619–622 | ## Chapter 1 replot, recorded and not built |
+| 623–873 | ## Changelog |
 <!-- /section-index -->
+2026-12-23 (Chapter 3 rebuilt to outline version 2, branch `feat/ch3-chain`, do not merge until Brian says yes; from `fix/ch3-story`): the chapter now runs card, Zip finds them, one drop before Mars and the MISSING poster, the robot depot, the song by the ship, the float and the rope rescue, sunset and boarding, the tally, Leg 3. The riddles, the star map, the temple, every rover on the pad and ramp, the running local, the pad's free walk and the mural, sign, mug and delivery log finds are out of the chapter with their code. One page plays the three pad scenes (`pieces/ch3-pad.html`, `src/modules/ch3-pad.js`); the rope rescue uses the same pad drawing; the order, state, SKIP lists and tally are `src/modules/ch3-game.js`; the room behind lines said after a SKIP is `src/modules/ch3-rooms.js`; the depot is opened by `src/modules/ch3-depot.js`. `pieces/zipriddles.html` stays in the repo unused. Open: Brian's veto on the design calls (docs/DECISIONS.md, same date); wire the riddles as a ship game; Chapter 4's stand uses its own copy of the poster drawing. Docs match main: yes. Not yet played by a person.
 2026-12-12 (Chapter 3 story fixes, branch `fix/ch3-story`, draft, do not merge until Brian says yes; base `integ/ch3-ch4`): Brian's seven card answers. Zip is the real raccoon and the local runs off with the pretzel; the rovers are the port's and Zip's two rover orders are gone; the four repeated lines show once; in the temple Squatch steps out beside Mops and the song lines are said with nobody else in the room; the ramp rover is lured well past the barrel facing away, its cone is drawn all the time and is the cone that is tested; Mops says "I'm goating in space." while he floats; one ship and one stand drawing on every Chapter 3 screen (`pieces/ch3-art.js`, synced by `scripts/sync-ch3-art.mjs`); the tally's Sneaky row can reach its top number. No new words. Test: `tests/ch3-story-fixes.mjs`. Docs match main: yes. Not yet played by a person.
 
 2026-12-12 (Chapter 3 finish, branch `feat/ch3-finish`, draft, do not merge until Brian says yes; stacked on #251 on #249): tally3 is page rows (`src/modules/chapter-tally.js`, no new words), `25-capture.js.orig` deleted, the pad's p1 hide and rover1 out of `src/game`, `tests/ch3-playthrough.mjs` added. Still open for Chapter 3: the pad (mug, log, ASK · Zip) is old engine code, the star table (rule S6), Leg 3's barrel line, `30-ch3.js` itself (40-ch4.js uses `go()`); see `docs/later/CH3-END-NOTE.md`.

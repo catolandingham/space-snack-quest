@@ -53,7 +53,6 @@ const ROWS = [
     n.moPose = "stand"; n.mo.x = 400; n.mo.y = 520; n.ctrl = true;
     return go("ENTER");
   }],
-  // (pad to temple and back: the temple is a piece since 2026-12-11, opened with no room walk; tests/ch3-temple.mjs)
   // (2026-12-12) The van and the house are pieces now (pieces/ch4-slip.html, pieces/ch4-house.html): no room walks
   // there. tests/ch4-house.mjs plays them.
 ];

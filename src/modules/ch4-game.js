@@ -84,7 +84,6 @@ export function createCh4Game(deps) {
       Ml(4),
       resetState(),
       (Q.zip = !1),
-      (Q.rov = []),
       (pa.bot = "Security"),
       (n.fbPic = ""),
       (n.scene = "M0"),
