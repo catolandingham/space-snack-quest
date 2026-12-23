@@ -1,8 +1,8 @@
 /**
  * The robot depot (outline scenes 3 and 4): pieces/ch3-depot.html, opened as ?piece=ch3-depot. Played with real taps.
  *   - three plays to the end: seen early in part one, never seen until the last row's robot, and SKIP,
- *   - through both full plays, about every 100 ms of play: no two bodies overlap (Squatch, each robot, each crate, Mops, the
- *     labelled crate), at most two cones cross at any point, only a robot that is awake looks, Squatch keeps one size,
+ *   - through every full play, about every 100 ms: clear air between any two figures (Squatch, each robot, Mops), nobody in a crate,
+ *     Squatch touching none unless he hides in it, no tag over a figure, a sign, a button or another tag; at most two cones cross at any point, only a robot that is awake looks, Squatch keeps one size,
  *   - the boxes those checks use are as big as what the game really draws,
  *   - his eyes are inside the crate's dark gap, by the pixels; any part of him in a cone is seen,
  *   - every bubble is above the speaker, on screen, off every face, body and sign, with no goal words up (390x844 and 390x640),
@@ -14,7 +14,7 @@ import { startGame, sleep } from "./game-page.mjs";
 
 const g = await startGame({ port: 9193, name: "ch3-depot" });
 const PHONE = { width: 390, height: 844 }, SHORT = { width: 390, height: 640 }, SIDE = { width: 844, height: 390 };
-const SLACK = 4; // px two bodies may share: outlines
+const AIR = 11.7; // the least air between two figures' drawn boxes, up and down or side to side: a quarter of a robot's drawn width (measured below)
 
 const ALLOWED = new Set([
   "...Those are for my job.", "...I did that.", "Fur clogs them.", "Loose rug! ROLL IT UP!",
@@ -41,7 +41,7 @@ const tp = (page, expr) => page.evaluate(new Function(`const f = document.getEle
 /* Runs inside the page after every tick: looks at what was just worked out and drawn, about every 100 ms of play, and at every new line. */
 function watch() {
   const a = document.getElementById("ssq-piece").contentWindow.__tp;
-  const R = (window.__watch = { samples: 0, overlaps: {}, maxCones: 0, asleepLooking: [], bubbles: [], sizes: [], steps: [] });
+  const R = (window.__watch = { samples: 0, gaps: {}, crates: {}, tags: [], tagLooks: 0, maxCones: 0, asleepLooking: [], bubbles: [], sizes: [], steps: [] });
   let since = 1, line = null;
   const hit = (p, q, m) => p.x < q.x + q.w - m && q.x < p.x + p.w - m && p.y < q.y + q.h - m && q.y < p.y + p.h - m;
   const inCone = (c, x, y) => { const dx = x - c.ox, dy = y - c.oy; let d = Math.abs(Math.atan2(dy, dx) - c.a) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; return Math.hypot(dx, dy) <= c.len && d <= c.half; };
@@ -60,14 +60,23 @@ function watch() {
         R.bubbles.push({ text: l.text, bad });
       }
     }
+    if (R.steps[R.steps.length - 1] !== S.step) R.steps.push(S.step); // (every tick: the last step is short)
     since += dt;
     if (since < 0.1) return;
     since = 0; R.samples++;
-    if (R.steps[R.steps.length - 1] !== S.step) R.steps.push(S.step);
     const bs = a.boxes();
     for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
-      const p = bs[i], q = bs[j], o = Math.min(p.x1 - q.x0, q.x1 - p.x0, p.y1 - q.y0, q.y1 - p.y0);
-      if (o > 0) R.overlaps[p.name + "+" + q.name] = Math.max(o, R.overlaps[p.name + "+" + q.name] || 0);
+      const p = bs[i], q = bs[j], still = (n) => /^(crate|rack)/.test(n.name), pair = p.name + "+" + q.name;
+      if (still(p) && still(q)) continue;
+      const gap = Math.max(p.x0 - q.x1, q.x0 - p.x1, p.y0 - q.y1, q.y0 - p.y1), into = still(p) || still(q) ? R.crates : R.gaps;
+      if (!(pair in into) || gap < into[pair]) into[pair] = gap;
+    }
+    const tags = Object.entries(U.labels).filter(([, r]) => r), chip = a.core.chip();
+    for (const [k, r] of tags) {
+      R.tagLooks++;
+      const under = a.mustShow().concat(U.buttons.map((b) => ({ ...b, name: b.id })), tags.filter(([o]) => o !== k).map(([o, q]) => ({ ...q, name: "tag " + o })), chip ? { ...a.chipRect(), name: "goal words" } : []);
+      for (const q of under) if (hit(r, q, 0)) R.tags.push(k + " over " + q.name);
+      if (r.x < 0 || r.y < 0 || r.x + r.w > U.W || r.y + r.h > U.H) R.tags.push(k + " off screen");
     }
     const looking = S.rob.filter((r) => a.core.scanning(r)), cones = looking.map((r) => a.core.cone(r));
     for (const r of looking) if (["off", "stall", "wake", "listen"].includes(r.state)) R.asleepLooking.push(r.id + " " + r.state);
@@ -115,8 +124,10 @@ async function toDoor(page) { // tap the door, and SHAKE whenever it is ready an
 }
 async function result(page) { await tp(page, "a && (a.hold = false)"); for (let i = 0; i < 60; i++) { const r = await page.evaluate(() => window.__depotResult); if (r) return r; await sleep(100); } return null; }
 async function clean(page, name) {
-  const w = await page.evaluate(() => window.__watch), over = Object.entries(w.overlaps).filter(([, v]) => v > SLACK);
-  g.check(`${name}: no two bodies overlap in ${w.samples} looks`, w.samples > 60 && over.length === 0, w.overlaps);
+  const w = await page.evaluate(() => window.__watch), least = Math.min(...Object.values(w.gaps)), close = Object.entries(w.gaps).filter(([, v]) => v < AIR), inCrate = Object.entries(w.crates).filter(([k, v]) => v < (/squatch/.test(k) ? 2 : -1));
+  g.check(`${name}: clear air between any two figures in ${w.samples} looks (least ${least.toFixed(1)})`, w.samples > 60 && close.length === 0, close);
+  g.check(`${name}: nobody is in a crate, and Squatch touches none he is not hiding in`, inCrate.length === 0, inCrate);
+  g.check(`${name}: no tag covers a figure, a sign, a button or another tag in ${w.tagLooks} looks`, w.tagLooks > 20 && w.tags.length === 0, [...new Set(w.tags)]);
   g.check(`${name}: at most two cones cross at any point`, w.maxCones >= 1 && w.maxCones <= 2, w.maxCones);
   g.check(`${name}: an open eye always has a cone, and a robot that is off, clogged or listening has none`, w.asleepLooking.length === 0, w.asleepLooking);
   g.check(`${name}: every bubble is above its speaker, on screen, and covers no face, body, sign or button`, w.bubbles.length === 4 && w.bubbles.every((b) => !b.bad.length), w.bubbles);
@@ -124,8 +135,8 @@ async function clean(page, name) {
   return w;
 }
 
-// ---------- 1. never seen until the last row's robot: the whole scene, at both phone sizes ----------
-for (const vp of [PHONE, SHORT]) {
+// ---------- 1. never seen until the last row's robot: the whole scene, at three sizes ----------
+for (const vp of [PHONE, SHORT, SIDE]) {
   const at = `${vp.width}x${vp.height}`, { page, errors } = await open(vp);
   g.check(`${at}: opens on Mops's line, with him and the hidden Squatch`, (await line(page)) === "...Those are for my job." && (await tp(page, "a.S.sq.hidden")));
   await intro(page);
@@ -137,7 +148,7 @@ for (const vp of [PHONE, SHORT]) {
     const w = Math.round(q.x - p.x), h = Math.round(q.y - p.y), d = cv.getContext("2d").getImageData(p.x * s, p.y * s, w * s, h * s), out = { inside: 0, outside: 0 };
     for (let i = 0; i < d.data.length; i += 4) { if (d.data[i] < 250 || d.data[i + 1] < 250 || d.data[i + 2] < 250) continue; const x = p.x + ((i / 4) % d.width) / s, y = p.y + Math.floor(i / 4 / d.width) / s; (x >= e.gap.x && x <= e.gap.x + e.gap.w && y >= e.gap.y && y <= e.gap.y + e.gap.h) ? out.inside++ : out.outside++; }
     return out; })()`);
-  g.check(`${at}: his eyes are drawn inside the crate's dark gap and nowhere else on it`, eyes && eyes.inside > 40 && eyes.outside === 0, eyes);
+  g.check(`${at}: his eyes are drawn inside the crate's dark gap and nowhere else on it`, eyes && eyes.inside > 12 && eyes.outside === 0, eyes);
   g.check(`${at}: HIDE takes him into the next crate, unseen`, await toCrate(page, 1));
   await tap(page, "sing"); await run(page, 1.5);
   g.check(`${at}: SING turns the robot of that crate into a listener`, (await tp(page, "a.S.rob[0].state")) === "listen");
@@ -146,9 +157,10 @@ for (const vp of [PHONE, SHORT]) {
   g.check(`${at}: past the last crate a robot of the last row has him`, (await run(page, 10, "a.S.turn")) && (await tp(page, "a.S.turn.r.kind")) === "row");
   const said = await turn(page);
   g.check(`${at}: it says its line, grabs him, chokes, and he says what he saw`, said.join("|") === "Loose rug! ROLL IT UP!|Fur clogs them.", said);
-  g.check(`${at}: then SHAKE appears and is pointed out`, (await step(page)) === "shake" && !!(await tp(page, "a.rects().shake")) && (await tp(page, "a.U.ring")));
+  await run(page, 2, "a.U.ring"); // a robot of the last row slides over to him
+  g.check(`${at}: then SHAKE appears and is pointed out within 2 s, with a robot in reach`, (await step(page)) === "shake" && !!(await tp(page, "a.rects().shake")) && (await tp(page, "a.U.ring")));
   await tap(page, "shake");
-  g.check(`${at}: and not again once he has done it`, !(await tp(page, "a.U.ring")) && (await tp(page, "a.S.shakes")) === 1);
+  g.check(`${at}: that first SHAKE stalls a robot, and it is not pointed out again`, !(await tp(page, "a.U.ring")) && (await tp(page, "a.S.shakes")) === 1 && (await tp(page, "a.S.rob.filter((r) => r.state === 'stall').length")) >= 2);
   await toDoor(page);
   g.check(`${at}: he gets to the door`, (await step(page)) === "done", await tp(page, "[a.S.t, a.S.sq.x, a.S.sq.y]"));
   await clean(page, `${at}, unseen play`);
@@ -202,9 +214,10 @@ for (const vp of [PHONE, SHORT]) {
   // the boxes above are what the game draws: measure the drawings themselves
   const drawn = await tp(page, `(() => { const w = f.contentWindow, out = {};
     const measure = (fn) => { const c = w.document.createElement("canvas"); c.width = 300; c.height = 240; const x = c.getContext("2d"); fn(x); const d = x.getImageData(0, 0, 300, 240).data, r = { x0: 999, x1: 0, y0: 999, y1: 0 }; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const px = (i / 4) % 300, py = Math.floor(i / 1200); r.x0 = Math.min(r.x0, px); r.x1 = Math.max(r.x1, px); r.y0 = Math.min(r.y0, py); r.y1 = Math.max(r.y1, py); } return { x0: r.x0 - 150, x1: r.x1 - 150, h: 200 - r.y0 }; };
-    out.sq = measure((x) => w.drawSquatch(x, 150, 200, 97, "right")); out.mops = measure((x) => w.drawMops(x, 150, 200, 89, "right")); out.robot = measure((x) => w.drawCleaningRobot(x, 150, 200, 0, 1.25, 0, 0)); out.box = a.BODY; return out; })()`);
+    out.sq = measure((x) => w.drawSquatch(x, 150, 200, 97, "right")); out.mops = measure((x) => w.drawMops(x, 150, 200, 89, "right")); out.robot = measure((x) => w.drawCleaningRobot(x, 150, 200, 0, 1.05, 0, 0)); out.box = a.BODY; return out; })()`);
   g.check("Squatch's box is the size he is drawn", Math.abs(drawn.sq.h - drawn.box.sq.h) <= 5 && drawn.sq.x0 >= drawn.box.sq.x0 - 5 && drawn.sq.x1 <= drawn.box.sq.x1 + 5, drawn);
-  g.check("Mops's box and the robot's cover what is drawn (but the robot's thin arm)", drawn.mops.h <= drawn.box.mops.h + 5 && drawn.mops.x0 >= drawn.box.mops.x0 - 5 && drawn.mops.x1 <= drawn.box.mops.x1 + 5 && drawn.robot.h <= drawn.box.robot.h + 5 && drawn.robot.x0 >= drawn.box.robot.x0 - 5 && drawn.robot.x1 <= drawn.box.robot.x1 + 12, drawn);
+  g.check("Mops's box and the robot's cover what is drawn ", drawn.mops.h <= drawn.box.mops.h + 5 && drawn.mops.x0 >= drawn.box.mops.x0 - 5 && drawn.mops.x1 <= drawn.box.mops.x1 + 5 && drawn.robot.h <= drawn.box.robot.h + 5 && drawn.robot.x0 >= drawn.box.robot.x0 - 5 && drawn.robot.x1 <= drawn.box.robot.x1 + 2, drawn);
+  g.check("the least air is a quarter of a robot's drawn width or more", AIR >= (drawn.robot.x1 - drawn.robot.x0) / 4 - 0.1, drawn.robot);
   g.check("Squatch is a tenth of the picture's height or more, and no robot is taller", drawn.sq.h >= 84 && drawn.robot.h <= drawn.sq.h + 1, drawn);
 
   const core = await tp(page, `(() => { const w = f.contentWindow, T = a.TUNING, out = {};

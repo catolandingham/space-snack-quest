@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 112–122 | # Space Snack Quest |
-| 123–135 | ## Hit Balloon (side game, not in Chapter 1) |
-| 136–145 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 146–412 | ## Chapter 1 redesign (on main) |
-| 413–427 | ## Music credits |
-| 428–459 | ## Source and build |
-| 460–471 | ## Debug link |
-| 472–481 | ## Automatic checks |
-| 482–485 | ## Screen fit |
-| 486–511 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 512–523 | ## Scene 1 morning |
-| 524–527 | ## SKIP on the sing-along |
-| 528–531 | ## The morning's new order and lines that move on by themselves |
-| 532–535 | ## Chapter 1 kid robot |
-| 536–552 | ## Phase 1: kitchen and diner clarity |
-| 553–565 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 566–579 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 580–589 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 590–607 | ## Progression tests |
-| 608–634 | ## Left as they were |
+| 113–123 | # Space Snack Quest |
+| 124–136 | ## Hit Balloon (side game, not in Chapter 1) |
+| 137–146 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 147–413 | ## Chapter 1 redesign (on main) |
+| 414–428 | ## Music credits |
+| 429–460 | ## Source and build |
+| 461–472 | ## Debug link |
+| 473–482 | ## Automatic checks |
+| 483–486 | ## Screen fit |
+| 487–512 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 513–524 | ## Scene 1 morning |
+| 525–528 | ## SKIP on the sing-along |
+| 529–532 | ## The morning's new order and lines that move on by themselves |
+| 533–536 | ## Chapter 1 kid robot |
+| 537–553 | ## Phase 1: kitchen and diner clarity |
+| 554–566 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 567–580 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 581–590 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 591–608 | ## Progression tests |
+| 609–635 | ## Left as they were |
 <!-- /section-index -->
+2026-12-23 (Chapter 3 robot depot, branch `feat/ch3-depot-play`, on top of `fix/ch3-story`; no pull request yet, do not merge until Brian says yes): `pieces/ch3-depot.html` is a whole scene now. Squatch hides in shipping crates and sings robots away; the first robot to reach him chokes on his fur; then SHAKE · fur stalls robots and opens the last row, up to the door. Nothing restarts. The robots are Chapter 1's cleaning robot, handed to the piece by `src/modules/piece-host.js` (`drawCleaningRobot`). On a preview, `?piece=ch3-depot` opens it. Tests: `tests/ch3-depot.mjs`. Docs match main: yes. Not yet played by a person.
 2026-12-12 (`fix/janitors-gone-after-ship`, draft, do not merge until Brian says yes): the three alien janitors, Dot, Bob and Lou, are gone for good once their ship leaves the loading bay (Day 2, afternoon, beats 30 to 32). Brian, 2026-12-12: "They all clearly leave. They physically walk off and load on the plane." His pick, "1 and 2, guard, bartender and a party guest": (1) card night (Day 2's night, `snacker.js`, `card-night-cutaway.js`) is played by the party guard (stays on the upper stool), the bartender (stands east of the counter, where Bob stood) and the party's octopus (sits on the lower stool and still eats with one arm, where Lou sat; his approved picture, `guests.js`, with his own arms posed by `party-octopus-art.js` `drawOctopusPosed`; Brian, same day: "Guest looks like guard. Could it be one of the actual party guests?" then "The octopus is fine if you're confident you can draw him. Let's go!"); the first-person cutaway is from the bartender's seat (it was Bob's), with the guest and the guard across the table; the secret's lines keep every word, and the third line is now said by the octopus (speaker "tourist", tagged "Tourist", the tag he already has at the party; it was Lou); a catch there names "The bartender", "A tourist" or "A guard" with the party's own LOCKUP words; (2) the hallway teaser six days later is the guard (same line, same cone, same clock); the card "A worker saw him." no longer fits, so the card is "The guard saw him." (Brian, 2026-12-12, Snack Quest Chat, picked it over "A guard saw him."; `escape-lines.js` `lockup-hall-guard`), and the guard adds a second approved line right after the first, "Thirty years, and they swapped Bob for you." (`janitor-swap`). The ALL IN hint picture was drawn again (`node tools/hint-pictures.mjs`). New check `tests/janitors-gone-after-ship.mjs`: none of the three is drawn on the floor of any evening, escape or pickup step, nor in the card cutaway. PR body lists every later appearance found.
 2026-12-12 (`fix/short-first-wring`, draft, do not merge until Brian says yes): the first WRING · beard at the party clean-up shows ONE picture, the morning's squeeze (picture 2 of the beard close-up, `cutaway.js` panel 1), for 2 s by itself, then the room is back; it was both pictures, 3.6 s then 5.6 s (9.2 s). Later wrings stay the 0.7 s quick squeeze. The morning's own beard close-up (3.6 s and 5.6 s) is unchanged. No new art, no new words. Brian, 2026-11-30 playtest: "it just takes a little too long to do so. Maybe we can shorten that."; approved 2026-12-08 as small win 1 ("Yes"); 2026-12-12: "did you ever shorten the second beard cleaning like I asked?" Code: `firstWringStep()` in `src/modules/cutaway.js`, used by `wring()` in `src/modules/party-cleanup.js`. Test: `tests/party-cleanup.mjs`.
 | 79–89 | # Space Snack Quest |
