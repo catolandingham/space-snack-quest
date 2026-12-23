@@ -3,27 +3,28 @@
 
 | Lines | Heading |
 | --- | --- |
-| 172–182 | # Space Snack Quest |
-| 183–186 | ## Chapter 2 goals are an outline round the thing |
-| 187–199 | ## Hit Balloon (side game, not in Chapter 1) |
-| 200–209 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 210–476 | ## Chapter 1 redesign (on main) |
-| 477–491 | ## Music credits |
-| 492–523 | ## Source and build |
-| 524–535 | ## Debug link |
-| 536–545 | ## Automatic checks |
-| 546–549 | ## Screen fit |
-| 550–575 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 576–587 | ## Scene 1 morning |
-| 588–591 | ## SKIP on the sing-along |
-| 592–595 | ## The morning's new order and lines that move on by themselves |
-| 596–599 | ## Chapter 1 kid robot |
-| 600–617 | ## Phase 1: kitchen and diner clarity |
-| 618–630 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 631–644 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 645–654 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 655–672 | ## Progression tests |
-| 673–699 | ## Left as they were |
+| 173–183 | # Space Snack Quest |
+| 184–187 | ## Chapter 2 goals are an outline round the thing |
+| 188–191 | ## Chapter 2's walking rooms |
+| 192–204 | ## Hit Balloon (side game, not in Chapter 1) |
+| 205–214 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 215–481 | ## Chapter 1 redesign (on main) |
+| 482–496 | ## Music credits |
+| 497–528 | ## Source and build |
+| 529–540 | ## Debug link |
+| 541–550 | ## Automatic checks |
+| 551–554 | ## Screen fit |
+| 555–580 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 581–592 | ## Scene 1 morning |
+| 593–596 | ## SKIP on the sing-along |
+| 597–600 | ## The morning's new order and lines that move on by themselves |
+| 601–604 | ## Chapter 1 kid robot |
+| 605–622 | ## Phase 1: kitchen and diner clarity |
+| 623–635 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 636–649 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 650–659 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 660–677 | ## Progression tests |
+| 678–704 | ## Left as they were |
 <!-- /section-index -->
 2026-12-12 (`fix/short-screen-fit`, draft, do not merge until Brian says yes): every button is reachable on a short phone screen. Brian, 2026-12-12, from a phone screenshot of Hide the Snacks in Brave on an iPhone, at the HIDE YOUR CRATES step: "I can't access the bottom option here, fix this and audit elsewhere". The visible page there was about 390 x 640, and the layout needed about 800 tall, so READY sat below the edge. New `ship/fit.js` (loaded by the ship pages, the side pages and the pieces that scale) sizes the canvas to the visible area (visual viewport, less `env(safe-area-inset-bottom)`) and, on a screen shorter than a page's layout needs, draws that layout smaller instead of letting buttons fall off. A normal 390 x 844 phone is not changed. Test: `tests/short-screen-fit.mjs` (every control on the visible screen with 8 px to spare at the bottom, none overlapping, 390 wide at 844, 740, 664, 640, 600 tall, 844x390, 740x360, and a toolbar drawn over the page). Docs match main: yes. Not yet played by a person, not tried on a real iPhone.
 2026-12-12 (`feat/ship-sounds`, draft, do not merge until Brian says yes): sound effects for the ship board and card games (Brian: "we should be able to have sound effects for all the games. Think about what sound effects would look like. Probably no music necessary."). One shared file, `ship/sounds.js`, makes every effect with Web Audio; it follows the main game's speaker button and starts at the first tap. Wired: tictactoe, connect4, dots, checkers, codebreaker, crazyeights, hidesnacks, morris, reversi, yacht. Mancala and backgammon come in a follow-up. No music. No new words. Test: `tests/ship-sounds.mjs`. Docs match main: yes. Not yet played by a person.
@@ -182,7 +183,11 @@ Calendar review status (2026-11-16): Brian said yes to merge the calendar (Nov 1
 
 ## Chapter 2 goals are an outline round the thing
 
-Brian, 2026-12-13: "Chapter 1's rule is that a goal is never a circle on the floor: it is a dashed yellow outline round the thing itself, with a white label." Chapter 2's goals (the gas stop's crates and kitchen door, the diner's Gloop, tip jar, kitchen door and exit, the kitchen's order window, sink and crate) are now that dashed outline. The code is `src/modules/ch2-goal-outline.js` (what each outline goes round) and Chapter 1's own `drawGoalOutline` (`src/modules/bridge.js`); the older program's `ringZone` hands Chapter 2's goals to it. The white "VERB · thing" label is the game's own, with the words each step already had. Test: `tests/ch2-goal-outline.mjs`. Pictures: `~/Claude/snack-quest-shots/ch2-goal-outline/`.
+Brian, 2026-12-13: "Chapter 1's rule is that a goal is never a circle on the floor: it is a dashed yellow outline round the thing itself, with a white label." Chapter 2's goals (the gas stop's crates and kitchen door, the diner's Gloop, tip jar, kitchen door and exit, the kitchen's order window, sink and crate) are now that dashed outline. The code is `src/modules/ch2-goal-outline.js` (what each outline goes round) and Chapter 1's own `drawGoalOutline` (`src/modules/bridge.js`); the older program's `ringZone` hands Chapter 2's goals to it. Since 2026-12-23 no white "VERB · thing" words are drawn beside the thing (Chapter 1's rule, Brian 2026-11-27); the big button has them. One goal is outlined at a time. Test: `tests/ch2-goal-outline.mjs`. Pictures: `~/Claude/snack-quest-shots/ch2-goal-outline/`.
+
+## Chapter 2's walking rooms
+
+The lot, the diner and the kitchen got a look and consistency pass on 2026-12-23 (`docs/DECISIONS.md`, first section, listed for Brian's veto). The three crates are Chapter 1's wooden crate (`src/modules/ch2-crate.js`). Catches inside the side games count on the chapter card (`src/modules/ch2-catches.js`). On a phone on its side the goal sits beside the picture (`src/modules/hud-side.js`, every chapter). Tests: `tests/ch2-rooms-look.mjs`, `tests/ch2-side-games.mjs`.
 
 ## Hit Balloon (side game, not in Chapter 1)
 

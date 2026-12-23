@@ -336,7 +336,7 @@
       // Only in play: the title screen draws him too, and the cone and the chef hat are not part of it. A piece's Mops: noCone.
       p.state === "op" &&
         n.room !== "closet" &&
-        (n.scene || "")[0] !== "Q" &&
+        !/^[QG]/.test(n.scene || "") && // (nor in Chapter 2: it tinted Squatch like a cone that catches him)
         i >= he * 0.9 &&
         s.eyes !== "closed" && !s.noCone &&
         n.moPose !== "sleep" &&
@@ -2106,12 +2106,11 @@
         window.__ss && (window.__ss.bubbleFrame = qq));
       ((e.globalAlpha = 1), zG(), drawTapHeard());
     }
-    // The white "VERB · thing" label over the spot the big button acts on. Every chapter uses it.
+    // The white "VERB · thing" label over the spot the big button acts on (Chapters 3 and 4).
     function drawCap() {
       let a = n.act;
-      // No caption over the crate's own LEAVE SOUP label, or over the dish while it is being scrubbed.
-      if (!a || !a.cap || !n.ctrl || n.ch1Zoom || a.verb === "LEAVE SOUP" || (n.room === "kitchen" && ch2.dishT > 0) || ((n.scene || "")[0] === "G" && ((n.cur && n.cur.k === "bub") || n.live.length))) return; // (Chapter 2: no label while a bubble shows)
-      // Chapter 1: no tag at all (Brian #110, 2026-11-27: the dashed gold line alone; cap-place.js THING_WORDS), else none where Squatch stands.
+      if (!a || !a.cap || !n.ctrl || n.ch1Zoom) return;
+      // Chapters 1 and 2: no tag at all (Brian #110, 2026-11-27: the dashed gold line alone; cap-place.js THING_WORDS), else none where Squatch stands.
       if ((window.SSQ && window.SSQ.noThingWords && window.SSQ.noThingWords(n.scene)) || (/^(Q|O1$)/.test(n.scene || "") && actsWhereSquatchStands(a))) return;
       // The label is at least 156 wide, wider for long words, and always fully on the picture.
       let t = a.verb + " \u00b7 " + a.cap;
@@ -2132,7 +2131,7 @@
       (m(x - d / 2, y - 14, d, 28, 8), r("#fffaf0", 3), g(t, x, y, 14, "#1e2430", "center", 800));
     }
     function zG() {
-      if (!(ch2.dishT > 0) || n.room !== "kitchen" || de()) return;
+      if (!(ch2.dishT > 0) || n.room !== "kitchen" || de() || windowWatch()) return; // (never over Gloop while she looks, or is about to)
       let A = ch2.dishN || 1;
       (m(150, 88, 660, 310, 18),
         r("#fffaf0", 4),

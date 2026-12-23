@@ -391,7 +391,7 @@
     }
     // The goal chip for Chapter 2: one table, read every frame from the phase, the room and who is in control.
     // Every line names who acts. No line names a place in another room. The first time a mechanic appears
-    // the chip names the step (g1, g3hide); after that it names only the goal, so discovery stays with the player. Wording waits for Brian's yes
+    // A finished job has no chip ("") until the next one starts. The chip names the step (g1, g3hide); after that it names only the goal, so discovery stays with the player. Wording waits for Brian's yes
     // (docs/PHASE-1-LINES-FOR-BRIAN.md).
     const CH2_CHIPS = {
       lot: "Squatch: cross the lot to the crate",
@@ -407,7 +407,6 @@
       "g4:coins": "Mops: buy soup at the counter",
       "g4:soup": "Mops: take the soup through the kitchen door",
       g4k: "Mops: carry the soup to Squatch's crate",
-      g4l: "Mops: carry the soup to Squatch's crate",
       "diner:kitchen": "Mops: go back through the kitchen door",
       wash5: "Squatch: wash the next dishes",
       "wash5:mop": "Mops: mop the greasy pot at the sink",
@@ -420,14 +419,18 @@
       "g6:run": "Squatch: run to the ship and get on board",
     };
     function ch2ChipKey() {
-      let ph = ch2.phase || "";
+      let ph = ch2.phase || "",
+        kit = n.room === "kitchen";
       if (sqAway()) return "diner:kitchen";
-      if (ph === "g4") return ch2.has === "soup" ? "g4:soup" : ch2.has === "coins" ? "g4:coins" : "g4";
+      if ((ph === "lot" || ph === "g1") && n.sqPose === "hidden") return "";
+      if (ph === "back" && kit) return "wash1";
+      if (ph === "g4") return ch2.has === "soup" ? (kit ? "g4k" : "g4:soup") : ch2.has === "coins" ? "g4:coins" : "g4";
       if (ph === "wash5" && x.mops && ch2.greasy) return "wash5:mop";
-      if (x.mops && n.room === "kitchen" && (ph === "wash1" || ph === "wash5" || ph === "g3" || ph === "g3hide")) return "kitchen:mops";
+      if (x.mops && kit && (ph === "wash1" || ph === "wash5" || ph === "g3" || ph === "g3hide")) return O2() ? "kitchen:mops" : "";
+      if ((ph === "wash1" && ch2.done >= 3) || (ph === "wash5" && ch2.done >= 6)) return "";
       if (ph === "g6d") return ch2.has === "coins" ? "g6d:coins" : "g6d";
       if (ph === "g6")
-        return x.mops ? "g6:mops" : x.sing ? "g6:sing" : (ch2.bots || []).some((o) => o.look > 0) ? "g6:run" : "g6";
+        return x.mops ? (ch2.has === "coins" ? "g6:mops" : "") : x.sing ? "g6:sing" : (ch2.bots || []).some((o) => o.look > 0) ? "g6:run" : "g6";
       return ph;
     }
     function ch2Chip() {
@@ -468,7 +471,8 @@
             (ch2.bots = [
               { x: 700, y: 500, hx: 700, f: -1, look: 0 },
               { x: 900, y: 520, hx: 900, f: -1, look: 0 },
-            ]));
+            ]),
+            n.pulse.add("rusty"));
           return !0;
         }
         ((n.scene = "G6"),
@@ -510,7 +514,7 @@
           (n.sqPose = "stand"),
           (x.spot = -1),
           switchTo("squatch"),
-          (n.sq.x = l === "wash1" ? KV.x : xe.x + 60),
+          (n.sq.x = l === "wash1" ? KV.x : xe.x + 110),
           (n.sq.y = l === "wash1" ? KV.y : 520),
           (ch2.peek = 0),
           (ch2.peekT = l === "wash1" ? 7 : 4.5),
@@ -536,7 +540,7 @@
           (n.mo.y = 500),
           (n.mo.f = -1),
           (ch2.eye = 0),
-          n.pulse.add("counter"));
+          n.pulse.add(ch2.has === "soup" ? "kdoor" : ch2.has || !(ch2.jar > 0) ? "counter" : "jar"));
         return !0;
       }
       if (l === "g2") {
@@ -558,7 +562,7 @@
           (n.room = "kitchen"),
           (ch2.phase = l),
           switchTo("mops"),
-          (n.mo = { x: 150, y: 520, f: 1, walk: 0, moving: !1 }),
+          (n.mo = { x: 62, y: 556, f: 1, walk: 0, moving: !1 }), // (left of the crate, not behind it)
           (n.moPose = "stand"),
           (n.sqPose = "hidden"),
           (x.spot = 63),
@@ -851,7 +855,7 @@
           when: gasSq && i === "g1" && n.sqPose !== "hidden",
           hot: !0,
           f: () => {
-            (dn(ht.x, ht.y, 60), n.pulse.delete("crateg"), zA());
+            zA();
           },
         }),
         spot({ id: "backd", verb: "ENTER", cap: "kitchen door", who: "sq", x: Sa.x, y: Sa.y + 40, r: 90, at: [Sa.x, Sa.y - 100], when: gasSq && i === "back", hot: !0, f: DA }),
@@ -1027,6 +1031,7 @@
           when: diner && kitchenPhase(i),
           hot: !0,
           f: () => {
+            n.pulse.delete("kdoor");
             roomLine("Mops goes back to the kitchen.");
             beginRoomWalk({
               outWho: "mo",
@@ -1035,7 +1040,7 @@
               fromLeft: !0,
               ctrlAfter: !0,
               arrive: () => {
-                (n.room = "kitchen"), (n.mo.x = 110), (n.mo.y = 500), (n.mo.f = 1);
+                (n.room = "kitchen"), (n.mo.x = 62), (n.mo.y = 556), (n.mo.f = 1);
               },
             });
           },
@@ -1064,7 +1069,7 @@
           y: 500,
           r: 100,
           at: [53, 250],
-          when: kitMo,
+          when: kitMo && !(i === "g4k" && Math.hypot(o.x - xe.x, o.y - xe.y) < 112), // (by the crate, the button is LEAVE SOUP)
           hot: !0,
           f: () => {
             roomLine("Mops goes out front.");
@@ -1077,7 +1082,7 @@
               entryY: 520,
               ctrlAfter: !0,
               arrive: () => {
-                (n.room = "diner"), (n.mo.x = 760), (n.mo.y = 520), (n.mo.f = -1);
+                (n.room = "diner"), (n.mo.x = 760), (n.mo.y = 520), (n.mo.f = -1), n.pulse.add("kdoor");
               },
             });
           },
@@ -1146,7 +1151,7 @@
           },
         }),
         spot({ id: "sink", verb: "MOP", cap: "pot", who: "mo", x: KV.x, y: KV.y, r: 90, at: [KV.x, 270], when: kitMo && ch2.greasy, hot: !0, f: BA }),
-        spot({ id: "kcrate", verb: "LEAVE SOUP", cap: "crate", who: "mo", x: xe.x, y: xe.y, r: 100, at: [xe.x + 10, xe.y - 108], when: kitMo && i === "g4k", hot: !0, f: PA }),
+        spot({ id: "kcrate", verb: "LEAVE SOUP", cap: "crate", who: "mo", x: xe.x, y: xe.y, r: 112, at: [xe.x + 10, xe.y - 108], when: kitMo && i === "g4k", hot: !0, f: PA }),
       ];
     }
     function RA() {
@@ -1182,6 +1187,8 @@
     function zA() {
       ((n.ctrl = !1),
         (n.act = null),
+        n.pulse.delete("crateg"),
+        dn(ht.x, ht.y, 60), // (he is in the lot crate from here on: the words say he is hidden)
         J([
           uV(0.4),
           v("gloop", "Rusty! Customers want gas!"),
@@ -1189,7 +1196,7 @@
           v("sq", "We don't have coins...", "whisper"),
           v("mops", "Then we earn some. Leave it to me."),
           N(() => {
-            (Ta("sneak-g1"), switchTo("mops", "g1-door"), (ch2.phase = "g1door"), (n.chip = ch2Chip()), (n.ctrl = !0), (n.mo.moving = !1));
+            (Ta("sneak-g1"), switchTo("mops", "g1-door"), (ch2.phase = "g1door"), (n.chip = ch2Chip()), n.pulse.add("ddoor"), (n.ctrl = !0), (n.mo.moving = !1));
           }),
         ]));
     }
@@ -1250,11 +1257,11 @@
           exitX: -40,
           exitY: 470,
           fromLeft: !0,
-          entryX: 120,
+          entryX: 270,
           entryY: 470,
           ctrlAfter: !1,
           arrive: () => {
-            (n.room = "kitchen"), (n.scene = "G2k"), (n.sq.x = 120), (n.sq.y = 470), (n.sqPose = "stand"), (x.spot = -1);
+            (n.room = "kitchen"), (n.scene = "G2k"), (n.sq.x = 270), (n.sq.y = 470), (n.sqPose = "stand"), (x.spot = -1);
           },
         }),
         J([
@@ -1264,7 +1271,7 @@
             let beat = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch2-diner");
             if (
               beat &&
-              beat.open(() => ((ch2.phase = "wash1"), (ch2.done = 3), (ch2.held = -1), (ch2.jar = 30), J([v("blorp", "*sniff* ...It's SPOTLESS!"), v("gloop", "That goat washes FAST."), v("sq", "She thinks the goat did it.", "whisper"), N(e2)])))
+              beat.open((lost) => ((ch2.phase = "wash1"), (ch2.done = 3), (ch2.held = -1), (ch2.jar = 30), lost ? e2() : J([v("blorp", "*sniff* ...It's SPOTLESS!"), v("gloop", "That goat washes FAST."), v("sq", "She thinks the goat did it.", "whisper"), N(e2)])))
             ) {
               ((ch2.phase = "wash1"), (n.chip = ch2Chip()));
               return;
@@ -1425,7 +1432,7 @@
         J([
           v("mops", "I'm hungry. Let's ask Gloop what the jar covers."),
           N(() => {
-            (n.pulse.add("jar"), n.pulse.add("counter"), (n.ctrl = !0));
+            (n.pulse.add("jar"), (n.ctrl = !0));
           }),
         ]));
     }
@@ -1440,11 +1447,11 @@
           exitX: 1010,
           exitY: 520,
           fromLeft: !0,
-          entryX: 150,
-          entryY: 520,
+          entryX: 62,
+          entryY: 556,
           ctrlAfter: !0,
           arrive: () => {
-            (n.room = "kitchen"), (n.mo.x = 150), (n.mo.y = 520), (n.mo.f = 1), n.pulse.add("kcrate");
+            (n.room = "kitchen"), (n.mo.x = 62), (n.mo.y = 556), (n.mo.f = 1), n.pulse.add("kcrate");
           },
           // EA counts argueT whenever the phase is g4k, even with control off. Arm it when the
           // walk ends, so the 2.4 s before the bots speak is the same as it was before the walk.
@@ -1495,7 +1502,7 @@
         (ch2.sqBowl = "counter"),
         (n.sqPose = "stand"),
         (x.spot = -1),
-        (n.sq.x = xe.x + 60),
+        (n.sq.x = xe.x + 110),
         (n.sq.y = 520),
         (ch2.phase = "wash5"),
         (ch2.peekT = 4.5),
@@ -1549,11 +1556,13 @@
         (n.sqPose = "hidden"),
         (n.sq.x = -200),
         (n.sq.y = 470),
+        n.pulse.add("rusty"),
         (n.ctrl = !0));
     }
     function QA() {
       ((n.ctrl = !1),
         (n.act = null),
+        n.pulse.delete("rusty"),
         (ch2.has = ""),
         (ch2.rust.nap = !0),
         J([
@@ -1675,7 +1684,7 @@
         r("#e5533d", 2),
         m(i > 0 ? 6 : -20, -58, 14, 4, 2),
         r("#e5533d", 1.5),
-        g("R", 0, -59, 6, "#ffffff", "center", 900),
+        C([-2, -56, -2, -62, 1, -62, 2.4, -60.5, 1, -59, -2, -59, 2.4, -56], "#ffffff", 1.5), // (the R on his cap, a line: a word is never smaller than 14 px and covered his face)
         ch2.rustBowl && (X(0, -14, 11, 5), r("#ffffff", 2), X(0, -16, 9, 3), r("#b83a1d", 0)),
         e.restore(),
         q && g("!", l, o - 160, 40, "#e5533d", "center", 900));
@@ -1798,7 +1807,9 @@
         r("#8fdcff", 2.5),
         F(s + d * 8 - 4, q - 50, 3, y),
         F(s + d * 8 + 6, q - 50, 3, y),
-        g("PUMP", s, q - 24, 10, "#ffffff", "center", 900),
+        m(s - 13, q - 36, 26, 24, 5),
+        r("#ffffff", 2),
+        window.SSQ && window.SSQ.drawSignText && window.SSQ.drawSignText(e, String(ch2.bots.indexOf(l) + 1), s, q - 23, y), // (1 and 2, as in the pump bell)
         L(s - 14, q - 4, 7),
         r("#59657d", 2),
         L(s + 14, q - 4, 7),
@@ -1806,8 +1817,8 @@
         C([s, q - 70, s, q - 86], y, 3),
         F(s, q - 88, 4, l.look > 0 ? "#ffcf33" : "#2bc48a"));
     }
-    function tq(l, o, i, s) {
-      (Ys(l, o), i && ga(l, o - 58));
+    function tq(p) { // Chapter 1's own crate at p (src/modules/ch2-crate.js), with his eyes in it while he hides there
+      window.SSQ && window.SSQ.drawCh2Crate && window.SSQ.drawCh2Crate(e, p, n.sqPose === "hidden" && n.sq.x === p.x && n.sq.y === p.y);
     }
     function kitchenPhase(ph) {
       // Phases whose work happens in the kitchen.
@@ -1950,12 +1961,12 @@
             r("#59657d", 2));
         },
       }),
-        q.push({ y: ht.y, d: () => tq(ht.x, ht.y, n.sqPose === "hidden" && x.spot === 60, "crateg") }),
+        q.push({ y: ht.y, d: () => tq(ht) }),
         (ch2.phase === "g6" || n.scene === "G6") &&
           q.push({
             y: _e.y,
             d: () => {
-              (tq(_e.x, _e.y, n.sqPose === "hidden" && x.spot === 61, "lure"),
+              (tq(_e),
                 x.sing && x.spot === 61 && Pt(_e.x + 30, _e.y - 110 - ((n.T * 30) % 30)));
             },
           }),
@@ -2058,9 +2069,6 @@
         e.fillRect(0, 380, c, b - 380),
         C([0, 380, c, 380], y, 4),
         ch2.rumbleT > 0 && (X(n.sq.x, n.sq.y - 36, 16, 9), r("#f2b84b", 2)),
-        ch2.greasy &&
-          x.mops &&
-          (m(n.mo.x - 30, n.mo.y - 78, 60, 24, 6), r("#8fdcff", 3), (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "MOP", n.mo.x, n.mo.y - 66, "#1e2430") : g("MOP", n.mo.x, n.mo.y - 66, 14, "#1e2430", "center", 800))),
         !x.mops &&
           (ch2.phase === "wash1" || ch2.phase === "wash5") &&
           (m(n.sq.x + 16, n.sq.y - 52, 14, 9, 3), r("#f2c14e", 2), m(n.sq.x + 6, n.sq.y - 34, 12, 8, 4), r("#e7b08a", 2)),
@@ -2110,7 +2118,7 @@
         windowWatch() &&
           (e.save(),
           (e.lineWidth = 14),
-          (e.strokeStyle = Math.floor(n.T * 4) % 2 ? "#ffcf33" : "#e5533d"),
+          (e.strokeStyle = Math.floor(n.T * 4) % 2 ? "#ffffff" : "#e5533d"), // (red and white: gold is only the goal's outline)
           e.strokeRect(500, 44, 300, 210),
           e.restore(),
           g("!", 822, 90, 44, "#e5533d", "center", 900)),
@@ -2176,15 +2184,14 @@
         let hx = right - (shown - 1) * pitch - cardW / 2 - 18, hy = 148;
         (C([hx + 36, 188, hx, hy], "#7ad35a", 8), L(hx, hy, 8), r("#e7b08a", 3));
       }
-      (n.act && n.act.verb === "GRAB" && (m(400, 248, 88, 28, 10), r("#2bc48a", 3), g("GRAB", 444, 262, 16, "#ffffff", "center", 900)),
-        ch2.rumbleT > 0 && (X(n.sq.x, n.sq.y - 18, 22, 10), r("#f2b84b", 2)));
+      ch2.rumbleT > 0 && (X(n.sq.x, n.sq.y - 18, 22, 10), r("#f2b84b", 2));
       (C([KV.x, 316, KV.x, 298, KV.x + 26, 298], "#8b97a6", 5),
         L(KV.x + 26, 304, 5),
         r("#8fdcff", 2),
         m(KV.x - 50, 320, 100, 22, 6),
         r("#8fdcff", 3));
       let i = Math.max(0, l + 3 - ch2.done - (ch2.held > 0 ? 1 : 0));
-      for (let d = 0; d < Math.min(3, i); d++) (X(KV.x - 90, 324 - d * 8, 22, 6), r("#d9c7a3", 2), F(KV.x - 96, 322 - d * 8, 3, "#8b5a3c"));
+      for (let d = 0; d < Math.min(3, i); d++) (X(702, 306 - d * 8, 24, 7), r("#d9c7a3", 2), F(696, 304 - d * 8, 3, "#8b5a3c")); // (the dirty plates: GRAB · dish is in front of them)
       if (ch2.held === 6 && ch2.phase === "wash5")
         if (
           (m(KV.x - 30, 296, 60, 34, 8),
@@ -2200,7 +2207,6 @@
             [-4, -2, 5],
           ])
             (X(KV.x + d, 300 + A, T, T * 0.7), r("#6b4a1c", 0));
-          g("GREASY", KV.x - 86, 262, 22, "#6b4a1c", "center", 900);
         } else for (let d = 0; d < 3; d++) g("\u2726", KV.x - 20 + d * 20, 292 - (d % 2) * 8, 14, "#3478f6", "center", 900);
       else if (ch2.held > 0) {
         (X(KV.x, 324, 22, 6), r(ch2.scrub ? "#ffffff" : "#d9c7a3", 2));
@@ -2217,15 +2223,9 @@
       s.push({
         y: xe.y,
         d: () => {
-          (tq(xe.x, xe.y, n.sqPose === "hidden" && x.spot === 63, "kcrate"),
+          (tq(xe),
             ch2.sqBowl === "crate" &&
-              (X(xe.x + 10, xe.y - 92, 16, 6), r("#ffffff", 2), m(xe.x - 26, xe.y - 98, 16, 10, 2), r("#fff3d6", 1.5)),
-            n.act &&
-              n.act.verb === "LEAVE SOUP" &&
-              (m(128, 300, 108, 32, 8),
-              r("#fffaf0", 3),
-              g("LEAVE SOUP", 182, 316, 16, "#1e2430", "center", 800),
-              C([182, 332, 170, 360], "#1e2430", 3)));
+              (X(xe.x + 10, xe.y - 80, 16, 6), r("#ffffff", 2), m(xe.x - 26, xe.y - 86, 16, 10, 2), r("#fff3d6", 1.5)));
         },
       });
       let q = ch2.phase === "g4k";
@@ -2251,12 +2251,6 @@
         }),
         yn(s),
         s.sort((d, A) => d.y - A.y).forEach((d) => d.d()));
-      n.act &&
-        n.act.verb === "LEAVE SOUP" &&
-        (m(128, 300, 108, 32, 8),
-        r("#fffaf0", 3),
-        g("LEAVE SOUP", 182, 316, 16, "#1e2430", "center", 800),
-        C([182, 332, 170, 360], "#1e2430", 3));
     }
     function $A(l) {
       if (l.startsWith("tk")) {
