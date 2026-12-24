@@ -164,7 +164,16 @@ for (const vp of [PHONE, SHORT, SIDE]) {
   await toDoor(page);
   g.check(`${at}: he gets to the door`, (await step(page)) === "done", await tp(page, "[a.S.t, a.S.sq.x, a.S.sq.y]"));
   await clean(page, `${at}, unseen play`);
-  const seen = await page.evaluate(() => window.__depotText), extra = seen.filter((t) => t.trim() && !ALLOWED.has(t.trim()));
+  // A bubble breaks a long line where the machine's letters need it, so a listed line may be drawn as several pieces. They
+  // count only when the drawn pieces join back into the whole listed line, word for word.
+  const seen = await page.evaluate(() => window.__depotText), drawn = new Set(seen.map((t) => t.trim())), pieces = new Set();
+  for (const line of ALLOWED) {
+    const w = line.split(" ");
+    const split = (from) => { if (from === w.length) return [[]]; for (let to = w.length; to > from; to--) { const head = w.slice(from, to).join(" "); if (!drawn.has(head)) continue; const rest = split(to); if (rest) return [[head, ...rest[0]]]; } return null; };
+    const found = split(0);
+    if (found) found[0].forEach((t) => pieces.add(t));
+  }
+  const extra = seen.filter((t) => t.trim() && !ALLOWED.has(t.trim()) && !pieces.has(t.trim()));
   g.check(`${at}: only the listed words are drawn`, extra.length === 0, extra);
   const res = await result(page);
   g.check(`${at}: the result is a win with every field the game reads`, res && res.won === true && res.passed === true && res.points === 100 && res.played === true && res.skipped === false && res.catches === 0 && res.caught === false && res.stalls >= 2 && res.stalledRobots >= 1 && res.shakes >= 1 && res.chokes >= 1 && res.chokesAfter === res.chokes - 1 && res.seenEarly === false, res);
