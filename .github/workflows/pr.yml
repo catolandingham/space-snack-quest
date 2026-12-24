@@ -73,6 +73,15 @@ jobs:
           wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
           sudo apt-get install -y /tmp/chrome.deb
       - run: npm ci
+      - name: Fonts on this machine (temporary)
+        run: |
+          for f in system-ui sans-serif Helvetica Arial "Trebuchet MS" "Comic Sans MS"; do echo "$f => $(fc-match "$f")"; done
+          node --input-type=module -e '
+          import p from "puppeteer-core";
+          const b = await p.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox"] });
+          const g = await b.newPage();
+          console.log(await g.evaluate(() => { const c = document.createElement("canvas").getContext("2d"); c.textBaseline = "middle"; return JSON.stringify(["system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif", "Helvetica, Arial, sans-serif", "DejaVu Sans", "Liberation Sans", "sans-serif"].map((f) => { c.font = "900 23px " + f; const m = c.measureText("from MARS! Those are for my job."); return [f, m.width, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent]; })); }));
+          await b.close();'
       - run: npm run build
       - name: index.html matches the source
         run: npm run check-build
