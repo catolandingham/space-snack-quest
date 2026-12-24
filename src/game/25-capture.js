@@ -2032,7 +2032,7 @@
         m(ch2.flipCard ? -72 : -38, -22, ch2.flipCard ? 144 : 76, 44, 3),
         r(ch2.flipCard ? "#fff3d6" : "#ff8a3d", 2.5),
         ch2.flipCard
-          ? ((window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "Greetings", 0, -11, y) : g("Greetings", 0, -6, 8, y, "center", 900)), (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "from MARS!", 0, 12, "#e5533d") : g("from MARS!", 0, 6, 8, "#e5533d", "center", 900)))
+          ? ((window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "Greetings", 0, -10, y) : g("Greetings", 0, -6, 8, y, "center", 900)), (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "from MARS!", 0, 13, "#e5533d") : g("from MARS!", 0, 6, 8, "#e5533d", "center", 900)))
           : (window.SSQ && window.SSQ.drawSignText ? window.SSQ.drawSignText(e, "MARS", 0, 0, "#ffffff") : g("MARS", 0, 0, 11, "#ffffff", "center", 900)),
         e.restore(),
         ch2.reg)
