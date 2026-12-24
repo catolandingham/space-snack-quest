@@ -1729,15 +1729,17 @@ function startPiece(canvas, opts) {
     const S = core.S, won = U.card === "won";
     ctx.save();
     ctx.fillStyle = "rgba(10,14,30,0.66)"; ctx.fillRect(0, 0, W, H);
-    const cw = Math.min(W - 24, 440), ch = Math.min(H - 24, 446), cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2); // round 5: 26 taller, so Mops's horns sit under his bubble instead of poking into it
+    const cw = Math.min(W - 24, 440), ch = Math.min(H - 24, 456), cx = (W - cw) / 2, cy = Math.max(12, (H - ch) / 2), short = ch < 446; // round 5, and 10 more (2026-12-23): tall enough for Mops's horns, rearing up, to stay under his bubble
     ssRR(ctx, cx, cy, cw, ch, 22); ctx.fillStyle = "#1e2430"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.stroke();
     const title = won ? WORDS.winTitle : WORDS.loseTimeTitle;
     font(W < 420 ? 24 : 28, 900); ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(title, W / 2, cy + 36);
     // Mops, with his one line
-    const my = cy + (ch >= 446 ? 240 : 214), line = won ? WORDS.mopsWin : WORDS.loseTimeMops;
-    drawMops(ctx, W / 2 + 26, my, 76, won ? "rear" : "shrug");
-    drawSquatch(ctx, W / 2 - 46, my, 66, won ? "cheer" : "sad"); // round 5: Squatch is on the TIME'S UP card too (Mops is talking to him), like every other piece's lose card
-    ssBubble(ctx, { text: line, who: "mops", head: { x0: W / 2 + 6, y0: my - 96, x1: W / 2 + 46, y1: my - 62 }, W, H, px: 18, maxW: cw - 40, minX: cx + 10, maxX: cx + cw - 10, minY: cy + 86 });
+    // (a phone on its side has no room for the bubble over his head: the two stand at the left, Mops facing his bubble beside them, over the points)
+    const my = short ? cy + ch - 182 : cy + 250, mx = short ? cx + 152 : W / 2 + 26, sx = short ? cx + 66 : W / 2 - 46, line = won ? WORDS.mopsWin : WORDS.loseTimeMops;
+    drawMops(ctx, mx, my, 76, (won ? "rear" : "shrug") + (short ? " right" : ""));
+    drawSquatch(ctx, sx, my, 66, won ? "cheer" : "sad"); // round 5: Squatch is on the TIME'S UP card too (Mops is talking to him), like every other piece's lose card
+    const bx0 = mx + 60;
+    ssBubble(ctx, { text: line, who: "mops", head: short ? { x0: mx + 4, y0: my - 84, x1: mx + 40, y1: my - 48 } : { x0: mx - 20, y0: my - 96, x1: mx + 20, y1: my - 62 }, W, H, px: 18, maxW: short ? cx + cw - 10 - bx0 : cw - 40, minX: cx + 10, maxX: cx + cw - 10, minY: cy + 86, at: short ? (w, h) => ({ x: bx0, y: Math.max(cy + 86, my - 66 - h / 2) }) : null });
     U.textMin = Math.min(U.textMin, 18);
     font(18, 800); ctx.fillStyle = "#8fdcff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.pointsLabel + ": " + Math.max(0, Math.round(S.points)), W / 2, my + 24);
     const bw = Math.min(cw - 40, 300), bh = 52, bx = (W - bw) / 2;

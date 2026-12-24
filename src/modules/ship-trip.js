@@ -4,6 +4,7 @@
  * each in its own page so their drawings do not overwrite each other.
  * The story's tally card is the door: Chapter 1's tally, then Leg 1, then Chapter 2;
  * Chapter 2's tally, then Leg 2, then Chapter 3; Chapter 3's tally, then Leg 3, then Chapter 4.
+ * (Chapter 3 has nothing to count today, so it shows no card and opens Leg 3 itself: chapter-tally.js tallyHasRows.)
  * Nothing here is added to src/game/. The music tick already runs every frame, so the watch rides that.
  *
  * PROPOSED choices are marked in this file and in docs/SHIP-TRIP-LINES.md. Brian has not approved them.
@@ -494,6 +495,7 @@ export function watchShipTrip(api) {
   api.onShipOstrichSecret = onShipOstrichSecret;
   api.shipOstrichesFound = shipOstrichesFound;
   api.shipSoundOn = shipSoundOn;
+  api.shipRide = beginShipLeg; // a chapter with no score card opens its ride itself (ch3-game.js end)
   const music = api.homeMusic;
   if (!music || typeof music.tick !== "function") return;
   const orig = music.tick.bind(music);

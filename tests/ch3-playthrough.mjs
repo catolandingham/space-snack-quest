@@ -1,12 +1,12 @@
 /**
- * Plays all of Chapter 3 on a phone (390x844), from its card to its tally and on to Leg 3, with real touches:
- *   the card -> found -> the depot -> the song and the float -> Rope Rescue -> boarding -> the tally -> Leg 3 opens.
+ * Plays all of Chapter 3 on a phone (390x844), from its card to the sunset pad and on to Leg 3, with real touches:
+ *   the card -> found -> the depot -> the song and the float -> Rope Rescue -> boarding -> Leg 3 opens, with no score card (there is nothing to count).
  * Run 1 plays every page. Run 2 taps SKIP on every page, and the story says the lines that were not heard. Runs 3 and 4 tap SKIP
  * partway through every page: the depot while he sneaks ("mid"), and after the first robot choked on his fur ("late").
  * What is not a plain tap: in Rope Rescue the page's own kid bot ("careful") swings and leaps (it has no scripted route), and
  * in the depot, where he has to walk, the test taps the floor by the door. Nothing is forced: no end state is written.
  * Checks: the order; nothing moves on without a tap (each line, picture and card is still up 700 ms later); every word drawn in
- * the chapter is in the approved lists (tests/ch3-lines.mjs) and none is a removed one; every story line is said once; the tally.
+ * the chapter is in the approved lists (tests/ch3-lines.mjs) and none is a removed one; every story line is said once; no score card, and the Total carries on.
  *   node tests/ch3-playthrough.mjs            SSQ_SHOTS=<absolute folder> saves one picture per line and per step of run 1
  *   (SSQ_SHOT_MODE=skip|mid|late: of that run)
  */
@@ -48,6 +48,8 @@ const rope = (page, expr) => page.evaluate(new Function(`const f = document.getE
 async function run(mode) {
   const { ctx, page, errors } = await g.open("?ch=3&debug=1", PHONE, async (p) => { await touch(p); await spyText(p); });
   const log = { beats: [], said: [], moved: [], taps: 0, tally: null, leg: "", errors };
+  // a Total from Chapters 1 and 2 to carry, and a watcher so a score card up for one frame is not missed
+  log.start = await page.evaluate(() => { const n = window.__ss.op; n.stars = 542; window.__card = false; const look = () => { (n.cur && n.cur.id === "tally3") && (window.__card = true); requestAnimationFrame(look); }; look(); return n.stars; });
   let shots = 0;
   const beat = (b) => log.beats[log.beats.length - 1] === b || log.beats.push(b);
   const shot = async (name) => { if (!SHOTS || mode !== SHOT_MODE) return; await page.screenshot({ path: `${SHOTS}/${String(++shots).padStart(2, "0")}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}.png` }); };
@@ -133,13 +135,14 @@ async function run(mode) {
   }
   log.odd = (await page.evaluate(() => window.__drawn || [])).map((k) => k.split("\u0001")).filter(([f, t]) => t.trim() && !/^[\d\s:+\u2605/\u00b7.,!?%-]+$/.test(t) && !wordOk(f, t.trim())).map((x) => x.join(": "));
   log.removed = (await page.evaluate(() => window.__drawn || [])).filter((k) => REMOVED.some((t) => k.includes(t)));
+  log.panel = await page.evaluate(() => window.__card);
   log.end = await page.evaluate(() => { const n = window.__ss.op; return { ghost3: n.found.has("ghost3"), sneak: n.found.has("sneak-p3"), caught: window.__ss.ch3.caught, stars: n.stars }; });
   console.log(`  [${mode}] ${log.beats.join(" > ")}; lines said: ${log.said.length}; taps: ${log.taps}; ${JSON.stringify(log.end)}`);
   await ctx.close();
   return log;
 }
 
-const ORDER = ["card:ch3", "ch3-pad:found", "ch3-depot", "ch3-pad:song", "roperescue", "ch3-pad:board", "tally", "leg3"];
+const ORDER = ["card:ch3", "ch3-pad:found", "ch3-depot", "ch3-pad:song", "roperescue", "ch3-pad:board", "leg3"];
 const said = (...parts) => parts.flatMap((p) => SCENES[p]).filter(([who]) => who !== "panel").map(([, t]) => t);
 for (const mode of process.env.SSQ_SHOTS ? [SHOT_MODE] : ["play", "skip", "mid", "late"]) {
   const r = await run(mode);
@@ -150,8 +153,7 @@ for (const mode of process.env.SSQ_SHOTS ? [SHOT_MODE] : ["play", "skip", "mid",
   g.check(`${mode}: every story line is said once, in order, by the right one`, JSON.stringify(r.said.map((x) => x[1])) === JSON.stringify(want), r.said);
   g.check(`${mode}: every word the chapter's pages drew is an approved one`, r.odd.length === 0, r.odd);
   g.check(`${mode}: none of the removed lines was drawn`, r.removed.length === 0, r.removed);
-  const row = (t) => (r.tally || []).find((x) => x.startsWith(t)) || "";
-  g.check(`${mode}: the tally says only what is true: the chapter score and the total`, (r.tally || []).length === 2 && !!row("Chapter score") && !!row("Total") && r.end.ghost3 === false && r.end.sneak === false, { end: r.end, tally: r.tally });
+  g.check(`${mode}: no score card is shown between the pad and the ship (nothing to count), and the Total carries on unchanged`, r.tally === null && !r.panel && r.end.stars === r.start && r.end.ghost3 === false && r.end.sneak === false, { tally: r.tally, panel: r.panel, start: r.start, end: r.end });
   g.check(`${mode}: Leg 3 opens at the end`, /leg3\.html/.test(r.leg), r.leg);
   g.check(`${mode}: no page errors`, r.errors.length === 0, r.errors);
 }

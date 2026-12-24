@@ -5,11 +5,13 @@
  *   openSong                   loading up, SING · song, Mops floats off                                   (pieces/ch3-pad.html)
  *   openRope                   the rope rescue                                                            (pieces/roperescue.html)
  *   openBoard                  sunset, the ramp                                                           (pieces/ch3-pad.html)
- *   end                        the tally, then the ship ride (ship-trip.js) and Chapter 4
+ *   end                        the tally when it has anything to count (today it has not), then the ship ride (ship-trip.js) and Chapter 4
  * Every scene is a page. After a SKIP, or if a page cannot open, the lines not yet heard are said here over the old room
  * (ch3-rooms.js), so nothing is lost. LINES is those lists: tests/ch3-lines.mjs checks them against the pages, word for word.
  * The older program hands over what it needs once (`deps`, src/game/90-input-shell.js) and keeps its short names for the results.
  */
+
+import { tallyHasRows } from "./chapter-tally.js";
 
 /** Each part's lines and pictures in order. ["panel", id] is a full-screen picture. {family} is the snack's family name. */
 export const LINES = Object.freeze({
@@ -135,7 +137,8 @@ export function createCh3Game(deps) {
     ((n.sqPose = "hidden"), (n.moPose = "hidden"), (Q.zip = !1));
     NEVER_CAUGHT_EARNED(Q.reached) && !n.found.has("ghost3") && (n.found.add("ghost3"), (n.stars += 250));
     B.nextBeat = "Ch4";
-    J([{ k: "panel", id: "tally3" }, N(toChapter4)]);
+    // A score card with nothing to count is not shown: the pad at sunset, then straight to Zip's ship. The Total carries on.
+    tallyHasRows(tally()) ? J([{ k: "panel", id: "tally3" }, N(toChapter4)]) : window.SSQ.shipRide ? window.SSQ.shipRide(3, toChapter4) : toChapter4();
   }
   /** The tally's rows: only what is true. Nobody sneaks past or is caught by anybody here, so there are no rows for that. */
   function tally() {

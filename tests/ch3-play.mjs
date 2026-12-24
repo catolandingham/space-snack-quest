@@ -72,6 +72,16 @@ for (const [label, outcomes] of [["SKIP", ["skip"]], ["a win", ["win"]], ["a mis
   await ctx.close();
 }
 
+// ---- the rule for every chapter: a score card with nothing to count is not shown ----
+{
+  const { tallyHasRows } = await import("../src/modules/chapter-tally.js");
+  const { ctx, page } = await g.open("?ch=2", { width: 390, height: 844 });
+  const rows = await page.evaluate(() => ({ two: window.__ss.ch2Tally(), three: window.__ss.ch3Tally(), four: window.__ss.ch4Tally() }));
+  g.check("Chapters 2 and 4 have rows to count, so they keep their score cards; Chapter 3 has none", tallyHasRows(rows.two) && tallyHasRows(rows.four) && !tallyHasRows(rows.three), rows);
+  g.check("one row is enough to bring a card back", tallyHasRows(["Got past the robots! +100", "Chapter score \u2605 100", "Total \u2605 640"]));
+  await ctx.close();
+}
+
 // ---- 2. the depot's result and the tally ----
 // (chokes: every robot that reached him; chokesAfter: those after the first one, which the scene cannot do without)
 for (const [label, res] of [["only the first robot reached him", { played: true, catches: 0, stalls: 3, chokes: 1, chokesAfter: 0 }], ["three robots reached him", { played: true, catches: 0, seenEarly: true, stalls: 4, chokes: 3, chokesAfter: 2 }], ["SKIP", { played: false, skipped: true, catches: 0, stalls: 0, chokes: 0, chokesAfter: 0 }]]) {

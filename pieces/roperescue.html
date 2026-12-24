@@ -1831,10 +1831,12 @@ function startPiece(canvas, opts) {
     const back = { x: bx, y: cy + ch - 2 * bh - (short ? 26 : 34), w: bw, h: bh }, again = { x: bx, y: cy + ch - bh - (short ? 14 : 20), w: bw, h: bh };
     const ptsY = back.y - 22, feet = ptsY - 20, sz = short ? 48 : 78;       // the two friends stand on the line above the points
     const dx = sz * 0.52;
-    if (won) { drawSquatch(ctx, W / 2 - dx, feet, sz, "cheer"); drawMops(ctx, W / 2 + dx, feet, sz, "rear right"); }
-    else { ctx.save(); ctx.translate(W / 2 + dx, feet - sz * 0.9); ctx.rotate(0.3); drawMops(ctx, 0, sz * 0.5, sz * 0.8, "left bleat"); ctx.restore(); drawSquatch(ctx, W / 2 - dx, feet, sz, "sad"); }
-    const line = won ? WORDS.mopsBleat : WORDS.loseMopsCard, hy = feet - sz * 1.25 - (won ? 0 : sz * 0.2);
-    ssBubble(ctx, { text: line, who: "mops", head: { x0: W / 2 + dx - 14, y0: hy, x1: W / 2 + dx + 14, y1: hy + 22 }, W, H, px: 18, maxW: cw - 40, minX: cx + 10, maxX: cx + cw - 10, minY: cy + (short ? 86 : 74) });
+    // (a phone on its side has no room for the bubble over his head: the two stand at the left, with Mops's bubble beside him)
+    const mid = short ? cx + 104 : W / 2, mx = mid + dx, sx = mid - dx;
+    if (won) { drawSquatch(ctx, sx, feet, sz, "cheer"); drawMops(ctx, mx, feet, sz, "rear right"); }
+    else { ctx.save(); ctx.translate(mx, feet - sz * 0.9); ctx.rotate(short ? -0.3 : 0.3); drawMops(ctx, 0, sz * 0.5, sz * 0.8, (short ? "right" : "left") + " bleat"); ctx.restore(); drawSquatch(ctx, sx, feet, sz, "sad"); }
+    const line = won ? WORDS.mopsBleat : WORDS.loseMopsCard, hy = feet - sz * 1.25 - (won ? 0 : sz * 0.2), bx0 = mx + sz * 0.95;
+    ssBubble(ctx, { text: line, who: "mops", head: short ? { x0: mx + 6, y0: hy, x1: mx + 30, y1: hy + 24 } : { x0: mx - 14, y0: hy, x1: mx + 14, y1: hy + 22 }, W, H, px: 18, maxW: short ? cx + cw - 10 - bx0 : cw - 40, minX: cx + 10, maxX: cx + cw - 10, minY: cy + (short ? 78 : 74), at: short ? (w, h) => ({ x: bx0, y: Math.max(cy + 78, hy + 12 - h / 2) }) : null });
     U.textMin = Math.min(U.textMin, 18);
     font(18, 800); ctx.fillStyle = "#8fdcff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(WORDS.pointsLabel + ": " + Math.max(0, Math.round(S.points)), W / 2, ptsY);
     const p = pulseT(); if (p) ssPulseRing(ctx, back, p);

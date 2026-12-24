@@ -803,13 +803,14 @@ function startShipGame(canvas, opts) {
       o.baseY = H - 80;
       o.sx = o.bx / 2; o.mx = W - o.bx / 2 - o.charSize * 0.04;
       o.floorY = o.baseY - 22;
+      if (st.result && H < 560) o.baseY += 28; // (the end card on a phone on its side: the pair stands lower, so Mops's words fit over his horns)
     }
     // 2 PLAYERS (upright phone): the two players face each other across the phone. Squatch stands on the bottom edge, Mops on the top
     // edge (turned 180 about his feet); the board sits between them, smaller so both fit.
     o.two = st.mode === 'two' && st.screen !== 'pick' && portrait;
     if (o.two) {
       o.B = Math.min(W - 28, 340); o.bx = (W - o.B) / 2; o.by = (H - o.B) / 2;
-      o.charSize = 130; o.baseY = H - 24; o.topY = 22; o.sx = 100; o.mx = 100; o.floorY = o.baseY - 22;
+      o.charSize = 130; o.baseY = H - 24; o.topY = 22; o.sx = 100; o.mx = st.result === 'M' ? 78 : 100; o.floorY = o.baseY - 22; // (rearing up on the end card he reaches further, so he stands a little further from his words)
     }
     o.pad = o.B * 0.04; o.gap = o.B * 0.03;
     o.c = (o.B - 2 * o.pad - 2 * o.gap) / 3;
@@ -1039,13 +1040,15 @@ function startShipGame(canvas, opts) {
     const age = clock() - b.born, left = b.until - clock(), a = Math.min(1, age / 140, left / 200);
     const sideW = L.portrait ? W : (W - L.B) / 2, sideX = L.portrait ? 0 : W - sideW;
     if (L.two) { // 2 PLAYERS: Mops stands on the top edge facing the top player, so his words are drawn turned 180 about the middle of the screen
-      const hs = { x: L.mx + L.charSize * 0.52, y: L.topY + L.charSize * (st.result === 'M' ? 1.12 : 0.9) + 6 };  // his head on the screen (turned about his feet)
+      const hs = { x: L.mx + L.charSize * (st.result === 'M' ? 0.32 : 0.52), y: L.topY + L.charSize * (st.result === 'M' ? 1.12 : 0.9) + 6 };  // his head on the screen (turned about his feet)
       const hb = SEATS.rect(W, H, { x: hs.x - 14, y: hs.y - 24, w: 28, h: 36 });
-      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: TUNING.bubbleFont, maxW: 230, alpha: a, small: true,
-        at: (w, h) => { const q = SEATS.rect(W, H, { x: Math.min(W - 10 - w, hs.x + 24), y: Math.max(66, Math.min(hs.y - h / 2, L.by - h - 30)), w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
+      const bx = L.mx + L.charSize * 0.52 + (st.result ? 36 : 24); // (on the end card, clear of his horns)
+      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: TUNING.bubbleFont, maxW: st.result ? Math.min(230, W - 10 - bx) : 230, alpha: a, small: true,
+        at: (w, h) => { const q = SEATS.rect(W, H, { x: Math.min(W - 10 - w, bx), y: Math.max(66, Math.min(hs.y - h / 2, L.by - h - (st.result ? 48 : 30))), w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
       return;
     }
-    const hx = L.mx - L.charSize * 0.52, hy = L.baseY - L.charSize * (st.result === 'M' ? 1.12 : 0.9) - 6, r = Math.max(12, L.charSize * 0.12);
+    const hx = L.mx - L.charSize * 0.52, hy = L.baseY - L.charSize * (st.result === 'M' ? 1.12 : 0.9) - (st.result ? 15 : 6), // (on the end card, clear of his horns)
+      r = Math.max(12, L.charSize * 0.12);
     ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hx - r, y0: hy, x1: hx + r, y1: hy + r * 1.6 }, W, H, px: TUNING.bubbleFont, maxW: Math.min(sideW - 20, 280), minX: sideX + 10, alpha: a, small: L.portrait });
   }
 

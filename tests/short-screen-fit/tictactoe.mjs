@@ -45,6 +45,18 @@ export async function run(h) {
   }
   await h.until(() => window.__game.debug().st.screen === "card", 4000);
   await h.checkpoint("end card 2 PLAYER", { need: ["again", "switch", "back", "help"], settle: 900 });
+  // and again with Mops winning: turned round for the far player, he rears up and says his longest line
+  await reopen();
+  await h.press("pickTwo");
+  await h.until(() => window.__game.debug().st.screen === "play" && window.__game.debug().st.mode === "two");
+  await h.sleep(500);
+  for (const [who, cell] of [["S", 0], ["M", 3], ["S", 1], ["M", 4], ["S", 8], ["M", 5]]) {
+    await h.until((w) => window.__game.debug().st.turn === w && window.__game.debug().st.screen === "play", 4000, who);
+    await h.sleep(250);
+    await h.press("cell" + cell);
+  }
+  await h.until(() => window.__game.debug().st.screen === "card", 4000);
+  await h.checkpoint("end card 2 PLAYER, Mops wins", { need: ["again", "switch", "back", "help"], settle: 900 });
   // Big, VS MOPS
   await reopen();
   await h.press("varBig");

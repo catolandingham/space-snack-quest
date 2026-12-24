@@ -26,6 +26,12 @@ const el = (tag, id, css, text) => {
   return n;
 };
 
+const SUMS = /^(Chapter score|Total)/;
+/** Has the chapter anything to count? The chapter score and the running Total are sums, not rows: with nothing else, no card is shown. Pure. */
+export function tallyHasRows(lines) {
+  return lines.some((line) => !SUMS.test(line));
+}
+
 /** Splits "Times caught 0" into its label and its number; a line with no number at the end (the reason) has no value. Pure. */
 export function splitTallyLine(line) {
   const m = /^(.*?)\s+((?:★\s*)?\+?\d+(?:\/\d+)?)$/.exec(String(line));
@@ -57,7 +63,7 @@ function paint(title, lines) {
     const { label, value } = splitTallyLine(line);
     const green = /^Never caught!/.test(line) || /without being caught\.$/.test(line);
     const color = green ? GREEN : "#fff";
-    const last = lines.length - i <= 2 && /^(Chapter score|Total)/.test(line);
+    const last = lines.length - i <= 2 && SUMS.test(line);
     const r = el("div", null, "display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:" + (value ? 16 : 14) + "px;font-weight:700;line-height:1.25;color:" + color + ";" + (value ? "" : "justify-content:center;text-align:center;"));
     r.setAttribute("data-tally-row", String(i));
     r.append(el("span", null, null, label));
