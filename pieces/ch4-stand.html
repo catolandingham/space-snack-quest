@@ -42,7 +42,7 @@ const TUNING = {
 const WORDS = {
   lines: [ // the old stand's lines, in the order they come, word for word (40-ch4.js)
     { who: "mops", text: "Stay behind the crate, kiddo. Let me look first." },       // b2
-    { who: "mops", text: "...Lost in a Mars Cakes crate." },                           // the poster spot (Brian, 2026-12-12)
+    { who: "mops", text: "...Lost in a {family} crate." },                             // the poster spot (Brian, 2026-12-12)
     { who: "mops", text: "Your crib was their crate." },                               // (Brian, 2026-12-12)
     { who: "sq", text: "...That's ME?" },
     { who: "mops", text: "I saw this on Phobos. I should have said." },               // outline, NEW (Brian, 2026-12-13: "yes to all five")
@@ -58,7 +58,7 @@ const WORDS = {
   chips: { poster: "Mops: read the poster on the stand", knock: "Mops: knock on the door", hug: "Squatch: hug Mom and Dad" },
   verbs: { poster: "READ · poster", door: "KNOCK · door", hug: "HUG! · Mom and Dad" },
   signs: { menu: "MENU", missing: "MISSING", harry: "HARRY" }, // (drawn by ch4-art.js drawCh4Stand; his crate carries Chapter 1's worn stamp)
-  poster: ["MISSING", "our baby HARRY", "Lost in a", "Mars Cakes crate.", "Please bring him home.", "— {family}, Crater Row"], // the poster4 picture (Brian, 2026-12-12)
+  poster: ["MISSING", "our baby HARRY", "Lost in a", "{family} crate.", "Please bring him home.", "— {family}, Crater Row"], // the poster4 picture (Brian, 2026-12-12)
   next: "NEXT", skip: "SKIP · scene", // the game's SKIP words are "SKIP · thing" (skip.js); the ship rides' cutscene uses these same words
 };
 const NAMES_EXTRA = { mom: ["Mom", "#ff5fa8", "#ffffff"], dad: ["Dad", "#8b4a1c", "#ffffff"] };

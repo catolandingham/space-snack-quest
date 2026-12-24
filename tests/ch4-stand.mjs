@@ -177,6 +177,7 @@ async function openStand(beforeGoto, caught = 0) {
   const allowed = want.map((l) => l[1]).concat(SIGNS, LABELS, CHIPS, CHROME, [`Lost in a`, ...NEW_SIGNS, `— ${(await page.evaluate(() => window.SSQ.snack("family")))}, Crater Row`, await page.evaluate(() => window.SSQ.snack("FAMILY"))]);
   const ok = (t) => allowed.some((a) => a === t || (` ${a} `).includes(` ${t} `));
   g.check("every word the piece drew is an old stand line, sign, label or button, word for word", drawn.length > 10 && drawn.every(ok), drawn.filter((t) => !ok(t)));
+  g.check("the poster's fourth line and Mops's line at it are drawn with the family's name filled in, no braces left", drawn.includes(`${FAMILY.name} crate.`) && got.some((l) => l[1] === `...Lost in a ${FAMILY.name} crate.`) && drawn.some((t) => t !== `${FAMILY.name} crate.` && t.includes(FAMILY.name.split(" ")[0]) && ` ...Lost in a ${FAMILY.name} crate. `.includes(` ${t} `)) && !drawn.some((t) => /[{}]/.test(t)), drawn.filter((t) => /crate|Lost|[{}]/.test(t)));
   await sleep(800);
   const after = await page.evaluate(() => { const n = window.__ss.op; return { found: [...n.found].filter((f) => /sneak-m1|poster4|menu/.test(f)), caught: window.__ss.ch4.caught, starsUp: n.stars - window.__starsBefore, q: n.q.length }; });
   g.check("the dock's sneaky star and the catch count come through the stand unchanged; the poster is kept and there is no menu secret", after.found.includes("sneak-m1") && after.found.includes("poster4") && !after.found.includes("menu") && after.caught === 0 && after.starsUp === 0, after); // the menu secret paid 50 stars; the fizz pays nothing (no star count changes)
@@ -232,6 +233,9 @@ async function openStand(beforeGoto, caught = 0) {
   const game = readFileSync(join(root, "src", "modules", "ch4-game.js"), "utf8");
   const rooms = readFileSync(join(root, "src", "modules", "ch4-rooms.js"), "utf8");
   const both = stand + game + rooms;
+  // The family's name comes from the game (snack-name.js) everywhere in the page: it is typed in nowhere, and the two places that had it typed in
+  // (Mops's line at the poster, the poster's own fourth line) ask for the given name, so the words on screen are the same.
+  g.check("the stand's page never types the family's name in: Mops's poster line and the poster's fourth line use the given name", !stand.includes(FAMILY.name) && !stand.includes(FAMILY.NAME) && stand.includes('text: "...Lost in a {family} crate."') && stand.includes('"Lost in a", "{family} crate.", "Please bring him home."'), { typed: stand.split("\n").map((l, i) => (l.includes(FAMILY.name) || l.includes(FAMILY.NAME) ? i + 1 : 0)).filter(Boolean) });
   g.check("no BDAY, HARRY'S board, birthday stack, 'every year' or flip is left at the stand (the piece, the story's fallback, the old rooms)", !/BDAY|HARRY'S|BIRTHDAY|every year|Every year|menuFlip|stackFlip|tapMenu/.test(both));
   g.check("no 'van', no station snack name and no 'shipment' left in the stand's words or the story's stand and van lines", !/\bvan\b|shipment/.test(both) && !both.includes(SNACK.NAME) && !both.includes(SNACK.name) && !/snack\("name"/.test(game));
 }
