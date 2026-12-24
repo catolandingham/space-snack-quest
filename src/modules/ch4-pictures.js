@@ -3,16 +3,20 @@
  * frame (photo4), the slip (slip4) and Mops added to the Guardian Box drawing (gbox4x). The ship's hold and house pieces draw
  * them through the game (`drawPanel`, window.drawOldPicture); the old story's panels draw them too. Drawn as they were.
  * The postcard (Chapter 2's diner and the ending) is here too, with the family cake's one drawing on it.
+ * The ending's two score cards go through here too (ch4-end-cards.js): the game shows them itself when the ending's page cannot open.
  * `drawPicture(id)` draws one and returns true, or returns false for an id that is not one of these.
  */
 import { drawPinkSheet } from "./escape-art.js";
 import { drawMarsCake } from "./ch4-cake.js";
 import { FAMILY } from "./snack-name.js";
+import { drawEndCard } from "./ch4-end-cards.js";
 
 export function createCh4Pictures(deps) {
   const { Fe, g, m, r } = deps;
   function drawPicture(l) {
     const e = deps.e;
+    // the ending's two score cards, shown by the game itself when the ending's page could not open: page text on the chapter board
+    if (drawEndCard(l)) return !0;
     if (l === "photo4")
       return (
         e.save(),

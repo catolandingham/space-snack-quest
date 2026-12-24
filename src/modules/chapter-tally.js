@@ -8,6 +8,9 @@
  *
  * The older program calls showChapterTally(title, lines) every frame the tally panel is up; syncChapterTally() runs from the
  * HUD update and hides the board a moment after the calls stop.
+ *
+ * The same board shows the final score (showFinalScore) when the ending's page cannot open (ch4-end-cards.js): its title, the
+ * Total, three stars, the rating and the best score, in the ending page's own words and colours, and the one NEXT.
  */
 import { menuScreen } from "./menu-screen.js";
 
@@ -70,8 +73,12 @@ function paint(title, lines) {
     value && r.append(el("span", null, "white-space:nowrap;", value));
     last ? foot.push(r) : root.append(r);
   });
+  root.append(footer(foot));
+}
+
+function footer(rows) {
   const f = el("div", "ss-tally-foot", "position:sticky;bottom:-12px;background:#1e2430;margin-top:auto;padding:8px 0 4px;display:flex;flex-direction:column;gap:6px;border-top:2px solid #3a4560;");
-  foot.forEach((r) => ((r.style.fontSize = "20px"), (r.style.fontWeight = "800"), f.append(r)));
+  rows.forEach((r) => ((r.style.fontSize = "20px"), (r.style.fontWeight = "800"), f.append(r)));
   const next = el("button", "ss-tally-next", "align-self:center;min-width:140px;min-height:52px;padding:10px 28px;font-size:20px;font-weight:800;font-family:inherit;color:#fff;background:" + GREEN + ";border:3px solid #fff;border-radius:14px;", "NEXT");
   next.type = "button";
   next.addEventListener("click", (ev) => {
@@ -80,13 +87,40 @@ function paint(title, lines) {
     press && press();
   });
   f.append(next);
-  root.append(f);
+  return f;
+}
+
+/** The final score on the board: the card is { title, score, stars (1 to 3 lit), rating, best }, every word handed in. */
+function paintFinal(card) {
+  root.textContent = "";
+  const mid = "text-align:center;line-height:1.15;";
+  root.append(el("div", "ss-tally-title", mid + "font-size:22px;font-weight:800;color:#8fdcff;margin-top:auto;", card.title));
+  root.append(el("div", "ss-final-score", mid + "font-size:44px;font-weight:900;color:#fff;", card.score));
+  // (light blue when earned, as on the ending page: yellow is only for "go here")
+  const stars = el("div", "ss-final-stars", "display:flex;justify-content:center;gap:14px;font-size:44px;font-weight:900;line-height:1.15;");
+  for (let i = 0; i < 3; i++) {
+    const s = el("span", null, "color:" + (i < card.stars ? "#8fdcff" : "#3b414a") + ";", "\u2605");
+    s.setAttribute("data-earned", i < card.stars ? "1" : "0");
+    stars.append(s);
+  }
+  root.append(stars);
+  root.append(el("div", "ss-final-rating", mid + "font-size:20px;font-weight:800;color:#fff;", card.rating));
+  root.append(el("div", "ss-final-best", mid + "font-size:16px;font-weight:700;color:#8fdcff;margin-bottom:8px;", card.best));
+  root.append(footer([]));
 }
 
 /** Called by the older program each frame the tally panel is drawn. Returns true when the board will show it. */
 export function showChapterTally(title, lines, onNext) {
   if (typeof document === "undefined") return false;
   pending = { title, lines, at: performance.now() };
+  press = onNext || null;
+  return true;
+}
+
+/** The final score, on the same board, called each frame it is up. Returns true when the board will show it. */
+export function showFinalScore(card, onNext) {
+  if (typeof document === "undefined" || !card) return false;
+  pending = { title: card.title, lines: [], final: card, at: performance.now() };
   press = onNext || null;
   return true;
 }
@@ -102,10 +136,10 @@ export function syncChapterTally() {
     shownKey = "";
     return;
   }
-  const key = JSON.stringify([pending.title, pending.lines]);
+  const key = JSON.stringify([pending.title, pending.lines, pending.final || 0]);
   if (key !== shownKey) {
     shownKey = key;
-    paint(pending.title, pending.lines);
+    pending.final ? paintFinal(pending.final) : paint(pending.title, pending.lines);
   }
   const cv = document.querySelector("canvas");
   if (!cv) return;

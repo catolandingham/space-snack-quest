@@ -1,7 +1,8 @@
 /**
  * Opens a side-built piece inside the game (startPiece), the same idea as the ship's startLeg.
  *
- * The piece keeps its own play, its own SKIP (bottom left) and its own words. Squatch and Mops
+ * The piece keeps its own play and its own words. A scene page shows the game's SKIP (skip.js: white, top right, up 3 s in;
+ * tests/scene-skip.mjs); the four older mini-games still draw their own. Squatch and Mops
  * are drawn by the game's drawers (piece-cast.js), never by the copy inside the piece file.
  * Nothing here starts during Chapter 1 unless a test or a preview asks for a piece by name.
  * The live site ignores ?piece=, the same way it ignores ?ship= and ?beat=.
@@ -151,9 +152,18 @@ function beginPiece(api, id, opts) {
   frame.addEventListener("load", () => {
     if (!openPiece || openPiece.frame !== frame) return;
     window.clearTimeout(wait);
-    const w = frame.contentWindow;
-    const canvas = w && w.document && w.document.querySelector("canvas");
-    if (!w || typeof w.startPiece !== "function" || !canvas) {
+    // With no network the frame holds the browser's own error page, which the game may not read (it throws). That counts as a page
+    // that did not open: give up at once, so the story goes on, instead of leaving a blank page up for good (tests/ending-never-lost.mjs).
+    let w = null;
+    let canvas = null;
+    try {
+      w = frame.contentWindow;
+      canvas = w && w.document && w.document.querySelector("canvas");
+      if (w && typeof w.startPiece !== "function") w = null;
+    } catch (e) {
+      w = null;
+    }
+    if (!w || !canvas) {
       giveUp();
       return;
     }

@@ -12,6 +12,7 @@
  * (src/game/90-input-shell.js).
  */
 import { FAMILY } from "./snack-name.js";
+import { missedEndCards, setEndCards } from "./ch4-end-cards.js";
 
 /** Where the old rooms put things (the stand's and port's old drawing, ch4-rooms.js; the port's old cans are solids too). */
 export const XF = [
@@ -297,13 +298,19 @@ export function createCh4Game(deps) {
   }
   // The end of the story, after the song: the never-caught bonus and the best score, then the ending piece
   // (story pass 171 to 173): pieces/theend.html, through the ch4-end beat (five pictures, the tally, THE END, the
-  // credits, the postcard, the final score). If it cannot open, the old THE END card. Then the title.
+  // credits, the postcard, the final score). If it cannot open, the story shows the score cards itself (below). Then the title.
   function openEnd() {
     ((n.ctrl = !1), (n.act = null), (x.sing = !1), H.caught === 0 && !n.found.has("ghost4") && (n.found.add("ghost4"), (n.stars += 250)), saveBest());
     let done = () => ((pa.bot = "Security"), Ml(4), (n.on = !1), GV("title")),
       data = { rows: tally(), stars: n.stars, rating: rating(), best: H.best },
       b = window.SSQ && window.SSQ.beat && window.SSQ.beat("ch4-end");
-    (H.phase = "m5e"), (b && b.open(done, data)) || J([{ k: "card", id: "end", text: "THE END" }, N(done)]);
+    // The ending is never lost: whatever the page did not show (it could not open, or never answered) the story shows itself before
+    // the title: the Chapter 4 score card, THE END and the final score with its rating (ch4-end-cards.js), from these same numbers.
+    let after = (res) => {
+      let rest = missedEndCards(res);
+      rest.length ? J([...rest, N(done)]) : done();
+    };
+    (setEndCards(data), (H.phase = "m5e"), (b && b.open(after, data)) || after(null));
   }
   function rating() {
     return ratingOf(n.stars);
