@@ -84,12 +84,19 @@ const spy = (page) =>
   });
 const inPiece = (page, hook, expr) => page.evaluate(new Function("hook", `const f = document.getElementById("ssq-piece"); const w = f && f.contentWindow; const a = w && w[hook]; return (${expr});`), hook);
 
-async function openScene(s, view) {
+async function openScene(s, view, tries = 3) {
   const own = !s.part || s.part === "found";
   const { page, errors, ctx } = await g.open(own ? "?piece=" + s.id : "?ch=1", view, spy);
   // (a part of the pad page other than its first: opened the way the story opens it, through the bridge)
   if (!own) await page.evaluate((id, part) => window.SSQ.startPiece(id, { part, won: true, onEnd: () => {} }), s.id, s.part);
   await page.waitForFunction((hook) => { const f = document.getElementById("ssq-piece"); return !!(f && f.contentWindow && f.contentWindow[hook] && f.contentWindow[hook].U.W); }, { timeout: 15000 }, s.hook);
+  // On a busy machine Chrome can start the scene's frame without the spy in it (seen 3 times in 360 openings). With no spy there is
+  // nothing to look with, so open the scene again; three misses in a row is a failure.
+  if (!(await page.evaluate(() => !!window.__skipWords))) {
+    if (tries <= 1) throw new Error(`${nameOf(s)}: the test's spy never got into the scene's frame`);
+    await ctx.close();
+    return openScene(s, view, tries - 1);
+  }
   return { page, errors, ctx };
 }
 const state = (page, hook) => inPiece(page, hook, `a ? { t: a.S.t, W: a.U.W, H: a.U.H, skip: a.U.buttons.find((b) => b.id === "skip") || null } : null`);
