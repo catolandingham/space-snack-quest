@@ -1125,7 +1125,9 @@ function startShipGame(canvas, opts) {
       } else {
         const gap = 24, w = Math.min((W - 60) / 2, 400), y = ty + (short ? 26 : 46), h = Math.min(bottom - y, 360), x = W / 2 - w - gap / 2 + i * (w + gap);
         button(id, x, y, w, h, '', col, () => choose(mode));
-        const fs = Math.min(h * 0.55, w * 0.45);
+        // (0.66 of the panel's height: on a phone on its side that is no smaller than the live game's menu drew them, 126 and 116 at
+        // 844x390. At 0.55 they were 109 and 98 there. They still stand whole inside the panel. tests/ship-size-not-under-live.mjs)
+        const fs = Math.min(h * 0.66, w * 0.45);
         drawSquatch(ctx, x + w * 0.27, y + h * 0.68, fs, 'idle');
         drawMops(ctx, x + w * 0.72, y + h * 0.68, fs * 0.9, 'idle');
         word(label, x + w / 2, y + h * 0.8, short ? 20 : 24);

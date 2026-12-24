@@ -806,7 +806,9 @@ function makeSound() {
 /* ===================================================== the leg ===================================================== */
 // A screen shorter than FIT_MIN_* gets this layout (made for that height) drawn smaller by FIT.last.k (ship/fit.js), so every button stays on the visible screen.
 const FIT_MIN_TALL = 490, FIT_MIN_WIDE = 310;
-const FIT_SHELF_TALL = 838, FIT_SHELF_WIDE = 514; // the shelf of games needs more height than the rest, so only it is drawn smaller
+const FIT_SHELF_TALL = 810, FIT_SHELF_WIDE = 514; // the shelf of games needs more height than the rest, so only it is drawn smaller
+// (810 upright is the live game's figure for twelve games. The thirteenth row is fitted by setting the rows closer together (drawShelf),
+// never by drawing the cabin behind the list, Squatch and Mops in it, smaller than the live game does. tests/ship-size-not-under-live.mjs)
 function startLeg(canvas, opts) {
   opts = opts || {};
   const leg = opts.leg || 3;
@@ -1330,11 +1332,14 @@ function startLeg(canvas, opts) {
   function drawShelf() {
     const { W, H } = L;
     ctx.fillStyle = "rgba(10,14,30,0.6)"; ctx.fillRect(0, 0, W, H);
-    const n = SHIP_GAME_SLOTS.length, gap = 6; // (thirteen rows of 48 fit a 390x844 phone at full size)
+    const n = SHIP_GAME_SLOTS.length; // (thirteen rows of 48 fit a 390x844 phone at full size)
     // thirteen games and WALK AWAY. PROPOSED layout: on a phone (upright) one column of full-width rows that starts below SKIP, so every
     // row stays a big thumb target (48 px high or more); sideways (iPad, desktop) two columns, with room to spare.
     const top = 6 + SS_SKIP.target + 10, bottom = 10;
     const cols = W < 640 ? 1 : 2, rows = Math.ceil(n / cols);
+    // the rows are 6 px apart; on a phone too short for that they keep their size and sit closer together (5 px, 4 at the least),
+    // and WALK AWAY still ends 8 px above the bottom edge
+    const gap = Math.max(4, Math.min(6, Math.floor((H - top - 8 - (rows + 1) * TUNING.minButtonPx) / (rows + 1))));
     const bh = Math.max(TUNING.minButtonPx, Math.min(64, Math.floor((H - top - bottom - (rows + 1) * gap - gap) / (rows + 1))));
     const bw = cols === 1 ? Math.min(W - 32, 400) : Math.min((W - 72) / 2, 380);
     const total = rows * (bh + gap) + gap + bh;
