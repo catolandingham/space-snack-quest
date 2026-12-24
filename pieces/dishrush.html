@@ -1421,11 +1421,12 @@ function startPiece(canvas, opts) {
   // ---- the end card: waits for a tap on one of its two buttons ----
   function endCardRects() {
     const short = H < 560, cw = Math.min(W - 24, 420), bh = 54, pad = 20;
-    const extra = (S.result && S.result.never ? 30 : 0) + 12; // round 5: room for the "Never caught! +250" line, and a gap so the Points row no longer touches PLAY AGAIN
-    const ch = short ? Math.min(H - 20, pad + 38 + 12 + 60 + 14 + bh * 2 + 12 + pad + extra) : Math.min(H - 24, pad + 38 + 10 + 60 + 110 + 12 + 60 + 14 + bh * 2 + 12 + pad + extra);
+    const stand = 56; // the two friends stand this much lower, so Mops's horns, rearing up, stay under his own bubble
+    const extra = (S.result && S.result.never ? 30 : 0) + 12; // round 5: room for the "Never caught! +250" line, and a gap so the Points row no longer touches the first button
+    const ch = short ? Math.min(H - 20, pad + 38 + 12 + 60 + 14 + bh * 2 + 12 + pad + extra) : Math.min(H - 24, pad + 38 + 10 + 60 + 110 + stand + 12 + 60 + 14 + bh * 2 + 12 + pad + extra);
     const x = (W - cw) / 2, y = Math.max(10, (H - ch) / 2);
-    const back = { x: x + pad, y: y + ch - pad - bh, w: cw - pad * 2, h: bh }, again = { x: x + pad, y: back.y - 12 - bh, w: cw - pad * 2, h: bh };
-    return { short, x, y, w: cw, h: ch, again, back, pad };
+    const again = { x: x + pad, y: y + ch - pad - bh, w: cw - pad * 2, h: bh }, back = { x: x + pad, y: again.y - 12 - bh, w: cw - pad * 2, h: bh };
+    return { short, x, y, w: cw, h: ch, again, back, pad, stand };
   }
   function drawEndCard(t) {
     const r = S.result, C = endCardRects();
@@ -1436,7 +1437,7 @@ function startPiece(canvas, opts) {
     let y = C.y + C.pad + 38 + 10;
     if (!C.short) {
       const line = r.won ? WORDS.mopsEndWin : WORDS.mopsEndTime;
-      const fy = y + 60 + 104, mx = W / 2 + 56, sx = W / 2 - 60;
+      const fy = y + 60 + 104 + C.stand, mx = W / 2 + 56, sx = W / 2 - 60;
       drawSquatch(ctx, sx, fy, 86, r.won ? "cheer" : "sad");
       drawMops(ctx, mx, fy, 96, r.won ? "win cook" : "lose cook");
       const k = (96 / 53) * 1.15, hx = mx - 17 * k, hy = fy - 29 * k;
@@ -1451,8 +1452,8 @@ function startPiece(canvas, opts) {
       ctx.textAlign = "left"; ctx.font = "700 18px " + SS_FONT; ctx.fillStyle = "#8fdcff"; ctx.fillText(k, cx + 4, cy);
       ctx.textAlign = "right"; ctx.font = "900 18px " + SS_FONT; ctx.fillStyle = "#ffffff"; ctx.fillText(v, cx + colW - 12, cy);
     });
-    ssDrawBtn(ctx, C.again, WORDS.playAgain, { kind: "go", px: 20, pressed: ui.pressed === "again" });
-    ssDrawBtn(ctx, C.back, WORDS.back, { px: 18, pressed: ui.pressed === "back" });
+    ssDrawBtn(ctx, C.back, WORDS.back, { kind: "go", px: 20, pressed: ui.pressed === "back" }); // (green is the way on, and comes first; PLAY AGAIN is white)
+    ssDrawBtn(ctx, C.again, WORDS.playAgain, { px: 18, pressed: ui.pressed === "again" });
     ctx.restore();
     return C;
   }

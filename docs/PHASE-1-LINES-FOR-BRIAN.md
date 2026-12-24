@@ -39,6 +39,7 @@ The chip is the yellow goal line at the top of the picture. It is set from one t
 | 5.19 | Squatch is singing (g6) | Squatch: stop singing before they reach you | Squatch: stop before the bots get to you |
 | 5.20 | The bots are looking at the crate (g6) | Squatch: run to the ship and get on board | Squatch: run to the ship! |
 | 5.21 | The player tapped the picture button in the kitchen and is now Mops, while the work is Squatch's (added with T6). The picture button glows while this chip shows. | Mops: tap Squatch's picture (top right) to switch back | Mops: tap the picture, top right, to be Squatch again |
+| 5.22 | The very start, before the Dodge Rusty side game (lot). In the game since the lot was rebuilt; the row was missing here. | Squatch: cross the lot to the crate | (already in the game) |
 
 ## T6. Every switch between Squatch and Mops, and every room change, is announced
 

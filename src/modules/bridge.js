@@ -13,11 +13,18 @@ import { createCh1Continue } from "./continue.js";
 import { createHandshakeAnytime } from "./handshake-anytime.js";
 import { eggWobble } from "./egg-run.js";
 import { markEggFound, eggsFound, resetEggs, keepEggs, putEggs, tapEggHint, hookEggFound } from "./egg-found.js";
+import { showChapterTally, showFinalScore, syncChapterTally } from "./chapter-tally.js";
 import { syncScoreboard, hookScoreboard, boardLines, awardMopOff, awardSneak, chapterScoreStart, keepScore, putScore, clearScore, holdPlaythrough } from "./scoreboard.js";
 import { menuScreen } from "./menu-screen.js";
 import { watchShipTrip } from "./ship-trip.js";
 import { installPieceHost } from "./piece-host.js";
 import { installPlayLink } from "./play-link.js";
+import { createHallAlarm } from "./hall-alarm.js";
+import { createCh3Game } from "./ch3-game.js";
+import { createCh3Rooms } from "./ch3-rooms.js";
+import { createCh4Game } from "./ch4-game.js";
+import { createCh4Rooms } from "./ch4-rooms.js";
+import { createCh4Pictures } from "./ch4-pictures.js";
 import { drawTagStar } from "./escape-mopoff.js";
 import { bandPoints, bandOutline, OUTLINE } from "./outline.js";
 import { GOAL_TARGETS } from "./goal-targets.js";
@@ -36,6 +43,7 @@ import { BOARD } from "./party-board-sounds.js";
 import { lastCutaway } from "./cutaway.js";
 import { SPEAKER } from "./morning.js";
 import { placeLabel, THING_WORDS } from "./cap-place.js";
+import { setCh2Engine, ch2PeopleNow } from "./ch2-goal-outline.js";
 import { quietLine } from "./party-lines.js";
 import { registerHitBalloon } from "./party-game-starts.js";
 import { quietBedtimeLine } from "./bedtime-story-lines.js";
@@ -48,6 +56,8 @@ import { drawSquatchJacket } from "./squatch-jacket.js";
 import { drawDisguisedSquatch } from "./disguise-art.js";
 import { buttonFont } from "./button-text.js";
 import { drawSignText } from "./ch2-sign-text.js";
+import { drawCh2Crate } from "./ch2-crate.js";
+import { hudSide, hudGoalSide } from "./hud-side.js";
 import { ballTaughtJump, ballTaughtReset, flagBallSpot } from "./ball-taught.js";
 import { handshakeChapterReset } from "./handshake-goodbye.js";
 import { drawBallWear, ballHidesWear, takeBallWearLog } from "./ball-wear.js";
@@ -98,6 +108,7 @@ export const BEAT_WRITES = Object.freeze(["ch1Rolled", "ch1Morning", "ch1PartyNo
 // (walkTo: a tap's walk, started by the reach rule's taps, act-spot.js; fix 33, Brian 2026-11-28)
 
 export function createBridge() {
+  const ch2Drawn = new Map(); // (Chapter 2 outlines drawn: ch2GoalOutline)
   const beats = new Map();
   // His crayon in the crate bed's stamp is there until a rebuilt beat says he has rubbed it out (the evening's 39b, and
   // every beat after it: crayonGone()).
@@ -185,7 +196,8 @@ export function createBridge() {
       });
       setRoomEngine(engine);
       // (an outline is covered only by the real pixels of someone in front of its thing: drawn-bounds.js, fix 67)
-      setPeopleDrawers(peopleDrawersNow);
+      setPeopleDrawers(() => ch2PeopleNow() || peopleDrawersNow());
+      setCh2Engine(engine);
     },
     /** True while Squatch is ducked behind the snack counter: the walk leaves him where he is (duck-hold.js). */
     holdStill: duckHolds,
@@ -260,7 +272,11 @@ export function createBridge() {
     keepEggs,
     putEggs,
     tapEggHint,
-    syncEggTally: syncScoreboard,
+    syncEggTally: (state) => (syncScoreboard(state), syncChapterTally()),
+    /** The end-of-chapter tally as page text (chapter-tally.js): the older program calls it every frame its tally panel is up. */
+    showChapterTally: (title, lines) => showChapterTally(title, lines, () => engine && engine.press && engine.press()),
+    // The final score on the same board, for when the ending's page cannot open (ch4-end-cards.js).
+    showFinalScore: (card) => showFinalScore(card, () => engine && engine.press && engine.press()),
     /** Menu and result screens hide the joystick and ACTION/NEXT (menu-screen.js). */
     menuScreen,
     /** Tests: the scoreboard's lines as text. */
@@ -327,6 +343,11 @@ export function createBridge() {
     buttonFont,
     /** Chapter 2's sign, door and frame words, drawn at a size that fits (ch2-sign-text.js). */
     drawSignText,
+    /** Chapter 2's one crate, Chapter 1's own (ch2-crate.js). */
+    drawCh2Crate,
+    /** The goal beside the picture on a phone held on its side. See hud-side.js. */
+    hudSide,
+    hudGoalSide,
     /** The older program's hooks (ball-taught.js): a debug jump to a beat, and the chapter reset, set or clear "rolling taught". */
     ballTaughtJump,
     ballTaughtReset,
@@ -481,10 +502,12 @@ export function createBridge() {
      * Where a bubble sits (bubble-place.js): close over the speaker, off heads, and, unless it is placed beside its
      * speaker on purpose, off the goal's thing and the things the scene names (R10).
      */
-    placeBubble(box, head, others, screen, keep = false) {
+    placeBubble(box, head, others, screen, keep = false, wrap = null) {
       // (fixer 2 (b), 2026-11-28: a bubble placed beside its speaker on purpose keeps off the named things too: the
       // morning's wall speaker covered the TV)
-      return placeBubble(box, head, others, screen, keep, this.bubbleThingsNow());
+      // (`wrap`: the line as the game wrapped it; used only while a live beat asks for narrower wraps, Chapter 2's ch2-bubbles.js)
+      const narrow = wrap && [...beats.values()].some((b) => b.bubbleWrap && (!b.active || b.active()));
+      return placeBubble(box, head, others, screen, keep, this.bubbleThingsNow(), narrow ? wrap : null);
     },
     /**
      * The order the big button tries a beat's spots in (fixer 2, 2026-11-28; the older program offers the first one in
@@ -688,6 +711,17 @@ export function createBridge() {
     skip,
     /** Tests: the crayon chart over his bed, as the home pictures' layer last drew it (cake-chart.js). */
     cakeChartDrawn,
+    /**
+     * What the older program still runs, handed what it uses once (src/game/90-input-shell.js): Chapter 1's hall alarm
+     * (hall-alarm.js), Chapter 3 (ch3-game.js: its order, state and tally; ch3-rooms.js: its room), and what is left of Chapter 4 (ch4-game.js: state, openers, final score; ch4-rooms.js: the old stand
+     * and port; ch4-pictures.js: the old full-screen pictures). Each takes its dependencies and returns its functions.
+     */
+    hallAlarm: createHallAlarm,
+    ch3Game: createCh3Game,
+    ch3Rooms: createCh3Rooms,
+    ch4Game: createCh4Game,
+    ch4Rooms: createCh4Rooms,
+    ch4Pictures: createCh4Pictures,
     /** Register a rebuilt beat. Ids are unique; registering one twice is a mistake, so it throws. */
     registerBeat(id, beat) {
       if (typeof id !== "string" || !id) throw new Error("registerBeat needs an id");
@@ -780,12 +814,14 @@ export function createBridge() {
       // their box is also the thing's foot line (where it meets the floor), for who stands in front of it. A flat rect's foot is its bottom.
       let drawn = null;
       let M = null;
+      let dx = 0; // (a thing that walks, Rusty: traced where it was drawn once, the line moved to where it is now)
       if (target.rect) drawn = target.rect;
       else if (target.source) {
         // a thing the game draws: its own set pixels give the box, so its foot line is its lowest real pixel, not the search box's bottom
         const src = target.source();
-        M = src ? thingPixels(room + ":" + spotId + ":px:drawn", src, target.trace) : null;
+        M = src ? thingPixels(room + ":" + spotId + ":px:drawn" + (target.sig ? ":" + target.sig() : ""), src, target.trace) : null;
         drawn = M && M.box;
+        if (drawn && target.shift) (dx = target.shift()), (drawn = { ...drawn, x0: drawn.x0 + dx, x1: drawn.x1 + dx });
       } else if (picture && picture.complete && picture.naturalWidth) drawn = pictureThingBox(room + ":" + spotId + ":foot:" + picture.src, picture, target.trace);
       if (!drawn) return target.rect || target.trace; // (nothing readable yet: no line, never a typed box round a drawn thing)
       strokeBehindPeople(ctx, { x0: drawn.x0, y0: drawn.y0, x1: drawn.x1, y1: drawn.y1, foot: drawn.y1 }, (c) => {
@@ -794,6 +830,7 @@ export function createBridge() {
         c.setLineDash([OUTLINE.dash, OUTLINE.dash * 0.7]);
         c.lineWidth = OUTLINE.width;
         c.strokeStyle = OUTLINE.color;
+        dx && c.translate(dx, 0);
         if (target.rect) c.strokeRect(drawn.x0, drawn.y0, drawn.x1 - drawn.x0, drawn.y1 - drawn.y0);
         else {
           M = M || thingPixels(room + ":" + spotId + ":px:" + picture.src, picture, target.trace);
@@ -801,7 +838,21 @@ export function createBridge() {
         }
         c.restore();
       });
-      return target.rect || target.trace;
+      return target.shift ? drawn : target.rect || target.trace;
+    },
+    /**
+     * Chapter 2's goal, outlined round its thing (ch2-goal-outline.js) by the same code as Chapter 1's (drawGoalOutline).
+     * `spot` is the goal's spot (its id and the room's name pick the thing). Always true, so the older
+     * program draws no circle on the floor. Notes each outline drawn (tests: ch2Outlines).
+     */
+    ch2GoalOutline(ctx, room, spot, time) {
+      const box = api.drawGoalOutline(ctx, room, spot.id, null, time, []);
+      box && ch2Drawn.set(room + ":" + spot.id, { room, id: spot.id, box, time });
+      return true; // (a spot with no thing to outline draws nothing: Chapter 2 has no circle on the floor)
+    },
+    /** Tests: the Chapter 2 outlines drawn so far, newest time last: [{ room, id, box, time }]. */
+    ch2Outlines() {
+      return [...ch2Drawn.values()];
     },
     /** Where a "VERB · thing" label goes: next to its thing, clear of Squatch and other things. See cap-place.js. */
     placeLabel,
@@ -809,12 +860,13 @@ export function createBridge() {
     thingWords: THING_WORDS,
     /**
      * True where no "VERB · thing" words are drawn beside things: Chapter 1 (its scenes S, O and Q, and the party night,
-     * whose scenes are P like Chapter 3's, so it asks the party beat) while THING_WORDS is false.
+     * whose scenes are P like Chapter 3's, so it asks the party beat) and, since 2026-12-23, Chapter 2 (its scenes G),
+     * while THING_WORDS is false.
      */
     noThingWords(scene) {
       if (THING_WORDS) return false;
       const party = beats.get("ch1-party");
-      return /^[SOQ]/.test(scene || "") || !!(party && party.active && party.active());
+      return /^[GSOQ]/.test(scene || "") || !!(party && party.active && party.active());
     },
     /** Tap to walk around furniture: the corners to walk through. See tap-path.js. */
     findPath,

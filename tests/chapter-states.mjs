@@ -19,18 +19,7 @@ ch2("g6d with coins", [["set", { jar: 0, has: "coins" }], ["call", "sceneG6"], [
 ch2("g6 Mops with coins", [["set", { jar: 0, has: "coins" }], ["call", "g6Out"], ["swap", true], ["set", { has: "coins" }]]);
 ch2("g1door", [["reset", "g1"], ["set", { phase: "g1door" }], ["swap", true]]);
 
-const ch3 = (label, room, phase, mops, extra = {}, pose = null) => STATES.push([3, label, { kind: "ch3", room, phase, mops, extra, pose }]);
-ch3("pad p1", "pad", "p1", false);
-ch3("pad p2 (Mops)", "pad", "p2", true);
-ch3("temple p3 (Squatch)", "temple", "p3", false);
-ch3("temple p3 (Mops)", "temple", "p3", true);
-ch3("temple p3, first mirror turned", "temple", "p3", true, { m1: true });
-ch3("temple p3x", "temple", "p3x", true);
-ch3("pad p4a", "pad", "p4a", false);
-ch3("pad p4b", "pad", "p4b", false);
-ch3("pad p4a, in the barrel", "pad", "p4a", false, {}, { sqPose: "hidden", spot: 70, sing: false });
-ch3("pad p4a, singing", "pad", "p4a", false, {}, { sqPose: "hidden", spot: 70, sing: true });
-ch3("temple p3, in the echo spot", "temple", "p3", false, {}, { sqPose: "hidden", spot: 71, sing: false });
+// (Chapter 3 has no states here: every scene of it is a page, tests/ch3-pad.mjs and tests/ch3-depot.mjs)
 
 // Chapter 1: [scene function, then fields to set]. Fields: op (story state), ch (Chapter 1 flags), s4, s5, hall, swap, trip.
 const ch1 = (label, call, set = {}) => STATES.push([1, label, { kind: "ch1", call, set }]);
@@ -67,18 +56,8 @@ ch1("S9 singing", "sceneS9", { op: { scene: "S9", room: "hall", sqPose: "hidden"
 ch1("S12 hangar, all snacks", "sceneS12", { op: { scene: "S12", room: "hangar", sqPose: "stand" }, ch: { coolers: [true, true, true], tarp: false, nachos: false, crates: false, icecream: false }, trip: 3 });
 
 const ch4 = (label, room, phase, mops, extra = {}, found = [], pose = null) => STATES.push([4, label, { kind: "ch4", room, phase, mops, extra, found, pose }]);
-ch4("port m1", "port", "m1", false);
-ch4("stand m2", "stand", "m2", true);
-ch4("stand m2, poster read", "stand", "m2", true, {}, ["poster4"]);
-ch4("van m3", "van", "m3", true);
-ch4("van m3, floor mopped", "van", "m3", true, { scrub: 3 });
-ch4("inside m4a", "inside", "m4a", false);
-ch4("inside m4b", "inside", "m4b", false);
-ch4("van m4v", "van", "m4v", false);
-ch4("port m1, in the middle can", "port", "m1", false, {}, [], { sqPose: "hidden", spot: 91, sing: false });
-ch4("port m1, singing", "port", "m1", false, {}, [], { sqPose: "hidden", spot: 91, sing: true });
-ch4("stand m2h", "stand", "m2h", false);
-ch4("inside m4a, searchlight", "inside", "m4a", false, { beam: 0.5 });
+// (2026-12-12) The stand (m2, m2h) is a piece now, pieces/ch4-stand.html; tests/ch4-stand.mjs plays it. The van and the
+// house (m3, m4a, m4b, m4v) are pieces too, pieces/ch4-slip.html and pieces/ch4-house.html; tests/ch4-house.mjs plays them.
 ch4("port m5", "port", "m5", false);
 ch4("port m5, singing", "port", "m5", false, {}, [], { sing: true });
 ch4("port m5d", "port", "m5d", false);
@@ -113,13 +92,9 @@ export function setState(setup) {
     t.trip !== undefined && ss.setTrip(t.trip);
     for (const f of t.found || []) n.found.add(f);
     if (t.halves) for (const h of ss.hall.halves || []) h && (h.on = true);
-  } else if (setup.kind === "ch3") {
-    ss.sceneP0(); ss.drain(); clear();
-    Object.assign(ss.ch3, { phase: setup.phase, rov: [] }, setup.extra);
-    n.room = setup.room; n.sqPose = "stand"; ss.ch.spot = -1; ss.ch.sing = false; ss.swapTo(setup.mops);
-    if (setup.pose) { n.sqPose = setup.pose.sqPose || n.sqPose; setup.pose.spot !== undefined && (ss.ch.spot = setup.pose.spot); ss.ch.sing = !!setup.pose.sing; }
   } else if (setup.kind === "ch4") {
-    ss.sceneM0(); ss.drain(); clear();
+    // (ch4Start, not sceneM0: the dock is a piece now, src/modules/ch4-dock.js; these states are the rooms after it)
+    ss.ch4Start(); n.scene = "M1"; clear();
     Object.assign(ss.ch4, { phase: setup.phase, bot: null }, setup.extra);
     for (const f of setup.found) n.found.add(f);
     n.room = setup.room; n.sqPose = "stand"; ss.ch.spot = -1; ss.ch.sing = false; ss.swapTo(setup.mops);

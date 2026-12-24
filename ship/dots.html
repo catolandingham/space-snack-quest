@@ -712,7 +712,9 @@ function startShipGame(canvas, opts) {
       bs = Math.max(bs, 120);
       const total = zoneTop + fig * 1.2 + 8 + pillH + gap + bs;
       const y0 = Math.max(6, (H - skipZone - total) / 2 + 4);
-      L.fig = fig; L.feetY = y0 + zoneTop + fig * 1.2; L.sx = W * 0.22; L.mx = W * 0.74;
+      // (the end card on a shorter phone: everything stands a little lower, into the room under the board, so his words fit over his horns)
+      const free = H - 12 - (y0 + total), low = phase === 'over' ? clamp(112 + fig * 1.32 - (y0 + zoneTop + fig * 1.2), 0, Math.max(0, free)) : 0;
+      L.fig = fig; L.feetY = y0 + zoneTop + fig * 1.2 + low; L.sx = W * 0.22; L.mx = W * 0.74;
       L.bs = bs; L.bx = (W - bs) / 2; L.by = L.feetY + 8 + pillH + gap; L.pillY = L.feetY + 8; L.bubbleMaxW = W - 24;
     } else {
       const bs = Math.max(160, Math.min(H - 100, W * 0.52)), side = (W - bs) / 2;
@@ -773,9 +775,9 @@ function startShipGame(canvas, opts) {
       const SEC = L.two ? 72 : 0; // (2 PLAYERS: each player's result sits at their own end of the card, the buttons between)
       const bh = L.two ? clamp((ch - 2 * SEC - 14 - 20) / 3, 40, 54) : clamp((ch - 112 - 24) / 3, 48, 60), bw = Math.min(cw - 28, 300), x = cx + (cw - bw) / 2;
       let y = L.two ? cy + SEC + Math.max(7, (ch - 2 * SEC - 3 * bh - 20) / 2) : cy + 108 + Math.max(0, (ch - 108 - 3 * bh - 2 * 10 - 14) / 2);
-      B.push({ id: 'again', x, y, w: bw, h: bh, label: WORDS.playAgain, kind: 'main' });
-      B.push({ id: 'switch', x, y: y + bh + 10, w: bw, h: bh, label: mode === 'ai' ? WORDS.twoPlayers : WORDS.vsMops, kind: 'switch' }); // (audit: blue, like the mode switch in every other ship game)
-      B.push({ id: 'back', x, y: y + 2 * (bh + 10), w: bw, h: bh, label: WORDS.backToShip, kind: 'plain' });
+      B.push({ id: 'back', x, y, w: bw, h: bh, label: WORDS.backToShip, kind: 'main' }); // (green is the way on, and comes first; PLAY AGAIN is white)
+      B.push({ id: 'again', x, y: y + bh + 10, w: bw, h: bh, label: WORDS.playAgain, kind: 'plain' });
+      B.push({ id: 'switch', x, y: y + 2 * (bh + 10), w: bw, h: bh, label: mode === 'ai' ? WORDS.twoPlayers : WORDS.vsMops, kind: 'switch' }); // (audit: blue, like the mode switch in every other ship game)
       L.card = { x: cx, y: cy, w: cw, h: ch };
     }
     buttons = B;
@@ -926,12 +928,14 @@ function startShipGame(canvas, opts) {
     if (L.two) { // 2 PLAYERS: Mops stands on the top edge facing the top player, so his words are drawn turned 180 about the middle of the screen
       const P = figPos(2), sx = 2 * P.gx - (P.x - L.fig * 0.5), sy = 2 * P.gy - (P.feetY - L.fig * 1.12); // his head on the screen (the group is turned about its middle)
       const hb = SEATS.rect(W, H, { x: sx - 14, y: sy - 24, w: 28, h: 24 });
-      const maxW = Math.min(W - (P.gx + L.fig * 0.62) - 10, 260), skipB = ssSkipRect(ctx, W, SHIP_RULES.skip);
+      const side = P.gx + L.fig * (phase === 'over' ? 0.8 : 0.62); // (on the end card, clear of his horns)
+      const maxW = Math.min(W - side - 10, 260), skipB = ssSkipRect(ctx, W, SHIP_RULES.skip);
       SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: bubble.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: T.fontBody, maxW, alpha: a, small: true,
-        at: (w, h) => { const x = P.gx + L.fig * 0.62, y = clamp(sy - h / 2, skipB.y + skipB.h + 8, L.by - h - 36); const q = SEATS.rect(W, H, { x, y, w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
+        at: (w, h) => { const x = side, y = clamp(sy - h / 2, skipB.y + skipB.h + 8, L.by - h - 36); const q = SEATS.rect(W, H, { x, y, w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
       return;
     }
-    ssBubble(ctx, { text: bubble.text, who: 'mops', head: { x0: headX - 14, y0: headY, x1: headX + 14, y1: headY + 24 }, W, H, px: T.fontBody, maxW: L.bubbleMaxW + 16, alpha: a, small: true, minY: 84 });
+    const over = phase === 'over', up = over ? 22 : 0; // on the end card he rears up, and SKIP is gone: his words go higher, clear of his horns
+    ssBubble(ctx, { text: bubble.text, who: 'mops', head: { x0: headX - 14, y0: headY - up, x1: headX + 14, y1: headY + 24 }, W, H, px: T.fontBody, maxW: L.bubbleMaxW + 16, alpha: a, small: true, minY: over ? 48 : 84 });
   }
 
   function drawBoard(t) {

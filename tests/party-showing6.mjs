@@ -18,7 +18,7 @@
  */
 import { join } from "node:path";
 import { startGame, sleep, root } from "./game-page.mjs";
-import { talkTo } from "./party-talk-helpers.mjs";
+import { talkTo, holdStill, standBeside } from "./party-talk-helpers.mjs";
 
 const W = await import(join(root, "src", "modules", "party-watch.js"));
 const picks = await import(join(root, "src", "modules", "music-picks.js"));
@@ -460,7 +460,11 @@ for (const [beat, times, what] of [
 // 2026-12-06. "Back to the party" ends the dance, the guests clap, he has control, and the party's clock runs again.)
 {
   const { page, errors } = await open("party:P6", PHONE);
-  await talkTo(page, "teal");
+  // open() stops the frame loop, and the TALK button is only worked out in a frame: move him first, then run one.
+  await holdStill(page);
+  await standBeside(page, "teal");
+  await page.evaluate(() => window.__ss.tick(1 / 60));
+  g.check("4: beside the dancer, TALK · dancer is there and is pressed", await talkTo(page, "teal"));
   const tick = (f, max) =>
     page.evaluate(
       (f, max) => {

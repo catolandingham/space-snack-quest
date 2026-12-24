@@ -118,7 +118,7 @@ for (let i = 0; i < 40 && (await state()).phase !== "shelf"; i++) await sleep(10
 await sleep(300);
 await page.screenshot({ path: join(SHOTS, "shelf-390x844.png") });
 d = await state();
-g.check("the shelf opens with 12 games", d.phase === "shelf" && d.buttons.filter((b) => /^game\d+$/.test(b.id)).length === 12, d.phase);
+g.check("the shelf opens with 13 games", d.phase === "shelf" && d.buttons.filter((b) => /^game\d+$/.test(b.id)).length === 13, d.phase);
 // Backgammon is the first tile (Brian, 2026-12-12): it opens ship/backgammon.html over the cabin, and SKIP brings the cabin back.
 const bgTile = d.buttons.find((b) => b.id === "game0");
 g.check("the first tile is BACKGAMMON and Leg 3 lists it once", /id: "backgammon", folder: "game13-backgammon", name: "BACKGAMMON"/.test(src) && src.split('id: "backgammon"').length === 2, !!bgTile);

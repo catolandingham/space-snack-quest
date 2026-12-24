@@ -23,6 +23,7 @@ import { root, sleep } from "./game-page.mjs";
 import { startGame } from "./game-page.mjs";
 import { sourceFiles } from "../tools/build.mjs";
 import { STATES, setState } from "./chapter-states.mjs";
+import { CH2_TARGETS } from "../src/modules/ch2-goal-outline.js";
 
 const g = await startGame({ port: 8792, name: "ring-equals-trigger" });
 
@@ -101,6 +102,7 @@ if (process.env.UPDATE_RANGES) {
   g.check(`the ranges snapshot covers every state (${STATES.length} states, ${spots} spots)`, Object.keys(snap).length === STATES.length, Object.keys(snap).length);
 }
 const seen = new Set();
+const outlinedSeen = new Set();
 const perChapter = { 1: 0, 2: 0, 3: 0, 4: 0 };
 for (const [chapter, label, setup] of STATES) {
   // The state is set and checked in one go, so no frame runs in between.
@@ -112,7 +114,9 @@ for (const [chapter, label, setup] of STATES) {
     for (const e of usable) n.pulse.add(e.id);
     ss.drawFrame();
     const rings = ss.rings();
-    const out = { usable: usable.map((e) => e.id + ":" + (e.verb || "walk in")), rings: [], scene: n.scene, room: n.room };
+    // Chapter 2's goals are an outline round the thing, not a ring (src/modules/ch2-goal-outline.js): which outlines this frame drew
+    const outlined = window.SSQ.ch2Outlines ? window.SSQ.ch2Outlines().filter((o) => o.time >= n.T - 0.001 && o.room === n.room).map((o) => o.room + ":" + o.id) : [];
+    const out = { usable: usable.map((e) => e.id + ":" + (e.verb || "walk in")), usableIds: usable.map((e) => n.room + ":" + e.id), outlined, rings: [], scene: n.scene, room: n.room };
     const feetOf = (who) => (who === "sq" ? n.sq : who === "mo" ? n.mo : ss.ch.mops ? n.mo : n.sq);
     const b = ss.walkBounds();
     for (const ring of rings) {
@@ -182,11 +186,22 @@ for (const [chapter, label, setup] of STATES) {
     );
     g.check(`ch${chapter} ${label}: ring ${r.id}: not offered 20 px outside (${r.outsideChecked} points)`, r.outsideBad.length === 0, r.outsideBad);
   }
+  if (chapter === 2) {
+    // Chapter 2 draws no ring: each usable spot that has a thing to outline (CH2_TARGETS) drew its outline, and no ring was drawn
+    result.outlined.forEach((o) => outlinedSeen.add(o));
+    perChapter[2] += result.outlined.length;
+    const missing = result.usableIds.filter((id) => CH2_TARGETS[id] && !result.outlined.includes(id));
+    g.check(`ch2 ${label}: every usable spot with a thing drew its outline, and no ring`, missing.length === 0 && result.rings.length === 0, { missing, rings: result.rings, outlined: result.outlined });
+    continue;
+  }
   const unringed = result.usable.filter((u) => !result.rings.some((r) => r.want === u));
   g.check(`ch${chapter} ${label}: every usable spot with a place drew its ring`, unringed.length === 0, { unringed, usable: result.usable });
 }
-for (const ch of [1, 2, 3, 4]) g.check(`chapter ${ch}: rings checked (${perChapter[ch]})`, perChapter[ch] >= 5, perChapter);
-g.check("the kitchen dish rack ring (rail) now draws", seen.has("2:rail:GRAB"), [...seen]);
+// (2026-12-23) All of Chapter 3 is pieces, so the old engine draws no rings there; tests/ch3-pad.mjs and ch3-depot.mjs check its tap targets.
+// (2026-12-12) Chapter 4's dock, stand, van and house are pieces now, each with its own tap-target checks
+// (tests/ch4-dock.mjs, ch4-stand.mjs, ch4-house.mjs), so the game itself draws no Chapter 4 rings in these states.
+for (const ch of [1, 2]) g.check(`chapter ${ch}: rings checked (${perChapter[ch]})`, perChapter[ch] >= 5, perChapter);
+g.check("the kitchen dish rack (rail) is outlined", outlinedSeen.has("kitchen:rail"), [...outlinedSeen]);
 console.log(`  spots checked: ${[...seen].sort().join(", ")}`);
 g.check("no page errors", errors.length === 0, errors);
 await ctx.close();
