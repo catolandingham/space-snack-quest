@@ -280,15 +280,9 @@ const SIDES = [
         return mv.call(this, x, y);
       };
     });
-    const open = new Map();
-    page.on("request", (r) => open.set(r, r.url().slice(0, 100))).on("requestfinished", (r) => open.delete(r)).on("requestfailed", (r) => open.delete(r));
-    try {
-      await page.goto(origin + "/hit-balloon.html?shot=1", { waitUntil: "networkidle0" });
-    } catch (e) {
-      console.log("DIAG dsf", dsf, "unfinished:", JSON.stringify([...open.values()]));
-      console.log("DIAG state:", await Promise.race([page.evaluate(() => `${location.pathname} ${document.readyState} HB=${!!window.__HB}`), new Promise((r) => setTimeout(() => r("page does not answer"), 20000))]));
-      throw e;
-    }
+    // Not "networkidle0": the game redraws all the time, and Chrome counts a network as idle only in the quiet between those
+    // frames. A slow machine drawing at 2x never gets one, with the page complete and nothing left to load.
+    await page.goto(origin + "/hit-balloon.html?shot=1", { waitUntil: "load" });
     await page.waitForFunction(() => window.__HB && window.__HB.PAW_Y);
     await page.evaluate(BAND);
     await page.evaluate(() => window.__HB.pressButton());
