@@ -1201,7 +1201,9 @@ function startShipGame(canvas, opts){
     }
     SEATS.draw(ctx, L.two ? G.turn : 0, hx, hy, () => {
       ctx.save(); ctx.globalAlpha = a;
-      const lines = wrapLines('TAP A PIT', Math.max(100, hw), 20);
+      // (a phone with wider letters makes the prompt a few pixels wider than its room; it has 10 px clear on each side, so it stays on one row)
+      const room = Math.max(100, hw); ctx.font = 'bold 20px ' + FONT; const tw = ctx.measureText('TAP A PIT').width;
+      const lines = wrapLines('TAP A PIT', tw <= room + 20 ? Math.max(room, tw) : room, 20);
       lines.forEach((l, i) => txt(l, hx, hy + (i - (lines.length - 1) / 2) * 24, 20, '#fff', 'center', true));
       ctx.restore();
     }, 'hint');
