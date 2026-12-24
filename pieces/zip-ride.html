@@ -209,15 +209,31 @@ function ssBubble(ctx, o) {
   const color = o.color || (nm ? nm[1] : "#59657d"), nameInk = o.nameInk || (nm ? nm[2] : "#ffffff");
   ctx.save(); ctx.globalAlpha *= o.alpha == null ? 1 : Math.max(0, Math.min(1, o.alpha));
   ctx.font = "800 " + px + "px " + SS_FONT;
-  const maxW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
-  const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  const fullW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
   let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
-  const EAR = o.ear ? 30 : 0, w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
-  // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
-  const hd = o.head, cx = (hd.x0 + hd.x1) / 2, lo = o.minX != null ? o.minX : 10, hi = (o.maxX != null ? o.maxX : (o.W || 960) - 10) - w;
-  let x = ssClamp(cx - w / 2, lo, Math.max(lo, hi)), y = Math.max(o.minY != null ? o.minY : name ? 34 : 10, hd.y0 - h - 24);
-  if (o.at) { const p = o.at(w, h, nw); x = p.x; y = p.y; }
-  if (o.avoid && o.avoid.length) { const p = ssClear(x, y, w, h, name ? 24 : 0, hd, o, o.avoid); x = p.x; y = p.y; } // (placement: see ssClear)
+  const EAR = o.ear ? 30 : 0, hd = o.head, cx = (hd.x0 + hd.x1) / 2;
+  // The bubble at one width. `clean` is false when nowhere on the screen keeps it off everything in o.avoid.
+  const at = (maxW, avoid = o.avoid) => {
+    ctx.font = "800 " + px + "px " + SS_FONT;
+    const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
+    // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
+    const lo = o.minX != null ? o.minX : 10, hi = (o.maxX != null ? o.maxX : (o.W || 960) - 10) - w;
+    let x = ssClamp(cx - w / 2, lo, Math.max(lo, hi)), y = Math.max(o.minY != null ? o.minY : name ? 34 : 10, hd.y0 - h - 24), clean = true;
+    if (o.at) { const p = o.at(w, h, nw); x = p.x; y = p.y; }
+    if (avoid && avoid.length) { // (placement: see ssClear)
+      const p = ssClear(x, y, w, h, name ? 24 : 0, hd, o, avoid); x = p.x; y = p.y;
+      clean = !avoid.some((b) => !(cx > b.x0 && cx < b.x1 && (hd.y0 + hd.y1) / 2 > b.y0 && (hd.y0 + hd.y1) / 2 < b.y1) && x < b.x1 && x + w > b.x0 && y - (name ? 24 : 0) < b.y1 && y + h > b.y0);
+    }
+    return { lines, w, h, x, y, clean };
+  };
+  // A phone with wider letters needs a wider bubble, which may fit nowhere: break the line into more rows until it does.
+  let fit = at(fullW);
+  // (the narrow try also keeps 4 px more under everyone: the drawings reach a little below their boxes)
+  const under = (o.avoid || []).map((b) => (cx > b.x0 && cx < b.x1 ? b : { ...b, y1: b.y1 + 4 })); // (not the speaker's own boxes)
+  if (!fit.clean) { const t = at(190, under); if (t.clean) fit = t; }
+  const { lines, w, h } = fit;
+  let { x, y } = fit;
   if (o.W) x = ssClamp(x, 6, Math.max(6, o.W - 6 - w)); // (audit) never past the screen's edge
   if (o.H) y = Math.min(y, o.H - h - 6);
   ssRR(ctx, x, y, w, h, 18); ssPaint(ctx, "#ffffff", lw);
