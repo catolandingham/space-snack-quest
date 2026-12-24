@@ -190,7 +190,10 @@ function ssBubble(ctx, o) {
   ctx.save(); ctx.globalAlpha *= o.alpha == null ? 1 : Math.max(0, Math.min(1, o.alpha));
   ctx.font = "800 " + px + "px " + SS_FONT;
   const maxW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
-  const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  // o.room is the widest the bubble may be where it has to sit. A long word that will not go in it (a phone with wider letters)
+  // breaks after its last hyphen; the words are the same.
+  const tooWide = o.room && Math.max(...String(o.text).split(" ").map((s) => ctx.measureText(s).width)) + 44 > o.room;
+  const lines = ssWrap(ctx, tooWide ? String(o.text).replace(/-(?=[^- ]*(?: |$))/, "- ") : o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
   let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
   const EAR = o.ear ? 30 : 0, w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
   // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
@@ -1043,7 +1046,7 @@ function startShipGame(canvas, opts) {
       const hs = { x: L.mx + L.charSize * (st.result === 'M' ? 0.32 : 0.52), y: L.topY + L.charSize * (st.result === 'M' ? 1.12 : 0.9) + 6 };  // his head on the screen (turned about his feet)
       const hb = SEATS.rect(W, H, { x: hs.x - 14, y: hs.y - 24, w: 28, h: 36 });
       const bx = L.mx + L.charSize * 0.52 + (st.result ? 36 : 24); // (on the end card, clear of his horns)
-      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: TUNING.bubbleFont, maxW: st.result ? Math.min(230, W - 10 - bx) : 230, alpha: a, small: true,
+      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: TUNING.bubbleFont, maxW: st.result ? Math.min(230, W - 10 - bx) : 230, room: st.result ? W - 10 - (bx - 24) : 0, alpha: a, small: true,
         at: (w, h) => { const q = SEATS.rect(W, H, { x: Math.min(W - 10 - w, bx), y: Math.max(66, Math.min(hs.y - h / 2, L.by - h - (st.result ? 48 : 30))), w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
       return;
     }
