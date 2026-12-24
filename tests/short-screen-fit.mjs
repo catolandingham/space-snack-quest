@@ -33,7 +33,10 @@ const shots = process.env.SSQ_SHOTS || join(tmpdir(), "ssq-fit-shots");
 mkdirSync(shots, { recursive: true });
 const dir = new URL("./short-screen-fit/", import.meta.url);
 const only = process.argv.slice(2);
-const names = readdirSync(dir).filter((n) => n.endsWith(".mjs")).map((n) => n.replace(/\.mjs$/, "")).filter((n) => !only.length || only.includes(n));
+const pages = readdirSync(dir).filter((n) => n.endsWith(".mjs")).map((n) => n.replace(/\.mjs$/, ""));
+const unknown = only.filter((n) => !pages.includes(n));
+if (unknown.length || !pages.length) { console.error(`FAIL no page is called ${unknown.map((n) => `"${n}"`).join(", ")}: nothing was checked. The pages are: ${pages.join(", ")}`); process.exit(1); }
+const names = pages.filter((n) => !only.length || only.includes(n));
 const BOTTOM = 8, EPS = 0.75;
 const SIZES = (process.env.SSQ_FIT_SIZES ? process.env.SSQ_FIT_SIZES.split(",").map((s) => s.split("x").map(Number)) : [[390, 844], [390, 740], [390, 664], [390, 640], [390, 600], [844, 390], [740, 360]])
   .map(([w, h]) => ({ w, h, vis: h, layoutH: h, inset: 0, name: `${w}x${h}` }));

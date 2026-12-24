@@ -25,6 +25,15 @@ export const IN = { x: 430, y: 440 };
 export const HL = { x: 800, y: 440 };
 export const QA = { x: 610, y: 440 };
 
+/**
+ * The last card's rating, 3 the best, by the Total. The highest Total there is (1267) must reach 3; the middle is about the
+ * same share of it as before (58 percent), and above the 350 Chapter 4 gives to nearly everybody. They were 2000 and 1200
+ * when 800 more could be earned (Chapter 3's 725, Chapter 4's menu 50 and sock 25). tests/ch4-theend.mjs adds up every
+ * point that can be earned and fails if 3 is out of reach.
+ */
+export const RATING_FROM = Object.freeze({ top: 1200, middle: 750 });
+export const ratingOf = (total) => (total >= RATING_FROM.top ? 3 : total >= RATING_FROM.middle ? 2 : 1);
+
 export function createCh4Game(deps) {
   const { B, B2, GV, J, Ml, N, NEVER_CAUGHT, NEVER_CAUGHT_TODO, NEVER_CAUGHT_WHY, Q, Ta, countCatch, ee, n, pa, pick, setAo, ssqKey, switchTo, v, x } = deps;
   const vo = VO, Hl = HL, Qa = QA;
@@ -297,7 +306,7 @@ export function createCh4Game(deps) {
     (H.phase = "m5e"), (b && b.open(done, data)) || J([{ k: "card", id: "end", text: "THE END" }, N(done)]);
   }
   function rating() {
-    return n.stars >= 2e3 ? 3 : n.stars >= 1200 ? 2 : 1;
+    return ratingOf(n.stars);
   }
   function saveBest() {
     Ml(4);

@@ -16,6 +16,8 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createCh4Game } from "../src/modules/ch4-game.js";
+import { CHAPTER_MAX } from "../src/modules/star-split.js";
 import { startGame, root, sleep } from "./game-page.mjs";
 import { FAMILY } from "../src/modules/snack-name.js";
 import { CREDITS_LINES } from "../src/modules/credits-lines.js";
@@ -170,6 +172,30 @@ async function openAtEnding(viewport, beforeGoto) {
   g.check("the game's longbeard mood is a beard of full length (beardLen 1)", /longbeard/.test(mood) && /pieceMoodHas\(mood, "longbeard"\) \? 1 : 0\.5/.test(mood), null);
   g.check("the old tally and final panels and the ending's \"Ever since\" card are gone from the Chapter 4 modules", !/l === "tally4"|l === "final"|id: "ever"/.test(now4));
   g.check("the ending opens its piece with the fallback pattern", /window\.SSQ\.beat\("ch4-end"\)/.test(now4));
+}
+
+// ---------- 5. The last card's rating, and the highest Total there is still gets the best one ----------
+{
+  const read = (...p) => readFileSync(join(root, ...p), "utf8");
+  const n = { stars: 0, found: new Set() }, game = createCh4Game({ n });
+  const word = (total) => { n.stars = total; return ["Sneaky enough!", "Very sneaky!", "Ghost-level sneaky!"][game.rating() - 1]; };
+  for (const [total, want] of [[1267, "Ghost-level sneaky!"], [1200, "Ghost-level sneaky!"], [1199, "Very sneaky!"], [750, "Very sneaky!"], [749, "Sneaky enough!"]])
+    g.check(`a Total of ${total} is "${want}"`, word(total) === want, word(total));
+
+  // every point that can be earned, added up from the code: what a find pays, times the finds each chapter's card counts (each must really be given somewhere)
+  const core = read("src", "game", "00-core.js"), ch2 = read("src", "game", "25-capture.js"), hall = read("src", "game", "11-ch1-hall.js"), ch4 = read("src", "modules", "ch4-game.js");
+  const num = (re, t) => Number((t.match(re) || [])[1] || NaN);
+  const pays = { secret: num(/n\.stars \+= (\d+)\), n\.secrets\+\+/, core), funny: num(/n\.stars \+= (\d+)\), n\.funny\+\+/, core), sneak: num(/\(n\.stars \+= (\d+)\)/, hall) };
+  const chapter = (src, from, ghost) => {
+    const card = src.slice(src.indexOf(from)), list = (v) => JSON.parse((card.match(new RegExp("\\b" + v + " = (\\[[^\\]]*\\])")) || [])[1] || "[]");
+    const given = (id, how) => new RegExp(how + '"' + id + '"').test(src);
+    const secret = list("l").filter((q) => given(q, 'ee\\("secret", ')), funny = list("o").filter((q) => given(q, 'ee\\("funny", ')), sneak = list("i").filter((q) => given(q, "Ta\\("));
+    return secret.length * pays.secret + funny.length * pays.funny + sneak.length * pays.sneak + num(new RegExp('found\\.add\\("' + ghost + '"\\), \\(n\\.stars \\+= (\\d+)'), src);
+  };
+  // (Chapter 3 pays nothing today; if it ever does, the highest Total only goes up)
+  const most = { ch1: CHAPTER_MAX, ch2: chapter(ch2, "function o2()", "ghost2"), ch4: chapter(ch4, "function tally()", "ghost4") }, total = most.ch1 + most.ch2 + most.ch4;
+  console.log(`  the most that can be earned: ${JSON.stringify(most)}, Total ${total}`);
+  g.check("the highest Total the code can give still gets the best rating", Number.isFinite(total) && word(total) === "Ghost-level sneaky!", { pays, most, total });
 }
 
 await g.finish("ch4-theend");
