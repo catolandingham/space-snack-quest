@@ -745,11 +745,13 @@ function startPiece(canvas, opts) {
     const cx = (hd.x0 + hd.x1) / 2, hit = (r, q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y, tries = [];
     for (const g of [14, 22, 32, 46, 64, 90, 130, 8]) for (const dx of [0, -30, 30, -60, 60, -100, 100, -150, 150, -200, 200]) tries.push({ x: cx - w / 2 + dx, y: hd.y0 - h - g });
     const beside = []; for (const dy of [0, -24, 24, -48, 48]) for (const side of [1, -1]) beside.push({ x: side > 0 ? hd.x1 + 16 : hd.x0 - 16 - w, y: (hd.y0 + hd.y1) / 2 - h / 2 + dy, side: true });
-    for (const strict of [true, false]) {
+    // last try (`snug`): beside the head, slid in from the screen's edge. A phone with wider letters needs it (the line is a few
+    // pixels too wide to sit where it does with narrow ones, and every place above the head crosses the poster).
+    for (const [strict, snug] of [[true, false], [false, false], [false, true]]) {
       const ko = keepOff(who, strict);
       for (const p of [...tries, ...beside]) {
-        if (p.x < 8 || p.x + w > U.W - 8) { if (p.side) continue; }
-        const x = ssClamp(p.x, 8, U.W - 8 - w), y = p.y;
+        const edge = snug && p.side ? 6 : 8, x = ssClamp(p.x, edge, U.W - edge - w), y = p.y;
+        if (p.side && (p.x < 8 || p.x + w > U.W - 8) && !(snug && (x >= hd.x1 + 1 || x + w <= hd.x0 - 1))) continue;
         if (y - 26 < 8 || y + h > U.H - 84) continue;
         const parts = [{ x, y, w, h }, { x: x + 16, y: y - 24, w: 96, h: 30 }];
         if (!p.side) { const tx = ssClamp(cx, x + 24, x + w - 24), l = Math.min(tx, hd.x0 + 3) , r = Math.max(tx, l); parts.push({ x: Math.min(l, cx) - 4, y: y + h, w: Math.max(r, cx) - Math.min(l, cx) + 8, h: Math.max(0, hd.y0 - y - h) }); if (Math.abs(tx - cx) > 60) continue; }
