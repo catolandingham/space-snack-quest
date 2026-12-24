@@ -23,7 +23,8 @@
    Every word on screen is a line, label, chip or sign the old house and ship's hold already had (src/game/40-ch4.js A2, w6, N6,
    R6, the roll, photo, iexit and grab spots, I6), word for word. The slip, the empty frame and the Guardian Box drawing
    are the old slip4, photo4 and gbox4 pictures, drawn by the game itself (window.drawOldPicture), as they are.
-   Nothing moves the story on by itself: every line and picture waits for NEXT, every move is a tap. SKIP is bottom left.
+   Nothing moves the story on by itself: every line and picture waits for NEXT, every move is a tap.
+   SKIP follows the game's rule (src/modules/skip.js): the white "SKIP · scene" button, top right, up 3 seconds in.
    The house is the old inside room (I6) and the hold is Zip's cargo hold, drawn the way Chapter 3's ship trip draws it
    (ship/leg3.html drawRoom) (PROPOSED ART). Mom and Dad are drawn as the old stand drew them (Squatch's drawing, taller, Mom's bows).
    startPiece(canvas, { onEnd, sound }) -> onEnd({ passed: true, played, skipped, heard, photo, box, ate })
@@ -67,7 +68,7 @@ const WORDS = {
   chips: { roll: "", door: "", box: "Squatch: look under the seat", gbox: "" },
   verbs: { cake: "EAT · cake", roll: "ROLL · ball", door: "EXIT · door", box: "GRAB · Guardian Box", gbox: "GRAB · Guardian Box" },
   signs: { harry: "HARRY", pine: "PINE-ISH" },
-  next: "NEXT", skip: "SKIP",
+  next: "NEXT", skip: "SKIP · scene", // the game's SKIP words are "SKIP · thing" (skip.js); the ship rides' cutscene uses these same words
 };
 const NAMES_EXTRA = { mom: ["Mom", "#ff5fa8", "#ffffff"], dad: ["Dad", "#8b4a1c", "#ffffff"] };
 // The piece's own stand-ins: never called in the game (piece-host swaps in the game's drawing). Magenta if ever seen.
@@ -686,7 +687,7 @@ function startPiece(canvas, opts) {
     const px = U.W < 500 ? 18 : 20, extra = NAMES_EXTRA[l.who], heads = faces();
     const o = { text: l.text, head: heads[l.who], W: U.W, H: U.H - 76, px, maxW: Math.min(U.W - 20, 420), minY: 8 };
     if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else { o.who = l.who; o.tag = "Squatch"; }
-    U.bubbleRect = art().bubble(ctx, o, { faces: Object.values(heads), signs: about(), soft: keepClear(), maxY: U.H - 76 });
+    U.bubbleRect = art().bubble(ctx, o, { faces: Object.values(heads), signs: about().concat(skipRect()), soft: keepClear(), maxY: U.H - 76 });
   }
   const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   function goalRect(id) {
@@ -702,7 +703,7 @@ function startPiece(canvas, opts) {
   function label(text, r) {
     ctx.save(); ctx.font = "800 16px " + SS_FONT;
     const w = Math.max(88, ctx.measureText(text).width + 30), h = 44, gap = 8, cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-    const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x)), clear = keepClear();
+    const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x)), clear = keepClear().concat(skipRect());
     let best = null, cost = 1e18;
     // under it, over it or beside it: the nearest place that covers nobody
     for (const x of [clampX(cx - w / 2), r.x - gap - w, r.x + r.w + gap])
@@ -722,9 +723,10 @@ function startPiece(canvas, opts) {
   function drawChip(text) {
     if (!text) return;
     ctx.save(); ctx.font = "800 15px " + SS_FONT;
-    const w = Math.min(U.W - 20, ctx.measureText(text).width + 32), x = (U.W - w) / 2;
-    ssRR(ctx, x, 10, w, 40, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
-    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, U.W / 2, 31); ctx.restore();
+    const w = Math.min(U.W - 20, ctx.measureText(text).width + 32), x = (U.W - w) / 2, q = skipRect(), y = x + w > q.x - 8 ? q.y + q.h + 6 : 10; // (under SKIP's row when it would reach SKIP)
+    U.chipRect = { x, y, w, h: 40 };
+    ssRR(ctx, x, y, w, 40, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, U.W / 2, y + 21); ctx.restore();
   }
   // The cake and its fizz (no words): the Mars Cake on a plate on the table. On the tap Squatch walks to the table, lifts it to his
   // mouth (small: about 37 percent of his head's width, under his eyes), and it fizzes: pale bubbles rise off the cake, pink and
@@ -784,7 +786,7 @@ function startPiece(canvas, opts) {
   function draw() {
     if (U.laidRoom !== S.room) { U.laidRoom = S.room; layout(); } // the house room and the hold are different heights
     const k = U.k;
-    U.buttons = []; U.targets = {}; U.labels = {};
+    U.chipRect = null; U.buttons = []; U.targets = {}; U.labels = {};
     ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
     if (S.room === "house") drawHouse(); else drawHold();
     const items = [];
@@ -827,19 +829,19 @@ function startPiece(canvas, opts) {
       const wait = S.t - S.lineAt; if (l && wait > 3) ssPulseRing(ctx, r, wait - 3);
       U.buttons.push(Object.assign({ id: "next" }, r));
     }
-    if (!S.ending) {
-      ctx.save(); ctx.font = "800 15px " + SS_FONT; const w = Math.max(72, ctx.measureText(WORDS.skip).width + 36); ctx.restore();
-      const r = { x: 10, y: by + (bh - 46) / 2, w, h: 46 };
-      ssDrawWhiteButton(ctx, r, WORDS.skip, 15);
-      U.buttons.push(Object.assign({ id: "skip" }, r));
-    }
+    if (skipUp()) { const r = skipRect(); ssDrawSkip(ctx, r, WORDS.skip); U.buttons.push(Object.assign({ id: "skip" }, r)); }
   }
+
+  // SKIP: the game's rule (src/modules/skip.js; CLAUDE.md "Conventions"): its white button, top right, up 3 seconds into the scene.
+  // Never a button of the page's own at the bottom left. Its place is kept clear from the start (bubbles, labels, the goal words),
+  // so nothing is under it when it comes up. tests/scene-skip.mjs checks it on every scene page.
+  const skipRect = () => ssSkipRect(ctx, U.W, WORDS.skip), skipUp = () => !S.ending && !ended && S.t >= SS_SKIP.after;
 
   /* ---------- input ---------- */
   const inR = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   function click(id) {
     if (ended) return false;
-    if (id === "skip") { finish(true); return true; }
+    if (id === "skip") { if (!skipUp()) return false; finish(true); return true; }
     if (id === "next") return core.next();
     if (id === "cake") return core.tapCake();
     if (id === "roll") return core.tapRoll();

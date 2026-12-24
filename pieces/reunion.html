@@ -23,7 +23,8 @@
    Squatch in the open, and the same SING button the rest of the game has comes up once. One tap: "I'm floating in space!",
    Mops's "Weeee-eenn-nnttt!", Mom's "What IS that?", Squatch's "It's our song.", and then all four sing the last line, as
    before. The song is sung in daylight in front of the family's stand, out loud, with Chapter 1's real music (the recording
-   the morning plays, through the game's own home music). SKIP is bottom left the whole time.
+   the morning plays, through the game's own home music).
+   SKIP follows the game's rule (src/modules/skip.js): the white "SKIP · scene" button, top right, up 3 seconds in.
    At the port Squatch runs out under the dock lights and does not duck: a pool of white light lands on him and stays (no
    hiding; nothing bad happens). Mom and Dad arrive holding notes, and Dad says "We don't need a janitor. We need whoever
    wrote these."
@@ -65,7 +66,7 @@ const WORDS = {
   chips: { mops: "Squatch: go get Mops" },     // CH4_CHIPS m5
   verbs: { mops: "GO · Mops", sing: "SING · song" },                  // the game's own SING button (10-ch1.js: verb SING, cap song)
   signs: { gate: "GATE", row: "→ CRATER ROW", ship: "ZIP" },               // the old port's painted words (P6)
-  next: "NEXT", skip: "SKIP",
+  next: "NEXT", skip: "SKIP · scene", // the game's SKIP words are "SKIP · thing" (skip.js); the ship rides' cutscene uses these same words
 };
 const NAMES_EXTRA = { mom: ["Mom", "#ff5fa8", "#ffffff"], dad: ["Dad", "#8b4a1c", "#ffffff"] };
 // The piece's own stand-ins: never called in the game (piece-host swaps in the game's drawing). Magenta if ever seen.
@@ -502,7 +503,7 @@ function startPiece(canvas, opts) {
     const o = { text: l.text, head: headBox(l.who, st.P[l.who]), W: U.W, H: U.H - BOTTOM, px, maxW: Math.min(U.W - 20, 420), minY: 4 };
     if (extra) { o.name = extra[0]; o.color = extra[1]; o.nameInk = extra[2]; } else { o.who = l.who; o.tag = SS_NAMES[l.who][0]; }
     const signs = l.idx === 7 ? ["mom", "dad"].filter((w) => st.P[w]).map((w) => noteBox(st.P[w])) : []; // the notes he means
-    U.bubble = art().bubble(ctx, o, { faces: faces(st), signs, soft: keepClear(st), minY: 4, maxY: U.H - BOTTOM });
+    U.bubble = art().bubble(ctx, o, { faces: faces(st), signs: signs.concat(skipRect()), soft: keepClear(st), minY: 4, maxY: U.H - BOTTOM });
     return U.bubble;
   }
   /** Everyone on screen, as boxes (what no label may cover). */
@@ -513,9 +514,9 @@ function startPiece(canvas, opts) {
   function label(text, r, st) {
     ctx.save(); ctx.font = "800 16px " + SS_FONT;
     const w = Math.max(88, ctx.measureText(text).width + 30), h = 44, gap = 8, cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-    const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x)), clear = keepClear(st);
+    const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x)), clear = keepClear(st).concat(skipRect());
     let best = null, cost = 1e18;
-    // under it, over it or beside it: the nearest place that covers nobody (nor SKIP)
+    // under it, over it or beside it: the nearest place that covers nobody, nor SKIP's place top right (the bottom-left corner stays free too, as before)
     for (const x of [clampX(cx - w / 2), r.x - gap - w, r.x + r.w + gap])
       for (const y of [r.y + r.h + gap, r.y - gap - h, cy - h / 2]) {
         const q = { x, y, w, h };
@@ -531,12 +532,13 @@ function startPiece(canvas, opts) {
   function drawChip(text) {
     if (!text) return;
     ctx.save(); ctx.font = "800 15px " + SS_FONT;
-    const w = Math.min(U.W - 20, ctx.measureText(text).width + 32), x = (U.W - w) / 2;
-    ssRR(ctx, x, 10, w, 40, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
-    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, U.W / 2, 31); ctx.restore();
+    const w = Math.min(U.W - 20, ctx.measureText(text).width + 32), x = (U.W - w) / 2, q = skipRect(), y = x + w > q.x - 8 ? q.y + q.h + 6 : 10; // (under SKIP's row when it would reach SKIP)
+    U.chipRect = { x, y, w, h: 40 };
+    ssRR(ctx, x, y, w, 40, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, U.W / 2, y + 21); ctx.restore();
   }
   function draw() {
-    U.buttons = []; U.targets = {}; U.labels = {}; U.bubble = null;
+    U.chipRect = null; U.buttons = []; U.targets = {}; U.labels = {}; U.bubble = null;
     ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
     const st = stage(), P = st.P, t = S.t;
     U.people = {}; for (const w in P) U.people[w] = bodyBox(w, P[w]);
@@ -590,20 +592,20 @@ function startPiece(canvas, opts) {
       const wait = S.t - S.lineAt; if (wait > 3) ssPulseRing(ctx, r, wait - 3);
       U.buttons.push(Object.assign({ id: "next" }, r));
     }
-    if (!S.ending) {
-      ctx.save(); ctx.font = "800 15px " + SS_FONT; const w = Math.max(72, ctx.measureText(WORDS.skip).width + 36); ctx.restore();
-      const r = { x: 10, y: by + (bh - 46) / 2, w, h: 46 };
-      ssDrawWhiteButton(ctx, r, WORDS.skip, 15);
-      U.buttons.push(Object.assign({ id: "skip" }, r));
-    }
+    if (skipUp()) { const r = skipRect(); ssDrawSkip(ctx, r, WORDS.skip); U.buttons.push(Object.assign({ id: "skip" }, r)); }
     U.last = st;
   }
+
+  // SKIP: the game's rule (src/modules/skip.js; CLAUDE.md "Conventions"): its white button, top right, up 3 seconds into the scene.
+  // Never a button of the page's own at the bottom left. Its place is kept clear from the start (bubbles, labels, the goal words),
+  // so nothing is under it when it comes up. tests/scene-skip.mjs checks it on every scene page.
+  const skipRect = () => ssSkipRect(ctx, U.W, WORDS.skip), skipUp = () => !S.ending && !ended && S.t >= SS_SKIP.after;
 
   /* ---------- input ---------- */
   const inR = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   function click(id, x, y) {
     if (ended) return false;
-    if (id === "skip") { finish(true); return true; }
+    if (id === "skip") { if (!skipUp()) return false; finish(true); return true; }
     if (id === "next") return core.next();
     if (id === "mops") return core.tapMops();
     if (id === "sing") return core.tapSing();

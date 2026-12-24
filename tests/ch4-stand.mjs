@@ -58,7 +58,7 @@ const LABELS = ["READ · poster", "KNOCK · door", "HUG! · Mom and Dad"];
 const CHIPS = ["Mops: read the poster on the stand", "Mops: knock on the door", "Squatch: hug Mom and Dad"];
 const oldSign = (t) => old4.includes(t) || old4.includes(t.replace("·", "\\xB7")) || (t.includes(" · ") && t.split(" · ").every((p) => old4.includes(`"${p}"`)));
 g.check("every sign, label and chip the piece draws is in the old stand (read from git), apart from the approved poster line", SIGNS.concat(LABELS, CHIPS).every(oldSign), SIGNS.concat(LABELS, CHIPS).filter((t) => !oldSign(t)));
-const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Mom", "Dad"];
+const CHROME = ["NEXT", "SKIP \u00b7 scene", "Squatch", "Mops", "Mom", "Dad"];
 
 const spyText = (page) =>
   page.evaluateOnNewDocument(() => {
@@ -76,6 +76,7 @@ async function waitFor(page, expr, ms = 8000) { for (let t = 0; t < ms; t += 50)
 // (2026-12-12) the stand's piece is gone; the van's piece (ch4-slip) may already be up after it
 async function waitGone(page, ms = 8000) { for (let t = 0; t < ms; t += 100) { if ((await pieceNow(page)) !== "ch4-stand") return true; await sleep(100); } return false; }
 async function tap(page, id, i = 0) {
+  if (id === "skip") await waitFor(page, "a && a.U.buttons.some((b) => b.id === 'skip')", 6000); // (the game's SKIP comes up 3 seconds into a scene: tests/scene-skip.mjs)
   const r = await st(page, `a && a.U.${id === "next" || id === "skip" ? "buttons.find((b) => b.id === " + JSON.stringify(id) + ")" : "targets[" + JSON.stringify(id) + "] && a.U.targets[" + JSON.stringify(id) + "][" + i + "]"}`);
   if (!r) return false;
   await page.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2);
@@ -125,7 +126,7 @@ async function openStand(beforeGoto, caught = 0) {
   g.check("the stand opens as a piece from the story's stand beat", up);
   g.check("no yellow while a line is up and there is nothing to tap", (await yellowCount(page)) === 0, await yellowCount(page));
   const r0 = await st(page, "a.rects()");
-  g.check("NEXT and SKIP are at least 44 px", ["next", "skip"].every((k) => r0[k] && r0[k].w >= 44 && r0[k].h >= 44), r0);
+  g.check("NEXT is at least 44 px, and SKIP is not up yet (the game's rule: 3 seconds in; tests/scene-skip.mjs)", r0.next && r0.next.w >= 44 && r0.next.h >= 44 && !r0.skip, r0);
   const got = [await readOne(page, 1500)];
   g.check("Squatch is behind the crate (only his eyes), and Mops does not go to the poster by himself", await waitFor(page, "a.S.sq.hidden && !a.S.mo.walk && a.S.step === 'poster'", 6000));
   await sleep(1200);

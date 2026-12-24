@@ -24,6 +24,7 @@ const whatToTap = (page, skip) =>
       if (!a || !a.rects) return null;
       const r = a.rects(), fr = f.getBoundingClientRect(), at = (q, why) => ({ x: fr.x + q.x + q.w / 2, y: fr.y + q.y + q.h / 2, why: f.title + ":" + why });
       if (skip && r.skip) return at(r.skip, "skip");
+      if (skip && a.S && a.S.t < 3.4) return null; // (the game's SKIP comes up 3 seconds into a scene: wait for it, as a player who means to skip does)
       for (const id of ["next", "go", "retry", "again", "try"]) if (r[id]) return at(r[id], id);
       if (a.U && a.U.spot) return at({ x: a.U.spot.x - 1, y: a.U.spot.y - 1, w: 2, h: 2 }, "spot");
       const goal = a.core && a.core.goal && a.core.goal();

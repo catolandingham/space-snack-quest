@@ -51,7 +51,7 @@ export const SIGNS = [
 ];
 export const CHIPS = ["Mops: read the poster on the stand", "Squatch: sing the song", "Squatch: get on board", "Squatch: sneak past the new robots"];
 export const LABELS = ["READ \u00b7 poster", "SING \u00b7 song", "BOARD \u00b7 ship", "GRAB \u00b7 rope", "HIDE \u00b7 barrel", "HIDE \u00b7 crate", "GO \u00b7 door", "SHAKE \u00b7 fur"];
-export const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Zip", "!", "?", "\u266a", "\u2665"];
+export const CHROME = ["NEXT", "SKIP \u00b7 scene" /* the scene pages: the game's own SKIP */, "SKIP" /* the rope rescue's own */, "Squatch", "Mops", "Zip", "!", "?", "\u266a", "\u2665"];
 
 /** Said or shown in Chapter 3 before outline version 2, and gone. */
 export const REMOVED = [

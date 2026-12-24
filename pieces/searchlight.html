@@ -24,7 +24,7 @@
    sweep, the same play as the ship's hold (pieces/ch4-slip.html). The gate opens and the worker cheers.
    Every word on screen is a line, label or sign from the approved outline (story-outline-v2-ch3-ch4-2026-12-13.md, "yes to all five")
    or the game's own, or a button the other pieces already use. Nothing moves the story on by itself: every line waits for NEXT.
-   SKIP is bottom left the whole time.
+   SKIP follows the game's rule (src/modules/skip.js): the white "SKIP · scene" button, top right, up 3 seconds in.
    startPiece(canvas, { onEnd, sound }) -> onEnd({ won, passed: true, points, played, skipped, heard, catches: 0 })
    ===================================================================== */
 const TUNING = {
@@ -53,7 +53,7 @@ const WORDS = {
   verbs: { can: "HIDE · trash can", gate: "GO · gate", fur: "MOP · fur" }, // the old dock's spot; the other two: Claude, 2026-12-23 (every must-do has a label)
   signs: { gate: "GATE", row: "→ CRATER ROW", ship: "ZIP" },          // the old dock's painted words
   next: "NEXT",
-  skip: "SKIP",
+  skip: "SKIP · scene", // the game's SKIP words are "SKIP · thing" (skip.js); the ship rides' cutscene uses these same words
 };
 const NAMES_EXTRA = {};
 /* The piece's own drawSquatch and drawMops are never used inside the game: piece-host.js swaps in the game's drawers
@@ -745,7 +745,7 @@ function startPiece(canvas, opts) {
   function bubble(l) {
     const o = { text: l.text, who: l.who, tag: (SS_NAMES[l.who] || [""])[0], head: headOf(l.who), W: U.W, H: U.H - 76, px: U.W < 500 ? 18 : 20, maxW: Math.min(U.W - 20, 420), minY: 72 };
     U.textMin = Math.min(U.textMin, o.px);
-    U.bubbleRect = art().bubble(ctx, o, { faces: faces(), signs: keepOut(), soft: cast().map(([w]) => bodyOf(w)).concat([crateBox()]), minY: 4, maxY: U.H - 80 });
+    U.bubbleRect = art().bubble(ctx, o, { faces: faces(), signs: keepOut().concat(skipRect()), soft: cast().map(([w]) => bodyOf(w)).concat([crateBox()]), minY: 4, maxY: U.H - 80 });
     return U.bubbleRect;
   }
   // soft white: what the line up names (rule 4, named-glow.js): the gate, the port robots, the cans
@@ -777,7 +777,7 @@ function startPiece(canvas, opts) {
     const cands = (preferBelow ? [under, above] : [above, under]).concat([{ x: r.x - gap - w, y: cy }, { x: r.x + r.w + gap, y: cy }]);
     // beside the thing if all four sides are taken: the nearest free place
     for (let d = 0; d <= 160; d += 16) for (const yy of [r.y - gap - h, cy, r.y + r.h + gap]) for (const sd of [1, -1]) cands.push({ x: sd > 0 ? r.x + r.w + gap + d : r.x - gap - w - d, y: yy });
-    const clear = keepClear(), lo = 6, hi = U.H - 78;
+    const clear = keepClear().concat(skipRect()), lo = 6, hi = U.H - 78;
     let best = null, bestCost = 1e18;
     for (const c of cands) {
       const q = { x: c.x, y: c.y, w, h };
@@ -797,7 +797,8 @@ function startPiece(canvas, opts) {
   function drawChip(text) {
     if (!text) return;
     ctx.save(); ctx.font = "800 15px " + SS_FONT;
-    const w = Math.min(U.W - 20, ctx.measureText(text).width + 32), x = (U.W - w) / 2, y = 10;
+    const w = Math.min(U.W - 20, ctx.measureText(text).width + 32), x = (U.W - w) / 2, q = skipRect(), y = x + w > q.x - 8 ? q.y + q.h + 6 : 10; // (under SKIP's row when it would reach SKIP)
+    U.chipRect = { x, y, w, h: 40 };
     ssRR(ctx, x, y, w, 40, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, U.W / 2, y + 21);
     ctx.restore(); U.textMin = Math.min(U.textMin, 15);
@@ -805,7 +806,7 @@ function startPiece(canvas, opts) {
 
   function draw() {
     const t = S.t, k = U.k;
-    U.buttons = []; U.targets = {}; U.textMin = 99;
+    U.chipRect = null; U.buttons = []; U.targets = {}; U.textMin = 99;
     ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
     drawDock(t);
     const l = core.lineUp();
@@ -857,7 +858,7 @@ function startPiece(canvas, opts) {
     else drawChip(core.chip()); // (no goal words while a bubble is up)
     // a light lands on him: one soft white flash (nothing bad happens)
     if (S.flash > 0) { ctx.fillStyle = "rgba(255,255,255," + Math.min(0.35, S.flash * 0.35).toFixed(2) + ")"; ctx.fillRect(0, 0, U.W, U.H); }
-    // buttons: NEXT under a line, SKIP bottom left
+    // buttons: NEXT under a line; SKIP top right, 3 seconds in (the game's rule)
     const bhh = 52, by = U.H - bhh - 18;
     if (l) {
       const w = 140, r = { x: U.W / 2 - w / 2, y: by, w, h: bhh };
@@ -865,20 +866,20 @@ function startPiece(canvas, opts) {
       const wait = S.t - S.lineAt; if (wait > 3) ssPulseRing(ctx, r, wait - 3);
       U.buttons.push(Object.assign({ id: "next" }, r));
     }
-    if (!S.ending) {
-      ctx.save(); ctx.font = "800 15px " + SS_FONT; const w = Math.max(72, ctx.measureText(WORDS.skip).width + 36); ctx.restore();
-      const r = { x: 10, y: by + (bhh - 46) / 2, w, h: 46 };
-      ssDrawWhiteButton(ctx, r, WORDS.skip, 15);
-      U.buttons.push(Object.assign({ id: "skip" }, r));
-    }
+    if (skipUp()) { const r = skipRect(); ssDrawSkip(ctx, r, WORDS.skip); U.buttons.push(Object.assign({ id: "skip" }, r)); }
   }
   const drawTowerAt = (tw, ax) => art().tower(ctx, sx(tw.x), sy(tw.y), D_SIZE.tower * U.k, { ax: Math.max(-1, Math.min(1, ax)) });
+
+  // SKIP: the game's rule (src/modules/skip.js; CLAUDE.md "Conventions"): its white button, top right, up 3 seconds into the scene.
+  // Never a button of the page's own at the bottom left. Its place is kept clear from the start (bubbles, labels, the goal words),
+  // so nothing is under it when it comes up. tests/scene-skip.mjs checks it on every scene page.
+  const skipRect = () => ssSkipRect(ctx, U.W, WORDS.skip), skipUp = () => !S.ending && !ended && S.t >= SS_SKIP.after;
 
   /* ---------- input ---------- */
   const inR = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   function click(id) {
     if (ended) return false;
-    if (id === "skip") { finish(result(true)); return true; }
+    if (id === "skip") { if (!skipUp()) return false; finish(result(true)); return true; }
     if (id === "next") return core.next();
     if (/^fur\d$/.test(id)) return core.tapFur(+id[3]);
     if (id === "gate") return core.tapGate();

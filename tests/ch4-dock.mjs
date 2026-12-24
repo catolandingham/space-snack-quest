@@ -26,7 +26,7 @@ const touch = async (page) => page.setViewport({ ...PHONE, deviceScaleFactor: 1,
 
 const TALK = [["zip", "Mars. Nobody's swept since the robots choked."], ["sq", "Trash cans. I'll use them on purpose."]];
 const WORKER = "Stand's past the gate, hon.", CHEER = "A JANITOR! Look at that beard!";
-const ALLOWED = [TALK[0][1], TALK[1][1], WORKER, CHEER, "Squatch: sneak to the gate", "HIDE · trash can", "GO · gate", "MOP · fur", "GATE", "→ CRATER ROW", "ZIP", "NEXT", "SKIP", "Squatch", "Mops", "Zip", "Z"];
+const ALLOWED = [TALK[0][1], TALK[1][1], WORKER, CHEER, "Squatch: sneak to the gate", "HIDE · trash can", "GO · gate", "MOP · fur", "GATE", "→ CRATER ROW", "ZIP", "NEXT", "SKIP · scene", "Squatch", "Mops", "Zip", "Z"];
 const GONE = ["SECURITY!", "They lost you.", "WOOKIE?! IN THE LIGHT!", "Say CHEESE! Proof of a Wookiee!", "LOCKUP", "TRY AGAIN", "SING · song", "PORT", "Port Bot", "Port robots", "I'll walk on ahead", "Squatch: run to the gate"];
 
 const spyText = (page) =>
@@ -105,7 +105,7 @@ async function toGateJam(page) {
   g.check("after NEXT the dock opens as a piece", up);
   g.check("no yellow while a line is up and there is nothing to tap", (await yellowCount(page)) === 0, await yellowCount(page));
   const r0 = await sl(page, "a.rects()");
-  g.check("NEXT and SKIP are at least 44 px", ["next", "skip"].every((k) => r0[k] && r0[k].w >= 44 && r0[k].h >= 44), r0);
+  g.check("NEXT is at least 44 px, and SKIP is not up yet (the game's rule: 3 seconds in; tests/scene-skip.mjs)", r0.next && r0.next.w >= 44 && r0.next.h >= 44 && !r0.skip, r0);
   const talk = await readTalk(page, 2);
   g.check("the opening talk is Zip's new opener and Squatch's trash-can line, each waiting for NEXT, and nothing about robots from Mops", JSON.stringify(talk) === JSON.stringify(TALK), talk);
   g.check("then Mops wheels the crate up to the gate and waits there", await waitFor(page, "a.S.step === 'play' && Math.abs(a.S.mo.x - a.D.moGate.x) < 2 && Math.abs(a.S.mo.y - a.D.moGate.y) < 2", 9000));
@@ -208,6 +208,7 @@ async function toGateJam(page) {
 {
   const { ctx, page, up } = await openDock();
   g.check("(skip) the dock opens", up);
+  g.check("(skip) SKIP comes up, at least 44 px", (await waitFor(page, "!!a.rects().skip", 6000)) && (await sl(page, "a.rects().skip.w >= 44 && a.rects().skip.h >= 44")));
   await tap(page, "skip");
   await sleep(800);
   g.check("SKIP closes the piece", !(await pieceNow(page)));

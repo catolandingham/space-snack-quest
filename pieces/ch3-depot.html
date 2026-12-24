@@ -67,7 +67,7 @@ const WORDS = {
   seen: "Loose rug! ROLL IT UP!",   // the catch line the ramp already has, said by the robot as it comes at him
   turn: "Fur clogs them.",
   // (the signs on the wall are in the shared art: C3_DEPOT.words)
-  next: "NEXT", skip: "SKIP",
+  next: "NEXT", skip: "SKIP · scene", // the game's SKIP words are "SKIP · thing" (skip.js); the ship rides' cutscene uses these same words
 };
 /* The piece's own drawSquatch, drawMops and drawCleaningRobot are never used inside the game: piece-host.js swaps in the
    game's drawers (piece-cast.js for the two; Chapter 1's cleaning robot, loading-bay-art.js drawRobot, for the robots).
@@ -974,6 +974,15 @@ function startPiece(canvas, opts) {
     const s = Math.max(U.k, 14.2 / SIGN_PX), base = (y) => U.oy + y * U.k;
     U.left = { s, x: s > U.k ? U.ox + (sp.rack.x + sp.rack.w) * (U.k - s) - (U.wide ? 12 : 0) : U.ox, y: base(sp.rack.y + sp.rack.h) - (sp.rack.y + sp.rack.h) * s };
     U.right = U.wide ? { s, x: U.ox + (sp.door.x + sp.door.w) * U.k + 26 - sp.test.x * s, y: base(TW.floor) - 34 - (sp.test.y + sp.test.h) * s } : { s, x: U.ox + sp.test.x * (U.k - s), y: U.oy + sp.test.y * (U.k - s) };
+    // SKIP's place (top right). At 390 wide the FUR TEST sign hangs just under it and nothing moves. On a narrower phone the sign would be under
+    // the button, so it moves out of the way: left as far as the parked robots allow, then lower, but never down onto Mops where he waits by the
+    // door (nobody covers a sign, and no sign covers anybody). What is left over is a corner of the board under the button's corner, never its words.
+    { const q = skipRect(), t = via(U.right, sp.test);
+      if (!U.wide && t.x + t.w > q.x && t.y < q.y + q.h) {
+        const robots = via(U.left, { x: 13, y: 0, w: 158, h: 1 }), left = Math.max(0, Math.min(t.x + t.w - q.x, t.x - (robots.x + robots.w) - 1));
+        U.right.x -= left;
+        if (t.x + t.w - left > q.x) { const wait = sp.mopsRoute[sp.mopsRoute.length - 1], mopsTop = sy(wait.y - BODY.mops.h); U.right.y += Math.max(0, Math.min(q.y + q.h - t.y, mopsTop - (t.y + t.h))); }
+      } }
   }
   const bannerAt = () => (U.wide ? { s: U.left.s, x: U.left.x - (sp.banner.w + 14) * U.left.s, y: Math.max(8, sy(TW.floor) / 2 - 20) - sp.banner.y * U.left.s } : U.left); // (on its side the wall is low: the banner hangs beside the robots, not over them)
   const PARKED_K = () => U.k / U.left.s; // the parked robots are always the size of the ones on the floor, whatever the signs do
@@ -1164,7 +1173,11 @@ function startPiece(canvas, opts) {
   }
   const by = () => U.H - bh - (U.wide ? 10 : 12);
   const midBtn = (w) => ({ x: U.wide ? U.W - w - 16 : U.W / 2 - w / 2, y: by(), w, h: bh });
-  const nextRect = () => midBtn(140), shakeRect = () => midBtn(168), skipRect = () => ({ x: 10, y: by() + 3, w: 72, h: 46 });
+  const nextRect = () => midBtn(140), shakeRect = () => midBtn(168);
+  // SKIP: the game's rule (src/modules/skip.js; CLAUDE.md "Conventions"): its white button, top right, up 3 seconds into the scene.
+  // Never a button of the page's own at the bottom left. Its place is kept clear from the start (bubbles, tags, the FUR TEST sign),
+  // so nothing is under it when it comes up. tests/scene-skip.mjs checks it on every scene page.
+  const skipRect = () => ssSkipRect(ctx, U.W, WORDS.skip), skipUp = () => !S.ending && !ended && S.t >= SS_SKIP.after;
   function drawShake() { // SHAKE · fur: the yellow label look of HIDE and SING, bigger, at the bottom; it fills up again after a shake
     const r = shakeRect(), ready = S.shakeCd <= 0;
     ctx.save(); ssRR(ctx, r.x, r.y, r.w, r.h, 14); ctx.fillStyle = ready ? "#ffcf33" : "#d9d4c0"; ctx.fill();
@@ -1221,14 +1234,14 @@ function startPiece(canvas, opts) {
       const r = drawShake();
       if (S.shakeCd <= 0 && core.inReach() && (S.shakes === 0 || S.sq.still > T.stuckHintSeconds)) { U.ring = true; ssPulseRing(ctx, r, S.t - S.shakeAt, 14); } // pointed out until he has done it once, and only while it would stall somebody
     }
-    if (!S.ending) { const r = skipRect(); ssDrawWhiteButton(ctx, r, WORDS.skip, 15); U.buttons.push(Object.assign({ id: "skip" }, r)); }
+    if (skipUp()) { const r = skipRect(); ssDrawSkip(ctx, r, WORDS.skip); U.textMin = Math.min(U.textMin, 14); U.buttons.push(Object.assign({ id: "skip" }, r)); }
   }
 
   /* ---------- input ---------- */
   const inR = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   function click(id) {
     if (ended) return false;
-    if (id === "skip") { finish(result(true)); return true; }
+    if (id === "skip") { if (!skipUp()) return false; finish(result(true)); return true; }
     if (id === "next") return core.next();
     if (id === "hide") return core.hide();
     if (id === "go") return core.go();

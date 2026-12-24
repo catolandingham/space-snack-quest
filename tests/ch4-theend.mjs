@@ -40,7 +40,7 @@ const pc = (page, expr) => page.evaluate(new Function(`const f = document.getEle
 const pieceNow = (page) => page.evaluate(() => { const f = document.getElementById("ssq-piece"); return f ? f.title : ""; });
 async function waitFor(page, expr, ms = 8000) { for (let t = 0; t < ms; t += 50) { if (await pc(page, expr)) return true; await sleep(50); } return false; }
 async function waitPiece(page, id, ms = 12000) { for (let t = 0; t < ms; t += 100) { if ((await pieceNow(page)) === id && (await pc(page, "a && a.U.frame > 2"))) return true; await sleep(100); } return false; }
-async function tap(page, id) { const r = await pc(page, `a && a.rects()[${JSON.stringify(id)}]`); if (!r) return false; await page.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2); await sleep(80); return true; }
+async function tap(page, id) { if (id === "skip") await waitFor(page, "a && !!a.rects().skip", 6000); /* (the game's SKIP comes up 3 seconds in: tests/scene-skip.mjs) */ const r = await pc(page, `a && a.rects()[${JSON.stringify(id)}]`); if (!r) return false; await page.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2); await sleep(80); return true; }
 const yellow = (page) => pc(page, `(() => { const c = f.contentDocument.querySelector("canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (Math.abs(d[i] - 255) < 14 && Math.abs(d[i + 1] - 207) < 18 && Math.abs(d[i + 2] - 51) < 30) n++; return n; })()`);
 const spyText = (page) => page.evaluateOnNewDocument(() => {
   if (!/\/pieces\/theend\.html/.test(location.pathname)) return;
@@ -65,7 +65,7 @@ async function openAtEnding(viewport, beforeGoto) {
   // the reunion piece: say every line was heard and close it, so the story goes straight to the ending
   for (let i = 0; i < 100 && (await pieceNow(page)) !== "ch4-reunion"; i++) await sleep(100);
   await sleep(400);
-  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__ru.S.heard = 14; w.__ru.click("skip"); });
+  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__ru.S.heard = 14; w.__ru.S.t = Math.max(w.__ru.S.t, 3); /* (SKIP is up 3 s in: the test moves the scene's clock there) */ w.__ru.click("skip"); });
   return run;
 }
 
@@ -86,6 +86,7 @@ async function openAtEnding(viewport, beforeGoto) {
     if (i === 2) { // the class: Mops is all on screen (no ink on the left or right screen edge beside the board), his tail not clipped
       classEdge = await pc(page, `(() => { const c = f.contentDocument.querySelector("canvas"), x = c.getContext("2d"), W = c.width, H = c.height; let n = 0; const dark = (d, i) => d[i] < 70 && d[i + 1] < 70 && d[i + 2] < 80 && d[i + 3] > 200; for (const x0 of [0, W - 3]) { const d = x.getImageData(x0, Math.round(H * 0.4), 3, Math.round(H * 0.25)).data; for (let i = 0; i < d.length; i += 4) if (dark(d, i)) n++; } return n; })()`);
     }
+    if (i === 3) await waitFor(page, "a.S.t >= 3.1", 5000); // (the fourth picture: by now the page has been up 3 seconds, so SKIP shows)
     const y = await yellow(page), big = await pc(page, "Object.values(a.rects()).every((r) => r.w >= 44 && r.h >= 44)"), skip = await pc(page, "!!a.rects().skip");
     log.push({ s, still, y, big, skip });
     if (s === "tally") log[log.length - 1].tally = await tallyProblems(page);
@@ -96,7 +97,7 @@ async function openAtEnding(viewport, beforeGoto) {
   g.check("nothing moves on by itself (each step still up after 0.7 s)", log.every((l) => l.s === l.still), log);
   g.check("no yellow on any step", log.every((l) => l.y === 0), log.map((l) => l.y));
   g.check("every tap target is at least 44 px", log.every((l) => l.big));
-  g.check("SKIP is on the pictures only", log.every((l, i) => l.skip === i < 4), log.map((l) => l.skip));
+  g.check("SKIP is on the pictures only: up on the fourth (3 seconds in), never on the tally or after", log.every((l, i) => (i >= 4 ? !l.skip : i < 3 || l.skip)), log.map((l) => l.skip));
   const t = log.find((l) => l.s === "tally").tally;
   g.check("the tally's rows all show, inside the screen, none overlapping (390x844)", t.n >= 6 && t.out.length === 0, t);
   const drawn = await page.evaluate(() => window.top.__teText || []);
@@ -106,7 +107,7 @@ async function openAtEnding(viewport, beforeGoto) {
   g.check("the credits are src/modules/credits-lines.js, every line", creds.every((c) => drawn.includes(c) || c.split(" ").every((w) => drawn.some((d) => (" " + d + " ").includes(" " + w + " ")))), creds.filter((c) => !drawn.includes(c)));
   const oldOk = (s) => [s, s.replace("\u00B7", "\\xB7"), s.replace("\u2605", "\\u2605")].some((q) => old4.includes(q) || oldFrame.includes(q)) || (s === "Thanks for playing!" && oldFrame.includes('"Thanks for playing, Nick!".replace(", Nick", "")'));
   g.check("the piece's own words are the old code's (in git before this change)", !!old4 && OLD.every(oldOk), OLD.filter((s) => !oldOk(s)));
-  const allowed = OLD.concat(SIGNS, [FAMILY.NAME, "MENU"] /* the stand's own signs, on its one drawing */, creds, rows, ["NEXT", "SKIP", "★ " + (await pc(page, "a.data.stars")), "Best on this device: ★ " + (await pc(page, "a.data.best"))]);
+  const allowed = OLD.concat(SIGNS, [FAMILY.NAME, "MENU"] /* the stand's own signs, on its one drawing */, creds, rows, ["NEXT", "SKIP \u00b7 scene", "★ " + (await pc(page, "a.data.stars")), "Best on this device: ★ " + (await pc(page, "a.data.best"))]);
   // the game's own pictures (the Guardian Box drawing, the postcard) draw
   // their old words themselves, so those may be any words already in the old program
   const oldGame = execFileSync("git", ["ls-tree", "--name-only", "90339c53", "src/game/"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean).map(gitShow).join("\n");

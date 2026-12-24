@@ -23,6 +23,7 @@ const g = await startGame({ port: 9212, name: "ch4-look" });
 const SIZES = [[390, 844], [390, 740], [390, 640], [844, 390]]; // (390x740: a phone with the browser's bars up)
 // Squatch's height as a share of the picture: [least, most] upright at 390x844, and the least on the other two screens
 const TALL = { searchlight: [0.1, 0.14, 0.1], "ch4-stand": [0.12, 0.14, 0.12], "ch4-slip": [0.13, 0.22, 0.1], "ch4-house": [0.13, 0.22, 0.13], "ch4-reunion": [0.13, 0.24, 0.13] };
+const GAME_SKIP = "SKIP \u00b7 scene"; // the game's own SKIP button on a scene page (tests/scene-skip.mjs): a button, not a step's label
 const STEPS = {
   searchlight: ["HIDE · trash can", "GO · gate", "MOP · fur"],
   "ch4-stand": ["READ · poster", "KNOCK · door", "HUG! · Mom and Dad"],
@@ -84,7 +85,7 @@ for (const id of Object.keys(CH4_PIECES)) for (const [width, height] of SIZES) {
   const bare = steps.filter((m, i) => { const y = marks[moments.indexOf(m)]; return !m.labels[m.goal] || !inside(m.labels[m.goal], m) || y.label < 400 || y.band < 60; });
   g.check(`${at}: every must-do step has its outline and its label, both on screen`, bare.length === 0, bare.map((m) => [m.n, m.goal, m.labels, marks[moments.indexOf(m)]]));
   const words = new Set(steps.flatMap((m) => m.texts));
-  g.check(`${at}: the labels are the ones the steps should have (${STEPS[id].join(", ") || "none"})`, STEPS[id].every((l) => words.has(l)) && [...words].filter((t) => / · /.test(t)).every((t) => STEPS[id].includes(t)), [...words].filter((t) => / · /.test(t)));
+  g.check(`${at}: the labels are the ones the steps should have (${STEPS[id].join(", ") || "none"})`, STEPS[id].every((l) => words.has(l)) && [...words].filter((t) => / · /.test(t) && t !== GAME_SKIP).every((t) => STEPS[id].includes(t)), [...words].filter((t) => / · /.test(t)));
   const stray = moments.filter((m, i) => marks[i].other > 12 || (m.at === "next" && marks[i].band + marks[i].label + marks[i].other > 12));
   g.check(`${at}: nothing else is yellow`, stray.length === 0, stray.map((m) => [m.n, m.goal, marks[moments.indexOf(m)]]));
 

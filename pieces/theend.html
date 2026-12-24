@@ -27,13 +27,14 @@
    Every other word on screen is the old code's: the tally rows and the final score's words (40-ch4.js x2 and the "final"
    panel), "THE END" and "Thanks for playing!" (60-frame-draw.js), the credits (src/modules/credits-lines.js, handed over
    by the piece host as window.SSQ_CREDITS) and the old postcard (drawn by the game, 25-capture.js "postcard").
-   SKIP (on the pictures only) goes straight to the tally. Nothing moves on by itself.
+   SKIP (on the pictures only) goes straight to the tally. It follows the game's rule (src/modules/skip.js): the white
+   "SKIP · scene" button, top right, up 3 seconds in. Nothing moves on by itself.
    The scores come from the game (opts.data: rows, stars, rating, best); played alone the page uses sample numbers.
    Characters: the game's own drawings (the piece host swaps these stand-ins). Crater Row in daylight, the stand, the
    trash can, the school: PROPOSED ART.
    ===================================================================== */
 const WORDS = {
-  next: "NEXT", skip: "SKIP",
+  next: "NEXT", skip: "SKIP · scene", // the game's SKIP words are "SKIP · thing" (skip.js); the ship rides' cutscene uses these same words
   school: "MOPS'S SCHOOL", plate: "Head Ganitor", rule: ["Rule #1:", "Brave Sasquatches don't hide."], // the outline's signs (Brian, 2026-12-13)
   tallyTitle: "CHAPTER 4 · MARS",
   end: "THE END", thanks: "Thanks for playing!",
@@ -325,7 +326,12 @@ function startPiece(canvas, opts) {
   }
   function go(i) { S.i = i; S.stepAt = S.t; S.seen.includes(step()) || S.seen.push(step()); }
   function next() { if (S.t - S.stepAt < 0.25) return false; if (S.i >= STEPS.length - 1) { finish(); return true; } go(S.i + 1); return true; }
-  function skip() { if (S.i >= STEPS.indexOf("tally")) return false; S.skipped = true; go(STEPS.indexOf("tally")); return true; }
+  // SKIP: the game's rule (src/modules/skip.js; CLAUDE.md "Conventions"): its white button, top right, up 3 seconds in. Never a
+  // button of the page's own at the bottom left. Upright, the classroom's board and the pinned drawing hang under its row
+  // (UNDER_SKIP), so it covers neither. tests/scene-skip.mjs checks it on every scene page.
+  const skipRect = () => ssSkipRect(ctx, U.W, WORDS.skip), skipUp = () => !S.ended && S.i < STEPS.indexOf("tally") && S.t >= SS_SKIP.after;
+  const UNDER_SKIP = 6 + SS_SKIP.target + 6;
+  function skip() { if (!skipUp()) return false; S.skipped = true; go(STEPS.indexOf("tally")); return true; }
 
   const BOTTOM = 84;
   const wide = () => U.W > U.H * 1.1;
@@ -349,7 +355,7 @@ function startPiece(canvas, opts) {
     } else if (n === 2) { // inside: small Sasquatches at desks, Squatch helping one, Mops at the board
       const floorY = H * 0.36;
       teRoom(ctx, W, H, floorY);
-      const by = wide() ? 14 : 40, bw = Math.min(W - 30, 360), bh = Math.min(floorY - by - 30, bw * 0.4), bx = (W - bw) / 2;
+      const by = wide() ? 14 : UNDER_SKIP, bw = Math.min(W - 30, 360), bh = Math.min(floorY - by - 30, bw * 0.4), bx = (W - bw) / 2;
       rrPath(ctx, bx, by, bw, bh, 8); fillStroke(ctx, "#2f5d4a", 5); // the board
       ctx.fillStyle = "#a8743a"; ctx.fillRect(bx + 6, by + bh - 4, bw - 12, 6);
       let rpx = Math.round(bw * 0.075); ctx.font = "800 " + rpx + "px " + SS_FONT; const rw = Math.max(...WORDS.rule.map((l) => ctx.measureText(l).width));
@@ -371,7 +377,7 @@ function startPiece(canvas, opts) {
       drawMops(ctx, W * at.mops[0], floorY + at.mops[1], ks * (wide() ? 0.9 : 0.68) * TE_UNIT, "right longbeard"); // facing the class, all of him (and his tail) on screen
       drawSquatch(ctx, W * at.sq[0], floorY + at.sq[1], ks * TE_UNIT, "left");
     } else if (n === 3) { // after class: Mops mops the floor with his beard, content; the Guardian drawing with the goat on the wall
-      const floorY = H * (wide() ? 0.5 : 0.4), top = wide() ? 14 : 40;
+      const floorY = H * (wide() ? 0.5 : 0.4), top = wide() ? 14 : UNDER_SKIP;
       teRoom(ctx, W, H, floorY);
       { const wx = W * 0.08, wy = top + 10, wh = floorY * 0.46, ww = Math.min(W * 0.26, wh * 1.4); // the window, like the house window: night glass, a cross of frame, a few stars
         rrPath(ctx, wx, wy, ww, wh, 8); fillStroke(ctx, "#151a2c", 4);
@@ -492,12 +498,7 @@ function startPiece(canvas, opts) {
     ssDrawBtn(ctx, r, WORDS.next, { kind: "go", px: 20, pressed: U.press === "next" });
     const wait = S.t - S.stepAt; if (wait > 3) ssPulseRing(ctx, r, wait - 3);
     U.buttons.push(Object.assign({ id: "next" }, r));
-    if (s.startsWith("pic")) {
-      ctx.save(); ctx.font = "800 15px " + SS_FONT; const w = Math.max(72, ctx.measureText(WORDS.skip).width + 36); ctx.restore();
-      const q = { x: 10, y: by + (bh - 46) / 2, w, h: 46 };
-      ssDrawWhiteButton(ctx, q, WORDS.skip, 15);
-      U.buttons.push(Object.assign({ id: "skip" }, q));
-    }
+    if (skipUp()) { const q = skipRect(); ssDrawSkip(ctx, q, WORDS.skip); U.buttons.push(Object.assign({ id: "skip" }, q)); }
   }
   const inR = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   function click(id) { if (S.ended) return false; if (id === "next") return next(); if (id === "skip") return skip(); return false; }

@@ -88,6 +88,7 @@ async function run(mode) {
       if (!s.ready) { await sleep(100); continue; }
       const rects = (await tp(page, "a.rects()")) || {};
       if (mode === "skip") {
+        if (!rects.skip) { await sleep(100); continue; } // (the game's SKIP comes up 3 seconds into a scene: the test waits for it, as a player must)
         await sleep(400);
         const l = await tp(page, s.piece === "ch3-depot" ? "a.S.lines[0]" : "a.core.line()"); // (a line already up when SKIP is tapped has been said: the story goes on from the next one)
         l && log.said.push([l.who, l.text]);
@@ -96,7 +97,7 @@ async function run(mode) {
       if (s.piece.startsWith("ch3-pad")) {
         const st = await tp(page, "({ i: a.S.i, l: a.core.line(), p: a.core.panel(), g: a.core.goal() })");
         if (!st) { await sleep(60); continue; }
-        if (partway && st.l && (st.i >= 4 || s.piece.endsWith("board"))) { await sleep(400); log.said.push([st.l.who, st.l.text]); await tapRect(rects.skip); await sleep(400); continue; }
+        if (partway && rects.skip && st.l && (st.i >= 4 || s.piece.endsWith("board"))) { await sleep(400); log.said.push([st.l.who, st.l.text]); await tapRect(rects.skip); await sleep(400); continue; }
         if (st.l || st.p) {
           await hold(() => tp(page, "a.S.i"), st.i);
           st.l && log.said.push([st.l.who, st.l.text]); await shot(st.l ? `${st.l.who} ${st.l.text}` : "picture-" + st.p);
@@ -115,7 +116,7 @@ async function run(mode) {
         CATCH_LINES.includes(d.l[1]) || log.said.push(d.l); await shot("depot " + d.l[1]); await tapRect((await tp(page, "a.rects()")).next);
         await sleep(90); continue;
       }
-      if (partway && d.step === (mode === "mid" ? "sneak" : "shake")) { await sleep(400); await shot("depot-before-skip"); await tapRect(rects.skip); await sleep(400); continue; }
+      if (partway && rects.skip && d.step === (mode === "mid" ? "sneak" : "shake")) { await sleep(400); await shot("depot-before-skip"); await tapRect(rects.skip); await sleep(400); continue; }
       if (d.ready && rects.shake) { if (goalShot !== "shake") { await sleep(300); await once("shake"); } await tapRect(rects.shake); }
       if (d.g && rects[d.g] && !(d.walk && d.g === "go")) {
         if (d.g === "sing") await sleep(700);

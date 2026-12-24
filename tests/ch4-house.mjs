@@ -81,7 +81,7 @@ const SIGNS = ["PINE-ISH", "HARRY"];
 const PICTURE = ["G" /* the letter on Chapter 1's Guardian Box */, "ORDER MORE ROBOTS", "(saved for)", "HARRY", "+ MOPS!", "MY GARDIANS", "MY GARDIAN", "S", "by Squatch age 6", "Happy birthday, Squatch!", "Eat your veggies.", "Brave Sasquatches", "stay hidden.", "\u2014 The Guardians"];
 const oldSign = (t) => old4.includes(`"${t}"`) || (t.includes(" · ") && t.split(" · ").every((p) => old4.includes(`"${p}"`)));
 g.check("every label, chip and sign the pieces draw is in the old code (read from git), apart from the three chips with one word swapped", LABELS.concat(CHIPS.filter((c) => !NEW_CHIPS.includes(c)), SIGNS).every(oldSign), LABELS.concat(CHIPS, SIGNS).filter((t) => !NEW_CHIPS.includes(t) && !oldSign(t)));
-const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Mom", "Dad"];
+const CHROME = ["NEXT", "SKIP \u00b7 scene", "Squatch", "Mops", "Mom", "Dad"];
 
 const spyText = (page) =>
   page.evaluateOnNewDocument(() => {
@@ -100,6 +100,7 @@ async function waitFor(page, expr, ms = 8000) { for (let t = 0; t < ms; t += 50)
 async function waitPiece(page, id, ms = 10000) { for (let t = 0; t < ms; t += 100) { if ((await pieceNow(page)) === id && (await pc(page, "a && a.U.frame > 2"))) return true; await sleep(100); } return false; }
 async function waitGone(page, ms = 8000) { for (let t = 0; t < ms; t += 100) { if (!(await pieceNow(page))) return true; await sleep(100); } return false; }
 async function tap(page, id, i = 0) {
+  if (id === "skip") await waitFor(page, "a && a.U.buttons.some((b) => b.id === 'skip')", 6000); // (the game's SKIP comes up 3 seconds into a scene: tests/scene-skip.mjs)
   const r = await pc(page, `a && a.U.${id === "next" || id === "skip" ? "buttons.find((b) => b.id === " + JSON.stringify(id) + ")" : "targets[" + JSON.stringify(id) + "] && a.U.targets[" + JSON.stringify(id) + "][" + i + "]"}`);
   if (!r) return false;
   await page.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2);
@@ -161,7 +162,7 @@ async function openAt(scene, beforeGoto) {
 {
   const { ctx, page, errors, family, van, house } = await openAt("sceneM2", spyText);
   g.check("(the stand's piece is up)", await (async () => { for (let i = 0; i < 100; i++) { if ((await pieceNow(page)) === "ch4-stand" && (await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return !!(f && f.contentWindow && f.contentWindow.__st); }))) return true; await sleep(100); } return false; })());
-  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__st.S.heard = 13; w.__st.click("skip"); });
+  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__st.S.heard = 13; w.__st.S.t = Math.max(w.__st.S.t, 3); /* (SKIP is up 3 s in: the test moves the scene's clock there) */ w.__st.click("skip"); });
   g.check("at the stand's end the story opens the van piece", await waitPiece(page, "ch4-slip"));
   await shot(page, "van-mops-comes-in");
   const got = [];

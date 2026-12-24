@@ -74,7 +74,7 @@ const oldSign = (t) => old4.includes(`"${t}"`) || old4.includes(`"${t.replace("â
 const ch1 = readFileSync(join(root, "src", "game", "10-ch1.js"), "utf8");
 g.check("the SING button is the game's own (verb SING, cap song, in Chapter 1)", /verb: "SING",\s*cap: "song"/.test(ch1));
 g.check("every chip and sign the piece draws is in the old code (read from git)", CHIPS.concat(SIGNS).every(oldSign), CHIPS.concat(SIGNS).filter((t) => !oldSign(t)));
-const CHROME = ["NEXT", "SKIP", "Squatch", "Mops", "Mom", "Dad"];
+const CHROME = ["NEXT", "SKIP \u00b7 scene", "Squatch", "Mops", "Mom", "Dad"];
 
 const spyText = (page) =>
   page.evaluateOnNewDocument(() => {
@@ -93,6 +93,7 @@ async function waitPiece(page, id, ms = 10000) { for (let t = 0; t < ms; t += 10
 async function waitGone(page, ms = 8000) { for (let t = 0; t < ms; t += 100) { if ((await pieceNow(page)) !== "ch4-reunion") return true; await sleep(100); } return false; }
 async function tapXY(page, x, y) { await page.touchscreen.tap(x, y); await sleep(60); }
 async function tap(page, id) {
+  if (id === "skip") await waitFor(page, "a && a.U.buttons.some((b) => b.id === 'skip')", 6000); // (the game's SKIP comes up 3 seconds into a scene: tests/scene-skip.mjs)
   const r = await pc(page, `a && (a.U.buttons.find((b) => b.id === ${JSON.stringify(id)}) || (a.U.targets[${JSON.stringify(id)}] && a.U.targets[${JSON.stringify(id)}][0]))`);
   if (!r) return false;
   await tapXY(page, r.x + r.w / 2, r.y + r.h / 2);
@@ -124,7 +125,7 @@ const targetsOk = (page) => pc(page, "Object.values(a.rects()).every((r) => r.w 
 // The house piece is up: say it was all heard and SKIP it, so the story goes on from the house's end.
 async function fromHouseEnd(page) {
   for (let i = 0; i < 100; i++) { if ((await pieceNow(page)) === "ch4-house" && (await page.evaluate(() => { const f = document.getElementById("ssq-piece"); return !!(f && f.contentWindow && f.contentWindow.__hs); }))) break; await sleep(100); }
-  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__hs.S.heard = 17; w.__hs.S.photo = true; w.__hs.click("skip"); });
+  await page.evaluate(() => { const w = document.getElementById("ssq-piece").contentWindow; w.__hs.S.heard = 17; w.__hs.S.photo = true; w.__hs.S.t = Math.max(w.__hs.S.t, 3); /* (SKIP is up 3 s in: the test moves the scene's clock there) */ w.__hs.click("skip"); });
 }
 async function openAtHouse(beforeGoto, viewport) {
   const run = await g.open("?ch=4", viewport || PHONE, async (page) => { viewport ? await page.setViewport({ ...viewport, deviceScaleFactor: 1, isMobile: true, hasTouch: true }) : await touch(page); beforeGoto && (await beforeGoto(page)); });

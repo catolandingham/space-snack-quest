@@ -19,7 +19,7 @@ const AIR = 16.5; // the least air between two figures' drawn boxes, up and down
 const ALLOWED = new Set([
   "...Those are for my job.", "...I did that.", "Fur clogs them.", "Loose rug! ROLL IT UP!",
   "Squatch: sneak past the new robots", "HIDE · crate", "SING · song", "SHAKE · fur", "GO · door",
-  "JANITOR BOTS", "SHIP TO:", "STORMTOP", "FUR TEST:", "FAILED", "NEXT", "SKIP", "Squatch", "Mops", "!", "♪",
+  "JANITOR BOTS", "SHIP TO:", "STORMTOP", "FUR TEST:", "FAILED", "NEXT", "SKIP \u00b7 scene", "Squatch", "Mops", "!", "♪",
 ]);
 
 const spy = (page) =>
@@ -195,7 +195,13 @@ for (const vp of [PHONE, SHORT, SIDE]) {
 // ---------- 3. SKIP ----------
 {
   const { page, errors } = await open(PHONE);
-  await tap(page, "next"); const r = await tp(page, "a.rects().skip"); await page.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2);
+  await tap(page, "next");
+  const early = await tp(page, "({ t: a.S.t, skip: !!a.rects().skip })");
+  g.check("SKIP is up only once the scene is 3 seconds in (the game's rule)", early.skip === early.t >= 3, early);
+  await run(page, 3.2); // (the test moves the clock: the game's SKIP comes up 3 seconds in, tests/scene-skip.mjs)
+  const r = await tp(page, "a.rects().skip || null");
+  g.check("SKIP comes up by itself 3 seconds in, at least 44 px", !!r && r.w >= 44 && r.h >= 44, r);
+  if (r) await page.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2);
   const res = await result(page);
   g.check("SKIP: ends the scene at once and lets the story go on", res && res.skipped === true && res.passed === true && res.won === false && res.points === 0, res);
   g.check("SKIP: the piece is gone and no page errors", (await page.evaluate(() => !document.getElementById("ssq-piece"))) && errors.length === 0, errors);
@@ -254,7 +260,7 @@ for (const vp of [PHONE, SHORT, SIDE]) {
     for (const [px, py] of [[1, 1], [a.U.W - 2, 1], [1, a.U.H - 2], [a.U.W - 2, a.U.H - 2], [a.U.W / 2, a.U.H - 2], [1, a.U.H / 2], [a.U.W - 2, a.U.H / 2]]) if (x.getImageData(px * s, py * s, 1, 1).data[3] !== 255) bad.push("blank at " + px + "," + py);
     const all = { ...a.rects() }; for (const k in all) { const r = all[k]; if (r.w < 44 || r.h < 44 || r.x < 0 || r.y < 0 || r.x + r.w > a.U.W || r.y + r.h > a.U.H) bad.push(k); }
     const m = a.mustShow(); for (const q of m) if (q.x < -1 || q.y < -1 || q.x + q.w > a.U.W + 1 || q.y + q.h > a.U.H + 1) bad.push(q.name + " cut off");
-    const signs = m.filter((q) => ["banner", "crate label", "test sign"].includes(q.name)), top = Object.entries(all).filter(([k]) => k !== "skip").map(([k, r]) => ({ name: k, ...r }));
+    const signs = m.filter((q) => ["banner", "crate label", "test sign"].includes(q.name)), top = Object.entries(all).map(([k, r]) => ({ name: k, ...r })); // (SKIP too: it sits top right, beside the FUR TEST sign)
     const lab = a.U.labels.go || a.U.labels.hide, thing = a.core.goal() && !a.core.goal().going && a.goalRect(a.core.goal()); // a label is beside its thing, not on it
     if (lab && thing && lab.x < thing.x + thing.w && thing.x < lab.x + lab.w && lab.y < thing.y + thing.h && thing.y < lab.y + lab.h) bad.push("label on its own thing");
     for (const q of signs) for (const r of top.concat(m.filter((z) => z.name !== q.name))) if (q.x + 1 < r.x + r.w && r.x + 1 < q.x + q.w && q.y + 1 < r.y + r.h && r.y + 1 < q.y + q.h) bad.push(r.name + " over " + q.name);

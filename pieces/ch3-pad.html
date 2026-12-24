@@ -21,7 +21,8 @@
      "board"  After the rescue, at sunset. opts.won false means the rescue was skipped, so its two lines play here.
               Zip goes up the ramp, then BOARD · ship.
    Each part is a list of steps (padScript below): a line, a picture, something that happens, or the one thing to do. Nothing
-   moves the story on by itself: every line and picture waits for NEXT. SKIP is bottom left and ends the part.
+   moves the story on by itself: every line and picture waits for NEXT. SKIP follows the game's rule (src/modules/skip.js): the white
+   "SKIP · scene" button, top right, up 3 seconds into the part; it ends the part.
    Every line is one the game already had, or one Brian approved on 2026-12-13 (outline version 2).
    startPiece(canvas, { onEnd, sound, part, won }) -> onEnd({ won, passed: true, played, skipped, heard, part })
    heard = how many of the part's lines and pictures were shown, so after a SKIP the story says the rest (src/modules/ch3-game.js).
@@ -55,7 +56,7 @@ const WORDS = {
   chips: { read: "Mops: read the poster on the stand", sing: "Squatch: sing the song", board: "Squatch: get on board" },
   verbs: { read: "READ · poster", sing: "SING · song", board: "BOARD · ship" },
   next: "NEXT",
-  skip: "SKIP",
+  skip: "SKIP · scene", // the game's SKIP words are "SKIP · thing" (skip.js); the ship rides' cutscene uses these same words
 };
 const NAMES_EXTRA = { zip: ["Zip", "#7a4a2a", "#ffffff"] };
 /* The page's own drawSquatch and drawMops are never used inside the game: piece-host.js swaps in the game's drawers
@@ -734,6 +735,7 @@ function startPiece(canvas, opts) {
   function keepOff(who, strict) {
     const out = [], B = (name, x0, y0, x1, y1) => out.push({ name, x: x0, y: y0, w: x1 - x0, h: y1 - y0 }), g = C3_PAD_GEO, st = C3_PAD.stand, p = C3_PAD.poster, b = C3_PAD.barrel, e = C3_PAD.edge;
     B("sign", sx(st.x - 6), sy(st.y), sx(st.x + st.w + 6), sy(st.y + st.h + 20)); B("poster", sx(p.x), sy(p.y), sx(p.x + p.w), sy(p.y + p.h));
+    { const k = skipRect(); B("skip", k.x - 4, k.y - 4, k.x + k.w + 4, k.y + k.h + 4); } // SKIP's place, before it is up too: a bubble never ends up under it
     for (const c of core.bodies()) { if (c.who === who) continue; const h = headOf(c.who); B(c.who, h.x0, h.y0, h.x1, h.y1); if (strict) B(c.who, sx(c.box.x0), sy(c.box.y0), sx(c.box.x1), sy(c.box.y1)); }
     if (strict) { B("edge", sx(e.x), sy(e.wordY - 9), sx(e.x + 56), sy(e.wordY + 9)); B("barrel", sx(b.x - 42), sy(b.y - 102), sx(b.x + 42), sy(b.y + 8)); B("ramp", sx(g.rampFoot.x - g.rampFoot.half), sy(g.rampTop.y), sx(g.rampTop.x + g.rampTop.half), sy(g.rampFoot.y)); B("ship", sx(g.hull.x0), sy(g.hull.y0), sx(g.hull.x1), sy(g.hull.y1)); }
     return out;
@@ -766,12 +768,13 @@ function startPiece(canvas, opts) {
     U.chip = text;
     if (!text) return;
     ctx.save(); ctx.font = "800 15px " + SS_FONT;
-    const w = Math.min(U.W - 20, ctx.measureText(text).width + 32), x = U.H < 500 ? 10 : (U.W - w) / 2, y = 12;
+    const w = Math.min(U.W - 20, ctx.measureText(text).width + 32), x = U.H < 500 ? 10 : (U.W - w) / 2, k = skipRect(), y = x + w > k.x - 8 ? k.y + k.h + 6 : 12; // (under SKIP's row when it would reach SKIP)
+    U.chipRect = { x, y, w, h: 40 };
     ssRR(ctx, x, y, w, 40, 20); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = SS_INK; ctx.stroke();
     ctx.fillStyle = SS_INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, x + w / 2, y + 21); ctx.restore();
   }
   function draw() {
-    U.buttons = []; U.targets = {}; U.bubbleRect = U.bubbleHead = U.label = U.band = null;
+    U.buttons = []; U.targets = {}; U.bubbleRect = U.bubbleHead = U.label = U.band = U.chipRect = null;
     ctx.setTransform(U.dpr, 0, 0, U.dpr, 0, 0);
     c3DrawPad(ctx, U, { t: S.t, door: S.door, ramp: S.ramp, sunset: S.sunset });
     drawPeople();
@@ -787,19 +790,17 @@ function startPiece(canvas, opts) {
       const wait = S.t - S.at; if (wait > 3) ssPulseRing(ctx, r, wait - 3);
       U.buttons.push(Object.assign({ id: "next" }, r));
     }
-    if (!S.ending) {
-      ctx.save(); ctx.font = "800 15px " + SS_FONT; const w = Math.max(72, ctx.measureText(WORDS.skip).width + 36); ctx.restore();
-      const r = { x: 10, y: by + (bh - 46) / 2, w, h: 46 };
-      ssDrawWhiteButton(ctx, r, WORDS.skip, 15);
-      U.buttons.push(Object.assign({ id: "skip" }, r));
-    }
+    if (skipUp()) { const r = skipRect(); ssDrawSkip(ctx, r, WORDS.skip); U.buttons.push(Object.assign({ id: "skip" }, r)); }
   }
+  // SKIP: the game's rule (src/modules/skip.js; CLAUDE.md "Conventions"): its white button, top right, up 3 seconds into the part.
+  // Never a button of the page's own at the bottom left. tests/scene-skip.mjs checks it on every scene page.
+  const skipRect = () => ssSkipRect(ctx, U.W, WORDS.skip), skipUp = () => !S.ending && !ended && S.t >= SS_SKIP.after;
 
   /* ---------- input ---------- */
   const inR = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   function click(id) {
     if (ended) return false;
-    if (id === "skip") { finish(true); return true; }
+    if (id === "skip") { if (!skipUp()) return false; finish(true); return true; }
     if (id === "next") return core.next();
     const ok = core.act(id);
     if (ok && id === "sing") { tuneT = 0; tune(); }
