@@ -657,6 +657,8 @@ function startPiece(canvas, opts) {
     canvas.width = Math.max(1, Math.floor(U.W * U.dpr)); canvas.height = Math.max(1, Math.floor(U.H * U.dpr));
     dkLayout(U.W, U.H);
     U.k = D_VIEW.s; U.foot = (DW.wall + 61) * U.k;                      // the size of everything, and the foot of the wall on the screen
+    { const sk = skipRect(); // a phone with wider letters makes SKIP wider: when it reaches over the gate, the wall stands low enough to keep the gate under it
+      if (sk.x < U.W / 2 + 62 * U.k) U.foot = Math.max(U.foot, sk.y + sk.h + 126 * U.k); }
     U.ky = (U.H - (D_VIEW.wide ? 60 : 83) - U.foot) / (DW.h - DW.wall); // the floor reaches down to the buttons
   }
   const sx = (x) => x * D_VIEW.kx, sy = (y) => (y < DW.wall ? U.foot + (y - DW.wall) * U.k : U.foot + (y - DW.wall) * U.ky);
