@@ -706,13 +706,18 @@ function startPiece(canvas, opts) {
     const clampX = (x) => Math.max(8, Math.min(U.W - w - 8, x)), clear = keepClear().concat(skipRect());
     let best = null, cost = 1e18;
     // under it, over it or beside it: the nearest place that covers nobody
-    for (const x of [clampX(cx - w / 2), r.x - gap - w, r.x + r.w + gap])
-      for (const y of [r.y + r.h + gap, r.y - gap - h, cy - h / 2]) {
-        const q = { x, y, w, h };
-        if (x < 4 || x + w > U.W - 4 || y < 8 || y + h > U.H - 76 || overlap(q, r) > 0) continue;
-        const k = clear.reduce((a, b) => a + overlap(q, b), 0) * 1000 + Math.hypot(x + w / 2 - cx, y + h / 2 - cy);
-        if (k < cost) { best = q; cost = k; }
-      }
+    const tryAt = (xs) => {
+      for (const x of xs)
+        for (const y of [r.y + r.h + gap, r.y - gap - h, cy - h / 2]) {
+          const q = { x, y, w, h };
+          if (x < 4 || x + w > U.W - 4 || y < 8 || y + h > U.H - 76 || overlap(q, r) > 0) continue;
+          const k = clear.reduce((a, b) => a + overlap(q, b), 0) * 1000 + Math.hypot(x + w / 2 - cx, y + h / 2 - cy);
+          if (k < cost) { best = q; cost = k; }
+        }
+    };
+    tryAt([clampX(cx - w / 2), r.x - gap - w, r.x + r.w + gap]);
+    // Still on somebody (a phone with wider letters makes a wider label): slide it along a little from the middle.
+    if (!best || clear.some((b) => overlap(best, b) > 0)) tryAt([8, 16, 24, 32, 40, 48, 56, 64].flatMap((d) => [clampX(cx - w / 2 + d), clampX(cx - w / 2 - d)]));
     best = best || { x: clampX(cx - w / 2), y: r.y + r.h + gap, w, h };
     ssRR(ctx, best.x, best.y, w, h, 14); ctx.fillStyle = "#ffcf33"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, best.x + w / 2, best.y + h / 2 + 1);
