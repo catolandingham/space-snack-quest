@@ -3,29 +3,31 @@
 
 | Lines | Heading |
 | --- | --- |
-| 184–194 | # Space Snack Quest |
-| 195–198 | ## Chapter 2 goals are an outline round the thing |
-| 199–202 | ## Chapter 2's walking rooms |
-| 203–215 | ## Hit Balloon (side game, not in Chapter 1) |
-| 216–225 | ## Spacesuit Parkour (in Chapter 1's party) |
-| 226–492 | ## Chapter 1 redesign (on main) |
-| 493–507 | ## Music credits |
-| 508–539 | ## Source and build |
-| 540–551 | ## Debug link |
-| 552–561 | ## Automatic checks |
-| 562–565 | ## Screen fit |
-| 566–591 | ## Brian's repeat complaints, as tests (2026-11-22) |
-| 592–603 | ## Scene 1 morning |
-| 604–607 | ## SKIP on the sing-along |
-| 608–611 | ## The morning's new order and lines that move on by themselves |
-| 612–615 | ## Chapter 1 kid robot |
-| 616–633 | ## Phase 1: kitchen and diner clarity |
-| 634–646 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
-| 647–660 | ## Phase 3: one capture rule, phone HUD, tap to walk |
-| 661–670 | ## Chapter 1 pass: the night out has a purpose, switches say why |
-| 671–688 | ## Progression tests |
-| 689–715 | ## Left as they were |
+| 186–196 | # Space Snack Quest |
+| 197–200 | ## Chapter 2 goals are an outline round the thing |
+| 201–204 | ## Chapter 2's walking rooms |
+| 205–217 | ## Hit Balloon (side game, not in Chapter 1) |
+| 218–227 | ## Spacesuit Parkour (in Chapter 1's party) |
+| 228–494 | ## Chapter 1 redesign (on main) |
+| 495–509 | ## Music credits |
+| 510–541 | ## Source and build |
+| 542–553 | ## Debug link |
+| 554–563 | ## Automatic checks |
+| 564–567 | ## Screen fit |
+| 568–593 | ## Brian's repeat complaints, as tests (2026-11-22) |
+| 594–605 | ## Scene 1 morning |
+| 606–609 | ## SKIP on the sing-along |
+| 610–613 | ## The morning's new order and lines that move on by themselves |
+| 614–617 | ## Chapter 1 kid robot |
+| 618–635 | ## Phase 1: kitchen and diner clarity |
+| 636–648 | ## Phase 2: tests, dead engine out, files by chapter, rings, captions |
+| 649–662 | ## Phase 3: one capture rule, phone HUD, tap to walk |
+| 663–672 | ## Chapter 1 pass: the night out has a purpose, switches say why |
+| 673–690 | ## Progression tests |
+| 691–717 | ## Left as they were |
 <!-- /section-index -->
+2026-12-23 (`pass/2026-12-23-all`, do not merge until Brian says yes): four fixes from an independent review of the joined branch (see DECISIONS, "Four fixes from the independent review of the joined branch"). SKIP in the eight scene pages is the game's white "SKIP · scene" button, top right, 3 seconds in. Nobody is drawn smaller than on the live game: Connect 4's two players, Tic-Tac-Toe's menu on a phone on its side, and rides 2 and 3 while the list of games is open. The ending's score cards show even when its page cannot open, and with no network a scene page that cannot load no longer leaves a blank page up. The stand's page takes the family's name from the game. Not yet played by a person.
+
 2026-12-23 (`pass/2026-12-23-all`, do not merge until Brian says yes): the day's five branches joined (Chapter 2 rooms, rides and side games, Zip's Riddles, the Chapter 3 chain with the robot depot, Chapter 4), plus five fixes for Brian's veto (see DECISIONS): no rover in Chapter 3, a Chapter 3 tally with only true rows, one rule for every end card (green is the way on and comes first, PLAY AGAIN is white), and the old riddles page removed.
 
 2026-12-23 (Zip's Riddles, branch `feat/zips-riddles`, do not merge until Brian says yes; base `fix/rides-sidegames-pass`): the 81 riddles that used to stop Chapter 3 are a game on the ship's shelf, `ship/riddles.html`, on Legs 2 and 3 and on the games page. Zip asks, the player taps one of three answers. A wrong answer greys out and costs nothing; a right one gets Zip's own reply; a round is 5 riddles, and no riddle comes back until all 81 have been asked (kept for the visit). The words are in `ship/riddles-data.js`, copied word for word from `pieces/zipriddles.html`; until that page is gone there are two copies and the test compares them. Zip is `drawZip` from `pieces/ch3-art.js`, pasted in by `scripts/sync-ch3-art.mjs`. Test: `tests/ship-riddles.mjs`. Docs match main: yes. Not yet played by a person.

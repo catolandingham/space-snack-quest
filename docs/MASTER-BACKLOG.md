@@ -3,20 +3,22 @@
 
 | Lines | Heading |
 | --- | --- |
-| 183–189 | # Master backlog |
-| 190–474 | ## Where main is (Chapter 1 redesign) |
-| 475–489 | ## Register |
-| 490–511 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
-| 512–532 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
-| 533–545 | ## Phase 2 (plan section 4, T13 to T18) |
-| 546–568 | ## Phase 1 (plan section 3, T5 to T12) |
-| 569–582 | ## SS40–SS44 |
-| 583–600 | ## Story rows |
-| 601–619 | ## Reset section |
-| 620–635 | ## Still open |
-| 636–639 | ## Chapter 1 replot, recorded and not built |
-| 640–894 | ## Changelog |
+| 185–191 | # Master backlog |
+| 192–476 | ## Where main is (Chapter 1 redesign) |
+| 477–491 | ## Register |
+| 492–513 | ## Chapter 1 pass (Brian's brief of 2026-11-07) |
+| 514–534 | ## Phase 3 (plan section 4, T19 to T23, with Brian's decisions of 2026-11-07) |
+| 535–547 | ## Phase 2 (plan section 4, T13 to T18) |
+| 548–570 | ## Phase 1 (plan section 3, T5 to T12) |
+| 571–584 | ## SS40–SS44 |
+| 585–602 | ## Story rows |
+| 603–621 | ## Reset section |
+| 622–637 | ## Still open |
+| 638–641 | ## Chapter 1 replot, recorded and not built |
+| 642–896 | ## Changelog |
 <!-- /section-index -->
+2026-12-23 (`pass/2026-12-23-all`, do not merge until Brian says yes): four fixes from the independent review (DECISIONS, "Four fixes from the independent review of the joined branch"). Open for Brian, each a change a player sees that was not asked for: SKIP cannot be pressed in a scene's first 3 seconds; bubbles, labels and goal words keep off SKIP's place; the ending's classroom board sits 16 px lower upright; the depot's FUR TEST sign moves 1 to 2 px on phones narrower than 390 px; Connect 4's rack moves up on short phones with two players; the lists of games on rides 2 and 3 have their rows closer together on short phones; Tic-Tac-Toe's menu friends are bigger on a phone on its side. Also open: phones 320 px wide (SKIP covers the end of the depot's "FUR TEST:" there; not fixed, not checked); whether the ending's fallback cards should show something in place of the four pictures. NOT ASSESSED by the size sweep: pages that are not on the live game, and the main game page's own characters. Not yet played by a person.
+
 2026-12-23 (`pass/2026-12-23-all`, do not merge until Brian says yes): five branches joined and five fixes, design calls awaiting Brian's veto (DECISIONS, "Five fixes made while joining the day's branches"). Open for Brian: whether Chapter 3 should count something of its own (it has nothing to count, so it shows no score card; Rope Rescue's points do not reach the score); the words "Got past the robots! +100"; Zip's approved line "Rover garage" now that robots took the rover's place; the sleeping rover on ride 3; and whether the spacesuit run's card should follow the end card rule.
 
 2026-12-23 (`feat/zips-riddles`, do not merge until Brian says yes; base `fix/rides-sidegames-pass`): Zip's Riddles is the thirteenth shelf game (`ship/riddles.html`, Legs 2 and 3, and the games page), with all 81 riddles from the old Chapter 3 quiz and no penalty. Brian approved the shelf game and its title on 2026-12-13; the rest is listed in DECISIONS for his veto. Open: when `pieces/zipriddles.html` goes, `ship/riddles-data.js` is the one copy. Test: `tests/ship-riddles.mjs`. Docs match main: yes. Not yet played by a person.
