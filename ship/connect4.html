@@ -606,13 +606,18 @@ function startShipGame(canvas, opts) {
     if (l.two) {
       // the gap under the board (129 px) is the room for Mops's tallest speech bubble (78 px, measured) with its tail and name tag; the figures stand
       // on a floor band whose top edge is level with both pairs of feet, with the names on the band below them
-      const fig = Math.min(140, Math.max(84, H * 0.17)), bubbleH = 78, topY = 84;
+      // Squatch and Mops are never drawn smaller than 120 (the live game's size here), however short the screen. On a screen under 706 px tall the
+      // room that takes comes from the empty strip between SKIP's row and the board (the rack moves up, as far as 14 px under SKIP); nobody is shrunk.
+      const fig = Math.min(140, Math.max(120, H * 0.17)), bubbleH = 78, topY = Math.max(64, 84 - Math.max(0, 120 - H * 0.17) * 1.17);
       l.feetY = H - 52; l.floorTop = l.feetY + Math.round(fig * 0.09); l.nameY = l.floorTop + 22;
       const figTop = l.feetY - fig * 1.17, bottom = figTop - (bubbleH + 51);   // 78 px bubble, its 21 px tail, its 20 px name tag on top, and 10 px of air under the board's feet
       const cell = Math.min((W - 16) / (COLS + 0.56), 110, (bottom - topY) / (ROWS + 0.56 + 0.62)), pad = cell * 0.28, bw = cell * COLS + pad * 2, bh = cell * ROWS + pad * 2;
       l.fig = fig; l.cell = cell; l.pad = pad; l.bw = bw; l.bh = bh; l.bx = (W - bw) / 2; l.by = bottom - bh;
       l.sqX = Math.max(fig * 0.4, W * 0.2); l.moX = Math.min(W - fig * 0.4, W * 0.8);
       l.bubbleBottom = l.feetY - fig * 1.17 - 4; l.gapX = W / 2; l.gapY = l.feetY - fig * 0.5;
+      // the opening words go between the two of them where they fit there. Where the figures stand bigger than the screen's share (a short screen),
+      // they do not, so the words sit on one line over their heads instead, in the strip Mops's bubble uses later (no bubble comes before the first disc).
+      l.bannerUp = fig > H * 0.17 + 0.01 ? figTop - 34 : 0;
     }
     l.skip = { x: 10, y: H - skipH - 10, w: TUNING.sizes.skipW, h: skipH };
     return l;
@@ -764,8 +769,8 @@ function startShipGame(canvas, opts) {
     }
     // opening line
     if (G.banner && G.screen === 'play' && !over) {
-      const ls = L.portrait ? ['Get four', 'in a row!'] : ['Get four in a row!'];
-      ls.forEach(function (s, i) { text(s, L.gapX, L.portrait ? L.gapY - 40 + i * 24 : L.by - L.cell * 0.9 - 28, 20, '#fff', 'center', true); });
+      const up = L.two && L.bannerUp, ls = L.portrait && !up ? ['Get four', 'in a row!'] : ['Get four in a row!'];
+      ls.forEach(function (s, i) { text(s, L.gapX, up ? L.bannerUp : L.portrait ? L.gapY - 40 + i * 24 : L.by - L.cell * 0.9 - 28, 20, '#fff', 'center', true); });
     }
   }
   function drawArrows() {

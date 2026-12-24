@@ -60,6 +60,47 @@ export async function run(h) {
   h.check("the board is clear of the top buttons' row and on the screen", L.boardTop > 70 && L.boardBottom < sq.y0, L);
   await h.shot("two-p1-turn");
 
+  // ---- short screens (2026-12-23): nobody is drawn smaller than on the live game (120 there, whatever the height), and nothing is shrunk to make
+  // the room. The rack keeps the size it had and moves up into the empty strip under SKIP's row; the opening words go over their heads.
+  const LIVE_FIG = 120, COLS = 7, ROWS = 6;
+  h.check("on a tall phone (390x844) Squatch and Mops are 120 or more, the live game's size", L.fig >= LIVE_FIG, L.fig);
+  for (const [w, hh] of [[390, 740], [390, 700], [390, 667], [390, 640], [390, 600], [375, 667], [360, 640], [320, 568], [390, 520]]) {
+    await page.setViewport({ width: w, height: hh, deviceScaleFactor: 1 });
+    await h.sleep(300);
+    const m = await page.evaluate(async () => {
+      // what the page really draws: the size handed to each figure's drawing and the opening words, over a few frames
+      const got = {}, words = [], keep = { drawSquatch: window.drawSquatch, drawMops: window.drawMops }, ft = CanvasRenderingContext2D.prototype.fillText;
+      for (const n in keep) window[n] = function (c, x, y, size) { got[n] = size; return keep[n].apply(this, arguments); };
+      CanvasRenderingContext2D.prototype.fillText = function (t, x, y) { if (/Get four|in a row/.test(String(t)) && this.canvas.isConnected) words.push({ t: String(t), x, y, w: this.measureText(String(t)).width }); return ft.apply(this, arguments); };
+      await new Promise((ok) => { let i = 0; const f = () => (++i < 4 ? requestAnimationFrame(f) : ok()); requestAnimationFrame(f); });
+      for (const n in keep) window[n] = keep[n];
+      CanvasRenderingContext2D.prototype.fillText = ft;
+      const l = window.__game._layout(), r = window.__game._controls();
+      // where each figure's ink reaches from the point it is drawn at (its own drawing, on a spare canvas, at this size)
+      const ink = (fn) => { const cv = document.createElement("canvas"); cv.width = 700; cv.height = 700; const c = cv.getContext("2d"); fn(c, 350, 450, l.fig, "idle"); const d = c.getImageData(0, 0, 700, 700).data; let x0 = 700, x1 = 0, y0 = 700, y1 = 0; for (let y = 0; y < 700; y++) for (let x = 0; x < 700; x++) if (d[(y * 700 + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { l: 350 - x0, r: x1 - 350, up: 450 - y0, down: y1 - 450 }; };
+      return { got, words, k: r.k, buttons: r.controls.filter((c) => c.id === "skip" || c.id === "help"), sq: ink(drawSquatch), mo: ink(drawMops),
+        l: { fig: l.fig, cell: l.cell, by: l.by, bh: l.bh, bx: l.bx, bw: l.bw, feetY: l.feetY, sqX: l.sqX, moX: l.moX, nameY: l.nameY, bannerUp: l.bannerUp, two: l.two } };
+    });
+    const at = `2 PLAYERS ${w}x${hh}`, l = m.l;
+    h.check(`${at}: Squatch and Mops are drawn at 120 or more, the live game's size (not scaled down either)`, l.two && m.got.drawSquatch >= LIVE_FIG && m.got.drawMops >= LIVE_FIG && l.fig >= LIVE_FIG && m.k === 1, { got: m.got, fig: l.fig, k: m.k });
+    // the rack as it was before the figures were kept at 120 (figures at 17% of the height, the rack from 84 px down)
+    const was = Math.min((w - 16) / (COLS + 0.56), 110, (hh - 52 - Math.min(140, Math.max(84, hh * 0.17)) * 1.17 - 129 - 84) / (ROWS + 0.56 + 0.62));
+    if (hh >= 600) h.check(`${at}: the rack is as big as it was (nothing was shrunk to make room for them)`, l.cell >= was - 0.2, { cell: l.cell, was });
+    else h.check(`${at}: on this very short screen the rack gives up at most 3 px a hole`, l.cell >= was - 3, { cell: l.cell, was });
+    const row = Math.max(...m.buttons.map((b) => b.y + b.h));
+    h.check(`${at}: the drop row over the rack is clear of SKIP's row, and the rack is on the screen`, m.buttons.length === 2 && l.by - l.cell * 0.62 >= row + 6 && l.bx >= 0 && l.bx + l.bw <= w, { row, top: l.by - l.cell * 0.62, bx: l.bx, bw: l.bw });
+    const gap = l.feetY - l.fig * 1.17 - (l.by + l.bh);
+    h.check(`${at}: the gap under the rack is still 129 px, the room Mops's tallest bubble needs`, gap >= 125 && gap <= 132, gap);
+    const sqR = Math.max(l.sqX + m.sq.r, l.sqX + l.fig * 0.5 * 0.78 + Math.max(14, l.fig * 0.12)); // (his disc chip sits at his right hand)
+    h.check(`${at}: both are whole on the screen, apart from each other, with their names on the floor band`, l.sqX - m.sq.l >= 0 && l.moX + m.mo.r <= w && sqR < l.moX - m.mo.l && l.feetY + Math.max(m.sq.down, m.mo.down) <= hh && l.nameY + 8 <= hh, { sq: m.sq, mo: m.mo, l });
+    if (hh < 706) {
+      const t = m.words.find((q) => q.t === "Get four in a row!"), heads = l.feetY - Math.max(m.sq.up, m.mo.up);
+      h.check(`${at}: the opening words are on one line over their heads, touching neither of them nor the rack`, !!t && m.words.every((q) => q.t === t.t) && Math.abs(t.y - l.bannerUp) < 0.5 && t.y + 13 <= heads - 2 && t.y - 13 >= l.by + l.bh + 10 && t.x - t.w / 2 - 3 >= 0 && t.x + t.w / 2 + 3 <= w, { words: m.words, heads, bottom: l.by + l.bh });
+    }
+  }
+  await page.setViewport({ width: h.W, height: h.H, deviceScaleFactor: 1 });
+  await h.sleep(300);
+
   // player 1 drops in column 3 (tap at the column on the screen); a tap outside the board does nothing
   await h.tap(L.moX, L.feetY - 40); await h.sleep(150);
   h.check("a tap off the board (on Mops, below it) drops nothing", (await st()).board.every((x) => x === 0));
