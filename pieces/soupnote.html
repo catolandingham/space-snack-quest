@@ -955,7 +955,8 @@ function startPiece(canvas, opts) {
     ctx.font = '800 14px ' + SS_FONT; const skW = Math.max(44, Math.ceil(ctx.measureText(WORDS.skip).width) + 32);
     L.skip = { x: m, y: H - m - 44, w: skW, h: 44 };
     const sizes = (land && !short ? [[TUNING.tileHWide, TUNING.tilePxWide, TUNING.tilePadX + 2, 0]] : []).concat([[TUNING.tileH, TUNING.tilePx, TUNING.tilePadX, 0.31], [TUNING.tileH, TUNING.tilePx, TUNING.tilePadX, 0.27], [46, 17, 12, 0.25], [44, 16, 10, 0.23], [44, 15, 8, 0.21]]);
-    for (const [th, px, pad, frac] of sizes) {
+    sizes.push([44, 15, 8, 0.21, true], [44, 14, 6, 0.21, true]); // last tries (a short screen, wide letters, long rows): the signatures carry on along the words' last row
+    for (const [th, px, pad, frac, together] of sizes) {
       L.th = Math.max(44, th); L.px = Math.max(14, px); L.pad = pad; L.gap = TUNING.tileGap;
       S.tiles.forEach(t => { t.w = Math.max(44, Math.ceil(measure(t.text, L.px) + 2 * pad)); t.h = L.th; });
       const sigW = Math.max(120, ...S.tiles.filter(isSig).map(t => t.w));
@@ -980,11 +981,11 @@ function startPiece(canvas, opts) {
       L.tray = { x: col.x, y: L.note.y + L.note.h + 12, w: col.w, h: (L.bar.trayBottom || L.bar.y - 10) - (L.note.y + L.note.h + 12) };
       // tray spots: the words, then the signatures on their own rows
       const words = S.order ? S.order.map(tile).filter(t => !isSig(t)) : [] /* a thrown-out word keeps its spot empty, so no tile jumps */, sigs = S.order ? S.order.map(tile).filter(isSig) : [];
-      const fw = flowRows(words.map(t => t.w), L.tray.x, L.tray.y, L.tray.w, L.th, L.gap, () => L.tray.w, true);
+      const fw = flowRows((together ? words.concat(sigs) : words).map(t => t.w), L.tray.x, L.tray.y, L.tray.w, L.th, L.gap, () => L.tray.w, true);
       const sy = L.tray.y + fw.rows * (L.th + L.gap) + 4;
-      const fs = flowRows(sigs.map(t => t.w), L.tray.x, sy, L.tray.w, L.th, L.gap, () => L.tray.w, true);
-      words.forEach((t, i) => (t.home = fw.pos[i])); sigs.forEach((t, i) => (t.home = fs.pos[i]));
-      const bottom = sy + fs.rows * (L.th + L.gap) - L.gap;
+      const fs = flowRows(together ? [] : sigs.map(t => t.w), L.tray.x, sy, L.tray.w, L.th, L.gap, () => L.tray.w, true);
+      (together ? words.concat(sigs) : words).forEach((t, i) => (t.home = fw.pos[i])); if (!together) sigs.forEach((t, i) => (t.home = fs.pos[i]));
+      const bottom = together ? sy - 4 - L.gap : sy + fs.rows * (L.th + L.gap) - L.gap;
       if (bottom <= L.tray.y + L.tray.h) break;
     }
     // buttons on the bottom row: CLEAR (white) and FOLD IT (green); NEXT takes FOLD IT's place
