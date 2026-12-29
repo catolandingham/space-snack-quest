@@ -396,9 +396,8 @@ const H_SPOT = {
 };
 // Everyone is drawn HK times the first size (Dec 12: they stood about 7 to 9 percent of the screen tall, with a lot of empty room); their sizes to each other are unchanged.
 const HK = 2.2;
-// The Mars Cake's radii (world units): the two on the table, the one on the plate, and the one he holds. Held, it is about 37 percent of his head's width (Brian, 2026-12-13: it covered his face), at his mouth, under his eyes.
-const CAKE = { r: { side: 22, plate: 30, held: 26.7 }, headW: 0.68, eyeY: 0.62, upAhead: 0.62, upDown: 0.80, mouthAhead: 0.58, mouthDown: 0.50 };
-// Held up beside his head the cake is 70 percent of his head's width (r = 0.7 x 0.68 x 112 / 2); at the bite it sits at his cheek side, never in front of his eyes.
+// The Mars Cake's radii (world units): the one on the table and the one on the plate. Held beside his head it is 70% of his head's width (r = 0.7 x 0.68 x z / 2), below his eyes.
+const CAKE = { r: { side: 22, plate: 30 }, headW: 0.68, eyeY: 0.62, upAhead: 0.62, upDown: 0.80, mouthAhead: 0.58, mouthDown: 0.50 };
 const EYES = { ahead: 0.10, halfW: 0.20, down: 0.62, halfH: 0.08 }; // his two eyes as one box, in his own height z (for the tests)
 const H_SIZE = { squatch: 64 * HK, mom: 64 * HK * 1.15, dad: 64 * HK * 1.25 }; // Mom and Dad: the old stand's 1.15 and 1.25
 const mcCake = (...a) => art().cake(...a); // Chapter 1's Mars Cake (src/modules/ch4-cake.js)
@@ -409,11 +408,12 @@ function houseView(W, H) {
   const t = Math.max(0, Math.min(1, (H - 640) / 204)), s = Math.min(W / VW.w, (H - 140) / Math.min(600, 588 + 132 * t)), gy = H * (0.236 + 0.102 * t); // (never smaller than the family was before 2026-12-23: 600)
   return { W, H, s, kx: W / VW.w, gy, ky: Math.min(s, (H - 106 - gy) / 450), ground };
 }
-// The Guardians' foot doodle, copied from pieces/soupnote.html drawFootDoodle (four toes and a pad, brown): Mops's stamp on a note.
-function hsFootDoodle(ctx, x, y, k) {
-  ctx.save(); ctx.fillStyle = "#8b4a1c";
-  [[-20, -16], [-10, -24], [3, -24], [14, -16]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.ellipse(x + dx * k, y + dy * k, 5 * k, 6 * k, 0, 0, Math.PI * 2); ctx.fill(); });
-  ctx.beginPath(); ctx.ellipse(x - 3 * k, y, 14 * k, 11 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+// Mops's cloven goat hoof stamp on the unfinished note (DECISIONS.md 2026-12-13: "with the hoof stamp", so Squatch realizes Mops wrote them).
+function hsHoofStamp(ctx, x, y, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.fillStyle = "#5a4638";
+  ctx.beginPath(); ctx.ellipse(-7, -2, 6, 13, 0.12, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(7, -2, 6, 13, -0.12, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
 }
 /* =====================================================================
    THE RULES (no drawing): a step machine.
@@ -474,9 +474,12 @@ function hsMakeCore(T, snack) {
     if (!C.free() || S.step !== "cake" || S.cake !== "plate") return false;
     S.cake = "walk"; to("cakeWalk"); go(S.sq, H_SPOT.sqTable); C.progress(); return true;
   };
-  C.tapGbox = () => { // the Guardian Box on the floor by the door: he goes round the table and fetches it
+  C.tapGbox = () => { // the Guardian Box on the floor by the door: walk round the front of the table (y=580) instead of through its legs
     if (!C.free() || S.step !== "fetch" || S.gbox !== "floor") return false;
-    to("fetchWalk"); S.sq.f = -1; go(S.sq, H_SPOT.sqBox); C.progress(); return true;
+    to("fetchWalk"); S.sq.f = -1;
+    S.sq.q = [H_SPOT.sqBox];
+    go(S.sq, { x: Math.max(S.sq.x, H_SPOT.sqBox.x), y: 580 });
+    C.progress(); return true;
   };
   C.tapRoll = () => {
     if (!C.free() || S.step !== "roll") return false;
@@ -507,8 +510,8 @@ function hsMakeCore(T, snack) {
     if (S.step === "turn" && S.t - S.stepAt >= T.turnSeconds) { to("talkMops"); show(2); }
     if (S.step === "calm" && S.t - S.stepAt >= T.calmSeconds) { S.beam = 0; to("roll"); C.progress(); C.onLight && C.onLight(); }
     if (S.step === "balled" && S.t - S.stepAt >= T.ballSeconds) { to("talk2"); show(3); }
-    // the Guardian Box: he goes behind the table to the floor by the door, takes it, carries it back and tips its notes onto the table
-    if (S.step === "fetchWalk" && !S.sq.walk) { S.gbox = "carried"; to("carry"); go(S.sq, H_SPOT.sqTable); }
+    // the Guardian Box: he walks round the front of the table (never through it) to the floor by the door, carries it back and tips its notes onto the table
+    if (S.step === "fetchWalk" && !S.sq.walk) { S.gbox = "carried"; to("carry"); S.sq.q = [H_SPOT.sqTable]; go(S.sq, { x: H_SPOT.sqTable.x, y: 580 }); }
     if (S.step === "carry" && !S.sq.walk) { S.sq.f = -1; S.gbox = "table"; S.notesT = 0.0001; to("tip"); C.onFind && C.onFind("box"); }
     if (S.notesT > 0 && S.notesT < 1) S.notesT = Math.min(1, S.notesT + dt / T.tipSeconds);
     if (S.step === "tip" && S.notesT >= 1) { to("read"); show(8); }
@@ -642,13 +645,13 @@ function startPiece(canvas, opts) {
       ctx.beginPath(); ctx.moveTo(-11, -4); ctx.lineTo(10, -4); ctx.moveTo(-11, 1); ctx.lineTo(7, 1); ctx.moveTo(-11, 6); ctx.lineTo(9, 6); ctx.lineWidth = 1.6; ctx.strokeStyle = "#8f9bb0"; ctx.stroke();
       ctx.restore();
     });
-    // the half-written note on top: a few lines and then nothing, and the Guardians' foot stamp (soupnote.html drawFootDoodle)
+    // the half-written note on top: a few lines and then nothing, and Mops's cloven hoof stamp
     if (S.halfT > 0) {
       const h = H_SPOT.halfNote, e = Math.min(1, S.halfT), drop = (1 - e) * (1 - e) * 46;
       ctx.save(); ctx.translate(sx(h.x + h.w / 2), ty + (h.h / 2 - drop) * k); ctx.scale(k, k); ctx.rotate(-0.06);
       rrPath(ctx, -h.w / 2, -h.h / 2, h.w, h.h, 3); fillStroke(ctx, "#fffaf0", 3);
       ctx.beginPath(); ctx.moveTo(-h.w / 2 + 8, -h.h / 2 + 9); ctx.lineTo(h.w / 2 - 8, -h.h / 2 + 9); ctx.moveTo(-h.w / 2 + 8, -h.h / 2 + 16); ctx.lineTo(h.w / 2 - 22, -h.h / 2 + 16); ctx.lineWidth = 2; ctx.strokeStyle = "#8f9bb0"; ctx.stroke();
-      hsFootDoodle(ctx, h.w / 2 - 14, h.h / 2 - 5, 0.5);
+      hsHoofStamp(ctx, h.w / 2 - 14, h.h / 2 - 7, 0.55);
       ctx.restore();
     }
   }
@@ -663,7 +666,7 @@ function startPiece(canvas, opts) {
   }
   // The ship's headlights are two soft round lights in the window (drawHouse); nothing is cast on the floor. Never yellow.
   function drawBeam() { /* no beam on the floor: the ship's two headlights are only seen in the window (drawHouse) */ }
-  const drawHold = () => holdPlace(ctx, V, { t: S.t, dirt: [0, 0, 0], boxUp: !S.box, glowBox: false, door: S.door }); // (once Squatch has it, it is off the seat)
+  const drawHold = () => holdPlace(ctx, V, { t: S.t, dirt: [0, 0, 0], boxUp: !S.box, glowBox: false, pine: true, door: S.door }); // (once Squatch has it, it is off the seat; pine stays flipped)
   // everyone in the room: who, where on the screen, their size there
   function cast() {
     const k = V.s, at = (who, p, size) => ({ who, x: sx(p.x), y: sy(p.y), size: size * k });
@@ -767,8 +770,10 @@ function startPiece(canvas, opts) {
   function drawBitten(g) { // the cake with a bite gone from the side nearest his face
     const r = g.r, size = Math.ceil(r * 3.4);
     if (!biteLayer) biteLayer = document.createElement("canvas");
-    biteLayer.width = biteLayer.height = size;
+    if (biteLayer.width !== size || biteLayer.height !== size) biteLayer.width = biteLayer.height = size;
     const b = biteLayer.getContext("2d"), cx = size / 2, cy = size / 2 - r * 0.4;
+    b.globalCompositeOperation = "source-over";
+    b.clearRect(0, 0, size, size);
     mcCake(b, cx, cy, r, false);
     b.globalCompositeOperation = "destination-out";
     const side = -S.sq.f; // the bite is on the side nearest his face
