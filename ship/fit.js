@@ -21,22 +21,33 @@
   let probe = null, busy = false, canvas = null, timer = 0;
   const off = /[?&]fit=off\b/.test(location.search); // test switch: the page as it was before this file (CSS size only, no shrinking)
   const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
-  function inset() {
-    if (inFrame) return 0; // a page inside the game's frame: the game's own page handles the screen edge
+  function insets() {
+    if (inFrame) return { top: 0, right: 0, bottom: 0, left: 0 }; // a page inside the game's frame: the game's own page handles the screen edge
     if (!probe) {
       probe = document.createElement('div');
       probe.setAttribute('aria-hidden', 'true');
-      probe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';
+      probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);visibility:hidden;pointer-events:none';
       (document.body || document.documentElement).appendChild(probe);
     }
-    return Math.max(0, probe.getBoundingClientRect().height || 0);
+    const cs = getComputedStyle(probe);
+    return {
+      top: Math.max(0, parseFloat(cs.paddingTop) || 0),
+      right: Math.max(0, parseFloat(cs.paddingRight) || 0),
+      bottom: Math.max(0, parseFloat(cs.paddingBottom) || 0),
+      left: Math.max(0, parseFloat(cs.paddingLeft) || 0),
+    };
   }
   F.visible = function () {
     const vv = !inFrame && window.visualViewport;
     let w = window.innerWidth, h = window.innerHeight;
     if (vv && vv.width > 0 && vv.height > 0) { w = Math.min(w || vv.width, vv.width); h = Math.min(h || vv.height, vv.height); }
-    const ins = inset();
-    return { w: Math.max(1, w), h: Math.max(1, h - ins), inset: ins };
+    const ins = insets();
+    return {
+      w: Math.max(1, w - ins.left - ins.right),
+      h: Math.max(1, h - ins.top - ins.bottom),
+      inset: ins.bottom,
+      insets: ins,
+    };
   };
   // A page tells us the shortest height its layout works at (minTall upright, minWide on its side). A screen shorter than that
   // gets a canvas narrower by the same ratio (centred), so the page lays itself out at its full width and at least that height,
@@ -50,8 +61,15 @@
     let k = need > 0 && v.h < need ? Math.max(0.5, v.h / need) : 1;
     const ch = k < 1 ? v.h - 8 : v.h; // a shrunk picture also keeps 8 px clear of the bottom edge, so a button drawn right at its bottom is still reachable
     if (k < 1) k = Math.max(0.5, ch / need);
-    canvas.style.display = 'block'; canvas.style.margin = '0 auto';
-    canvas.style.width = Math.floor(v.w * k) + 'px'; canvas.style.height = ch + 'px';
+    const cw = Math.floor(v.w * k), ins = v.insets || { top: 0, right: 0, bottom: 0, left: 0 };
+    canvas.style.display = 'block';
+    if (ins.top || ins.left || ins.right) {
+      const extraX = Math.max(0, v.w - cw) / 2;
+      canvas.style.margin = ins.top + 'px 0 0 ' + Math.round(ins.left + extraX) + 'px';
+    } else {
+      canvas.style.margin = '0 auto';
+    }
+    canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
     F.last = Object.assign({}, v, { k });
   };
   // For tests, read only: every control a page is drawing right now, as a box in screen pixels (page units times k, plus the canvas's place).
