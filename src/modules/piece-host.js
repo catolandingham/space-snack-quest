@@ -8,7 +8,7 @@
  * The live site ignores ?piece=, the same way it ignores ?ship= and ?beat=.
  */
 import { menuScreen } from "./menu-screen.js";
-import { shipSoundOn } from "./ship-trip.js";
+import { shipSoundOn, liftSound, closePieceAudio } from "./ship-trip.js";
 import { pieceMopsLook, pieceScale, pieceSquatchLook } from "./piece-cast.js";
 import { drawSquatchArt } from "./squatch-art.js";
 import { drawRobot as drawBayRobot } from "./loading-bay-art.js";
@@ -121,7 +121,11 @@ function closePiece() {
   const frame = openPiece.frame;
   const result = openPiece.result;
   openPiece = null;
-  if (frame) frame.remove();
+  if (frame) {
+    closePieceAudio(frame.contentWindow);
+    frame.remove();
+  }
+  liftSound(false);
   menuScreen("piece-host", false);
   if (typeof done === "function") done(result || { won: false, passed: true, points: 0 });
 }
@@ -131,6 +135,7 @@ function beginPiece(api, id, opts) {
   const engine = storyReady(api);
   if (!file || openPiece || !engine) return false;
   menuScreen("piece-host", true);
+  liftSound(true);
   const frame = document.createElement("iframe");
   frame.id = "ssq-piece";
   frame.title = id;
@@ -210,6 +215,9 @@ export function installPieceHost(api) {
   music.tick = function pieceMusicTick(dt) {
     const out = orig(dt);
     try {
+      if (openPiece && openPiece.frame && !openPiece.frame.isConnected) {
+        closePiece();
+      }
       bootPieceQuery(api);
     } catch (e) {
       console.error(e);
