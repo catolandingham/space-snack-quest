@@ -117,7 +117,7 @@ function plainSquatch(win) {
   win.__shipPlainSquatch = true;
 }
 
-function closePieceAudio(win) {
+export function closePieceAudio(win) {
   const list = win && win.__shipOpenAudio ? win.__shipOpenAudio.slice() : [];
   for (const ac of list) {
     try {
@@ -126,16 +126,17 @@ function closePieceAudio(win) {
   }
 }
 
-function liftSound(on) {
+export function liftSound(on) {
   const btn = typeof document !== "undefined" && document.getElementById("ss-sound");
   if (!btn) return;
   if (on) {
-    btn.dataset.shipLift = btn.getAttribute("style") || "";
+    if (btn.dataset.shipLift == null) btn.dataset.shipLift = btn.getAttribute("style") || "";
     btn.style.position = "fixed";
     btn.style.zIndex = "2147483006";
-    btn.style.left = "58px";
-    btn.style.top = "6px";
+    btn.style.left = "calc(58px + env(safe-area-inset-left, 0px))";
+    btn.style.top = "calc(6px + env(safe-area-inset-top, 0px))";
   } else if (btn.dataset.shipLift != null) {
+    if (document.getElementById("ssq-ship-leg") || document.getElementById("ssq-piece")) return;
     btn.setAttribute("style", btn.dataset.shipLift);
     delete btn.dataset.shipLift;
   }
@@ -468,7 +469,7 @@ function syncShipSound() {
     btn.dataset.shipSound = "1";
     btn.addEventListener("click", () => syncShipSound());
   }
-  for (const id of ["ssq-ship-leg", "ssq-ship-game"]) {
+  for (const id of ["ssq-ship-leg", "ssq-ship-game", "ssq-piece"]) {
     const el = document.getElementById(id);
     if (!el) continue;
     try {
