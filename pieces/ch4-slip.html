@@ -399,9 +399,9 @@ function vnMakeCore(T) {
     else if (i === 4) { to("still"); S.mo.shut = true; }
     return true;
   };
-  C.tapDirt = () => {
+  C.tapDirt = (idx) => {
     if (!C.free() || S.step !== "mop") return false;
-    const i = S.dirt.findIndex((a) => a >= 1);
+    const i = typeof idx === "number" && S.dirt[idx] >= 1 ? idx : S.dirt.findIndex((a) => a >= 1);
     if (i < 0) return false;
     const q = V_SPOT.dirt[i]; S.target = i; go(S.mo, { x: q.x + V_SPOT.reach, y: q.y + 14 }); C.progress(); return true;
   };
@@ -509,7 +509,8 @@ function startPiece(canvas, opts) {
   }
   const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   function goalRect(id) {
-    if (id === "dirt") { const left = V_SPOT.dirt.filter((q, i) => S.dirt[i] >= 1).map((q) => partBox(V, q.x, q.y, { x: q.x - 32, y: q.y - 14, w: 64, h: 28 })); if (!left.length) return null; const x = Math.min(...left.map((q) => q.x)), y = Math.min(...left.map((q) => q.y)); return { x, y, w: Math.max(...left.map((q) => q.x + q.w)) - x, h: Math.max(...left.map((q) => q.y + q.h)) - y }; }
+    if (id === "dirt") { const i = S.dirt.findIndex((a) => a >= 1); if (i < 0) return null; const q = V_SPOT.dirt[i]; return partBox(V, q.x, q.y, { x: q.x - 32, y: q.y - 14, w: 64, h: 28 }); }
+    if (/^dirt\d$/.test(id)) { const q = V_SPOT.dirt[+id[4]]; return q && S.dirt[+id[4]] >= 1 ? partBox(V, q.x, q.y, { x: q.x - 32, y: q.y - 14, w: 64, h: 28 }) : null; }
     if (id === "seat") { const q = V_SPOT.seatBase, p = V_SPOT.peek; return seatPart({ x: q.x, y: q.y, w: q.w, h: p.y + p.h - q.y }); }
     if (id === "pine") { const p = V_SPOT.pine; return partBox(V, p.x, VW.ground, { x: p.x - p.half - 4, y: p.y0 - 6, w: p.half * 2 + 8, h: p.y1 - p.y0 + 12 }); }
     return null;
@@ -554,6 +555,7 @@ function startPiece(canvas, opts) {
     if (goal) {
       const r = goalRect(goal);
       if (r) { band(r); U.targets[goal] = [finger(r)]; const text = WORDS.verbs[goal]; if (text) { const L = label(text, r); U.targets[goal].push(L); U.labels[goal] = L; } }
+      if (goal === "dirt") V_SPOT.dirt.forEach((_, i) => { if (S.dirt[i] >= 1) U.targets["dirt" + i] = [finger(goalRect("dirt" + i))]; });
     }
     for (const id of core.taps()) if (!U.targets[id]) U.targets[id] = [finger(goalRect(id))];
     if (S.panel) vanPicture(ctx, U.W, U.H, S.panel);
@@ -582,6 +584,7 @@ function startPiece(canvas, opts) {
     if (id === "skip") { if (!skipUp()) return false; finish(true); return true; }
     if (id === "next") return core.next();
     if (id === "dirt") return core.tapDirt();
+    if (/^dirt\d$/.test(id)) return core.tapDirt(+id[4]);
     if (id === "seat") return core.tapSeat();
     if (id === "pine") return core.tapPine();
     return false;
