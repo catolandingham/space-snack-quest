@@ -479,9 +479,9 @@ function startPiece(canvas, opts) {
   const facing = (who) => (who === "mops" ? S.mo.f : 1);
   const bodyBox = (who, p) => art().body(who, p.x, p.y, p.k * RU_UNIT, facing(who));
   const headBox = (who, p) => art().head(who, p.x, p.y, p.k * RU_UNIT, facing(who));
-  function bows(px, py, size) { // Mom's two pink bows, as the stand piece (#254) draws them
-    const h = 0.98 * size;
-    for (const dx of [-14, 6]) { ell(ctx, px + (dx / 150) * h, py - h, (12 / 150) * h, (7 / 150) * h); fillStroke(ctx, "#ff5fa8", 2); }
+  function bows(px, py, size, f) { // Mom's two pink bows, flipped by facing direction (matching ch4-stand.html)
+    const h = 0.98 * size, dir = f < 0 ? 1 : -1;
+    for (const dx of [-14, 6]) { ell(ctx, px + dir * (dx / 150) * h, py - h, (12 / 150) * h, (7 / 150) * h); fillStroke(ctx, "#ff5fa8", 2); }
   }
   // The notes Mom and Dad hold when they come in (plain white papers with a few lines, nothing written out): one in the paw nearer Squatch.
   function heldNote(p, size, look) {
@@ -493,7 +493,7 @@ function startPiece(canvas, opts) {
     const size = p.k * RU_UNIT;
     if (who === "mops") { drawMops(ctx, p.x, p.y, size, look + " longbeard"); return; }
     drawSquatch(ctx, p.x, p.y, size, look || "");
-    if (who === "mom") bows(p.x, p.y, size);
+    if (who === "mom") bows(p.x, p.y, size, /left/.test(String(look)) ? -1 : 1);
     if ((who === "mom" || who === "dad") && S.layout === "port") heldNote(p, size, look);
   }
   const noteBox = (p) => { const z = p.k * RU_UNIT; return { x: p.x - 0.3 * z, y: p.y - 0.52 * z, w: 0.28 * z, h: 0.2 * z }; }; // (they face left when they speak)
@@ -555,10 +555,10 @@ function startPiece(canvas, opts) {
     {
       const sqLook = (S.sq.f > 0 ? "right" : "left") + (S.sq.walk ? " walk" : "") + (S.layout === "song" && lineWho === "sq" && S.cur.song ? " sing" : "") + (S.cur && (S.cur.idx === 3 || S.cur.idx === 4) ? " sad" : "") + (S.cur && S.cur.idx === 1 ? " wide" : "");
       const sadMops = !S.mo.turned || (S.cur && S.cur.idx >= 2 && S.cur.idx <= 5);
-      const moLook = (S.mo.f > 0 ? "right" : "left") + (sadMops && S.layout === "port" ? " groan" : "") + (S.layout === "song" && lineWho === "mops" && S.cur.song ? " sing" : "");
+      const chorus = S.layout === "song" && S.cur && S.cur.idx === WORDS.seq.length - 1;
+      const moLook = (S.mo.f > 0 ? "right" : "left") + (sadMops && S.layout === "port" ? " groan" : "") + (S.layout === "song" && ((lineWho === "mops" && S.cur.song) || chorus) ? " sing" : "");
       items.push({ y: P.mops.y - 0.1, d: () => drawPerson("mops", P.mops, moLook) });
       items.push({ y: P.sq.y, d: () => drawPerson("sq", P.sq, sqLook) });
-      const chorus = S.layout === "song" && S.cur && S.cur.idx === WORDS.seq.length - 1;
       for (const who of ["mom", "dad"]) if (P[who]) { const o = S[who]; items.push({ y: P[who].y, d: () => drawPerson(who, P[who], (o.f > 0 ? "right" : "left") + (o.walk ? " walk" : "") + (chorus ? " sing" : "")) }); }
     }
     items.sort((a, b) => a.y - b.y).forEach((it) => it.d());
@@ -571,7 +571,7 @@ function startPiece(canvas, opts) {
     // (on the last line Mom and Dad join in, and their notes rise too; Brian, 2026-12-12)
     U.singers = [];
     if (S.layout === "song" && S.cur && S.cur.song) {
-      const last = S.cur.idx === WORDS.seq.length - 1, who = last ? ["sq", "mom", "dad"] : [S.cur.who === "mops" ? "mops" : "sq"];
+      const last = S.cur.idx === WORDS.seq.length - 1, who = last ? ["sq", "mops", "mom", "dad"] : [S.cur.who === "mops" ? "mops" : "sq"];
       U.singers = who.filter((w) => P[w]);
       for (const w of who) { const p = P[w]; if (!p) continue; const top = (RU_TALL * (RU_K[w] || 1) + 6) * p.k; for (let i = 0; i < 3; i++) { const k = ((t * 0.6 + i / 3) % 1); ruNote(ctx, p.x - 12 + i * 12, p.y - top - k * 60, 1.5, 1 - k * k * k, i); } }
     }

@@ -194,7 +194,7 @@ async function openAtHouse(beforeGoto, viewport) {
   const singers = [];
   for (let i = 0; i < 5; i++) { await sleep(300); singers.push(await pc(page, "a.singers()")); await shot(page, ["song-sq", "song-mops", "song-mom-what-is-that", "song-its-our-song", "song-last-line-mom-dad-notes"][i]); sung.push(await readOne(page, 500, null, hits)); }
   g.check("the song is Chapter 1's three lines with Mom's and Squatch's two new ones between, in order, each waiting for NEXT", JSON.stringify(sung) === JSON.stringify(song), sung);
-  g.check("notes rise from the singer on each sung line (none on Mom's and Squatch's spoken ones), and on the last line Mom and Dad join in", JSON.stringify(singers) === JSON.stringify([["sq"], ["mops"], [], [], ["sq", "mom", "dad"]]), singers);
+  g.check("notes rise from the singer on each sung line (none on Mom's and Squatch's spoken ones), and on the last line Mops, Mom and Dad join in", JSON.stringify(singers) === JSON.stringify([["sq"], ["mops"], [], [], ["sq", "mops", "mom", "dad"]]), singers);
   g.check("no bubble covers a face (the song too)", hits.every((n) => n === 0), hits);
   g.check("after the last line the piece closes, and the song's music is stopped (it fades)", await waitGone(page));
   const drawn = await page.evaluate(() => window.top.__ruText || []);
