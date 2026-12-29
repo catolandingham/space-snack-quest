@@ -4164,16 +4164,17 @@ export function startSpacesuitFeel(canvas, options) {
 
   // The labels the card drew, left to right, for the tests (kept, not made each frame).
   const cardLabels = [];
-  function cardButton(b, label, big) {
+  // plain: white, like PLAY AGAIN on every other end card (it only plays the same run again)
+  function cardButton(b, label, big, plain) {
     cardLabels.push(label);
     ctx.beginPath();
     ctx.roundRect(b.x, b.y, b.w, b.h, Math.min(28, b.h / 2));
-    ctx.fillStyle = "#2bc48a";
+    ctx.fillStyle = plain ? "#ffffff" : "#2bc48a";
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#1e2430";
     ctx.stroke();
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = plain ? "#1e2430" : "#ffffff";
     let size = big ? 28 : 16;
     ctx.font = "bold " + size + 'px "Trebuchet MS", Arial, sans-serif';
     while (size > 14 && ctx.measureText(label).width > b.w - 12) {
@@ -5113,7 +5114,7 @@ export function startSpacesuitFeel(canvas, options) {
       const bs = bestStars == null ? shownStars : bestStars;
       ctx.font = "bold 18px \"Trebuchet MS\", Arial, sans-serif";
       ctx.fillText(feelClock(bt) + "   ★ " + bs, V.w / 2, row(188));
-      cardButton(m.again, WORDS.again);
+      cardButton(m.again, WORDS.again, false, true);
       if (hasCleared) cardButton(m.forever, WORDS.forever);
       cardButton(m.next, WORDS.next);
     } else {

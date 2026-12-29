@@ -25,10 +25,7 @@
         NA(l);
         return;
       }
-      if (n.scene.startsWith("P")) {
-        o6(l);
-        return;
-      }
+      if (n.scene.startsWith("P")) return; // (Chapter 3 is all pages: nobody is walked here)
       if (n.scene.startsWith("M")) {
         T6(l);
         return;
@@ -48,9 +45,7 @@
         ? !1
         : n.room === "kitchen" && n.ctrl && !ch2.sec && (ch2.cook === "down" || ch2.cook === "gone" || ch2.phase === "wash5")
           ? !0
-          : n.scene === "P3"
-            ? n.ctrl && Q.phase === "p3"
-            : n.ctrl && ["S9", "S10", "S10d", "S11"].includes(n.scene) && !(n.scene === "S11" && x.doorOpen) && n.scene !== "S10d";
+          : n.ctrl && ["S9", "S10", "S10d", "S11"].includes(n.scene) && !(n.scene === "S11" && x.doorOpen) && n.scene !== "S10d";
     }
     function picSwap() {
       if (n.scene.startsWith("G") && n.room === "kitchen" && ch2.phase === "g3hide" && !x.mops) {

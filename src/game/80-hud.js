@@ -19,8 +19,6 @@
       "g6:sing": "Squatch: sing to call the bots over",
       "S11:hide": "Squatch: hide behind the plant",
       "S11:sing": "Squatch: sing to call the bot over",
-      "p4a:hide": "Squatch: hide in the barrel",
-      "p4a:sing": "Squatch: sing to call the rover over",
       "m1:hide": "Squatch: hide in the middle trash can",
       "m1:sing": "Squatch: sing to call the bot over",
     };
@@ -28,14 +26,12 @@
     function methodKey() {
       let s = n.scene || "",
         hid = n.sqPose === "hidden" ? "sing" : "hide",
-        k = s[0] === "G" ? ch2ChipKey() : s[0] === "P" ? ch3ChipKey() : s[0] === "M" ? ch4ChipKey() : ch1ChipKey();
+        k = s[0] === "G" ? ch2ChipKey() : s[0] === "P" ? Q.phase : s[0] === "M" ? ch4ChipKey() : ch1ChipKey();
       if (s[0] === "G") {
         if (k === "wash1" || k === "wash5") return ch2.held >= 0 ? "wash:scrub" : "wash:grab";
-        if (k === "g4l") return "g4k";
         return k === "g6" ? "g6:" + hid : k;
       }
       if (k === "S11" || k === "S11:hid") return "S11:" + hid;
-      if (k === "p4a" || k === "m1") return k + ":" + hid;
       return k;
     }
     function methodLine() {
@@ -62,14 +58,14 @@
       return stall.t >= STALL_SECONDS;
     }
     // A face picture for a button, drawn once with the game's own drawing (Re is Squatch, Fe is Mops).
-    // Mops's button shows his head and shoulders: his head (17, -29 in his own units) centred in the circle.
+    // Both show head and shoulders: Mops's head is at (17, -29) in his own units, Squatch's about 34 above his feet.
     function faceUrl(who) {
       let cv = document.createElement("canvas");
       ((cv.width = 58), (cv.height = 58));
       let keep = e;
       try {
         ((e = cv.getContext("2d")), e.beginPath(), e.arc(29, 29, 29, 0, Math.PI * 2), e.clip());
-        who === "mops" ? ((e.fillStyle = "#ffe3c4"), e.fillRect(0, 0, 58, 58), Fe(29 + 17 * 1.4, 29 + 29 * 1.4, 1.4, { f: -1 })) : ((e.fillStyle = "#ffffff"), e.fillRect(0, 0, 58, 58), Re(29, 48, 0.42, { f: -1 }));
+        who === "mops" ? ((e.fillStyle = "#ffe3c4"), e.fillRect(0, 0, 58, 58), Fe(29 + 17 * 1.4, 29 + 29 * 1.4, 1.4, { f: -1 })) : ((e.fillStyle = "#ffffff"), e.fillRect(0, 0, 58, 58), Re(29, 29 + 29.6 * 1.3, 1.3, { f: -1 }));
       } finally {
         e = keep;
       }
@@ -272,16 +268,19 @@
     }
     function hudLayout(key) {
       let W = hudPlace(),
-        phone = hud.phone;
-      if (hud.key === key + "|" + W) return;
-      hud.key = key + "|" + W;
+        phone = hud.phone,
+        side = !phone && window.SSQ && window.SSQ.hudSide ? window.SSQ.hudSide(e.canvas) : 0; // (a phone on its side: src/modules/hud-side.js)
+      if (hud.key === key + "|" + W + "|" + side) return;
+      hud.key = key + "|" + W + "|" + side;
       let g = hud.goal;
+      window.SSQ && window.SSQ.hudGoalSide && window.SSQ.hudGoalSide(hud, side);
       if (phone) {
         ((hud.where.style.top = hud.faces.style.top = "0px"), (hud.chip.style.fontSize = "14px"), (g.style.top = "48px"), (g.style.maxWidth = "none"));
         ((g.style.left = "6px"), (g.style.right = "6px"), (g.style.transform = "none"));
         return;
       }
       hud.where.style.top = hud.faces.style.top = "6px";
+      if (side) return;
       // One line, in the open gap between the side zones, so a long goal does not drop onto the picture.
       let wr = hud.where.offsetLeft + hud.where.offsetWidth,
         fl = hud.faces.offsetWidth ? hud.faces.offsetLeft : W - 6,

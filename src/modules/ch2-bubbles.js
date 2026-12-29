@@ -85,6 +85,8 @@ export function createCh2Bubbles(bridge) {
     speakerBox(who) {
       return ch2Faces(room(), state())[who] || null;
     },
+    /** Wide bubbles here may wrap narrower (up to three lines) to sit above their speaker (bubble-wrap.js; bridge.js passes the line's wrap only while this is active). */
+    bubbleWrap: true,
     /** The door a heard-through-a-door line comes from, as a small box the tail ends on (the older program's own: 24 by 24 at the point). */
     earBox(at) {
       return at ? { x: at.x - 12, y: at.y - 6, w: 24, h: 24, ear: true } : null;

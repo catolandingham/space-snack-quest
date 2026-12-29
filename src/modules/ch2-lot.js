@@ -1,3 +1,5 @@
+import { watchCatches } from "./ch2-catches.js";
+
 /**
  * Chapter 2's lot: they were put off at the gas stop, Squatch sneaks past Rusty, and the crate
  * goes on to Mars without them. The sneak is the Dodge Rusty piece (startPiece). Squatch and Mops
@@ -13,9 +15,14 @@ export function createCh2Lot(bridge) {
         e.card("ch2", "Chapter 2 · Gas Stop"),
         e.say("mops", "They put us off here. This is the gas stop."),
         e.run(() => {
-          const started = bridge.startPiece("dodgerusty", {
-            onEnd: () => lotCrate(e, done),
-          });
+          const watch = watchCatches(bridge, "dodgerusty");
+          const started = watch.started(bridge.startPiece("dodgerusty", {
+            onEnd: (res) => {
+              watch.end();
+              // (a won sneak ends with Mops's "To Mars. It goes on without us.": not said again)
+              lotCrate(e, done, !!(res && res.won));
+            },
+          }));
           if (!started) lotCrate(e, done);
         }),
       ]);
@@ -24,9 +31,9 @@ export function createCh2Lot(bridge) {
   };
 }
 
-function lotCrate(e, done) {
+function lotCrate(e, done, said) {
   e.queue([
-    e.say("mops", "It goes on without us."),
+    ...(said ? [] : [e.say("mops", "It goes on without us.")]),
     e.run(() => {
       if (typeof done === "function") done();
     }),

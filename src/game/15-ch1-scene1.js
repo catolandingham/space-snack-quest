@@ -193,6 +193,10 @@
         // The loading bay (src/modules/loading-bay.js): a locked room picture by the older program's name (it is then the
         // one goal outlines trace). (Dot, Bob and Lou are drawn by src/modules/alien-workers.js.)
         drawLocked: (ctx, id) => onCtx(ctx, () => drawLockedRoom(id)),
+        ch2: () => ch2, // Chapter 2's live state (what the goal outlines read: ch2-goal-outline.js)
+        drawCh2Room: (ctx, room) => onCtx(ctx, () => (room === "gas" ? JA() : room === "diner" ? ZA() : WA())), // Chapter 2's rooms as the game draws them, for the goal outlines (ch2-goal-outline.js)
+        // Chapter 4's van and house pieces: an old full-screen picture (slip4, photo4, gbox4) on `ctx`, as it is.
+        drawPanel: (ctx, id) => onCtx(ctx, () => (id === "gbox4" ? gq(id, !1) : id === "postcard" ? $A(id) : id === "brochure" ? i5(!1) : v2(id))),
         // Playing as Mops or Squatch (the one switch rule, announced with its card; `byLine` the card's line).
         switchTo: (who, byLine) => ((SWITCH_WHY.__beat = byLine || ""), switchTo(who, byLine ? "__beat" : "")),
         // The evening (src/modules/evening.js): the papers' record (ch1SetPaper), and beat 43 after night one.

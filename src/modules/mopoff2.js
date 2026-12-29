@@ -175,8 +175,9 @@ export function openMopOff2({ S, alive, restart, onGoOn, own }) {
     verdict = board.appendChild(el("div", "font-size:22px;line-height:28px;margin:2px 0 4px", "")),
     nb = board.appendChild(el("div", "font-size:20px;color:#1c7c4d;height:24px;line-height:24px")),
     btnRow = board.appendChild(el("div", "display:flex;gap:10px;margin-top:6px")),
-    again = btnRow.appendChild(el("button", CSS.btn + ";flex:1.7;font-size:15px;background:#2f6fd8;color:#ffffff", escapeWords("wash-again"))),
-    goOn = btnRow.appendChild(el("button", CSS.btn + ";background:#ffffff;color:" + WASH_INK_V, escapeWords("wash-go-on")));
+    // (green is the way on, and comes first; PLAY AGAIN is white: the one rule for every end card)
+    goOn = btnRow.appendChild(el("button", CSS.btn + ";background:#2bc48a;color:#ffffff", escapeWords("wash-go-on"))),
+    again = btnRow.appendChild(el("button", CSS.btn + ";flex:1.7;font-size:15px;background:#ffffff;color:" + WASH_INK_V, escapeWords("wash-again")));
   again.id = "mopoff2-again";
   goOn.id = "mopoff2-goon";
   document.body.appendChild(hud);

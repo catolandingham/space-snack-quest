@@ -190,7 +190,10 @@ function ssBubble(ctx, o) {
   ctx.save(); ctx.globalAlpha *= o.alpha == null ? 1 : Math.max(0, Math.min(1, o.alpha));
   ctx.font = "800 " + px + "px " + SS_FONT;
   const maxW = Math.max(150, Math.min(o.maxW || 470, (o.W || 960) - 20));
-  const lines = ssWrap(ctx, o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  // o.room is the widest the bubble may be where it has to sit. A long word that will not go in it (a phone with wider letters)
+  // breaks after its last hyphen; the words are the same.
+  const tooWide = o.room && Math.max(...String(o.text).split(" ").map((s) => ctx.measureText(s).width)) + 44 > o.room;
+  const lines = ssWrap(ctx, tooWide ? String(o.text).replace(/-(?=[^- ]*(?: |$))/, "- ") : o.text, maxW - 44), tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
   let nw = 0; if (name) { ctx.font = "800 17px " + SS_FONT; nw = ctx.measureText(name).width + 26; }
   const EAR = o.ear ? 30 : 0, w = Math.max(Math.min(maxW + EAR, Math.max(110, tw + 44, name ? nw + 32 : 0) + EAR), Math.min((o.W || 960) - 12, tw + 44 + EAR)), h = lines.length * (px + 6) + (name ? 32 : 18);
   // (audit, Dec 10: a word longer than maxW, like "Weeee-eenn-nnttt!", widens the bubble up to the screen instead of spilling out of it)
@@ -635,7 +638,7 @@ function startShipGame(canvas, opts) {
   opts = opts || {};
   const C = SHIP_COL, OUT = C.out;
   const ctx = canvas.getContext('2d');
-  const FONT = '"Trebuchet MS","Arial Rounded MT Bold",Verdana,Arial,sans-serif';
+  const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; // (the other shelf games' lettering)
   const clock = () => performance.now();
   let W = 0, H = 0, dpr = 1, running = true, ended = false, raf = 0;
   const FIT_MIN_TALL = 800, FIT_MIN_WIDE = 390; let fitK = 1; FIT.setMin(FIT_MIN_TALL, FIT_MIN_WIDE);
@@ -803,13 +806,14 @@ function startShipGame(canvas, opts) {
       o.baseY = H - 80;
       o.sx = o.bx / 2; o.mx = W - o.bx / 2 - o.charSize * 0.04;
       o.floorY = o.baseY - 22;
+      if (st.result && H < 560) o.baseY += 28; // (the end card on a phone on its side: the pair stands lower, so Mops's words fit over his horns)
     }
     // 2 PLAYERS (upright phone): the two players face each other across the phone. Squatch stands on the bottom edge, Mops on the top
     // edge (turned 180 about his feet); the board sits between them, smaller so both fit.
     o.two = st.mode === 'two' && st.screen !== 'pick' && portrait;
     if (o.two) {
       o.B = Math.min(W - 28, 340); o.bx = (W - o.B) / 2; o.by = (H - o.B) / 2;
-      o.charSize = 130; o.baseY = H - 24; o.topY = 22; o.sx = 100; o.mx = 100; o.floorY = o.baseY - 22;
+      o.charSize = 130; o.baseY = H - 24; o.topY = 22; o.sx = 100; o.mx = st.result === 'M' ? 78 : 100; o.floorY = o.baseY - 22; // (rearing up on the end card he reaches further, so he stands a little further from his words)
     }
     o.pad = o.B * 0.04; o.gap = o.B * 0.03;
     o.c = (o.B - 2 * o.pad - 2 * o.gap) / 3;
@@ -835,7 +839,9 @@ function startShipGame(canvas, opts) {
     if (down) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill(); }
     ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
     if (iconFn) iconFn(x + 28, y + h / 2);
-    ctx.font = '800 ' + Math.max(TUNING.buttonFont, TUNING.textMin) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = white ? OUT : '#fff';
+    let px = Math.max(TUNING.buttonFont, TUNING.textMin); ctx.font = '800 ' + px + 'px ' + FONT;
+    while (px > TUNING.textMin && ctx.measureText(label).width > w - 28) { px--; ctx.font = '800 ' + px + 'px ' + FONT; } // (long words keep clear of the button's round ends)
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = white ? OUT : '#fff';
     ctx.fillText(label, x + w / 2 + (iconFn ? 14 : 0), y + h / 2 + 1); ctx.restore();
   }
   function button(id, x, y, w, h, label, fill, onTap, iconFn) {
@@ -1037,13 +1043,15 @@ function startShipGame(canvas, opts) {
     const age = clock() - b.born, left = b.until - clock(), a = Math.min(1, age / 140, left / 200);
     const sideW = L.portrait ? W : (W - L.B) / 2, sideX = L.portrait ? 0 : W - sideW;
     if (L.two) { // 2 PLAYERS: Mops stands on the top edge facing the top player, so his words are drawn turned 180 about the middle of the screen
-      const hs = { x: L.mx + L.charSize * 0.52, y: L.topY + L.charSize * (st.result === 'M' ? 1.12 : 0.9) + 6 };  // his head on the screen (turned about his feet)
+      const hs = { x: L.mx + L.charSize * (st.result === 'M' ? 0.32 : 0.52), y: L.topY + L.charSize * (st.result === 'M' ? 1.12 : 0.9) + 6 };  // his head on the screen (turned about his feet)
       const hb = SEATS.rect(W, H, { x: hs.x - 14, y: hs.y - 24, w: 28, h: 36 });
-      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: TUNING.bubbleFont, maxW: 230, alpha: a, small: true,
-        at: (w, h) => { const q = SEATS.rect(W, H, { x: Math.min(W - 10 - w, hs.x + 24), y: Math.max(66, Math.min(hs.y - h / 2, L.by - h - 30)), w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
+      const bx = L.mx + L.charSize * 0.52 + (st.result ? 36 : 24); // (on the end card, clear of his horns)
+      SEATS.frame(ctx, 1, W, H, () => ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hb.x, y0: hb.y, x1: hb.x + hb.w, y1: hb.y + hb.h }, W, H, px: TUNING.bubbleFont, maxW: st.result ? Math.min(230, W - 10 - bx) : 230, room: st.result ? W - 10 - (bx - 24) : 0, alpha: a, small: true,
+        at: (w, h) => { const q = SEATS.rect(W, H, { x: Math.min(W - 10 - w, bx), y: Math.max(66, Math.min(hs.y - h / 2, L.by - h - (st.result ? 48 : 30))), w, h }); return { x: q.x, y: q.y }; } }), 'bubble');
       return;
     }
-    const hx = L.mx - L.charSize * 0.52, hy = L.baseY - L.charSize * (st.result === 'M' ? 1.12 : 0.9) - 6, r = Math.max(12, L.charSize * 0.12);
+    const hx = L.mx - L.charSize * 0.52, hy = L.baseY - L.charSize * (st.result === 'M' ? 1.12 : 0.9) - (st.result ? 15 : 6), // (on the end card, clear of his horns)
+      r = Math.max(12, L.charSize * 0.12);
     ssBubble(ctx, { text: b.text, who: 'mops', head: { x0: hx - r, y0: hy, x1: hx + r, y1: hy + r * 1.6 }, W, H, px: TUNING.bubbleFont, maxW: Math.min(sideW - 20, 280), minX: sideX + 10, alpha: a, small: L.portrait });
   }
 
@@ -1075,77 +1083,59 @@ function startShipGame(canvas, opts) {
     }
   }
 
+  function drawPeople(x, y, n, s) { // the shelf menus' "how many players" picture (the same as ship/crazyeights.html)
+    for (let i = 0; i < n; i++) {
+      const px = x + (i - (n - 1) / 2) * s * 1.1;
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = OUT; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(px, y - s * 0.35, s * 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(px - s * 0.3, y - s * 0.08, s * 0.6, s * 0.48, s * 0.2); ctx.fill(); ctx.stroke();
+    }
+  }
+  // The start menu, laid out as the other shelf games' menus are (ship/crazyeights.html drawStart): the title in plain white, a flat
+  // blue VS MOPS panel and a flat green 2 PLAYERS panel, NORMAL and HARD at the bottom, HOW TO PLAY bottom left, SKIP top right.
+  // This game has one more choice, CLASSIC or BIG, so it has one more row of the same buttons.
   function drawPick(t) {
-    const portrait = L.portrait;
-    const ty = portrait ? 80 : 56; // (upright, the title sits under the SKIP button's row)
-    txt('TIC-TAC-TOE', W / 2, ty, portrait ? 34 : 44, '#fff', 'center', true);
-    drawPaw(W / 2 - (portrait ? 162 : 238), ty, portrait ? 17 : 24); drawHorns(W / 2 + (portrait ? 162 : 238), ty, portrait ? 17 : 24);
-    // which game: CLASSIC (one board) or BIG (nine boards). Two plain buttons; the chosen one is white with a tick (no yellow)
-    const short = !portrait && H < 560, tgH = 48, tgTop = portrait ? 112 : short ? H - 56 : 96; // (short: the switch sits at the bottom, beside HOW TO PLAY)
-    let tgW = Math.min(230, (W - 48) / 2);
-    if (short) { ctx.save(); ctx.font = '800 16px ' + SS_FONT; const rulesRight = 10 + Math.ceil(ctx.measureText(SHIP_RULES.how).width) + 36; ctx.restore(); tgW = Math.min(tgW, W / 2 - 6 - rulesRight - 10); } // (on a narrower screen the CLASSIC button stays clear of HOW TO PLAY)
-    [['varClassic', 'classic', BIG_WORDS.classic], ['varBig', 'big', BIG_WORDS.big]].forEach(([id, v, label], i) => {
-      const x = W / 2 - tgW - 6 + i * (tgW + 12), on = st.variant === v;
-      hits.push({ id, kind: 'button', x, y: tgTop, w: tgW, h: tgH, onTap: () => { st.variant = v; RULES.lines = v === 'big' ? SHIP_RULES_BIG : SHIP_RULES.lines; } });
-      ctx.save(); ctx.beginPath(); ctx.roundRect(x, tgTop, tgW, tgH, tgH / 2); ctx.fillStyle = on ? '#ffffff' : '#25356b'; ctx.fill();
-      if (pressed === id) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fill(); } ctx.lineWidth = 3; ctx.strokeStyle = on ? OUT : '#8fa0d8'; ctx.stroke();
-      ctx.font = '800 17px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = on ? OUT : '#ffffff';
-      ctx.fillText((on ? '\u2713 ' : '') + label, x + tgW / 2, tgTop + tgH / 2 + 1); ctx.restore();
-    });
+    const portrait = L.portrait, short = !portrait && H < 560;
+    ctx.fillStyle = '#14182e'; ctx.fillRect(0, 0, W, H);
+    stars.forEach((s, i) => { ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + 0.4 * ((i * 7) % 10) / 10) + ')'; ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 7); ctx.fill(); });
+    const ty = portrait ? Math.max(78, H * 0.09) : Math.max(short ? 32 : 40, H * 0.09);
+    ctx.font = '900 34px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff'; ctx.fillText('TIC-TAC-TOE', W / 2, ty);
 
-    // APPROVED (Dec 11, 2026): NORMAL or HARD, under the classic/big switch and beside the mode buttons. 44 px or more.
-    const lvH = 48, lvGap = 10, lvW = Math.max(120, Math.min(150, (W - 36) / 2));
-    const lvY = (short ? 52 : tgTop + tgH + 8), lvX = (W - (lvW * 2 + lvGap)) / 2;
-    [['lvl-normal', 'NORMAL', 'normal'], ['lvl-hard', 'HARD', 'hard']].forEach(([id, label, lv], i) => {
-      const x = lvX + i * (lvW + lvGap), on = (TUNING.mopsLevel === lv);
-      hits.push({ id, kind: 'button', x, y: lvY, w: lvW, h: lvH, onTap: () => { TUNING.mopsLevel = lv; TUNING.bigMopsLevel = lv; } });
-      ctx.save(); ctx.beginPath(); ctx.roundRect(x, lvY, lvW, lvH, lvH / 2); ctx.fillStyle = on ? '#ffffff' : '#3478f6'; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = '#1e2430'; ctx.stroke();
-      ctx.font = '800 16px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = on ? '#1e2430' : '#ffffff';
-      ctx.fillText((on ? '\u2713 ' : '') + label, x + lvW / 2, lvY + lvH / 2 + 1); ctx.restore();
-    });
-    const gap = 18, top = short ? 110 : lvY + lvH + 10;
-    let bw, bh, pos;
-    if (portrait) { bw = Math.min(W - 36, 420); bh = Math.min((H - top - 90 - gap) / 2, 290); pos = [[(W - bw) / 2, top], [(W - bw) / 2, top + bh + gap]]; }
-    else { bw = Math.min((W - 90) / 2, 460); bh = Math.min(H - top - (short ? 70 : 90), 400); pos = [[W / 2 - bw - gap / 2, top], [W / 2 + gap / 2, top]]; }
-    const opts2 = [
-      { id: 'pickMops', mode: 'mops', label: 'VS MOPS', fill: C.mode },
-      { id: 'pickTwo', mode: 'two', label: '2 PLAYERS', fill: C.good }
-    ];
-    opts2.forEach((o, i) => {
-      const [x, y] = pos[i];
-      hits.push({ id: o.id, kind: 'button', x, y, w: bw, h: bh, onTap: () => choose(o.mode) });
-      const down = pressed === o.id, off = down ? 4 : 0;
-      ctx.save(); ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.roundRect(x, y + 7, bw, bh, 22); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill();
-      ctx.beginPath(); ctx.roundRect(x, y + off, bw, bh, 22); ctx.fillStyle = o.fill; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = OUT; ctx.stroke();
-      ctx.beginPath(); ctx.roundRect(x + 10, y + off + 8, bw - 20, bh * 0.14, 10); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill();
-      ctx.save(); ctx.beginPath(); ctx.roundRect(x + 8, y + off + 8, bw - 16, bh - 16, 16); ctx.clip();
-      ctx.fillStyle = 'rgba(14,20,50,.28)'; ctx.fillRect(x, y + off + bh * 0.74, bw, bh);
-      ctx.restore();
-      const fs = Math.min(bh * 0.6, bw * 0.34), base = y + off + bh * 0.76;
-      const sx = x + bw * 0.27, mx = x + bw * 0.74;
-      // figures: Squatch and Mops (both shown, so you can pick without reading)
-      ctx.save(); ctx.translate(0, off);
-      drawSquatch(ctx, sx, base - off, fs, 'idle'); drawMops(ctx, mx + fs * 0.1, base - off, fs * 0.92, 'idle');
-      ctx.restore();
-      // markers: "1" over Squatch; a little computer over Mops (vs Mops) or "2" (two players)
-      const my = base - fs * 1.22 - 6 + Math.sin(t * 4 + i) * 3;
-      const badge = (bx, by2, label) => {
-        ctx.beginPath(); ctx.arc(bx, by2, 20, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OUT; ctx.stroke();
-        txt(label, bx, by2 + 1, 22, OUT, 'center', false);
-      };
-      badge(sx, my, '1');
-      if (o.mode === 'two') badge(mx - fs * 0.2, my, '2');
-      else {
-        const cx = mx - fs * 0.2, cy = my;
-        ctx.beginPath(); ctx.roundRect(cx - 21, cy - 17, 42, 34, 8); ctx.fillStyle = '#c9d3f5'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OUT; ctx.stroke();
-        ctx.beginPath(); ctx.roundRect(cx - 14, cy - 11, 28, 18, 4); ctx.fillStyle = '#1c2a55'; ctx.fill();
-        ctx.fillStyle = C.mint; ctx.fillRect(cx - 9, cy - 6, 5, 5); ctx.fillRect(cx + 4, cy - 6, 5, 5);
-        ctx.beginPath(); ctx.moveTo(cx, cy - 17); ctx.lineTo(cx, cy - 25); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy - 27, 3.5, 0, 7); ctx.fillStyle = C.back; ctx.fill(); ctx.stroke();
+    // the rows of pills: NORMAL / HARD where the other games have it; CLASSIC / BIG above it (on a short sideways screen, beside HOW TO PLAY)
+    const ph = 48, pgap = 10, lvY = H - 112;
+    const pair = (y, w, list) => list.forEach(([id, label, on, onTap], i) => button(id, W / 2 - w - pgap / 2 + i * (w + pgap), y, w, ph, (on ? '\u2713 ' : '') + label, on ? '#ffffff' : '#3478f6', onTap));
+    let vW = Math.min(200, (W - 36) / 2);
+    if (short) { ctx.save(); ctx.font = '800 16px ' + SS_FONT; const rulesRight = 10 + Math.ceil(ctx.measureText(SHIP_RULES.how).width) + 36; ctx.restore(); vW = Math.min(vW, W / 2 - pgap / 2 - rulesRight - 10); }
+    const vY = short ? H - 56 : lvY - ph - 10;
+    const setVariant = (v) => () => { st.variant = v; RULES.lines = v === 'big' ? SHIP_RULES_BIG : SHIP_RULES.lines; };
+    pair(vY, vW, [['varClassic', BIG_WORDS.classic, st.variant === 'classic', setVariant('classic')], ['varBig', BIG_WORDS.big, st.variant === 'big', setVariant('big')]]);
+    // APPROVED (Dec 11, 2026): NORMAL or HARD, beside the mode buttons. 44 px or more.
+    const setLevel = (lv) => () => { TUNING.mopsLevel = lv; TUNING.bigMopsLevel = lv; };
+    pair(lvY, Math.max(120, Math.min(150, (W - 36) / 2)), [['lvl-normal', 'NORMAL', TUNING.mopsLevel === 'normal', setLevel('normal')], ['lvl-hard', 'HARD', TUNING.mopsLevel === 'hard', setLevel('hard')]]);
+
+    const cards = [['pickMops', 'mops', 'VS MOPS', '#3478f6', 1], ['pickTwo', 'two', '2 PLAYERS', '#2bc48a', 2]];
+    const bottom = Math.min(vY, lvY) - 18;
+    const word = (label, x, y, px) => { ctx.font = '900 ' + px + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff'; ctx.fillText(label, x, y); };
+    cards.forEach(([id, mode, label, col, n], i) => {
+      if (portrait) {
+        const top = ty + 40, w = Math.min(W - 32, 460), h = Math.min(230, (bottom - top - 22) / 2), x = (W - w) / 2, y = top + i * (h + 22);
+        button(id, x, y, w, h, '', col, () => choose(mode));
+        const fs = Math.min(h * 0.72, 130), sx = x + w * 0.16;
+        drawMops(ctx, sx + fs * 0.85, y + h - 12, fs * 0.9, 'idle');
+        drawSquatch(ctx, sx, y + h - 12, fs, 'idle');
+        word(label, x + w * 0.8, y + h * 0.38, 22);
+        drawPeople(x + w * 0.78, y + h * 0.7, n, Math.min(36, h * 0.2));
+      } else {
+        const gap = 24, w = Math.min((W - 60) / 2, 400), y = ty + (short ? 26 : 46), h = Math.min(bottom - y, 360), x = W / 2 - w - gap / 2 + i * (w + gap);
+        button(id, x, y, w, h, '', col, () => choose(mode));
+        // (0.66 of the panel's height: on a phone on its side that is no smaller than the live game's menu drew them, 126 and 116 at
+        // 844x390. At 0.55 they were 109 and 98 there. They still stand whole inside the panel. tests/ship-size-not-under-live.mjs)
+        const fs = Math.min(h * 0.66, w * 0.45);
+        drawSquatch(ctx, x + w * 0.27, y + h * 0.68, fs, 'idle');
+        drawMops(ctx, x + w * 0.72, y + h * 0.68, fs * 0.9, 'idle');
+        word(label, x + w / 2, y + h * 0.8, short ? 20 : 24);
+        drawPeople(x + w / 2, y + h * 0.93, n, Math.min(28, h * 0.08));
       }
-      txt(o.label, x + bw / 2, y + off + bh - 28, 28, '#fff', 'center', true);
-      ctx.restore();
     });
   }
 
@@ -1172,9 +1162,9 @@ function startShipGame(canvas, opts) {
     let by = cy - ch / 2 + 92;
     const ready = clock() - st.cardT > 380;
     const add = (id, label, fill, fn, icon) => { if (ready) button(id, bx, by, bw, bh, label, fill, fn, icon); else drawButtonStatic(bx, by, bw, bh, label, fill, icon); by += bh + g; };
-    add('again', 'PLAY AGAIN', '#2bc48a', playAgain);
+    add('back', 'BACK TO SHIP', '#2bc48a', backToShip); // (green is the way on, and comes first; PLAY AGAIN is white)
+    add('again', 'PLAY AGAIN', '#ffffff', playAgain);
     add('switch', st.mode === 'mops' ? '2 PLAYERS' : 'VS MOPS', '#3478f6', switchMode);
-    add('back', 'BACK TO SHIP', '#ffffff', backToShip);
   }
   function drawButtonStatic(x, y, w, h, label, fill, iconFn) { flatBtn(x, y, w, h, label, fill, false, iconFn); }
 
@@ -1263,7 +1253,7 @@ startShipGame.ai = { winner: tttWinner, findWin: tttFindWin, empty: tttEmpty, pi
     document.title = 'Tic-Tac-Toe';
     const cv = document.getElementById('shipCanvas') || (function () { const c = document.createElement('canvas'); c.id = 'shipCanvas'; document.body.appendChild(c); return c; })();
     const overlay = document.createElement('div');
-    overlay.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(10,14,40,.82);font-family:Trebuchet MS,Verdana,Arial,sans-serif;z-index:5';
+    overlay.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(10,14,40,.82);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;z-index:5';
     overlay.innerHTML = '<div style="background:#f3f0ff;border:5px solid #1a2036;border-radius:22px;padding:22px;max-width:340px;text-align:center;color:#1a2036"><div style="font-size:20px;font-weight:800;margin-bottom:8px">BACK ON THE SHIP</div><div id="shipResult" style="font-size:16px;margin-bottom:16px;word-break:break-word"></div><button id="shipAgain" style="min-width:200px;min-height:52px;font-size:20px;font-weight:800;border:4px solid #1a2036;border-radius:14px;background:#35c46b;color:#fff;cursor:pointer">START AGAIN</button></div>';
     document.body.appendChild(overlay);
     function go() {

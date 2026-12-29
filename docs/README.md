@@ -1,3 +1,17 @@
+<!-- section-index -->
+**Section index.** Read this index, then only the section you need. Do not read this file whole.
+
+| Lines | Heading |
+| --- | --- |
+| 15–20 | # Docs |
+| 21–37 | ## Source of truth |
+| 38–49 | ## Other working notes |
+| 50–59 | ## History |
+| 60–71 | ## Left in place on purpose |
+| 72–75 | ## Capture |
+| 76–99 | ## Section reset |
+| 100–119 | ## Kitchen composition |
+<!-- /section-index -->
 # Docs
 
 Every agent reads [`CLAUDE.md`](../CLAUDE.md) first. It holds the short rules, how to build and test, and how to open a scene.
@@ -57,7 +71,7 @@ These were not deleted, because it is not clear they are safe to drop:
 
 ## Capture
 
-One rule in every chapter (Brian's D1, 2026-11-07; Phase 3 task T19; since the Chapter 1 pass it covers the night out in the lobby too, where HIDE! runs Squatch into the closet and a catch starts the night over): someone sees Squatch, security comes, and he has time to hide. Hidden: security leaves and "They lost you." shows. Caught: the LOCKUP card names who saw him and where, the captor's joke follows, and the section restarts from its checkpoint with coins and stars kept. No catch takes stars. A bot that sees Mops shoos him back (D9) with no card. All of it is in `src/game/25-capture.js` (`capture`, `shoo`, `CAPTURES`, and the checkpoint tables `CH1_CHECKPOINTS`, `CH3_CHECKPOINTS`, `CH4_CHECKPOINTS`); Chapter 2's table is `applyG`. `tests/capture-rule.mjs` checks it.
+One rule in every chapter (Brian's D1, 2026-11-07; Phase 3 task T19; since the Chapter 1 pass it covers the night out in the lobby too, where HIDE! runs Squatch into the closet and a catch starts the night over): someone sees Squatch, security comes, and he has time to hide. Hidden: security leaves and "They lost you." shows. Caught: the LOCKUP card names who saw him and where, the captor's joke follows, and the section restarts from its checkpoint with coins and stars kept. No catch takes stars. A bot that sees Mops shoos him back (D9) with no card. All of it is in `src/game/25-capture.js` (`capture`, `shoo`, `CAPTURES`, and the checkpoint tables `CH1_CHECKPOINTS`, `CH3.checkpoints`, `CH4_CHECKPOINTS`); Chapter 2's table is `applyG`. `tests/capture-rule.mjs` checks it.
 
 ## Section reset
 

@@ -85,13 +85,15 @@ const px = (page, x, y) =>
     return Array.from(c.getContext("2d").getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data).slice(0, 3);
   }, [x, y]);
 const near = (a, hex, tol) => [1, 3, 5].every((i, j) => Math.abs(a[j] - parseInt(hex.slice(i, i + 2), 16)) <= tol);
-// Squatch's position every 50 ms (for "nobody teleports"): steps bigger than 60 inside one room are jumps.
+// Squatch's position every 50 ms (for "nobody teleports"): steps bigger than 60 inside one room are jumps. One slow frame on a
+// busy machine plays up to a quarter second of the game at once (90-input-shell.js), and he walks 240 a second (party.js PACE),
+// so he can be exactly 60 on in one sample while only walking. The half unit is for the arithmetic.
 const trailStart = (page) =>
   page.evaluate(() => {
     window.__trail = [];
     window.__trailT = setInterval(() => {
       const n = window.__ss.op;
-      window.__trail.push([Math.round(n.sq.x), Math.round(n.sq.y), n.room]);
+      window.__trail.push([n.sq.x, n.sq.y, n.room]); // (not rounded: rounding alone could push a full step over the limit)
     }, 50);
   });
 const trailJumps = (page) =>
@@ -99,7 +101,7 @@ const trailJumps = (page) =>
     clearInterval(window.__trailT);
     const t = window.__trail,
       out = [];
-    for (let i = 1; i < t.length; i++) t[i][2] === t[i - 1][2] && Math.hypot(t[i][0] - t[i - 1][0], t[i][1] - t[i - 1][1]) > 60 && out.push([t[i - 1], t[i]]);
+    for (let i = 1; i < t.length; i++) t[i][2] === t[i - 1][2] && Math.hypot(t[i][0] - t[i - 1][0], t[i][1] - t[i - 1][1]) > 60.5 && out.push([t[i - 1], t[i]]);
     return { samples: t.length, jumps: out };
   });
 // The name over the bubble on screen ("none" before any bubble).

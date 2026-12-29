@@ -165,8 +165,8 @@ for (const [flag, tile] of [["official", "dance"], ["snacks", "snacks"], ["ballo
   for (const gm of starts.GAMES) {
     const p = {};
     starts.finishGame(p, gm.id);
-    if (gm.id === "dance") {
-      g.check("playing the teal dancer's dance (finishGame) finds no tile (the dance tile is Isfred's official dance only)", !Object.values(card.found(p.done).got).some(Boolean), p.done);
+    if (gm.id === "dance" || gm.id === "photo") { // no tile of their own: the card's four are checked above
+      g.check(gm.id === "dance" ? "playing the teal dancer's dance (finishGame) finds no tile (the dance tile is Isfred's official dance only)" : "playing the group photo (finishGame) finds no tile (the card has no photo tile, Brian 2026-12-08)", !Object.values(card.found(p.done).got).some(Boolean), p.done);
       continue;
     }
     g.check(`playing ${gm.id} (finishGame) turns the ${want[gm.id]} tile found`, !!want[gm.id] && card.found(p.done).got[want[gm.id]], p.done);

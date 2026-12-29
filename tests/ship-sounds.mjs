@@ -1,7 +1,7 @@
 /**
  * Sound effects of the ship board and card games (Brian, 2026-12-12: "we should be able to have sound effects for all the
  * games"). One shared file, ship/sounds.js (window.SFX), keeps SFX.log: the last 50 sound names that were allowed to play.
- * For each of the 12 games this plays scripted moves in VS MOPS mode and asserts which sounds fired, that nothing fires
+ * For each of the 13 games this plays scripted moves in VS MOPS mode and asserts which sounds fired, that nothing fires
  * while the speaker is off (window.SHIP_SOUND_ALLOWED() false, which is how the main game hands over its speaker button),
  * that nothing fires before the first tap, and that a page with no AudioContext at all still plays without a page error.
  *   SSQ_PORT_OFFSET=45 SSQ_SHOTS=$(mktemp -d) node tests/ship-sounds.mjs [game ...]
@@ -196,6 +196,21 @@ const games = {
     for (const c of code) await press("light-" + c);
     await press("check");
     await t.heard("a code cracked", ["good", "win"], 8000);
+  },
+
+  async riddles(t) { // (no VS MOPS here: Zip asks, the player answers)
+    const { page } = t;
+    const press = async (id) => { const b = await page.evaluate((id) => window.__game._S.buttons.find((x) => x.id === id), id); await t.tap(b.x + b.w / 2, b.y + b.h / 2); };
+    const idx = (ok) => page.evaluate((ok) => window.__game._S.choices.findIndex((c) => c.ok === ok && !c.tried), ok);
+    const ask = async () => { await page.evaluate(() => window.__game._ask(1)); await sleep(100); await t.clear(); };
+    check("riddles: before any tap SFX is not unlocked", await page.evaluate(() => !window.SFX.unlocked()));
+    await press("play"); await t.heard("PLAY", ["tap"], 2000);
+    await ask(); await press("answer" + (await idx(false))); await t.heard("a wrong answer", ["nope"], 2000);
+    check("riddles: a wrong answer is not the losing sound", !(await t.log()).includes("lose"));
+    await t.clear(); await press("answer" + (await idx(true))); await t.heard("a right answer", ["good"], 2000);
+    await ask(); await t.muted("a wrong and a right answer", async () => { await press("answer" + (await idx(false))); await press("answer" + (await idx(true))); }, 600);
+    await page.evaluate(() => { window.__game._S.n = 5; }); await sleep(60); await press("next");
+    await t.heard("the end of a round", ["win"], 2000);
   },
 
   async crazyeights(t) {

@@ -41,4 +41,26 @@ for (const [name, vp] of [
   g.check(`${name}: no page errors`, errors.length === 0, errors);
   await ctx.close();
 }
+
+// R3 (Brian, 2026-12-12): on an upright phone (390x844) the title card sits at the top and nothing white shows below it, on a normal start
+// and after the Chapter 4 ending sends the player back to the title.
+{
+  const { page, ctx } = await g.open("", { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  await new Promise((r) => setTimeout(r, 1500));
+  const white = async () => {
+    const b64 = await page.screenshot({ encoding: "base64", type: "png" });
+    return page.evaluate(async (d) => {
+      const im = new Image(); im.src = "data:image/png;base64," + d; await im.decode();
+      const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+      let n = 0, tot = 0; const px = x.getImageData(0, Math.round(im.height * 0.6), im.width, im.height - Math.round(im.height * 0.6)).data;
+      for (let i = 0; i < px.length; i += 4) { tot++; if (px[i] > 240 && px[i + 1] > 240 && px[i + 2] > 240) n++; }
+      return n / tot;
+    }, b64);
+  };
+  const st = await page.evaluate(() => window.__ss.game.state);
+  g.check("R3 phone 390x844: the title is up", st === "title", st);
+  const w = await white();
+  g.check("R3 phone 390x844: no white pixels at the bottom of the title", w < 0.01, w);
+  await ctx.close();
+}
 await g.finish("title-screen");

@@ -1,6 +1,6 @@
 /**
  * Brian's tester page, games/index.html (live at /games/): every link on it opens a game that starts, at 390x844.
- *   - the page has exactly three groups (Board and card games 12, Party games 4, Extras 1), a title "Snack Quest games", no sideways scroll, big tap targets (44 px or more)
+ *   - the page has exactly three groups (Board and card games 13, Party games 4, Extras 1), a title "Snack Quest games", no sideways scroll, big tap targets (44 px or more)
  *   - every link points at a file that exists, or at the game with a ?play= that the game knows
  *   - each target loads with no console error and shows a canvas; each ?play= link really starts its mini game
  *   - the phone's back button returns to the list
@@ -59,17 +59,17 @@ const info = await list.evaluate(() => ({
 await list.screenshot({ path: join(SHOTS, "games-list.png"), fullPage: true });
 check("the page title is Snack Quest games", info.title === "Snack Quest games", info.title);
 const WANT = {
-  "Board and card games": ["Tic-Tac-Toe", "Stack Four", "Mancala", "Checkers", "Dots & Boxes", "Hide the Snacks", "Code Breaker", "Crazy Eights", "Reversi", "Nine Men's Morris", "Yacht", "Backgammon"],
+  "Board and card games": ["Tic-Tac-Toe", "Stack Four", "Mancala", "Checkers", "Dots & Boxes", "Hide the Snacks", "Code Breaker", "Crazy Eights", "Reversi", "Nine Men's Morris", "Yacht", "Backgammon", "Zip's Riddles"],
   "Party games": ["Hit Balloon", "Spacesuit Parkour", "Spacesuit Parkour, forever run", "Mop-Off"],
   "Extras": ["Secret handshake"],
 };
 check("the headings are Board and card games, Party games, Extras, in that order", JSON.stringify(info.heads) === JSON.stringify(Object.keys(WANT)), info.heads);
 check("each group has exactly its games, in order", JSON.stringify(info.groups) === JSON.stringify(WANT), info.groups);
-const GONE = ["Ship trip", "Friend dance", "Official dance", "Snack stacking", "Group photo", "Octopus hug", "Soup Note", "Pump Bell", "Dodge Rusty", "Dish Rush", "pretzel ship", "Zip finds", "Riddles", "Rope Rescue", "first version", "Bedtime story", "Morning song", "Only inside the game", "Ship trips", "Chapter games"];
+const GONE = ["Ship trip", "Friend dance", "Official dance", "Snack stacking", "Group photo", "Octopus hug", "Soup Note", "Pump Bell", "Dodge Rusty", "Dish Rush", "pretzel ship", "Zip finds", "Riddle quiz", "Rope Rescue", "first version", "Bedtime story", "Morning song", "Only inside the game", "Ship trips", "Chapter games"];
 const pageText = await list.evaluate(() => document.body.innerText);
 check("the removed games and groups are gone", GONE.every((g) => !pageText.includes(g)), GONE.filter((g) => pageText.includes(g)));
 check("no link goes to ship/leg or a dance, snack, photo or octopus start", info.links.every((l) => !/leg\d|play=(dance|official|snacks|photo|octopus)/.test(l.href)));
-check("there are 17 links", info.links.length === 17, info.links.length);
+check("there are 18 links", info.links.length === 18, info.links.length);
 check("no sideways scroll at 390 wide", !info.wide);
 check("every link is a big tap target (44 px or more high)", info.links.every((l) => l.h >= 44), info.links.filter((l) => l.h < 44));
 check("every link has a name and one short line", info.links.every((l) => l.name && l.line && l.line.length < 120));

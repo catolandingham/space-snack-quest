@@ -132,32 +132,30 @@ const ch1 = await page.evaluate(() => ({
 }));
 check("Chapter 1 reset stays on that scene", ch1.scene === "S5" && ch1.room === "window" && ch1.x === 140 && ch1.y === 540, ch1);
 
+// In a walking room the thing to go to has the dashed yellow outline and nothing written beside it; the big button carries the words.
 await page.evaluate(() => {
   const n = window.__ss.op;
   n.q = []; n.cur = null; n.scene = "G1"; n.room = "gas"; n.ctrl = true;
   window.__ss.swapTo(true);
   n.mo.x = 300; n.mo.y = 470; n.moPose = "stand";
   window.__ss.ch2.phase = "g1door";
+  n.pulse.clear(); n.pulse.add("ddoor"); // (as the story leaves it when Mops takes over)
+  const P = CanvasRenderingContext2D.prototype, fill = P.fillText;
+  window.__words = [];
+  P.fillText = function (t, ...r) { window.__words.push(String(t)); return fill.call(this, t, ...r); };
 });
-await sleep(200);
+await sleep(400);
 const door = await page.evaluate(() => {
-  const act = window.__ss.op.act;
-  const c = document.querySelector("canvas");
-  const g = c.getContext("2d", { willReadFrequently: true });
-  const at = (x, y) => { const d = g.getImageData(x, y, 1, 1).data; return [d[0], d[1], d[2]]; };
-  let cream = 0;
-  if (act) {
-    const y = Math.max(28, act.y - 36);
-    for (let x = act.x - 70; x < act.x + 70; x += 4) {
-      const p = at(x, y - 8);
-      if (p[0] > 245 && p[1] > 240 && p[2] > 220) cream++;
-    }
-  }
-  return { verb: act && act.verb, cap: act && act.cap, x: act && act.x, y: act && act.y, cream };
+  const n = window.__ss.op, act = n.act, b = document.querySelector('[role="button"]');
+  return {
+    verb: act && act.verb, cap: act && act.cap, button: b ? b.innerText.trim() : "",
+    outlined: window.SSQ.ch2Outlines().filter((o) => o.time >= n.T - 0.1).map((o) => o.room + ":" + o.id),
+    beside: [...new Set(window.__words)].filter((t) => /ENTER|diner door/i.test(t)),
+  };
 });
 check(
-  "the diner door says where ENTER goes",
-  door.verb === "ENTER" && door.cap === "diner door" && door.cream > 2,
+  "the diner door has the dashed outline, the button says ENTER · diner door, and nothing is written beside the door",
+  door.verb === "ENTER" && door.button === "ENTER \u00b7 diner door" && door.outlined.join() === "gas:ddoor" && door.beside.length === 0,
   door,
 );
 

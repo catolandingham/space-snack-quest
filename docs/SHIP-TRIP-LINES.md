@@ -3,15 +3,17 @@
 
 | Lines | Heading |
 | --- | --- |
-| 16–27 | # Ship trip words |
-| 28–33 | ## Still Brian's, left as they are |
-| 34–41 | ## The ostrich card (PROPOSED, switched off) |
-| 42–57 | ## The rip in the hold (APPROVED Dec 11, 2026; in Chapter 1's hold since the same day) |
-| 58–83 | ## New shelf words (APPROVED Dec 11, 2026) |
-| 84–92 | ## Classic shelf rules (PROPOSED, Dec 12, 2026) |
-| 93–102 | ## Squatch's cabin lines (PROPOSED) |
-| 103–110 | ## Poses the ship draws that the game does not |
-| 111–118 | ## Where the rides sit |
+| 18–29 | # Ship trip words |
+| 30–34 | ## Tags on the rides (PROPOSED, Dec 23, 2026) |
+| 35–40 | ## Still Brian's, left as they are |
+| 41–48 | ## The ostrich card (PROPOSED, switched off) |
+| 49–64 | ## The rip in the hold (APPROVED Dec 11, 2026; in Chapter 1's hold since the same day) |
+| 65–93 | ## New shelf words (APPROVED Dec 11, 2026) |
+| 94–101 | ## Zip's Riddles (Dec 23, 2026) |
+| 102–110 | ## Classic shelf rules (PROPOSED, Dec 12, 2026) |
+| 111–120 | ## Squatch's cabin lines (PROPOSED) |
+| 121–128 | ## Poses the ship draws that the game does not |
+| 129–136 | ## Where the rides sit |
 <!-- /section-index -->
 # Ship trip words
 
@@ -25,9 +27,14 @@ The games' own lines stay in each game file (`ship/tictactoe.html` and the rest)
 | Leg 2, the gas stop to Phobos | [ship-trip-leg2-words.md](ship-trip-leg2-words.md) |
 | Leg 3, Phobos to Mars | [ship-trip-leg3-words.md](ship-trip-leg3-words.md) |
 
+## Tags on the rides (PROPOSED, Dec 23, 2026)
+
+- Beside Mops, before the talk: TALK · Mops
+- Beside the shelf, after the talk: LOOK · shelf
+
 ## Still Brian's, left as they are
 
-- Which ship they ride after the gas stop (decision O17). Leg 2 uses the gas-stop ship. PROPOSED to leave that until he picks.
+- Which ship they ride after the gas stop (decision O17). Since 2026-12-23 Leg 2 draws Zip's pretzel ship, as boarding, the pump bell and Leg 3 do, PROPOSED until he picks.
 - Reversi's name. The shelf says REVERSI. COOKIE FLIP was offered and is not used.
 - Mops's line after a lost game or a SKIP: "The goat stays champion!" His question about that line is still open.
 
@@ -82,7 +89,15 @@ Brian said "go ahead" in the Snack Quest Chat on Dec 11, 2026. These words are A
 - Tap 4 colors. Then LOCK IT.
 - Nobody cracks it? Most colors in the right spot wins.
 
-NORMAL and HARD are on every shelf game except Backgammon. Backgammon is on Leg 3 only (Brian, 2026-12-12: "Add backgammon wherever you think"); its tile reads BACKGAMMON, the game's own title. A full chapter reset forgets the ostrich find. ↺ keeps it. Brian, Dec 11, 2026, left that as it is.
+NORMAL and HARD are on every shelf game except Backgammon and Zip's Riddles (which has no opponent). Backgammon is on Leg 3 only (Brian, 2026-12-12: "Add backgammon wherever you think"); its tile reads BACKGAMMON, the game's own title. A full chapter reset forgets the ostrich find. ↺ keeps it. Brian, Dec 11, 2026, left that as it is.
+
+## Zip's Riddles (Dec 23, 2026)
+
+The title ZIP'S RIDDLES is APPROVED (Brian, 2026-12-13). The riddles, answers and Zip's replies are in `ship/riddles-data.js`, word for word from the old quiz, and so is TRY AGAIN. These three are PROPOSED.
+
+- RIGHT FIRST TRY
+- Zip asks a riddle. Tap the answer.
+- Wrong? Try again.
 
 ## Classic shelf rules (PROPOSED, Dec 12, 2026)
 

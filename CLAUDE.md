@@ -62,6 +62,7 @@ Before sending Brian any picture, check everything visible in it against the app
 - His eyes peek out of hiding places (plants, crates, the mailbox slot); keep them (Brian, 2026-11-30). Draw them after the thing they peek out of is painted, and check with real pixels (`tests/plant-eyes-show.mjs`): a test that only sees the drawing called passed while a cutout covered them.
 - A new key idea is taught once with a zoom-in card (spotlight on the thing, one line): teach(id, at).
 - A cutscene or opening that can be skipped uses the game's SKIP button and its rule (`src/modules/skip.js`: up 3 s in, white, top right), never a tap-anywhere skip of its own (Brian 2026-12-07, the parkour opening).
+  Scenes built as pages (`pieces/*.html`, opened by `src/modules/piece-host.js`) are covered by this rule: each draws the shared white "SKIP · scene" button, top right, 3 s in, and never a SKIP of its own. `tests/scene-skip.mjs` checks all eight pages (2026-12-23: they each drew their own SKIP at the bottom left from the first moment). The four older mini-games (Rope Rescue, the pump bell, Dish Rush, Dodge Rusty) keep theirs.
 - A test reads a run's results right after that run: a check added between a run and the reads that judge it changes what they read (2026-12-07: new slide checks left the lunge check judging a 1-second run). A sim bot treats a pattern's pieces (one `group`) as one obstacle (2026-12-07: a per-piece bot halved the careful sim's survival).
 
 ## How work gets done

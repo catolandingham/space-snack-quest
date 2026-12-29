@@ -210,9 +210,9 @@ for (const [id, thing] of [
   g.check(`${l && l.act}: no words are drawn beside the ${thing} (the gold line alone, #110)`, !!l && !!l.act && !box, { act: l && l.act, box });
 }
 {
-  // (the control: the rule is Chapter 1's alone; Chapter 2's scenes still get words beside things)
+  // (the control: Chapter 2 follows the same rule since 2026-12-23; Chapter 3's scenes still get words beside things)
   const rule = await page.evaluate(() => ({ home: window.SSQ.noThingWords(window.__ss.op.scene), ch2: window.SSQ.noThingWords("G1"), ch3: window.SSQ.noThingWords("P1") }));
-  g.check("#110 applies in Chapter 1 and not in Chapters 2 and 3 (outside the party)", rule.home === true && rule.ch2 === false && rule.ch3 === false, rule);
+  g.check("#110 applies in Chapters 1 and 2 and not in Chapter 3 (outside the party)", rule.home === true && rule.ch2 === true && rule.ch3 === false, rule);
 }
 // Brian: "The dash outline drawing over him doesn't work." Squatch at the desk: no outline yellow on him. Since round 9
 // (fixes 66 to 68, Brian 2026-11-28) only his real pixels cover the line, never a box round him: so the line may run

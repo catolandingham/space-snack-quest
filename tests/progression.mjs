@@ -183,33 +183,12 @@ const home = await page.evaluate(() => {
 });
 check("S11 bot on the door blocks TYPE with a line", home.door === false && (home.live.includes("Lure") || home.cur.includes("Lure") || home.live.includes("plant")), home);
 
-// M5: holding right from the reunion spawn reaches Mops. The middle can used to stop that lane.
-await boot("sceneM5");
-await page.evaluate(() => {
-  const n = window.__ss.op;
-  n.q = [];
-  n.cur = null;
-  n.ctrl = true;
-  window.__ss.ch4.phase = "m5";
-  window.__ss.ch4.met = false;
-  window.__ss.ch4.wook = true;
-  window.__ss.swapTo(false);
-  window.__ss.ch.sing = false;
-});
-await keys(["ArrowRight"]);
-let m5 = null;
-for (let i = 0; i < 100; i++) {
-  await sleep(50);
-  m5 = await page.evaluate(() => ({
-    x: Math.round(window.__ss.op.sq.x),
-    y: Math.round(window.__ss.op.sq.y),
-    met: window.__ss.ch4.met,
-    cur: window.__ss.op.cur && window.__ss.op.cur.b && window.__ss.op.cur.b.text,
-  }));
-  if (m5.met || (m5.cur && m5.cur.startsWith("MOPS"))) break;
-}
-await keys([]);
-check("M5 straight walk reaches the reunion", !!(m5 && (m5.met || (m5.cur && m5.cur.startsWith("MOPS")))), m5);
+// M5: the reunion at the port is a piece (2026-12-12, pieces/reunion.html, played in tests/ch4-reunion.mjs). This page
+// serves no pieces, so it checks only that the port beat hands the scene over: phase m5i and no old walk-up spots.
+await page.evaluate(() => { const ss = window.__ss; ss.startOpening(); ss.op.q = []; ss.op.cur = null; ss.sceneM5(); });
+await sleep(300);
+const m5 = await page.evaluate(() => ({ phase: window.__ss.ch4.phase, spots: window.__ss.spotsNow().filter(Boolean).length }));
+check("M5 hands the port to the reunion piece (no old walk to Mops)", m5.phase === "m5i" && m5.spots === 0, m5);
 
 // Squatch walks into Rusty's sight. pause only holds his facing. Sighting calls
 // security and leaves control on so he can still hide. Capture is LOCKUP and a

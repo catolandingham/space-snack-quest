@@ -157,7 +157,7 @@ No new words.
 
 | # | When it shows | In the game now | Another way to say it |
 | --- | --- | --- | --- |
-| 22.1 | Each chapter's tally card, when the chapter had no catches (was "GHOST BONUS +250") | Never caught! +250 | No catches! +250 |
+| 22.1 | Each chapter's tally card but Chapter 3's (nobody can be caught there, 2026-12-23), when the chapter had no catches (was "GHOST BONUS +250") | Never caught! +250 | No catches! +250 |
 | 22.2 | The line under 22.1, smaller | Squatch got through this whole chapter without being caught. | Nobody caught Squatch this whole chapter. |
 | 22.3 | Each chapter's tally card, when there was a catch (was "Ghost bonus: get caught 0 times") | Get through without a catch for +250 | No catches this chapter wins +250 |
 
@@ -174,7 +174,7 @@ No new words.
 | 22.10 | Chapter 2 g6: the lure pulled the bots away | Lured the bots away! +100 | Bots lured! +100 |
 | 22.11 | Chapter 3 p1: hidden in the barrel | Hidden in the barrel! +100 | Barrel hide! +100 |
 | 22.12 | Chapter 3 p3: the temple done with no catch (only the +250 says "Never caught") | Safe through the temple! +100 | Clean temple run! +100 |
-| 22.13 | Chapter 3 p4: past the rover onto the ship | Got past the rover! +100 | Slipped past the rover! +100 |
+| 22.13 | Chapter 3 depot: past the robots (nothing shows now: there is no rover any more, so the old words "Got past the rover! +100" came off, 2026-12-23) | (nothing) | PROPOSED, not on screen, waiting for Brian's yes: Got past the robots! +100 |
 | 22.14 | Chapter 4 m1: the dock done with no catch (only the +250 says "Never caught") | Safe to the gate! +100 | Clean run to the gate! +100 |
 
 Not renamed: the final score's "Ghost-level sneaky!" rating in Chapter 4 (a rank by sneaky finds, not this bonus). Say if it should change too.

@@ -12,6 +12,7 @@ const g = await startGame({ port: 8790, name: "ch2-playthrough" });
 const { ctx, page, errors } = await g.open("?ch=2&debug=1", { width: 390, height: 844 });
 
 let bellTries = 0;
+await page.evaluate(() => { const n = window.__ss.op, look = () => { n.cur && n.cur.id === "tally2" && (window.__card2 = true); requestAnimationFrame(look); }; look(); });
 
 async function tapPiece() {
   const hit = await page.evaluate(() => {
@@ -92,6 +93,7 @@ g.check(
 const catches = await page.evaluate(() => window.__ss.op.log.filter((e) => e.k === "caught" || e.k === "shoo").map((e) => e.text));
 g.check("the route is never caught", !failed && end.caught === 0 && catches.length === 0, { caught: end.caught, catches });
 const tally = await page.evaluate(() => window.__ss.ch2Tally());
+g.check("Chapter 2 still shows its score card before Leg 2", await page.evaluate(() => window.__card2 === true));
 g.check("the tally card shows the +250 bonus earned (Never caught!)", tally.includes(readLines()["22.1"]), tally);
 g.check("no page errors", errors.length === 0, errors);
 await ctx.close();

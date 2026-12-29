@@ -280,7 +280,9 @@ const SIDES = [
         return mv.call(this, x, y);
       };
     });
-    await page.goto(origin + "/hit-balloon.html?shot=1", { waitUntil: "networkidle0" });
+    // Not "networkidle0": the game redraws all the time, and Chrome counts a network as idle only in the quiet between those
+    // frames. A slow machine drawing at 2x never gets one, with the page complete and nothing left to load.
+    await page.goto(origin + "/hit-balloon.html?shot=1", { waitUntil: "load" });
     await page.waitForFunction(() => window.__HB && window.__HB.PAW_Y);
     await page.evaluate(BAND);
     await page.evaluate(() => window.__HB.pressButton());

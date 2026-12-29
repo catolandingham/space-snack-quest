@@ -18,6 +18,20 @@ export async function run(h) {
   if ((await S((S) => S.introI)) < 1) throw new Error("a tap on NEXT did not move the intro on"); // the tap lands where the button is drawn, whatever the scale
   await S((S) => { S.mode = "play"; });
   await h.checkpoint("note desk (tiles, CLEAR, FOLD IT, SKIP)", { need: ["clear", "fold", "skip", "tile0"], settle: 600 });
+  // Each game shuffles the tray, so one look is luck: 60 shuffles (the same ones every run), and no tile may rest on a button.
+  const hit = await P(async () => {
+    const S = document.querySelector("canvas").__sn.S, frame = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    let seed = 7;
+    const next = (n) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let t = 0; t < 60; t++) {
+      for (let i = S.order.length - 1; i > 0; i--) { const j = next(i + 1); [S.order[i], S.order[j]] = [S.order[j], S.order[i]]; }
+      dispatchEvent(new Event("resize"));
+      await frame();
+      for (const x of S.tiles) for (const b of S.buttons) if (x.where === "tray" && x.home.x < b.x + b.w && b.x < x.home.x + x.w && x.home.y < b.y + b.h && b.y < x.home.y + x.h) return `"${x.text}" on ${b.id}, shuffle ${t}`;
+    }
+    return "";
+  });
+  if (hit) throw new Error(`a word tile rests on a button: ${hit}`);
   await S((S) => { S.mode = "react"; S.react = { ok: false, say: "Hmm.", cold: false }; S.nextAt = 0; });
   await h.checkpoint("reaction line (NEXT)", { need: ["next", "skip"], settle: 500 });
   await S((S) => { S.end = { won: true, reason: "", points: 120, best: false, note: { words: ["You", "are", "not"], sig: "Squatch" }, shownAt: 0 }; S.mode = "end"; });

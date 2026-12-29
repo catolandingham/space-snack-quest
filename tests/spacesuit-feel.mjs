@@ -691,6 +691,12 @@ const BOOST_SHOT = FEEL_COURSE.PIECES.find((p) => p.kind === "boost").s - 40;
   await sleep(300);
   const winCard = await P.evaluate(() => ({ t: window.__state.targets, cleared: window.__state.cleared, stored: localStorage.getItem("ssq_parkour_cleared"), buttons: window.__state.buttons }));
   check("after a win the device remembers it, and the win card's buttons are RUN AGAIN, FOREVER, BACK TO PARTY, in that order", winCard.cleared && winCard.stored != null && winCard.t.foreverX > winCard.t.againX && winCard.t.foreverX < winCard.t.nextX && JSON.stringify(winCard.buttons) === JSON.stringify(["RUN AGAIN", "FOREVER", "BACK TO PARTY"]), winCard);
+  const cardInk = await P.evaluate(() => {
+    const t = window.__state.targets, c = document.querySelector("canvas"), r = c.getBoundingClientRect(), x = c.getContext("2d", { willReadFrequently: true });
+    const at = (px, py) => [...x.getImageData(Math.round((px - r.left) * c.width / r.width), Math.round((py - r.top) * c.height / r.height), 1, 1).data].slice(0, 3).join();
+    return { again: at(t.againX, t.againY - 20), forever: at(t.foreverX, t.foreverY - 20), next: at(t.nextX, t.nextY - 20) };
+  });
+  check("on the win card RUN AGAIN, which only plays the run again, is white; FOREVER and BACK TO PARTY are green", cardInk.again === "255,255,255" && cardInk.forever === "43,196,138" && cardInk.next === "43,196,138", cardInk);
   await P.keyboard.press("Space");
   await P.keyboard.press("Enter");
   await sleep(150);

@@ -15,6 +15,7 @@ import { ES_BAY, OFFICE, ES_HOME } from "./escape-place.js";
 import { TALL_BOX, tallClosetSource } from "./tall-closet.js";
 import { WRING_BOX } from "./party-cleanup.js";
 import { GIFT_PLACES, NOTE_TRACE, giftOutlineSource } from "./mops-gift-art.js";
+import { CH2_TARGETS } from "./ch2-goal-outline.js";
 
 // Doorways more than one goal outlines: each typed once.
 const HOME_DOOR = { rect: { x0: 912, x1: 940, y0: 358, y1: 468 } }, // home: the doorway in the right wall
@@ -24,6 +25,7 @@ function pad(b, k) {
   return { x0: b.x0 - k, x1: b.x1 + k, y0: b.y0 - k, y1: b.y1 + k };
 }
 export const GOAL_TARGETS = {
+  ...CH2_TARGETS, // Chapter 2's gas stop, diner and kitchen (ch2-goal-outline.js)
   // Home
   "closet:peek": HOME_DOOR,
   "closet:hidebed": { trace: { x0: 76, x1: 294, y0: 390, y1: 552 } }, // the bed

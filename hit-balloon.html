@@ -1105,10 +1105,10 @@ function startHitBalloon(canvas, options) {
   const CARD = { x: 48, y: 48 + cardShift, w: 864, h: 544 };
   const BUTTON = { x: W / 2 - 230, y: 450 + cardShift, w: 460, h: 110 };
   const END_BUTTON = { x: W / 2 - 230, y: 385 + cardShift, w: 460, h: 110 };
-  // Robot wins: PLAY AGAIN and "Back to the party" (was GIVE UP). Back to the party passes with no points (a loss counts as done).
+  // Robot wins: "Back to the party" (green, first: the way on) and PLAY AGAIN (white). Back to the party passes with no points (a loss counts as done).
   const END_CARD = { x: W / 2 - 380, y: 140 + cardShift, w: 760, h: 380 };   // the win / loss card; its buttons sit 40 px inside it
-  const LOSS_AGAIN = { x: W / 2 - 340, y: 360 + cardShift, w: 260, h: 110 };
-  const LOSS_GIVEUP = { x: W / 2 - 60, y: 360 + cardShift, w: 400, h: 110 };
+  const LOSS_AGAIN = { x: W / 2 + 80, y: 360 + cardShift, w: 260, h: 110 };
+  const LOSS_GIVEUP = { x: W / 2 - 340, y: 360 + cardShift, w: 400, h: 110 };
   // An old room y (ceiling at 16) moved into the phone's taller court.
   function yFrom(oldY) {
     const z = T.phoneZ || 1;
@@ -2727,8 +2727,8 @@ function startHitBalloon(canvas, options) {
     drawBalloonAt(W / 2 + 100, cy - 2, 28, false);
     label(String(F.best), W / 2 + 190, cy, 56, INK);
     if (S.screen === 'fend') {
-      drawCardButton(LOSS_AGAIN, 'PLAY AGAIN');
-      drawPlainButton(LOSS_GIVEUP, 'Back to the party');
+      drawPlainButton(LOSS_AGAIN, 'PLAY AGAIN');
+      drawCardButton(LOSS_GIVEUP, 'Back to the party');
     }
   }
   function drawHelpButton() {
@@ -2973,11 +2973,11 @@ function startHitBalloon(canvas, options) {
       const won = S.score[0] > S.score[1];
       cardLabel(won ? 'You win!' : 'Robot wins!', W / 2, 220 + cardShift, 56, INK);
       cardLabel('Squatch ' + S.score[0] + '  \u00b7  Robot ' + S.score[1], W / 2, 300 + cardShift, 28, INK);
-      if (kind === 'end' && won && F.unlocked) { drawCardButton(LOSS_AGAIN, 'FOREVER'); drawPlainButton(LOSS_GIVEUP, 'Back to the party'); }
-      else if (kind === 'end' && won) drawPlainButton(END_BUTTON, 'Back to the party');
+      if (kind === 'end' && won && F.unlocked) { drawPlainButton(LOSS_AGAIN, 'FOREVER'); drawCardButton(LOSS_GIVEUP, 'Back to the party'); }
+      else if (kind === 'end' && won) drawCardButton(END_BUTTON, 'Back to the party');
       if (kind === 'end' && !won) {
-        drawCardButton(LOSS_AGAIN, 'PLAY AGAIN');
-        drawPlainButton(LOSS_GIVEUP, 'Back to the party');
+        drawPlainButton(LOSS_AGAIN, 'PLAY AGAIN');
+        drawCardButton(LOSS_GIVEUP, 'Back to the party');
       }
     }
   }

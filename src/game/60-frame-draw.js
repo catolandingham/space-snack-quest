@@ -35,7 +35,6 @@
             (n.sq.moving = k < 1),
             k >= 1 && ((n.sq.x = hop.x1), (n.sq.y = hop.y1), (n.sqHop = null)));
         })()),
-        n.seeHint && ((n.seeHint.t -= l), n.seeHint.t <= 0 && (n.seeHint = null)),
         ch2.resetHold &&
         ch2.resetHold.on &&
         !ch2.resetHold.fired &&
@@ -334,14 +333,14 @@
     function Fe(l, o, i, s) {
       // C14: Mops's warm cone pops a heart instead of a "!". It is a lookout cone for later chapters.
       // Chapter 1 home, the party, and dress-up are not that beat, so it does not draw there (no pink cone, no stray heart).
-      // Only in play: the title screen draws him too, and the cone and the chef hat are not part of it.
+      // Only in play: the title screen draws him too, and the cone and the chef hat are not part of it. A piece's Mops: noCone.
       p.state === "op" &&
         n.room !== "closet" &&
-        (n.scene || "")[0] !== "Q" &&
+        !/^[QG]/.test(n.scene || "") && // (nor in Chapter 2: it tinted Squatch like a cone that catches him)
         i >= he * 0.9 &&
-        s.eyes !== "closed" &&
+        s.eyes !== "closed" && !s.noCone &&
         n.moPose !== "sleep" &&
-        !x.mops &&
+        !x.mops && !(window.SSQ && window.SSQ.pieceUp && window.SSQ.pieceUp()) && // (not inside a side piece: its own cones are the ones that count)
         _A(l, o, s.f ?? 1);
       let q = 2;
       (e.save(), e.translate(l, o), e.scale(i * (s.f || 1), i), s.sway && e.rotate(s.sway));
@@ -531,6 +530,7 @@
     // A spot's ring: its circle or box on the floor, glowing, with a bouncing arrow over it. It is drawn
     // from the spot's own numbers (see spot in 00-core.js), never from a box typed in here.
     function ringZone(l) {
+      if ((n.scene || "")[0] === "G" && window.SSQ && window.SSQ.ch2GoalOutline && window.SSQ.ch2GoalOutline(e, n.room, l, n.T)) return; // Chapter 2: the outline round the thing, not a circle (src/modules/ch2-goal-outline.js)
       let o = 0,
         d = 0.5 + 0.5 * Math.sin(n.T * 5);
       (ringsDrawn.push(l.box ? { id: l.id, who: l.who, box: { ...l.box } } : { id: l.id, who: l.who, x: l.x, y: l.y, r: l.r }),
@@ -1103,7 +1103,7 @@
       if (at) return at;
       let o = IA(l);
       if (o) return o;
-      let i = h6(l);
+      let i = CH3_ROOMS.speakerAt(l);
       if (i) return i;
       let s = G6(l);
       if (s) return s;
@@ -1240,8 +1240,8 @@
       // speaker a beat places itself (speakerAt: his paw in a close-up, eyes in a plant) keeps that place.
       let hd = (k) => (window.SSQ && window.SSQ.bubbleHead ? window.SSQ.bubbleHead(k, speakerHead(k)) : speakerHead(k)), head = ear ? window.SSQ && window.SSQ.earHead && window.SSQ.earHead(P) : hd(l.who),
         others = ["sq", "mops"].filter((k) => k !== l.who).map((k) => hd(k) && { who: k, ...hd(k) }).filter(Boolean),
-        at = head && window.SSQ && window.SSQ.placeBubble && (window.SSQ.bubbleHead || !(window.SSQ.speakerAt && window.SSQ.speakerAt(l.who))) && window.SSQ.placeBubble({ x: _, y: $, w: T, h: R }, head, others, { w: c, h: b }, !!(spk || side));
-      at && ((_ = at.x), ($ = at.y));
+        at = head && window.SSQ && window.SSQ.placeBubble && (window.SSQ.bubbleHead || !(window.SSQ.speakerAt && window.SSQ.speakerAt(l.who))) && window.SSQ.placeBubble({ x: _, y: $, w: T, h: R }, head, others, { w: c, h: b }, !!(spk || side), ear ? null : { lines: d, m: (t) => e.measureText(t).width, lh: s + 6, ph: o ? 18 : 32 });
+      at && ((_ = at.x), ($ = at.y), at.lines && ((d = at.lines), (T = at.w), (R = at.h)));
       for (let CV = 0; CV < 8; CV++) {
         let NV = mq.find((ze) => _ < ze[0] + ze[2] + 6 && _ + T + 6 > ze[0] && $ < ze[1] + ze[3] + 6 && $ + R + 6 > ze[1]);
         if (!NV) break;
@@ -1255,7 +1255,7 @@
             x: _,
             y: $,
             w: T,
-            h: R,
+            h: R, lines: d.length,
             ear,
             head: head && { x: head.x, y: head.y, w: head.w, h: head.h }, others,
             at: performance.now(),
@@ -1595,7 +1595,7 @@
         noticePanel();
         return;
       }
-      if (!n5(l) && !$A(l) && !p6(l) && !v2(l)) {
+      if (!n5(l) && !$A(l) && !p6(l) && !CH3_ROOMS.drawPicture(l) && !v2(l)) {
         if (l === "sched") {
           (e.save(),
             e.translate(480, 320),
@@ -1782,7 +1782,7 @@
             (e.lineWidth = 3),
             G2(190, 230, 30, 26),
             e.stroke(),
-            g("by Squatch age 6", 270, 404, 18, "#3478f6", "center", 700),
+            g("by Squatch age 6", 366, 404, 18, "#3478f6", "right", 700),
             e.restore(),
             o && void 0);
           return;
@@ -2001,18 +2001,12 @@
                     : n.room === "kitchen"
                       ? WA()
                       : n.room === "pad"
-                        ? m6()
-                        : n.room === "temple"
-                          ? b6()
-                          : n.room === "port"
+                        ? CH3_ROOMS.draw()
+                        : n.room === "port"
                             ? P6()
                             : n.room === "stand"
                               ? Q6()
-                              : n.room === "van"
-                                ? Y6()
-                                : n.room === "inside"
-                                  ? I6()
-                                  : n.room === "hangar"
+                              : n.room === "hangar"
                                     ? n.ch1D
                                       ? drawCh1Delivery()
                                       : e5()
@@ -2110,14 +2104,13 @@
         l && l.k === "panel" && gq(l.id, n.bt > 0.3),
         l && l.k === "bub" ? bq(l.b, !1) : !de() && n.live.length && bq(n.live[0], !0),
         window.__ss && (window.__ss.bubbleFrame = qq));
-      ((e.globalAlpha = 1), zG(), drawSeeHint(), drawTapHeard());
+      ((e.globalAlpha = 1), zG(), drawTapHeard());
     }
-    // The white "VERB · thing" label over the spot the big button acts on. Every chapter uses it.
+    // The white "VERB · thing" label over the spot the big button acts on (Chapters 3 and 4).
     function drawCap() {
       let a = n.act;
-      // No caption over the crate's own LEAVE SOUP label, or over the dish while it is being scrubbed.
-      if (!a || !a.cap || !n.ctrl || n.ch1Zoom || a.verb === "LEAVE SOUP" || (n.room === "kitchen" && ch2.dishT > 0) || ((n.scene || "")[0] === "G" && ((n.cur && n.cur.k === "bub") || n.live.length))) return; // (Chapter 2: no label while a bubble shows)
-      // Chapter 1: no tag at all (Brian #110, 2026-11-27: the dashed gold line alone; cap-place.js THING_WORDS), else none where Squatch stands.
+      if (!a || !a.cap || !n.ctrl || n.ch1Zoom) return;
+      // Chapters 1 and 2: no tag at all (Brian #110, 2026-11-27: the dashed gold line alone; cap-place.js THING_WORDS), else none where Squatch stands.
       if ((window.SSQ && window.SSQ.noThingWords && window.SSQ.noThingWords(n.scene)) || (/^(Q|O1$)/.test(n.scene || "") && actsWhereSquatchStands(a))) return;
       // The label is at least 156 wide, wider for long words, and always fully on the picture.
       let t = a.verb + " \u00b7 " + a.cap;
@@ -2137,24 +2130,8 @@
       n.lastCap = { box: { x0: x - d / 2, x1: x + d / 2, y0: y - 14, y1: y + 14 }, text: t };
       (m(x - d / 2, y - 14, d, 28, 8), r("#fffaf0", 3), g(t, x, y, 14, "#1e2430", "center", 800));
     }
-    function drawSeeHint() {
-      let h = n.seeHint;
-      if (!h || h.t <= 0 || (n.cur && n.cur.k === "card")) return;
-      let bob = Math.sin(n.T * 6) * 6,
-        showBarrel = h.kind === "path" && h.t < 1.6;
-      (e.save(),
-        e.translate(780, 470 + bob),
-        m(-28, -16, 56, 28, 6),
-        r("#8fdcff", 3),
-        L(-16, 16, 7),
-        r("#1e2430", 2),
-        L(16, 16, 7),
-        r("#1e2430", 2),
-        e.restore());
-      showBarrel && (e.save(), e.translate(680, 480 + bob), X(0, 0, 18, 26), r("#c9842a", 3), e.restore());
-    }
     function zG() {
-      if (!(ch2.dishT > 0) || n.room !== "kitchen" || de()) return;
+      if (!(ch2.dishT > 0) || n.room !== "kitchen" || de() || windowWatch()) return; // (never over Gloop while she looks, or is about to)
       let A = ch2.dishN || 1;
       (m(150, 88, 660, 310, 18),
         r("#fffaf0", 4),
@@ -2199,7 +2176,7 @@
       l < 1 || l > Ca || startStory(l);
     }
     function startStory(l) {
-      ((ch2.qCheck = null), qh(), l !== 1 && ((n.q = []), (n.cur = null), (n.stars = 0), (n.starOn = !0), l === 2 ? Ws() : l === 3 ? aq() : nq()));
+      ((ch2.qCheck = null), qh(), l !== 1 && ((n.q = []), (n.cur = null), (n.stars = 0), (n.starOn = !0), l === 2 ? Ws() : l === 3 ? CH3.start() : nq()));
     }
     let j2 = (l) => {
         if (l.ssqKeyHeard) return;

@@ -182,6 +182,7 @@ g.check("the picture's top edge is within the HUD bar's height (plus 16 px) of t
   const hint = await st();
   steps.push(["the walk hint showed once", hint.log === 1]);
   steps.push(["Mops: tap the diner door", await walkTo(300, 470, "ENTER · diner door")]);
+  steps.push(["the dashed outline is on the door the button names", await p3.evaluate(() => { const n = window.__ss.op; return window.SSQ.ch2Outlines().filter((o) => o.time >= n.T - 0.1).map((o) => o.room + ":" + o.id).join() === "gas:ddoor"; })]);
   steps.push(["ENTER with the button", await act("ENTER")]);
   steps.push(["into the diner", await nextUntil("g2")]);
   const bad = steps.filter((s) => !s[1]).map((s) => s[0]);

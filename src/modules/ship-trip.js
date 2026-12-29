@@ -4,6 +4,7 @@
  * each in its own page so their drawings do not overwrite each other.
  * The story's tally card is the door: Chapter 1's tally, then Leg 1, then Chapter 2;
  * Chapter 2's tally, then Leg 2, then Chapter 3; Chapter 3's tally, then Leg 3, then Chapter 4.
+ * (Chapter 3 has nothing to count today, so it shows no card and opens Leg 3 itself: chapter-tally.js tallyHasRows.)
  * Nothing here is added to src/game/. The music tick already runs every frame, so the watch rides that.
  *
  * PROPOSED choices are marked in this file and in docs/SHIP-TRIP-LINES.md. Brian has not approved them.
@@ -17,7 +18,7 @@ export const SHIP_LEGS = Object.freeze({
   3: Object.freeze({ file: "ship/leg3.html", panel: "tally3", chapter: "sceneM0", from: "Phobos", to: "Mars" }),
 });
 
-/** The shelf games, in the order the legs name them. Leg 1 uses the first five, Leg 2 the first eight, Leg 3 all twelve.
+/** The shelf games, in the order the legs name them. Leg 1 uses the first five, Leg 2 the first eight and the riddles, Leg 3 all thirteen.
  * Backgammon is on Leg 3's shelf only (Brian, 2026-12-12: "Add backgammon wherever you think"); Leg 1 and Leg 2 do not list it. */
 export const SHIP_GAMES = Object.freeze({
   tictactoe: "ship/tictactoe.html",
@@ -32,6 +33,7 @@ export const SHIP_GAMES = Object.freeze({
   morris: "ship/morris.html",
   yacht: "ship/yacht.html",
   backgammon: "ship/backgammon.html",
+  riddles: "ship/riddles.html",
 });
 
 const TRIP_KEY = "ssq-ship-leg";
@@ -493,6 +495,7 @@ export function watchShipTrip(api) {
   api.onShipOstrichSecret = onShipOstrichSecret;
   api.shipOstrichesFound = shipOstrichesFound;
   api.shipSoundOn = shipSoundOn;
+  api.shipRide = beginShipLeg; // a chapter with no score card opens its ride itself (ch3-game.js end)
   const music = api.homeMusic;
   if (!music || typeof music.tick !== "function") return;
   const orig = music.tick.bind(music);

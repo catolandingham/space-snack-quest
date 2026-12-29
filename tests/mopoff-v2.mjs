@@ -464,6 +464,8 @@ for (const [name, vp, q] of [
   g.check(`${name}: at 0 the end board names ROBOTS: 6 SECONDS., MOPS: <n>% CLEAN., SCORE and BEST, and not THE BOSSES ONLY COUNT FAST.`, over.phase === "over" && board && board.display === "block" && board.text.includes(W["robot-time-w"]) && board.text.includes(W["mops-clean"].replace("{n}", String(res.mops))) && !board.text.includes(W["robot-hq"]) && board.text.includes(`${W["wash-score"]} ${res.score}`) && board.text.includes(`${W["wash-best"]} ${res.best}`) && !board.text.includes(W["wash-new-best"]), { text: board && board.text, res });
   g.check(`${name}: under the score, a loss says The robots won this time.`, !res.win && scoreAt >= 0 && loseAt > scoreAt && !board.text.includes(W["wash-beat"]) && !board.text.includes(W["robot-hq"]), { scoreAt, loseAt, text: board && board.text });
   g.check(`${name}: PLAY AGAIN · Mop-Off and GO ON are two buttons`, (await dom("#mopoff2-again")).text === W["wash-again"] && (await dom("#mopoff2-goon")).text === "GO ON");
+  const ends = await page.evaluate(() => ["#mopoff2-goon", "#mopoff2-again"].map((q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return { x: r.x, bg: getComputedStyle(e).backgroundColor }; }));
+  g.check(`${name}: GO ON is the green button and comes first, PLAY AGAIN is white (the one rule for every end card)`, ends[0].bg === "rgb(43, 196, 138)" && ends[1].bg === "rgb(255, 255, 255)" && ends[0].x < ends[1].x, ends);
   yellow.push(await yellowIn(), await yellowShot());
   // the best is on the device
   const best1 = await page.evaluate(() => window.SSQ.beat("ch1-escape").mopoff2().bestPercent());
